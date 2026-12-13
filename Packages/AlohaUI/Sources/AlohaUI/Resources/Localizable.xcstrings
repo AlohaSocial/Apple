@@ -1582,17 +1582,6 @@
         }
       }
     },
-    "^[%lld hashtag](inflect: true) learned, not yet an interest" : {
-      "comment" : "Interests candidates disclosure",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "^[%lld Hashtag](inflect: true) gelernt, noch kein Interesse"
-          }
-        }
-      }
-    },
     "^[%lld image](inflect: true)" : {
       "comment" : "Alt text batch count"
     },
@@ -2437,7 +2426,7 @@
       }
     },
     "Add %@" : {
-      "comment" : "Add a suggested Bluesky feed\nInterest candidate action\nList member action",
+      "comment" : "Add a suggested Bluesky feed\nList member action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2509,17 +2498,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Feld hinzufügen"
-          }
-        }
-      }
-    },
-    "Add a hashtag" : {
-      "comment" : "Interests add field prompt",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hashtag hinzufügen"
           }
         }
       }
@@ -2663,24 +2641,13 @@
         }
       }
     },
-    "Add interest" : {
-      "comment" : "Interests add action",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Interesse hinzufügen"
-          }
-        }
-      }
-    },
-    "Add interests" : {
+    "For you settings" : {
       "comment" : "Empty interests feed action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Interessen hinzufügen"
+            "value" : "Einstellungen für „Für dich“"
           }
         }
       }
@@ -3488,13 +3455,13 @@
         }
       }
     },
-    "Bigger means the server is surer. Pinned interests stay put whatever you read." : {
+    "Learned from what you read. Bigger means the server is surer." : {
       "comment" : "Interest cloud explanation",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Je größer, desto sicherer ist sich der Server. Angeheftete Interessen bleiben, egal was du liest."
+            "value" : "Gelernt aus dem, was du liest. Je größer, desto sicherer ist sich der Server."
           }
         }
       }
@@ -6756,17 +6723,6 @@
         }
       }
     },
-    "Hashtag to add" : {
-      "comment" : "Interests add field label",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hashtag zum Hinzufügen"
-          }
-        }
-      }
-    },
     "Hashtags" : {
       "comment" : "Discover section\nSearch results section\nStatistics section\nTrends filter",
       "localizations" : {
@@ -6774,17 +6730,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hashtags"
-          }
-        }
-      }
-    },
-    "Hashtags you have read but not enough to count. Tap one to make it an interest." : {
-      "comment" : "Interests candidates explanation",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hashtags, die du gelesen hast, aber noch nicht oft genug. Tippe auf einen, um ihn zum Interesse zu machen."
           }
         }
       }
@@ -8776,13 +8721,13 @@
         }
       }
     },
-    "No interests yet. Add one below." : {
+    "No interests yet." : {
       "comment" : "Empty interest cloud",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Noch keine Interessen. Füge unten eines hinzu."
+            "value" : "Noch keine Interessen."
           }
         }
       }
@@ -10348,17 +10293,6 @@
         }
       }
     },
-    "Pin" : {
-      "comment" : "Interest action",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anheften"
-          }
-        }
-      }
-    },
     "Pin to profile" : {
       "comment" : "Status menu item",
       "localizations" : {
@@ -10371,7 +10305,7 @@
       }
     },
     "Pinned" : {
-      "comment" : "Interest pinned state\nPinned posts section\nTimeline context line",
+      "comment" : "Pinned posts section\nTimeline context line",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -11374,7 +11308,7 @@
       }
     },
     "Remove" : {
-      "comment" : "Account action\nComposer media action\nFilter keyword action\nInterest action\nList member action\nProfile editing action\nRemove a Bluesky feed",
+      "comment" : "Account action\nComposer media action\nFilter keyword action\nList member action\nProfile editing action\nRemove a Bluesky feed",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -14708,17 +14642,6 @@
         }
       }
     },
-    "Unpin" : {
-      "comment" : "Interest action",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lösen"
-          }
-        }
-      }
-    },
     "Unpin from profile" : {
       "comment" : "Status menu item",
       "localizations" : {
@@ -16417,13 +16340,13 @@
         }
       }
     },
-    "Your server learns which hashtags you read and builds this feed from them. Read a little, or add some interests in Settings." : {
+    "For you ranks posts from the people you follow, what you read and what is popular. Follow a few people, or read a little." : {
       "comment" : "Empty interests feed explanation",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein Server lernt, welche Hashtags du liest, und erstellt daraus diesen Feed. Lies ein wenig oder füge in den Einstellungen Interessen hinzu."
+            "value" : "„Für dich“ zeigt Beiträge von Leuten, denen du folgst, Beiträge zu dem, was du liest, und Beliebtes. Folge ein paar Leuten oder lies ein wenig."
           }
         }
       }

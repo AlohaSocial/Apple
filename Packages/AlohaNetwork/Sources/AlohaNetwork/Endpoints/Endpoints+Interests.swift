@@ -13,30 +13,6 @@ extension Endpoint {
     public enum interests {
         public static var state: Endpoint { Endpoint(path: "api/v1/interests") }
 
-        public static func add(_ tag: String) -> Endpoint {
-            Endpoint(
-                method: .post, path: "api/v1/interests",
-                body: .form([URLQueryItem(name: "tag", value: tag)]))
-        }
-
-        public static func remove(_ tag: String) -> Endpoint {
-            Endpoint(method: .delete, path: "api/v1/interests/\(tag)")
-        }
-
-        public static func move(_ tag: String, to position: Int) -> Endpoint {
-            Endpoint(
-                method: .post, path: "api/v1/interests/\(tag)/move",
-                body: .form([URLQueryItem(name: "position", value: String(position))]))
-        }
-
-        public static func pin(_ tag: String) -> Endpoint {
-            Endpoint(method: .post, path: "api/v1/interests/\(tag)/pin")
-        }
-
-        public static func unpin(_ tag: String) -> Endpoint {
-            Endpoint(method: .post, path: "api/v1/interests/\(tag)/unpin")
-        }
-
         public static var reset: Endpoint {
             Endpoint(method: .post, path: "api/v1/interests/reset")
         }

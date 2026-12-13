@@ -12,12 +12,6 @@
             switch route {
             // MARK: My interests
             case "api/v1/interests":
-                if method == "POST" {
-                    let tag = formFields(body)["tag"] ?? ""
-                    if !tag.isEmpty, !interestsState.tags.contains(tag) {
-                        interestsState.tags.append(tag)
-                    }
-                }
                 return respond(url: url, status: 200, json: interestsState.json)
 
             case "api/v1/interests/reset":
@@ -67,22 +61,6 @@
 
             case let route where route.hasPrefix("api/v1/interests/less/"):
                 return respond(url: url, status: 200, json: [])
-
-            case let route where route.hasPrefix("api/v1/interests/"):
-                // {tag}, {tag}/pin, {tag}/unpin, {tag}/move
-                let parts = route.dropFirst("api/v1/interests/".count).split(separator: "/")
-                guard let tag = parts.first?.removingPercentEncoding else { return nil }
-                switch (method, parts.dropFirst().first) {
-                case ("DELETE", nil):
-                    interestsState.tags.removeAll { $0 == tag }
-                case ("POST", "pin"):
-                    interestsState.pinned.insert(tag)
-                case ("POST", "unpin"):
-                    interestsState.pinned.remove(tag)
-                default:
-                    break
-                }
-                return respond(url: url, status: 200, json: interestsState.json)
 
             // MARK: Memories
             case "api/v1/memories/on_this_day":
@@ -151,7 +129,6 @@
         var paused = false
         var noticeAcknowledged = true
         var tags = ["nextcloud", "photography", "fediverse", "opensource"]
-        var pinned: Set<String> = ["nextcloud"]
 
         var isActive: Bool { learning && !paused && noticeAcknowledged }
 
@@ -174,7 +151,7 @@
                 "interests": tags.enumerated().map { offset, tag in
                     [
                         "tag": tag, "score": Double(tags.count - offset) / Double(tags.count),
-                        "pinned": pinned.contains(tag),
+                        "pinned": false,
                     ]
                 },
                 "candidates": [["tag": "swift", "score": 0.2], ["tag": "cycling", "score": 0.1]],
