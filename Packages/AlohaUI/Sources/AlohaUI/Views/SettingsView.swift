@@ -311,10 +311,9 @@ public struct SettingsView: View {
         .navigationTitle(Text("Settings", comment: "Screen title"))
         .sheet(isPresented: $isShowingShortcuts) { ShortcutHelpView() }
         .sheet(isPresented: $isShowingIntroduction) {
-            // The same introduction a first launch sees, as a tour: adding an
-            // account is its own row below, so this does not become a second
-            // sign-in path.
-            WelcomeView(showsConnectionStep: false)
+            // The introduction, as a tour of what the app is: adding an
+            // account is its own row below, so this is not a sign-in path.
+            WelcomeView()
                 .alohaTheme(environment.theme, metrics: environment.metrics)
         }
         .sheet(isPresented: whenSignedIn($isShowingNextcloudConnect)) {
@@ -1035,9 +1034,8 @@ extension SettingsView {
         }
     }
 
-    /// Which feeds get a screen, changeable while signed in. The choice used to
-    /// happen exactly once — after the first sign-in — and was unreachable
-    /// afterwards, so whoever skipped News or Audio could never get them back.
+    /// Which feeds get a screen. Every feed the server supports starts on —
+    /// signing in no longer asks (docs/03 §8) — and this is where to change it.
     ///
     /// Extracted from the body because the compiler refuses to type-check a
     /// builder this large ("unable to type-check in reasonable time"), which is

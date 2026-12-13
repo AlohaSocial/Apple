@@ -6,54 +6,23 @@ import AlohaModels
 import AlohaNetwork
 import SwiftUI
 
-/// What the introduction hands to sign-in: where to go, and what the probe
-/// already found there, so the sign-in sheet does not ask for the address (or
-/// probe the server) a second time.
-public struct WelcomeSignInRequest {
-    public var address: String
-    public var outcome: ServerProbe.Outcome
-
-    public init(address: String, outcome: ServerProbe.Outcome) {
-        self.address = address
-        self.outcome = outcome
-    }
-}
-
-/// The introduction: two pages that say what is different about the app, then
-/// the server.
+/// The introduction tour Settings opens: two pages that say what is
+/// different about the app, each with a mockup that can be played with.
 ///
-/// It used to be eight pages before the server field, and some of them were
-/// not true — six feeds where four are offered, numbers "only when you ask"
-/// where they show by default, stories on servers that have none. Each page
-/// now says one true thing that holds on any server, shows it with a mockup
-/// that can be played with, and Skip reaches the server field in one tap.
-/// Anything that depends on what the server can do is left until the server
-/// is known.
+/// It is not part of signing in any more — the first screen is the sign-in
+/// screen itself (docs/03 §8) — so this is only ever a tour, closing at the
+/// end. Each page says one true thing that holds on any server; anything that
+/// depends on what a server can do stays out.
 public struct WelcomeView: View {
     @Environment(\.alohaPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
 
-    private let onAddAccount: (WelcomeSignInRequest?) -> Void
-    private let showsConnectionStep: Bool
-
     @State private var page = 0
-    @State private var serverAddress = ""
 
-    /// The pages before the server step.
-    private static let introPageCount = 2
+    private static let pageCount = 2
 
-    private var pageCount: Int { Self.introPageCount + (showsConnectionStep ? 1 : 0) }
-
-    /// `showsConnectionStep: false` is the tour Settings opens: the same
-    /// pages, without the server, closing at the end.
-    public init(
-        showsConnectionStep: Bool = true,
-        onAddAccount: @escaping (WelcomeSignInRequest?) -> Void = { _ in }
-    ) {
-        self.showsConnectionStep = showsConnectionStep
-        self.onAddAccount = onAddAccount
-    }
+    public init() {}
 
     public var body: some View {
         ZStack {
@@ -65,8 +34,7 @@ public struct WelcomeView: View {
                 Group {
                     switch page {
                     case 0: feedsPage
-                    case 1: calmPage
-                    default: serverPage
+                    default: calmPage
                     }
                 }
                 .id(page)
@@ -83,7 +51,7 @@ public struct WelcomeView: View {
 
     // MARK: - Chrome
 
-    private var isLastPage: Bool { page == pageCount - 1 }
+    private var isLastPage: Bool { page == Self.pageCount - 1 }
 
     private var header: some View {
         ZStack {
@@ -102,16 +70,9 @@ public struct WelcomeView: View {
             HStack {
                 Spacer()
 
-                if !showsConnectionStep {
-                    // The tour from Settings: nothing to skip to, only out.
-                    headerButton(String(localized: "Done", comment: "Onboarding action")) {
-                        dismiss()
-                    }
-                } else if !isLastPage {
-                    // One tap to the server field from any page.
-                    headerButton(String(localized: "Skip", comment: "Onboarding action")) {
-                        go(to: pageCount - 1)
-                    }
+                // Nothing to skip to, only out.
+                headerButton(String(localized: "Done", comment: "Onboarding action")) {
+                    dismiss()
                 }
             }
         }
@@ -133,7 +94,7 @@ public struct WelcomeView: View {
     private var footer: some View {
         VStack(spacing: 14) {
             HStack(spacing: 5) {
-                ForEach(0..<pageCount, id: \.self) { index in
+                ForEach(0..<Self.pageCount, id: \.self) { index in
                     Capsule()
                         .fill(index == page ? palette.accent : palette.separator.opacity(0.55))
                         .frame(width: index == page ? 18 : 5, height: 5)
@@ -171,7 +132,7 @@ public struct WelcomeView: View {
                     ) {
                         go(to: page + 1)
                     }
-                } else if !showsConnectionStep {
+                } else {
                     IntroContinueButton(
                         title: String(localized: "Done", comment: "Onboarding action")
                     ) {
@@ -223,13 +184,6 @@ public struct WelcomeView: View {
         }
     }
 
-    private var serverPage: some View {
-        WelcomeServerStep(
-            address: $serverAddress,
-            onContinue: { onAddAccount($0) },
-            onLater: { onAddAccount(nil) })
-    }
-
     // MARK: - Actions
 
     private var swipe: some Gesture {
@@ -248,7 +202,7 @@ public struct WelcomeView: View {
     }
 
     private func go(to newPage: Int) {
-        let target = min(max(newPage, 0), pageCount - 1)
+        let target = min(max(newPage, 0), Self.pageCount - 1)
         guard target != page else { return }
         if reduceMotion {
             page = target

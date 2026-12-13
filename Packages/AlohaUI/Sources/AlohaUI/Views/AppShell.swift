@@ -88,18 +88,9 @@ struct ThemedAppShell: View {
     /// Nothing is written back until the stored state has been read, or the
     /// first launch's empty shell would overwrite it.
     @State private var hasRestored = false
-    /// A sign-in request is an item, not a Bool plus loose fields: the sheet
-    /// opens with exactly the address and server it was given, once.
+    /// A sign-in request is an item, not a Bool plus loose fields: every
+    /// opening gets a fresh sheet, for exactly the account it was asked for.
     @State var signIn: SignInPresentation?
-    /// The introduction's request waits here while the terms are shown.
-    @State private var pendingSignIn: SignInPresentation?
-    /// The terms sheet, shown after the introduction rather than before it.
-    /// The first thing a person should see is what the app is; the rules
-    /// belong after that, once they care (docs/09 §4).
-    @State private var isShowingTerms = false
-    /// Which feeds the person wants, chosen once after the first sign-in.
-    /// Nil once the choice has been made.
-    @State private var chosenModes: Set<FeedMode>?
     @State var composing: ComposerPresentation?
     @State private var isComposingStory = false
     /// Whether the story composer opens on the full-screen camera: the
@@ -139,7 +130,6 @@ struct ThemedAppShell: View {
     /// The window's width on the Mac, for the detail column beside a list.
     @State var windowWidth: CGFloat = 0
     @State var reportTarget: ReportTarget?
-    @State private var hasAcceptedTerms = TermsGate.hasAccepted
     @State var translator = Translator()
     /// Looks fediverse links up on the reader's server before the browser
     /// gets them; its cache lasts as long as the app runs.
@@ -483,10 +473,11 @@ struct ThemedAppShell: View {
             .focusedSceneValue(\.shellCommands, shellCommands)
     }
 
-    /// Opens the sign-in sheet for another account. The introduction's address
-    /// and server belong to its own attempt, not to a later one.
+    /// Opens the sign-in sheet for another account. With no account yet the
+    /// window already is the sign-in screen, and a second copy of it on top
+    /// would only be in the way.
     func presentSignIn() {
-        pendingSignIn = nil
+        guard windowSession != nil else { return }
         signIn = SignInPresentation()
     }
 
@@ -499,25 +490,21 @@ struct ThemedAppShell: View {
             return
         }
         let snapshot = session.snapshot
-        pendingSignIn = nil
         signIn = SignInPresentation(
             reauthenticating: SignInView.Reauthentication(
                 handle: snapshot.qualifiedHandle, host: snapshot.instanceHost,
                 apiBase: snapshot.apiBase))
     }
 
-    /// What a person sees, in the order it is fair to ask it of them:
+    /// What a person sees: the sign-in screen until there is an account, then
+    /// the app.
     ///
-    /// 1. the introduction — what this app is, and where to sign in;
-    /// 2. only then the terms, which nobody can agree to before they know
-    ///    what they are agreeing inside;
-    /// 3. the feeds they want, once there is a server whose answer to that
-    ///    question is knowable;
-    /// 4. the app.
-    ///
-    /// This used to lead with the terms, so the first screen a person ever
-    /// saw was a page of dense rules — which is why the introduction behind
-    /// it read as if it were not there.
+    /// Signing in used to be seven steps — intro pages, a server step, a
+    /// "found your server" card, a terms sheet, a sign-in sheet, the web
+    /// login and a feed choice. Now it is one screen and the server's own web
+    /// login: Continue there is also the agreement to the community rules
+    /// (docs/11 §1.5), and every feed the server supports starts on, to be
+    /// changed in Settings (docs/03 §8).
     @ViewBuilder
     private var root: some View {
         if environment.isLoading {
@@ -538,76 +525,12 @@ struct ThemedAppShell: View {
                 // previous account's posts stay on screen and its client keeps
                 // serving the actions (docs/03 §6).
                 .id(session.id)
-                // Deciding which feeds a first session gets belongs to the
-                // moment the shell appears, not to the evaluation of this
-                // body: `chosenModes` is state, and a `@ViewBuilder` will not
-                // take a statement that returns `()` anyway.
-                .onAppear {
-                    repairFeedSelection(session.visibleModes)
-                    promptForModesIfNeeded(session)
-                }
+                .onAppear { repairFeedSelection(session.visibleModes) }
                 .onChange(of: session.visibleModes) { _, modes in
                     repairFeedSelection(modes)
                 }
-                .sheet(
-                    item: Binding(
-                        get: { self.chosenModes.map { ModeSelection(modes: $0) } },
-                        set: { newValue in
-                            if newValue == nil { self.chosenModes = nil }
-                        })
-                ) { selection in
-                    NavigationStack {
-                        ModeSelectionView(
-                            selected: Binding(
-                                get: { selection.modes },
-                                set: { newValue in self.chosenModes = newValue }),
-                            capabilities: session.capabilities,
-                            onContinue: {
-                                finishModeSelection(session)
-                            }
-                        )
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button {
-                                    finishModeSelection(session)
-                                } label: {
-                                    Text("Continue", comment: "Settings action")
-                                        .font(.body.weight(.semibold))
-                                }
-                                .disabled(
-                                    self.chosenModes == nil || self.chosenModes?.isEmpty == true)
-                            }
-                        }
-                    }
-                }
-        } else if !hasAcceptedTerms {
-            introduction(offeringTerms: true)
         } else {
-            introduction(offeringTerms: false)
-        }
-    }
-
-    /// Offers the mode choice once, after the first sign-in — the one point at
-    /// which the server's answer to "which feeds exist" is knowable. Without
-    /// this `ModeSelectionView` was dead code that never appeared.
-    private func promptForModesIfNeeded(_ session: AccountSession) {
-        guard chosenModes == nil else { return }
-        guard UserDefaults.standard.stringArray(forKey: Self.chosenModesKey) == nil else {
-            return
-        }
-        chosenModes = Set(session.visibleModes)
-    }
-
-    private func finishModeSelection(_ session: AccountSession) {
-        guard let chosenModes, !chosenModes.isEmpty else { return }
-        let ordered = FeedMode.offered.filter {
-            chosenModes.contains($0) && session.capabilities.supports($0)
-        }
-        guard !ordered.isEmpty else { return }
-        self.chosenModes = nil
-        Task {
-            await session.updateSettings { $0.enabledModes = ordered }
-            Self.recordChosenModes(Set(ordered))
+            SignInView(isSheet: false)
         }
     }
 
@@ -625,47 +548,6 @@ struct ThemedAppShell: View {
         }
     }
 
-    /// The introduction, and — for a first launch only — the terms behind it.
-    private func introduction(offeringTerms: Bool) -> some View {
-        WelcomeView { request in
-            let pending =
-                request.map {
-                    SignInPresentation(address: $0.address, outcome: $0.outcome)
-                } ?? SignInPresentation()
-            if offeringTerms {
-                pendingSignIn = pending
-                isShowingTerms = true
-            } else {
-                signIn = pending
-            }
-        }
-        .sheet(isPresented: $isShowingTerms) {
-            TermsGate(
-                onAccept: {
-                    isShowingTerms = false
-                    signIn = pendingSignIn
-                    pendingSignIn = nil
-                },
-                onDecline: {
-                    isShowingTerms = false
-                    pendingSignIn = nil
-                })
-        }
-    }
-
-    /// The feeds chosen once, so `chosenModes` can hold a value.
-    private struct ModeSelection: Hashable, Identifiable {
-        let modes: Set<FeedMode>
-        var id: String { "mode-selection" }
-    }
-
-    private static let chosenModesKey = "aloha.chosenModes"
-
-    private static func recordChosenModes(_ modes: Set<FeedMode>) {
-        UserDefaults.standard.set(
-            modes.map(\.rawValue).sorted(), forKey: chosenModesKey)
-    }
-
     private func start() async {
         guard !Self.hasStarted else {
             // Another window of a running app: the environment is loaded,
@@ -680,7 +562,6 @@ struct ThemedAppShell: View {
         #if DEBUG
             if MockMode.isEnabled {
                 await MockMode.seedIfNeeded(environment)
-                hasAcceptedTerms = !MockMode.startsSignedOut
             }
         #endif
         environment.sync.attach(to: environment)

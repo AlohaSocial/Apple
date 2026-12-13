@@ -6,21 +6,30 @@ import AlohaNetwork
 import AuthenticationServices
 import SwiftUI
 
-/// One screen, three states (docs/03 §8).
+/// The whole of signing in: one field, one button, then the server's own web
+/// login (docs/03 §8).
+///
+/// It used to be seven steps — two intro pages, a server step, a "found your
+/// server" card, a terms sheet, a sign-in sheet with the server again, and a
+/// feed choice after it. Everything those steps asked was either already
+/// answered by the address or better asked later, so this asks for the
+/// address and goes.
 public struct SignInView: View {
     @Environment(\.alohaPalette) private var palette
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
 
-    @State private var model: SignInModel
-    /// What the introduction put in its field — or empty when the person
-    /// chose to type it here. The sheet is presented by item, so this is a
-    /// fresh copy for this one attempt.
+    @State private var model = SignInModel()
     @State private var typed: String
+    @State private var isShowingRules = false
+    @State private var isExplainingServers = false
     @FocusState private var isFieldFocused: Bool
     /// The account this attempt renews, when it is "sign in again" rather
     /// than "add account".
     private let reauthenticating: Reauthentication?
+    /// The first-run screen is the window's root, not a sheet: no title bar,
+    /// nothing to cancel back to.
+    private let isSheet: Bool
     /// The web step starts by itself once, when the server has answered; a
     /// cancelled or failed attempt waits for the person after that.
     @State private var hasStartedReauthentication = false
@@ -39,59 +48,38 @@ public struct SignInView: View {
         }
     }
 
-    /// Opens with the introduction's address, or with the server it already
-    /// probed, so the address and the discovery are not repeated.
-    ///
-    /// With `reauthenticating`, the sheet goes straight to the account's own
+    /// With `reauthenticating`, the screen goes straight to the account's own
     /// server and on to its approval page: the person has told the app where
     /// they sign in once already, and an expired token is no reason to ask
     /// again. Signing in to the same account there renews it in place
     /// (`AppEnvironment.addAccount`), with its drafts and cache untouched.
-    public init(
-        address: String = "", outcome: ServerProbe.Outcome? = nil,
-        reauthenticating: Reauthentication? = nil
-    ) {
-        _typed = State(initialValue: reauthenticating?.host ?? address)
-        _model = State(initialValue: SignInModel(preloaded: outcome))
+    public init(isSheet: Bool = true, reauthenticating: Reauthentication? = nil) {
+        _typed = State(initialValue: reauthenticating?.host ?? "")
+        self.isSheet = isSheet
         self.reauthenticating = reauthenticating
     }
 
     public var body: some View {
-        NavigationStack {
-            Form {
-                if let reauthenticating {
-                    reauthenticationSection(reauthenticating)
+        Group {
+            if isSheet {
+                NavigationStack {
+                    screen
+                        .navigationTitle(title)
+                        #if os(iOS)
+                            .navigationBarTitleDisplayMode(.inline)
+                        #endif
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button {
+                                    dismiss()
+                                } label: {
+                                    Text("Cancel", comment: "Sign-in")
+                                }
+                            }
+                        }
                 }
-
-                switch model.phase {
-                case .idle, .failed:
-                    entrySection
-                case .probing:
-                    probingSection
-                case .found(let outcome):
-                    foundSection(outcome)
-                case .authorising:
-                    authorisingSection
-                }
-
-                if case .failed(let failure) = model.phase {
-                    failureSection(failure)
-                }
-            }
-            .formStyle(.grouped)
-            .alohaGround(palette)
-            .navigationTitle(title)
-            #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button {
-                        dismiss()
-                    } label: {
-                        Text("Cancel", comment: "Sign-in")
-                    }
-                }
+            } else {
+                screen
             }
         }
         .onAppear {
@@ -99,6 +87,23 @@ public struct SignInView: View {
         }
         .task { await startReauthenticationIfNeeded() }
         .onDisappear { WebAuthenticator.shared.cancel() }
+        .sheet(isPresented: $isShowingRules) {
+            NavigationStack {
+                CommunityRulesView()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button {
+                                isShowingRules = false
+                            } label: {
+                                Text("Done", comment: "Sheet action")
+                            }
+                        }
+                    }
+            }
+            #if os(macOS)
+                .frame(minWidth: 420, idealWidth: 480, minHeight: 440, idealHeight: 560)
+            #endif
+        }
     }
 
     private var title: Text {
@@ -107,255 +112,353 @@ public struct SignInView: View {
             : Text("Sign in again", comment: "Sign-in screen title when renewing an account")
     }
 
-    /// The account's server, found where it signed in last time, and then
-    /// its approval page — the same two steps a typed address and a tap on
-    /// "Sign in" take, without the typing or the tap.
-    private func startReauthenticationIfNeeded() async {
-        guard let reauthenticating, !hasStartedReauthentication else { return }
-        guard case .idle = model.phase else { return }
-        hasStartedReauthentication = true
-        await model.resolveKnownServer(
-            apiBase: reauthenticating.apiBase, host: reauthenticating.host,
-            environment: environment)
-        guard case .found = model.phase else { return }
-        await model.authorise(environment: environment) { dismiss() }
+    // MARK: - The screen
+
+    /// A centred column with room around it. Exactly one thing on it is
+    /// prominent — Continue — and everything else is small, muted text.
+    private var screen: some View {
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(spacing: AlohaMetrics.space5) {
+                    header
+                    form
+                    footer
+                }
+                .frame(maxWidth: 360)
+                .padding(.horizontal, AlohaMetrics.space5)
+                .padding(.vertical, AlohaMetrics.space6)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: geometry.size.height, alignment: .center)
+            }
+            .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize)
+            .scrollDismissesKeyboard(.interactively)
+        }
+        .background(palette.background.ignoresSafeArea())
+        .onChange(of: typed) { _, _ in
+            // Editing after a failure clears its line rather than leaving a
+            // stale explanation under a new address.
+            if case .failed = model.phase { model.reset() }
+        }
     }
 
-    // MARK: - Sections
-
-    /// Whose sign-in this is, so the approval page that follows is not a
-    /// surprise — and so it is clear nothing was lost.
-    private func reauthenticationSection(_ account: Reauthentication) -> some View {
-        Section {
-            Label {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(
-                        "Sign in as \(account.handle) to pick up where you left off.",
-                        comment: "Sign-in again explanation; the argument is the account's handle")
-                    Group {
-                        Text(
-                            "Your posts, drafts and settings are still here.",
-                            comment: "Sign-in again reassurance")
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(palette.secondaryLabel)
-                }
-            } icon: {
-                Image(systemName: AlohaSymbol.warning)
-                    .foregroundStyle(palette.accent)
+    private var header: some View {
+        VStack(spacing: AlohaMetrics.space3) {
+            AlohaLogoMark(size: 64)
+            Text("A calmer client for the social web.", comment: "Sign-in tagline")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(palette.label)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+            if let reauthenticating {
+                // Whose sign-in this is, so the approval page that follows is
+                // not a surprise — and so it is clear nothing was lost.
+                Text(
+                    "Sign in as \(reauthenticating.handle) to continue. Your posts and drafts are still here.",
+                    comment: "Sign-in again explanation; the argument is the account's handle"
+                )
+                .font(.subheadline)
+                .foregroundStyle(palette.secondaryLabel)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private var entrySection: some View {
-        Section {
-            TextField(
-                text: $typed,
-                prompt: Text(verbatim: "cloud.example.com or @you@cloud.example.com")
-            ) {
-                Text("Your server", comment: "Sign-in field label")
+    private var form: some View {
+        VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
+            field
+            if case .failed(let failure) = model.phase {
+                failureLine(failure)
             }
-            .focused($isFieldFocused)
-            .textContentType(.URL)
-            .autocorrectionDisabled()
-            #if os(iOS)
-                .textInputAutocapitalization(.never)
-                .keyboardType(.URL)
-            #endif
-            .onSubmit {
-                guard parsedAddress != nil else { return }
-                Task { await model.probe(typed, environment: environment) }
-            }
-            .accessibilityIdentifier("sign-in-server-field")
-
-            if !typed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                parsedAddress == nil
-            {
+            continueButton
+                .padding(.top, AlohaMetrics.space2)
+            if case .authorising = model.phase {
+                // Where the built-in sheet could not present, the approval
+                // opened in the browser instead — saying so stops this looking
+                // stuck.
                 Text(
-                    "That doesn't look like a server address. Try cloud.example.com or @you@cloud.example.com.",
-                    comment: "Sign-in validation"
+                    "If approval opened in your browser, finish there and you'll come straight back.",
+                    comment: "Sign-in browser fallback hint"
                 )
                 .font(.footnote)
-                .foregroundStyle(palette.destructive)
-            }
-
-            Button {
-                Task { await model.probe(typed, environment: environment) }
-            } label: {
-                Text("Continue", comment: "Sign-in action")
-            }
-            // Return continues on a hardware keyboard: the sheet is a Mac
-            // window, and its primary action must answer Return.
-            .keyboardShortcut(.defaultAction)
-            .disabled(parsedAddress == nil)
-            .accessibilityIdentifier("sign-in-continue")
-        } header: {
-            BrandMark(size: 72)
+                .foregroundStyle(palette.secondaryLabel)
+                .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
-                .padding(.bottom, AlohaMetrics.space3)
-        } footer: {
-            VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-                Text(
-                    "Aloha Social works with Nextcloud, Mastodon, and any server that speaks the Mastodon API.",
-                    comment: "Sign-in explanation")
-                Link(destination: URL(string: "https://nextcloud.com")!) {
-                    Text("What is Nextcloud?", comment: "Sign-in link")
-                }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private var parsedAddress: ServerProbe.ServerAddress? {
-        ServerProbe.ServerAddress(typed: typed)
-    }
-
-    /// Honest about what is happening, which is what makes the ten-second
-    /// budget feel intentional rather than slow.
-    private var probingSection: some View {
-        Section {
-            HStack(spacing: AlohaMetrics.space3) {
-                ProgressView()
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Looking for the API…", comment: "Sign-in probing state")
-                        .font(.subheadline)
-                    if let candidate = model.currentCandidate {
-                        Text(candidate)
-                            .font(.caption)
-                            .foregroundStyle(palette.secondaryLabel)
-                    }
-                }
-            }
+    private var field: some View {
+        TextField(
+            text: $typed,
+            prompt: Text(verbatim: "cloud.example.com or @you@cloud.example.com")
+        ) {
+            Text("Your server", comment: "Sign-in field label")
         }
+        .textFieldStyle(.plain)
+        .textContentType(.URL)
+        .autocorrectionDisabled()
+        #if os(iOS)
+            .textInputAutocapitalization(.never)
+            .keyboardType(.URL)
+        #endif
+        .submitLabel(.continue)
+        .focused($isFieldFocused)
+        .onSubmit(submit)
+        .disabled(isWorking)
+        .padding(.horizontal, AlohaMetrics.space3)
+        .frame(minHeight: 44)
+        .background(
+            palette.surfaceRaised,
+            in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerSmall, style: .continuous)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: AlohaMetrics.cornerSmall, style: .continuous)
+                .strokeBorder(
+                    isFailed ? palette.destructive.opacity(0.6) : palette.separator.opacity(0.6),
+                    lineWidth: 0.5)
+        )
+        .accessibilityIdentifier("sign-in-server-field")
     }
 
-    private func foundSection(_ outcome: ServerProbe.Outcome) -> some View {
-        Group {
-            Section {
-                ServerSummary(instance: outcome.instance)
-            }
-
-            if !outcome.instance.rules.isEmpty {
-                Section {
-                    ForEach(outcome.instance.rules) { rule in
-                        Text(rule.text).font(.footnote)
-                    }
-                } header: {
-                    Text("Server rules", comment: "Sign-in section header")
+    /// Continue, which turns into its own progress: no separate screen for
+    /// "looking", the button says it is working and the field waits.
+    private var continueButton: some View {
+        Button(action: submit) {
+            HStack(spacing: AlohaMetrics.space2) {
+                if isWorking {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(palette.onAccent)
+                    Text("Connecting…", comment: "Sign-in action while finding the server")
+                } else {
+                    Text("Continue", comment: "Sign-in action")
                 }
             }
-
-            Section {
-                Button {
-                    Task { await model.authorise(environment: environment) { dismiss() } }
-                } label: {
-                    Text("Sign in", comment: "Sign-in action")
-                }
-                .keyboardShortcut(.defaultAction)
-                .accessibilityIdentifier("sign-in-authorise")
-
-                // Nextcloud Social's client API cannot create an account — an
-                // account there is a Nextcloud account — so there is never a
-                // "Create account" button, only a way out to the server itself.
-                if let url = URL(string: "https://\(outcome.instance.domain)") {
-                    Link(destination: url) {
-                        Text("Create an account on this server", comment: "Sign-in link")
-                    }
-                }
-
-                Button {
-                    model.reset()
-                    isFieldFocused = true
-                } label: {
-                    Text("Use a different server", comment: "Sign-in action")
-                }
-            } footer: {
-                if outcome.winningCandidate.rank > 1 {
-                    Text(
-                        "Found at \(outcome.winningCandidate.explanation).",
-                        comment: "Which candidate answered")
-                }
-            }
+            .frame(maxWidth: .infinity)
         }
+        .buttonStyle(.alohaProminent)
+        // Return continues on a hardware keyboard: on the Mac the sheet is a
+        // window, and its primary action must answer Return.
+        .keyboardShortcut(.defaultAction)
+        // Never disabled: a faded button fails contrast, and while working it
+        // would fade the spinner with it. A tap with nothing typed goes to
+        // the field, and a second tap while working is ignored (`submit`).
+        .accessibilityIdentifier("sign-in-continue")
     }
 
-    private var authorisingSection: some View {
-        Section {
-            HStack(spacing: AlohaMetrics.space3) {
-                ProgressView()
-                Text("Waiting for your server…", comment: "Sign-in authorising state")
-            }
-        } footer: {
-            // Where the built-in sheet could not present, the approval opened
-            // in the browser instead — saying so stops this looking stuck.
-            Text(
-                "If approval opened in your browser, finish there and you'll come straight back.",
-                comment: "Sign-in browser fallback hint")
-        }
-    }
-
-    /// A genuine outcome for a self-hoster, and it must not read like a crash.
-    private func failureSection(_ failure: SignInModel.Failure) -> some View {
-        Section {
+    /// One short line under the field, with the field kept, and the escape
+    /// hatches for a self-hoster tucked under it.
+    private func failureLine(_ failure: SignInModel.Failure) -> some View {
+        VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
             Text(failure.message)
                 .font(.footnote)
                 .foregroundStyle(palette.destructive)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("sign-in-error")
 
             if let setupURL = failure.setupURL {
                 Link(destination: setupURL) {
                     Text("Open in browser", comment: "Account setup action")
                 }
-                .buttonStyle(.borderedProminent)
-            }
-
-            if !failure.attempted.isEmpty {
-                DisclosureGroup {
-                    ForEach(failure.attempted) { candidate in
-                        Text(candidate.base.absoluteString)
-                            .font(.caption.monospaced())
-                            .foregroundStyle(palette.secondaryLabel)
-                    }
-                } label: {
-                    Text("What was tried", comment: "Sign-in failure detail")
-                        .font(.footnote)
-                }
-            }
-
-            Button {
-                Task { await model.probe(typed, environment: environment) }
-            } label: {
-                Text("Try again", comment: "Sign-in failure action")
+                .modifier(TertiaryAction())
             }
 
             if failure.offersServerSnippet {
                 Button {
                     model.copyServerSnippet()
                 } label: {
-                    Text("Copy server setup instructions", comment: "Sign-in failure action")
+                    Text(
+                        "Copy setup instructions for the admin",
+                        comment: "Sign-in failure action: copies the web-server rules")
                 }
+                .modifier(TertiaryAction())
             }
 
             DisclosureGroup {
-                TextField(
-                    text: $model.manualBase,
-                    prompt: Text(verbatim: "https://cloud.example.com/index.php/apps/social/")
-                ) {
-                    Text("API address", comment: "Advanced sign-in field")
-                }
-                .autocorrectionDisabled()
-                #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                #endif
+                VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
+                    TextField(
+                        text: $model.manualBase,
+                        prompt: Text(verbatim: "https://cloud.example.com/index.php/apps/social/")
+                    ) {
+                        Text("API address", comment: "Advanced sign-in field")
+                    }
+                    .textFieldStyle(.roundedBorder)
+                    .autocorrectionDisabled()
+                    #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                    #endif
 
-                Button {
-                    Task { await model.useManualBase(environment: environment) }
-                } label: {
-                    Text("Use this address", comment: "Advanced sign-in action")
+                    Button {
+                        Task { await connectManually() }
+                    } label: {
+                        Text("Use this address", comment: "Advanced sign-in action")
+                    }
+                    .modifier(TertiaryAction())
+                    .disabled(model.manualBase.isEmpty)
                 }
-                .disabled(model.manualBase.isEmpty)
+                .padding(.top, AlohaMetrics.space1)
             } label: {
                 Text("Advanced", comment: "Sign-in advanced section")
                     .font(.footnote)
+                    .foregroundStyle(palette.secondaryLabel)
+            }
+            .tint(palette.secondaryLabel)
+        }
+    }
+
+    private var footer: some View {
+        VStack(spacing: AlohaMetrics.space2) {
+            Text("Works with Nextcloud and Mastodon servers.", comment: "Sign-in footnote")
+            // The Guideline 1.2 agreement (docs/11 §1.5): Continue is the
+            // agreement, and the rules are one tap away, read-only. The whole
+            // line is the button — a link inside running text is too small a
+            // target to tap.
+            Button {
+                isShowingRules = true
+            } label: {
+                Text(
+                    "By continuing you agree to the \(rulesLink).",
+                    comment: "Sign-in footnote; the argument is “community rules”, a link"
+                )
+                .foregroundStyle(palette.secondaryLabel)
+                // The target is the label's frame, so the room goes inside it.
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("sign-in-community-rules")
+
+            Button {
+                isExplainingServers = true
+            } label: {
+                Text("What's a server?", comment: "Sign-in help action")
+            }
+            .modifier(TertiaryAction())
+            .accessibilityIdentifier("sign-in-what-is-a-server")
+            .popover(isPresented: $isExplainingServers) {
+                ServerExplanation()
+                    .presentationCompactAdaptation(.popover)
             }
         }
+        .font(.footnote)
+        .foregroundStyle(palette.secondaryLabel)
+        .tint(palette.accent)
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var rulesLink: Text {
+        Text("community rules", comment: "Sign-in footnote link to the community rules")
+            .foregroundStyle(palette.accent)
+    }
+
+    // MARK: - State
+
+    private var trimmed: String { typed.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var isWorking: Bool {
+        switch model.phase {
+        case .probing, .found, .authorising: true
+        case .idle, .failed: false
+        }
+    }
+
+    private var isFailed: Bool {
+        if case .failed = model.phase { return true }
+        return false
+    }
+
+    // MARK: - Actions
+
+    private func submit() {
+        guard !isWorking else { return }
+        guard !trimmed.isEmpty else {
+            isFieldFocused = true
+            return
+        }
+        // Continuing is agreeing to the rules the line under the button links
+        // to — the agreement Guideline 1.2 asks for, made on this screen
+        // instead of on a sheet of its own.
+        TermsGate.recordAcceptance()
+        isFieldFocused = false
+        let address = trimmed
+        Task {
+            if let reauthenticating, address == reauthenticating.host {
+                await renew(reauthenticating)
+            } else {
+                await model.connect(address, environment: environment) { finish() }
+            }
+        }
+    }
+
+    /// The documented-unsupported escape hatch, then the same web step.
+    private func connectManually() async {
+        await model.useManualBase(environment: environment)
+        guard case .found = model.phase else { return }
+        await model.authorise(environment: environment) { finish() }
+    }
+
+    /// The account's server, found where it signed in last time, and then
+    /// its approval page — what a typed address and Continue do, without the
+    /// typing or the tap.
+    private func startReauthenticationIfNeeded() async {
+        guard let reauthenticating, !hasStartedReauthentication else { return }
+        guard case .idle = model.phase else { return }
+        hasStartedReauthentication = true
+        await renew(reauthenticating)
+    }
+
+    private func renew(_ account: Reauthentication) async {
+        await model.resolveKnownServer(
+            apiBase: account.apiBase, host: account.host, environment: environment)
+        guard case .found = model.phase else { return }
+        await model.authorise(environment: environment) { finish() }
+    }
+
+    /// A sheet closes; the first-run screen is replaced by the shell as soon
+    /// as the account exists, so it has nothing to do.
+    private func finish() {
+        if isSheet { dismiss() }
+    }
+}
+
+/// Small, muted text buttons: the screen's one prominent action is Continue.
+private struct TertiaryAction: ViewModifier {
+    @Environment(\.alohaPalette) private var palette
+
+    func body(content: Content) -> some View {
+        content
+            .font(.footnote)
+            .foregroundStyle(palette.secondaryLabel)
+            .buttonStyle(.borderless)
+            .frame(minHeight: 32)
+            .contentShape(Rectangle())
+    }
+}
+
+/// What a server is, for someone who has never needed to know.
+private struct ServerExplanation: View {
+    @Environment(\.alohaPalette) private var palette
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
+            Text(
+                "A server is where your account lives. It can be a Nextcloud with Social, a Mastodon instance, or any server that speaks the Mastodon API.",
+                comment: "Sign-in server explanation")
+            Text(
+                "Accounts are created on the server, not in this app.",
+                comment: "Sign-in server explanation")
+            Text("Aloha Social has no account of its own.", comment: "Sign-in server explanation")
+        }
+        .font(.footnote)
+        .foregroundStyle(palette.secondaryLabel)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(idealWidth: 300, maxWidth: 320, alignment: .leading)
+        .padding(AlohaMetrics.space4)
+        .accessibilityElement(children: .combine)
     }
 }

@@ -58,16 +58,24 @@ optional.
 
 ### 1.5 Terms of use
 
-- First launch, before any content is shown, presents a short EULA covering
-  zero tolerance for objectionable content and abusive users, with Accept /
-  Decline. Declining exits onboarding.
-- The accepted version and date are stored; a changed version re-prompts.
-- Linked from Settings → About thereafter.
+- The agreement is made on the sign-in screen, before any content is shown
+  (docs/03 §8): under Continue it says "By continuing you agree to the
+  community rules.", and pressing Continue records it
+  (`TermsGate.recordAcceptance()`). "Community rules" opens the terms —
+  zero tolerance for objectionable content and abusive users, reporting,
+  blocking, what moderators do — read-only in a sheet
+  (`CommunityRulesView`). Not continuing means not signing in, so no content
+  is ever shown without the agreement.
+- The accepted version and date are stored (`aloha.acceptedTermsVersion`,
+  `aloha.acceptedTermsAt`). People who accepted the earlier terms sheet are
+  unaffected; a changed version is agreed to again at the next sign-in.
+- Not yet linked from Settings → About.
 - The instance's own rules (`/api/v1/instance/rules`), privacy policy
-  (`/instance/privacy_policy`) and terms (`/instance/terms_of_service`) are
-  shown at sign-in and linked from account settings. **Both of the latter 404
-  where the administrator has published none** — the row is hidden in that case,
-  never shown broken.
+  (`/instance/privacy_policy`) and terms (`/instance/terms_of_service`) belong
+  to account settings (About this server), not to sign-in — the server's own
+  web login is where it presents itself. **Both of the latter 404 where the
+  administrator has published none** — the row is hidden in that case, never
+  shown broken.
 
 ## 2. Account deletion path
 

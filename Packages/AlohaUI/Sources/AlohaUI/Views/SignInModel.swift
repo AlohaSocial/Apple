@@ -44,24 +44,45 @@ public final class SignInModel {
     private var typedHost = ""
     private let logger = Logger(subsystem: "social.aloha.app", category: "signin")
 
-    /// A model that already knows where the account lives — the introduction
-    /// probes the server before it hands over, so sign-in opens on the server
-    /// card rather than asking for the address again.
-    public init(preloaded: ServerProbe.Outcome? = nil) {
-        guard let preloaded else { return }
-        outcome = preloaded
-        typedHost = preloaded.instance.domain
-        phase = .found(preloaded)
-    }
+    public init() {}
 
-    /// Back to the address field, for "use a different server" or a fresh
-    /// attempt from Settings → Add account.
+    /// Back to the address field, with any failure cleared — the person is
+    /// typing a different address.
     public func reset() {
         outcome = nil
         typedHost = ""
         currentCandidate = nil
         manualBase = ""
         phase = .idle
+    }
+
+    // MARK: - Connecting
+
+    /// The sign-in screen's one action: find the server, then go straight on
+    /// to its own approval page. There is no "found your server" stop in
+    /// between — the address was the person's whole answer, and the web
+    /// login is where they see whose server it is.
+    public func connect(
+        _ typed: String, environment: AppEnvironment, onSuccess: @escaping () -> Void
+    ) async {
+        await probe(typed, environment: environment)
+        guard case .found = phase else { return }
+        await authorise(environment: environment, onSuccess: onSuccess)
+    }
+
+    /// Whether a sign-in stopped because the person closed the approval page
+    /// (or the sheet that asked for it) rather than because something broke.
+    /// That is a change of mind, not a failure: it goes back to the field
+    /// with nothing to apologise for.
+    static func isUserCancellation(_ error: any Error) -> Bool {
+        if error is CancellationError { return true }
+        if let error = error as? ASWebAuthenticationSessionError {
+            return error.code == .canceledLogin
+        }
+        if let error = error as? WebAuthenticator.AuthenticationError {
+            return error == .cancelled
+        }
+        return false
     }
 
     // MARK: - Probing
@@ -71,8 +92,7 @@ public final class SignInModel {
             phase = .failed(
                 Failure(
                     message: String(
-                        localized:
-                            "That doesn't look like a server address. Try cloud.example.com, https://cloud.example.com or http://192.168.1.10.",
+                        localized: "That doesn't look like a server address.",
                         comment: "Sign-in validation failure"),
                     attempted: [], offersServerSnippet: false))
             return
@@ -90,11 +110,14 @@ public final class SignInModel {
         } catch let failure as ServerProbe.ProbeFailure {
             switch failure {
             case .noCandidateAnswered(let attempted):
+                // What was tried is for whoever runs the server, not for the
+                // screen: the log keeps it, the screen keeps one line.
+                logger.notice(
+                    "no API found; tried \(attempted.map(\.base.absoluteString), privacy: .public)")
                 phase = .failed(
                     Failure(
                         message: String(
-                            localized:
-                                "Couldn't find a Mastodon API at that address. If this is a Nextcloud, its administrator may still need to apply the web-server rules.",
+                            localized: "No Nextcloud or Mastodon server answered at that address.",
                             comment: "Sign-in discovery failure"),
                         attempted: attempted,
                         offersServerSnippet: true))
@@ -245,6 +268,10 @@ public final class SignInModel {
                 capabilities: capabilities, token: token.accessToken)
 
             onSuccess()
+        } catch let error where Self.isUserCancellation(error) {
+            // Closed the approval page: back to the field, quietly.
+            logger.info("sign-in cancelled by the person")
+            phase = .idle
         } catch {
             logger.error("sign-in failed: \(String(describing: error), privacy: .public)")
             let apiError = error as? APIError

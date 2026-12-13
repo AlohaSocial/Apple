@@ -32,23 +32,12 @@ struct ComposerPresentation: Identifiable {
     var fromComposeButton = false
 }
 
-/// A sign-in sheet's input: where the person wants to go, and the server the
-/// introduction already found. Presented by item so every opening gets a
-/// fresh identity and a model built from this value.
+/// A sign-in sheet's input: a new account, or the expired one to renew.
+/// Presented by item so every opening gets a fresh identity and a fresh model.
 struct SignInPresentation: Identifiable {
     let id = UUID()
-    var address = ""
-    var outcome: ServerProbe.Outcome?
     /// Set when the sheet renews an expired account rather than adding one.
     var reauthenticating: SignInView.Reauthentication?
-}
-
-extension SignInView {
-    init(_ request: SignInPresentation) {
-        self.init(
-            address: request.address, outcome: request.outcome,
-            reauthenticating: request.reauthenticating)
-    }
 }
 
 /// The smaller sheets a status or an account can put up: one enum, so the
@@ -119,12 +108,11 @@ struct ShellSheets: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(item: $signIn) { request in
-                SignInView(request)
+                SignInView(reauthenticating: request.reauthenticating)
                     #if os(macOS)
-                        // A sign-in form at the sheet default is a cramped
-                        // column: the address field, the server card and the
-                        // rules all compete. A Mac sheet earns a real size.
-                        .frame(minWidth: 520, idealWidth: 560, minHeight: 480, idealHeight: 560)
+                        // One field and one button: a compact sheet, just
+                        // big enough for the column not to scroll.
+                        .frame(minWidth: 400, idealWidth: 440, minHeight: 440, idealHeight: 480)
                     #endif
             }
             #if os(macOS)
