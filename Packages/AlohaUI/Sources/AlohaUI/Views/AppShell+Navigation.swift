@@ -116,19 +116,25 @@ extension ThemedAppShell {
         repairFeedSelection(session.visibleModes)
     }
 
-    /// The shell for this screen. Not type-erased: the swap on an iPhone Duo
-    /// is a branch SwiftUI can see, and what must outlive it — the feeds'
-    /// models, each stack's routes, the media on show — is held above it, in
-    /// this view's state (`feedModels`, `tabPaths`, `sidebarPaths`), rather
-    /// than in either shell. Each tab's screen is erased where it is built
-    /// (`iPadDestination`), so the type stays small.
+    /// The shell for this screen. The swap on an iPhone Duo stays a branch
+    /// SwiftUI can see, and what must outlive it — the feeds' models, each
+    /// stack's routes, the media on show — is held above it, in this view's
+    /// state (`feedModels`, `tabPaths`, `sidebarPaths`), rather than in either
+    /// shell.
+    ///
+    /// Each branch is erased, though. In a Release build the optimiser sees
+    /// through every `some View` in this module, so without the `AnyView` the
+    /// concrete type of `content` holds the whole tab or sidebar shell, and
+    /// every frame above it sets aside stack for that type again. On iOS the
+    /// main thread has 1 MB: the first TestFlight build (2026121302) ran out
+    /// of it while building the iPad shell on an iPhone Duo.
     @ViewBuilder
     func shell(_ session: AccountSession) -> some View {
         #if os(iOS)
             if usesSidebar {
-                iPadShell(session)
+                AnyView(iPadShell(session))
             } else {
-                tabShell(session)
+                AnyView(tabShell(session))
             }
         #elseif os(visionOS)
             visionShell(session)
