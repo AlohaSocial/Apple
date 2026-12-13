@@ -24,8 +24,14 @@ public final class WebAuthenticator {
     public static let shared = WebAuthenticator()
 
     private let contextProvider = AnchorProvider()
-    private var pending: (state: String, continuation: CheckedContinuation<URL, any Error>)?
+    private var pending:
+        (attempt: Int, state: String, continuation: CheckedContinuation<URL, any Error>)?
     private var session: ASWebAuthenticationSession?
+    /// Counts attempts, so each session's completion can say which one it
+    /// belongs to. Cancelling a session does not silence it: its completion
+    /// still arrives, later, with a cancellation — and by then a retry's
+    /// attempt is the one pending, which it used to fail.
+    private var attempts = 0
     private let logger = Logger(subsystem: "social.aloha.app", category: "webauth")
 
     private init() {}
@@ -44,16 +50,19 @@ public final class WebAuthenticator {
         }
         session?.cancel()
         session = nil
+        attempts += 1
+        let attempt = attempts
 
         return try await withCheckedThrowingContinuation { continuation in
-            self.pending = (state, continuation)
+            self.pending = (attempt, state, continuation)
 
             // **Explicitly `@Sendable`**: the completion is delivered on a
             // background XPC queue, and an actor-isolated closure called from
             // there trips Swift's runtime isolation check and traps.
             let completion: @Sendable (URL?, (any Error)?) -> Void = { callback, error in
                 Task { @MainActor in
-                    WebAuthenticator.shared.finish(callback: callback, error: error)
+                    WebAuthenticator.shared.finish(
+                        attempt: attempt, callback: callback, error: error)
                 }
             }
 
@@ -81,8 +90,8 @@ public final class WebAuthenticator {
     /// which is how the browser fallback completes.
     @discardableResult
     public func deliver(_ callback: URL) -> Bool {
-        guard pending != nil, callback.host() == "oauth-callback" else { return false }
-        finish(callback: callback, error: nil)
+        guard let pending, callback.host() == "oauth-callback" else { return false }
+        finish(attempt: pending.attempt, callback: callback, error: nil)
         return true
     }
 
@@ -100,8 +109,11 @@ public final class WebAuthenticator {
     /// browser rather than looking stuck.
     public var isAwaitingCallback: Bool { pending != nil }
 
-    private func finish(callback: URL?, error: (any Error)?) {
-        guard let pending else { return }
+    /// Ends `attempt`, if it is still the one pending. A completion from a
+    /// session that was cancelled or replaced finds a newer attempt, or
+    /// none, and is ignored.
+    private func finish(attempt: Int, callback: URL?, error: (any Error)?) {
+        guard let pending, pending.attempt == attempt else { return }
         self.pending = nil
         session = nil
 
