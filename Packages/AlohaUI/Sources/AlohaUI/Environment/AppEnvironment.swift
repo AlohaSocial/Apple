@@ -246,7 +246,9 @@ public final class AppEnvironment {
         capabilities: ServerCapabilities,
         token: String
     ) async throws -> AccountSession {
-        if let existing = existingSession(instanceHost: instanceHost, serverAccountID: account.id) {
+        if let existing = existingSession(
+            apiBase: apiBase, instanceHost: instanceHost, serverAccountID: account.id)
+        {
             return try await signInAgain(existing, account: account, token: token)
         }
         let id = UUID()
@@ -277,11 +279,89 @@ public final class AppEnvironment {
 
     /// The account already signed in on this server as this person, if any:
     /// signing in to it again is a new token for it, not a second account.
-    func existingSession(instanceHost: String, serverAccountID: String) -> AccountSession? {
-        sessions.first {
-            $0.snapshot.instanceHost.lowercased() == instanceHost.lowercased()
+    ///
+    /// "This server" is the one the sign-in actually reached, by its API
+    /// address. The domain and the account id are both the answering
+    /// server's word, and a server that named another's domain and one of
+    /// its accounts' public ids would otherwise have its own token and
+    /// profile written over that account.
+    func existingSession(
+        apiBase: URL, instanceHost: String, serverAccountID: String
+    ) -> AccountSession? {
+        guard let key = apiBase.serverKey else { return nil }
+        return sessions.first {
+            Self.apiKeys(of: $0).contains(key)
+                && $0.snapshot.instanceHost.lowercased() == instanceHost.lowercased()
                 && $0.snapshot.serverAccountID == serverAccountID
         }
+    }
+
+    // MARK: - Client registrations
+
+    /// The keys an account's server is known by: its API address now, and the
+    /// one it signed in at, which a re-probe on the same host may have moved
+    /// on from (a port, a rewrite).
+    private static func apiKeys(of session: AccountSession) -> Set<String> {
+        Set(
+            [session.capabilities.apiBase.serverKey, session.snapshot.apiBase.serverKey]
+                .compactMap { $0 })
+    }
+
+    /// The key earlier builds kept an account's registration under — the
+    /// instance's domain — where it can be believed: the API's own host, or a
+    /// domain the API host sits under (Mastodon's `WEB_DOMAIN`). Any other
+    /// domain is only the server's claim, and the registration under it may
+    /// be another server's.
+    private static func legacyKey(of session: AccountSession) -> String? {
+        let domain = session.snapshot.instanceHost.lowercased()
+        guard let apiHost = session.capabilities.apiBase.host()?.lowercased(), !domain.isEmpty
+        else { return nil }
+        if domain == apiHost { return domain }
+        return domain.contains(".") && ServerProbe.isHost(apiHost, under: domain) ? domain : nil
+    }
+
+    /// Every key the app's registration for an account's server may be kept
+    /// under: its API addresses, and the instance domain earlier builds used.
+    private static func registrationKeys(of session: AccountSession) -> Set<String> {
+        apiKeys(of: session).union([legacyKey(of: session)].compactMap { $0 })
+    }
+
+    /// The app's client registration with the server at `apiBase`, if it
+    /// already has one there.
+    ///
+    /// Kept under the API address's `serverKey`, never under the domain the
+    /// server reports: a server that named another's domain would otherwise
+    /// be sent that server's client secret. Earlier builds did key by the
+    /// domain, which is the same key on most servers but not where the API
+    /// is on another host or port (Mastodon's `WEB_DOMAIN`). Such a
+    /// registration is still found — only through an account here that
+    /// signed in at this very API address, under a domain that API host
+    /// belongs to (`legacyKey(of:)`) — and is copied to the new key, so
+    /// nobody registers the app a second time.
+    func clientRegistration(for apiBase: URL) -> ClientRegistration? {
+        guard let key = apiBase.serverKey else { return nil }
+        if let current = try? credentials.registration(forHost: key) { return current }
+        for session in sessions where Self.apiKeys(of: session).contains(key) {
+            guard let legacy = Self.legacyKey(of: session), legacy != key,
+                var registration = try? credentials.registration(forHost: legacy)
+            else { continue }
+            registration.host = key
+            try? credentials.setRegistration(registration)
+            return registration
+        }
+        return nil
+    }
+
+    /// Remembers a fresh registration with the server at `apiBase`, under the
+    /// key `clientRegistration(for:)` finds it by.
+    func saveClientRegistration(
+        clientID: String, clientSecret: String, for apiBase: URL
+    ) throws -> ClientRegistration {
+        guard let key = apiBase.serverKey else { throw APIError.invalidResponse }
+        let registration = ClientRegistration(
+            host: key, clientID: clientID, clientSecret: clientSecret)
+        try credentials.setRegistration(registration)
+        return registration
     }
 
     /// A fresh sign-in to an account that is already here — the usual answer
@@ -351,12 +431,12 @@ public final class AppEnvironment {
         try? credentials.removeToken(for: id)
         try? credentials.removeNextcloudCredentials(for: id)
         try? credentials.removePushKeys(for: id)
-        let host = session.snapshot.instanceHost
-        let others = sessions.filter { $0.id != id }
-        if !others.contains(where: { $0.snapshot.instanceHost.lowercased() == host.lowercased() }) {
-            // The app's registration with that server, which no other
-            // account here uses any more.
-            try? credentials.removeRegistration(forHost: host)
+        // The app's registration with that server, under each key it may be
+        // kept by, where no other account here is known by that key still.
+        let stillUsed = sessions.filter { $0.id != id }
+            .reduce(into: Set<String>()) { $0.formUnion(Self.registrationKeys(of: $1)) }
+        for key in Self.registrationKeys(of: session).subtracting(stillUsed) {
+            try? credentials.removeRegistration(forHost: key)
         }
 
         // What the extensions and the system hold for it.
@@ -382,7 +462,7 @@ public final class AppEnvironment {
     /// A revocation failure does not block local sign-out.
     private func revokeToken(for session: AccountSession) async {
         guard let token = try? credentials.token(for: session.id),
-            let registration = try? credentials.registration(forHost: session.snapshot.instanceHost)
+            let registration = clientRegistration(for: session.capabilities.apiBase)
         else { return }
 
         let service = OAuthService(transport: transport)
@@ -394,16 +474,27 @@ public final class AppEnvironment {
 
     // MARK: - Capabilities
 
-    private func refreshCapabilitiesIfStale(_ session: AccountSession) async {
+    func refreshCapabilitiesIfStale(_ session: AccountSession) async {
         guard session.capabilities.isStale() else { return }
 
         let probe = ServerProbe(transport: transport)
-        guard let instance = await probe.fetchInstance(base: session.capabilities.apiBase) else {
+        guard let resolved = await probe.resolveInstance(base: session.capabilities.apiBase)
+        else {
             // A 404 where a route should exist may mean an administrator added
             // or removed the rewrite; re-probe, at most once an hour.
             await reprobeAPIBase(session)
             return
         }
+        // An answer that came from another host, through a redirect, is not
+        // this server's: its streaming address and the rest would otherwise
+        // be adopted as though it were. The same rule as a re-probe.
+        guard
+            ServerProbe.mayAdopt(apiBase: resolved.base, replacing: session.capabilities.apiBase)
+        else {
+            logger.notice("instance answered from another host; keeping the stored capabilities")
+            return
+        }
+        let instance = resolved.instance
 
         let nodeInfo = await probe.fetchNodeInfo(
             origin: session.capabilities.apiBase.originString)

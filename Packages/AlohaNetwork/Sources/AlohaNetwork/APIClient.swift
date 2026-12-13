@@ -345,12 +345,31 @@ extension URL {
 
     /// The port to compare: the explicit one, or the scheme default.
     private static func normalisedPort(_ url: URL) -> Int? {
-        if let port = url.port { return port }
-        switch url.scheme?.lowercased() {
-        case "https": return 443
-        case "http": return 80
+        url.port ?? defaultPort(forScheme: url.scheme)
+    }
+
+    private static func defaultPort(forScheme scheme: String?) -> Int? {
+        switch scheme?.lowercased() {
+        case "https", "wss": return 443
+        case "http", "ws": return 80
         default: return nil
         }
+    }
+
+    /// The server this URL reaches, as a key: the host in lower case, and
+    /// the port when it is not the scheme's default.
+    ///
+    /// What the app trusts a server by — its client registration, and which
+    /// account a sign-in renews. Read from the address actually contacted,
+    /// never from what the server says about itself: an instance's `domain`
+    /// is the server's own claim, and one that named another server's domain
+    /// would otherwise be handed that server's registration and accounts.
+    /// The scheme is left out, so http and https on one host share a key,
+    /// as they share a server.
+    public var serverKey: String? {
+        guard let host = host()?.lowercased(), !host.isEmpty else { return nil }
+        guard let port, port != Self.defaultPort(forScheme: scheme) else { return host }
+        return "\(host):\(port)"
     }
 
     /// An API base always ends in `/`, so `appending(path:)` composes rather
