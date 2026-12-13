@@ -495,16 +495,6 @@ struct PathEncodingTests {
         #expect(url.path(percentEncoded: false).hasSuffix("/reactions/🌺"))
     }
 
-    @Test("An interest's tag is encoded once, whatever its letters")
-    func interestTags() {
-        #expect(path(Endpoint.interests.remove("café")) == "/api/v1/interests/caf%C3%A9")
-        #expect(
-            path(Endpoint.interests.pin("über_alles")) == "/api/v1/interests/%C3%BCber_alles/pin")
-        #expect(
-            path(Endpoint.interests.unpin("two words")) == "/api/v1/interests/two%20words/unpin")
-        #expect(path(Endpoint.interests.move("🌺", to: 2)) == "/api/v1/interests/%F0%9F%8C%BA/move")
-    }
-
     @Test("A user name in a path is encoded once")
     func accountInfoUsername() {
         #expect(

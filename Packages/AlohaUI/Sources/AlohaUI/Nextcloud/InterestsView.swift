@@ -264,7 +264,7 @@ public struct InterestsView: View {
         } description: {
             if state.thin || state.interests.isEmpty {
                 Text(
-                    "Your server learns which hashtags you read and builds this feed from them. Read a little, or add some interests in Settings.",
+                    "For you ranks posts from the people you follow, what you read and what is popular. Follow a few people, or read a little.",
                     comment: "Empty interests feed explanation")
             } else {
                 Text(
@@ -273,7 +273,7 @@ public struct InterestsView: View {
             }
         } actions: {
             NavigationLink(value: Route.interests) {
-                Text("Add interests", comment: "Empty interests feed action")
+                Text("For you settings", comment: "Empty interests feed action")
             }
             .buttonStyle(.borderedProminent)
         }
@@ -492,10 +492,6 @@ struct InterestsSettingsView: View {
     @Binding var state: InterestsState
     @Binding var isLoaded: Bool
 
-    @State private var newTag = ""
-    @State private var suggestions: [Tag] = []
-    @State private var isAdding = false
-    @State private var isShowingCandidates = false
     @State private var isConfirmingReset = false
     @State private var errorMessage: String?
     @State private var languageDraft = ""
@@ -525,7 +521,6 @@ struct InterestsSettingsView: View {
             Group {
                 learningSection
                 cloudSection
-                if !state.candidates.isEmpty { candidatesSection }
                 languagesSection
                 resetSection
             }
@@ -604,94 +599,18 @@ struct InterestsSettingsView: View {
     private var cloudSection: some View {
         Section {
             if state.interests.isEmpty {
-                Text("No interests yet. Add one below.", comment: "Empty interest cloud")
+                Text("No interests yet.", comment: "Empty interest cloud")
                     .font(.footnote)
                     .foregroundStyle(palette.secondaryLabel)
             } else {
-                InterestCloud(tags: state.interests) { tag in
-                    Task { await remove(tag) }
-                } onTogglePin: { tag in
-                    Task { await togglePin(tag) }
-                }
+                InterestCloud(tags: state.interests)
             }
-
-            VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-                HStack(spacing: AlohaMetrics.space2) {
-                    Text(verbatim: "#")
-                        .foregroundStyle(palette.tertiaryLabel)
-                    TextField(
-                        String(localized: "Add a hashtag", comment: "Interests add field prompt"),
-                        text: $newTag
-                    )
-                    .textFieldStyle(.plain)
-                    #if os(iOS)
-                        .textInputAutocapitalization(.never)
-                    #endif
-                    .autocorrectionDisabled()
-                    .onSubmit { Task { await add(newTag) } }
-                    .accessibilityLabel(
-                        Text("Hashtag to add", comment: "Interests add field label"))
-
-                    Button {
-                        Task { await add(newTag) }
-                    } label: {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.title2)
-                            .frame(width: 44, height: 44)
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(!canAdd || isAdding)
-                    .accessibilityLabel(Text("Add interest", comment: "Interests add action"))
-                }
-
-                if !suggestions.isEmpty {
-                    ScrollView(.horizontal) {
-                        AlohaGlassContainer(spacing: AlohaMetrics.space2) {
-                            HStack(spacing: AlohaMetrics.space2) {
-                                ForEach(suggestions) { tag in
-                                    Button {
-                                        Task { await add(tag.name) }
-                                    } label: {
-                                        Text(verbatim: "#\(tag.name)")
-                                            .font(.footnote)
-                                            .padding(.horizontal, AlohaMetrics.space3)
-                                            .frame(minHeight: 32)
-                                    }
-                                    .buttonStyle(.bordered)
-                                }
-                            }
-                        }
-                    }
-                    .scrollIndicators(.hidden)
-                }
-            }
-            .task(id: newTag) { await suggest() }
         } header: {
             Text("Interests", comment: "Interests section")
         } footer: {
             Text(
-                "Bigger means the server is surer. Pinned interests stay put whatever you read.",
+                "Learned from what you read. Bigger means the server is surer.",
                 comment: "Interest cloud explanation")
-        }
-    }
-
-    private var candidatesSection: some View {
-        Section {
-            DisclosureGroup(isExpanded: $isShowingCandidates) {
-                InterestChips(tags: state.candidates, symbol: "plus") { tag in
-                    Task { await add(tag.tag) }
-                }
-            } label: {
-                Text(
-                    "^[\(state.candidates.count) hashtag](inflect: true) learned, not yet an interest",
-                    comment: "Interests candidates disclosure"
-                )
-                .font(.subheadline)
-            }
-        } footer: {
-            Text(
-                "Hashtags you have read but not enough to count. Tap one to make it an interest.",
-                comment: "Interests candidates explanation")
         }
     }
 
@@ -764,8 +683,6 @@ struct InterestsSettingsView: View {
     }
 
     // MARK: - State
-
-    private var canAdd: Bool { Tag.normalise(newTag) != nil }
 
     private var isLanguageDraftValid: Bool {
         let code = languageDraft.trimmingCharacters(in: .whitespaces).lowercased()
@@ -854,26 +771,6 @@ struct InterestsSettingsView: View {
         }
     }
 
-    private func add(_ raw: String) async {
-        guard !isAdding, !isWorking, let tag = Tag.normalise(raw) else { return }
-        let submittedDraft = newTag
-        isAdding = true
-        defer { isAdding = false }
-        if await apply(Endpoint.interests.add(tag)), newTag == submittedDraft {
-            newTag = ""
-            suggestions = []
-        }
-    }
-
-    private func remove(_ tag: InterestTag) async {
-        await apply(Endpoint.interests.remove(tag.tag))
-    }
-
-    private func togglePin(_ tag: InterestTag) async {
-        await apply(
-            tag.pinned ? Endpoint.interests.unpin(tag.tag) : Endpoint.interests.pin(tag.tag))
-    }
-
     private func reset() async {
         await apply(Endpoint.interests.reset)
     }
@@ -889,31 +786,14 @@ struct InterestsSettingsView: View {
             }
         }
     }
-
-    private func suggest() async {
-        guard let query = Tag.normalise(newTag), query.count >= 2 else {
-            suggestions = []
-            return
-        }
-        try? await Task.sleep(for: .milliseconds(250))
-        guard !Task.isCancelled else { return }
-        let found = try? await session.client.decode(
-            SearchResults.self, from: Endpoint.search.search(query, type: "hashtags", limit: 6))
-        guard !Task.isCancelled else { return }
-        let mine = Set(state.interests.map(\.id))
-        suggestions = (found?.hashtags ?? []).filter { !mine.contains($0.id) }
-    }
 }
 
-// MARK: - Cloud and chips
+// MARK: - Cloud
 
 /// The interests as a cloud: every tag a chip, its size following the score.
+/// What was learned, to read; the server takes no edits of it.
 struct InterestCloud: View {
-    @Environment(\.alohaPalette) private var palette
-
     let tags: [InterestTag]
-    let onRemove: (InterestTag) -> Void
-    let onTogglePin: (InterestTag) -> Void
 
     private var maximum: Double { max(tags.map(\.score).max() ?? 1, 0.001) }
 
@@ -924,88 +804,22 @@ struct InterestCloud: View {
                     chip(tag)
                 }
                 .buttonStyle(.plain)
-                // The chip is the way in; the two actions are where a list
-                // keeps them — one swipe away, rather than an xmark wedged
-                // inside the chip that inflates every row to fit its 44-point
-                // target and makes the cloud look like a row of buttons.
-                .swipeActions(edge: .trailing) {
-                    Button {
-                        onTogglePin(tag)
-                    } label: {
-                        Label {
-                            Text(
-                                tag.pinned ? "Unpin" : "Pin",
-                                comment: "Interest action")
-                        } icon: {
-                            Image(systemName: tag.pinned ? "pin.slash" : "pin")
-                        }
-                    }
-                    .tint(palette.accent)
-
-                    Button(role: .destructive) {
-                        onRemove(tag)
-                    } label: {
-                        Label {
-                            Text("Remove", comment: "Interest action")
-                        } icon: {
-                            Image(systemName: "xmark")
-                        }
-                    }
-                }
-                .contextMenu {
-                    Button {
-                        onTogglePin(tag)
-                    } label: {
-                        Label {
-                            Text(
-                                tag.pinned ? "Unpin" : "Pin",
-                                comment: "Interest action")
-                        } icon: {
-                            Image(systemName: tag.pinned ? "pin.slash" : "pin")
-                        }
-                    }
-                    Button(role: .destructive) {
-                        onRemove(tag)
-                    } label: {
-                        Label {
-                            Text("Remove", comment: "Interest action")
-                        } icon: {
-                            Image(systemName: "xmark")
-                        }
-                    }
-                }
             }
         }
         .padding(.vertical, AlohaMetrics.space1)
     }
 
-    /// One interest: the tag, weighted by score and marked when pinned. Two
-    /// sizes rather than four — a cloud of five different sizes reads as
-    /// noise, and the difference between a strong and a weak interest is one
-    /// step of emphasis.
+    /// One interest: the tag, weighted by score. Two sizes rather than four —
+    /// a cloud of five different sizes reads as noise, and the difference
+    /// between a strong and a weak interest is one step of emphasis.
     private func chip(_ tag: InterestTag) -> some View {
-        HStack(spacing: AlohaMetrics.space1) {
-            if tag.pinned {
-                Image(systemName: "pin.fill")
-                    .font(.caption2)
-                    .accessibilityLabel(
-                        Text("Pinned", comment: "Interest pinned state"))
-            }
-            Text(verbatim: "#\(tag.tag)")
-                .font(font(for: tag))
-        }
-        .padding(.horizontal, AlohaMetrics.space3)
-        .padding(.vertical, AlohaMetrics.space2)
-        .frame(minHeight: 36)
-        .background {
-            if tag.pinned { Capsule().fill(palette.accentMuted) }
-        }
-        .unifiedGlass(.regular, in: Capsule())
-        .accessibilityLabel(
-            // verbatim, because the whole label is one interpolated string: a
-            // Text initialised from a localised key cannot take a ternary of
-            // Strings, and verbatim takes no comment of its own.
-            Text(verbatim: tag.pinned ? "\(tag.tag), pinned" : tag.tag))
+        Text(verbatim: "#\(tag.tag)")
+            .font(font(for: tag))
+            .padding(.horizontal, AlohaMetrics.space3)
+            .padding(.vertical, AlohaMetrics.space2)
+            .frame(minHeight: 36)
+            .unifiedGlass(.regular, in: Capsule())
+            .accessibilityLabel(Text(verbatim: tag.tag))
     }
 
     /// The cloud's weight as two steps of emphasis, so it grows with the
@@ -1013,36 +827,6 @@ struct InterestCloud: View {
     private func font(for tag: InterestTag) -> Font {
         let weight = min(max(tag.score / maximum, 0), 1)
         return weight >= 0.5 ? .subheadline.weight(.semibold) : .footnote
-    }
-}
-
-/// Candidates as plain chips with one action.
-struct InterestChips: View {
-    let tags: [InterestTag]
-    let symbol: String
-    let onTap: (InterestTag) -> Void
-
-    var body: some View {
-        AlohaGlassContainer(spacing: AlohaMetrics.space2) {
-            FlowLayout(spacing: AlohaMetrics.space2) {
-                ForEach(tags) { tag in
-                    Button {
-                        onTap(tag)
-                    } label: {
-                        HStack(spacing: AlohaMetrics.space1) {
-                            Image(systemName: symbol).font(.caption)
-                            Text(verbatim: "#\(tag.tag)").font(.footnote)
-                        }
-                        .padding(.horizontal, AlohaMetrics.space3)
-                        .frame(minHeight: 36)
-                    }
-                    .buttonStyle(.bordered)
-                    .accessibilityLabel(
-                        Text("Add \(tag.tag)", comment: "Interest candidate action"))
-                }
-            }
-        }
-        .padding(.vertical, AlohaMetrics.space1)
     }
 }
 
