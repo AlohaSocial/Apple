@@ -266,7 +266,11 @@ public struct StoryComposerSheet: View {
     private var mediaPicker: some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space4) {
             storyCanvas
-            recentStrip
+            // Not on the Mac, which cannot read the library (`loadRecents`):
+            // its placeholders would never fill.
+            #if os(iOS) || os(visionOS)
+                recentStrip
+            #endif
 
             AlohaHint(
                 id: "story-canvas",
@@ -683,13 +687,20 @@ public struct StoryComposerSheet: View {
 
     /// The last ten pictures, once the library has agreed to be read. The
     /// composer works without them: the system picker needs no permission.
+    ///
+    /// iPhone, iPad and Vision Pro only, like "Post my last photo": the Mac
+    /// app has no photo-library usage description or sandbox entitlement,
+    /// and asking without them fails — the Mac picks through the system
+    /// picker, which needs neither.
     private func loadRecents() async {
-        guard recents.isEmpty, !recentAccessDenied else { return }
-        guard await RecentPhotos.requestAccess() else {
-            recentAccessDenied = true
-            return
-        }
-        recents = RecentPhotos.latest(limit: 10)
+        #if os(iOS) || os(visionOS)
+            guard recents.isEmpty, !recentAccessDenied else { return }
+            guard await RecentPhotos.requestAccess() else {
+                recentAccessDenied = true
+                return
+            }
+            recents = RecentPhotos.latest(limit: 10)
+        #endif
     }
 
     /// A picture picked from the recent strip, down the same road as one the

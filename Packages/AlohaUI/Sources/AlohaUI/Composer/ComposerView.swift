@@ -18,6 +18,9 @@ public struct ComposerView: View {
     @Environment(AppEnvironment.self) var environment
     @Environment(\.dismiss) private var dismiss
     @Environment(\.composerHost) private var host
+    /// In a share extension: the camera, Apple Music and the Mac's file
+    /// picker need permissions only the app has (`ComposerHost.isAppExtension`).
+    var isInAppExtension: Bool { host?.isAppExtension == true }
     @Environment(\.scenePhase) private var scenePhase
     @State private var didSend = false
     @State var showsCardOptions = false

@@ -419,8 +419,12 @@ public struct ShareComposerView: View {
             prefilledAttachments: payload.attachments
         )
         // At the root of a hosting controller there is no sheet to dismiss:
-        // the composer's ending is the extension's.
-        .composerHost(showsInlineActions: Self.drawsOwnActions) { onFinish($0) }
+        // the composer's ending is the extension's. This Info.plist has no
+        // camera, microphone or Apple Music usage description, so the
+        // composer leaves those actions out.
+        .composerHost(showsInlineActions: Self.drawsOwnActions, isAppExtension: true) {
+            onFinish($0)
+        }
     }
 
     /// The Mac's share sheet owns its window's toolbar; iOS's extension

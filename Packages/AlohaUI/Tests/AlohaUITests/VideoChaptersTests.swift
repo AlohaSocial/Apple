@@ -39,6 +39,34 @@ import Testing
         #expect(VideoChapters.clock(3723) == "1:02:03")
     }
 
+    @Test func hugeClocksAreRejectedInsteadOfOverflowing() {
+        // A remote description or chapter start can carry any digits; these
+        // used to overflow Int and crash the watch view.
+        #expect(VideoChapters.seconds(from: "99999999999999999:00") == nil)
+        #expect(VideoChapters.seconds(from: "9223372036854775807:00:00") == nil)
+        #expect(VideoChapters.seconds(from: "1000000:00:00") == nil)
+        #expect(VideoChapters.seconds(from: "1:005") == nil)
+        #expect(VideoChapters.seconds(from: "999999:59:59") == 3_599_999_999)
+        #expect(VideoChapters.seconds(from: "١:٠٢") == nil)
+        let text = "0:00 Intro\n99999999999999999:00 x\n1:00 Later"
+        #expect(VideoChapters.parse(from: text).map(\.start) == [0, 60])
+    }
+
+    @Test func absurdChapterStartsStillFormat() {
+        #expect(VideoChapters.clock(1e300) == "277777:46:39")
+        #expect(VideoChapters.clock(-5) == "0:00")
+        #expect(VideoChapters.clock(.infinity) == "0:00")
+    }
+
+    @Test func aServerChapterWithAHugeClockIsDropped() throws {
+        let json = #"""
+            {"video": {"chapters": [{"start": "99999999999999999:00", "title": "A"},
+                                    {"start": 1e300, "title": "B"}]}}
+            """#
+        let extras = try AlohaJSON.decoder.decode(VideoStatusExtras.self, from: Data(json.utf8))
+        #expect(extras.video?.chapters.map(\.title) == ["B"])
+    }
+
     @Test func serverChaptersDecodeFromSecondsOrClocks() throws {
         let json = #"""
             {"video": {"views": "1200", "live": 0, "download": false,
