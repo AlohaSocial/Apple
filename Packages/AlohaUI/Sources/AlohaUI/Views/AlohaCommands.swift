@@ -267,7 +267,9 @@ import SwiftUI
                             "Show Columns",
                             comment: "Menu item: My Feed, Activities and Local side by side")
                     }
-                    .keyboardShortcut("d", modifiers: [.command, .control])
+                    // Not ⌃⌘D, the system's Look Up, which a menu item on it
+                    // took away from every text field in the app.
+                    .keyboardShortcut("c", modifiers: [.command, .control])
                     Toggle(isOn: $showsContextColumn) {
                         Text(
                             "Show Trends",
@@ -296,14 +298,15 @@ import SwiftUI
                     .keyboardShortcut("0", modifiers: .command)
                     .disabled(textSizeStep == 0)
                     Button {
-                        textSizeStep = min(textSizeStep + 1, MacTextSize.steps.upperBound)
+                        textSizeStep = MacTextSize.bigger(than: textSizeStep)
                     } label: {
                         Text("Bigger", comment: "Menu item: text size")
                     }
+                    // ⌘= too, where "+" takes Shift (`MacTextSize.isBiggerAlias`).
                     .keyboardShortcut("+", modifiers: .command)
                     .disabled(textSizeStep >= MacTextSize.steps.upperBound)
                     Button {
-                        textSizeStep = max(textSizeStep - 1, MacTextSize.steps.lowerBound)
+                        textSizeStep = MacTextSize.smaller(than: textSizeStep)
                     } label: {
                         Text("Smaller", comment: "Menu item: text size")
                     }

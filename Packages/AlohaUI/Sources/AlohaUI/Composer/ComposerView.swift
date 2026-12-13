@@ -56,6 +56,8 @@ public struct ComposerView: View {
     /// the draft saved — so the disappearance that follows is not mistaken
     /// for one that would lose the words.
     @State private var didFinish = false
+    /// The save waiting for the typing to pause (`scheduleAutosave`).
+    @State private var autosave: Task<Void, Never>?
     @State var selection: TextSelection?
     @State var isShowingImagePlayground = false
     /// Why "Share what's playing" inserted nothing, until it is tried again.
@@ -483,21 +485,50 @@ public struct ComposerView: View {
         // iOS can end an app it has put in the background without another
         // word, and then `onDisappear` never comes. What was written is saved
         // on the way out instead — already at inactive, which leaves time for
-        // the store to write — and closing normally later replaces that save.
+        // the store to write, and with the system asked for the time to
+        // finish — and closing normally later replaces that save.
         .onChange(of: scenePhase) { _, phase in
             guard phase != .active, !didFinish else { return }
-            Task { await model.preserveDraft() }
+            let model = model
+            ExpiringActivity.run("Saving the draft") { await model.preserveDraft() }
+        }
+        .onChange(of: model.draftSnapshot) { before, after in
+            // Another id is another draft put in the composer, not an edit:
+            // it is saved already, as it was left.
+            guard before.id == after.id else { return }
+            scheduleAutosave()
         }
         // Every way out that is not Post or Cancel — the shell replacing the
         // sheet, the account changing underneath it, a window closing — still
         // keeps what was written.
         .onDisappear {
+            autosave?.cancel()
+            OpenComposers.forget(model)
             guard !didFinish else { return }
             UploadActivityController.shared.cancel()
             Task {
                 await model.saveDraftIfNeeded()
                 await model.saveDraftWhenUploadsSettle()
             }
+        }
+    }
+
+    /// How long the typing has to pause before what was written is saved.
+    static let autosaveDelay = Duration.seconds(2)
+
+    /// Saves the draft a moment after the last change, so that what was
+    /// written survives a crash, the process being ended, or a quit that
+    /// does not wait for the save on closing. By the composer's own draft
+    /// id, so each save replaces the last rather than adding a draft, and
+    /// none once the post is out (`ComposerModel.preserveDraft`).
+    private func scheduleAutosave() {
+        autosave?.cancel()
+        guard !didFinish else { return }
+        let model = model
+        autosave = Task {
+            try? await Task.sleep(for: Self.autosaveDelay)
+            guard !Task.isCancelled, !didFinish else { return }
+            await model.preserveDraft()
         }
     }
 
@@ -516,6 +547,8 @@ public struct ComposerView: View {
     private func open(_ draft: DraftSnapshot) async {
         isShowingDrafts = false
         let previous = model
+        autosave?.cancel()
+        OpenComposers.forget(previous)
         await previous.saveDraftIfNeeded()
         let next = ComposerModel(session: previous.session, draft: draft)
         // A selection is a range in the old text, meaningless in the new.
@@ -592,6 +625,8 @@ public struct ComposerView: View {
     /// (a share extension), otherwise the sheet's.
     private func finish(_ outcome: ComposerOutcome) {
         didFinish = true
+        autosave?.cancel()
+        OpenComposers.forget(model)
         if let host {
             host.finish(outcome)
         } else {

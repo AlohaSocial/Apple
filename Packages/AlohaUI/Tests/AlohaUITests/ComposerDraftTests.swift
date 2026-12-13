@@ -732,6 +732,50 @@ struct BackgroundDraftTests {
     }
 }
 
+@Suite("Saving the drafts before quitting")
+@MainActor
+struct QuitDraftTests {
+    @Test("A composer on screen is one quitting saves, until it goes")
+    func onScreenUntilGone() async throws {
+        let (session, _) = try await makeSession()
+        let model = ComposerModel(session: session)
+
+        await model.prepare()
+        #expect(OpenComposers.models.contains { $0 === model })
+
+        OpenComposers.forget(model)
+        #expect(!OpenComposers.models.contains { $0 === model })
+    }
+
+    @Test("Quitting saves what is written as one draft, however often it is saved")
+    func savesOneDraft() async throws {
+        let (session, _) = try await makeSession()
+        let model = ComposerModel(session: session)
+        model.text = "Typed just before ⌘Q"
+
+        // The pause after typing saved it once already.
+        await model.preserveDraft()
+        model.text = "Typed just before ⌘Q, and a little more"
+        await OpenComposers.save([model], within: .seconds(2))
+
+        let drafts = try await session.supportStore.drafts(accountID: session.id)
+        #expect(drafts.map(\.text) == ["Typed just before ⌘Q, and a little more"])
+    }
+
+    @Test("A composer whose post went out leaves no draft when the app quits")
+    func postedSavesNothing() async throws {
+        let (session, _) = try await makeSession()
+        let model = ComposerModel(session: session)
+        model.text = "Out it goes"
+        await model.preserveDraft()
+        #expect(await model.post(skippingAltTextCheck: true))
+
+        await OpenComposers.save([model], within: .seconds(2))
+
+        #expect(try await session.supportStore.drafts(accountID: session.id).isEmpty)
+    }
+}
+
 @Suite("Opening a reply")
 @MainActor
 struct ReplyPrefillTests {

@@ -23,6 +23,24 @@ public struct MacTextSize: ViewModifier {
     /// window still has room for a post.
     public static let steps = -3...5
 
+    /// The step Bigger and Smaller go to, held at the ends.
+    public static func bigger(than step: Int) -> Int { min(step + 1, steps.upperBound) }
+    public static func smaller(than step: Int) -> Int { max(step - 1, steps.lowerBound) }
+
+    /// Whether a key press is ⌘= on its own, which Bigger answers too.
+    ///
+    /// Bigger is ⌘+, as in every Mac app, but a menu item's "+" is matched
+    /// by the character typed: on a US keyboard "+" is Shift-=, so the ⌘=
+    /// everyone presses typed "=" and did nothing. A Mac menu item cannot
+    /// be hidden and still answer its key from SwiftUI, so the Mac app
+    /// watches for this one key itself (`MacTextSizeKeys`). On a keyboard
+    /// whose "+" needs no Shift, ⌘+ reaches the menu as it is.
+    public static func isBiggerAlias(
+        charactersIgnoringModifiers characters: String?, modifiers: EventModifiers
+    ) -> Bool {
+        characters == "=" && modifiers == .command
+    }
+
     /// The size a step stands for; a step out of range is held at the end.
     public static func size(forStep step: Int) -> DynamicTypeSize {
         let sizes = DynamicTypeSize.allCases

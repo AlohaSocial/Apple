@@ -139,7 +139,11 @@ public final class AppEnvironment {
     /// The main window that was last in front, by the id its shell gave the
     /// sync engine. Not observed: nothing redraws because focus moved, and
     /// the shells read it only when a request arrives.
-    @ObservationIgnored public var frontWindowID: UUID?
+    public var frontWindowID: UUID? { shellRequests.frontWindowID }
+
+    /// App-wide requests — compose, open a place, add an account — waiting
+    /// for the main window in front to take them.
+    public let shellRequests = ShellRequests()
 
     public var hasAccounts: Bool { !sessions.isEmpty }
 

@@ -582,6 +582,8 @@ public final class ComposerModel {
         // Whatever sync brings in for this draft waits until this composer
         // has closed and saved it (docs/14 §7).
         DraftSync.shared.noteOpen(draftID, by: self)
+        // Quitting saves what this composer holds (`OpenComposers`).
+        OpenComposers.note(self)
         // An edit already carries everything from `/source`; re-deriving the
         // defaults here would overwrite what the person wrote.
         guard editingStatus == nil, !isPrepared else { return }
@@ -1208,6 +1210,13 @@ public final class ComposerModel {
             return
         }
         guard (try? await session.supportStore.saveDraft(snapshot)) != nil else { return }
+        // A post that went out while this save was on its way — a save made
+        // a moment after the last keystroke, and Post pressed in that moment
+        // — deleted the draft before the save landed. It must not come back.
+        guard !hasPosted else {
+            try? await session.supportStore.deleteDraft(id: draftID)
+            return
+        }
         hasSavedDraft = true
         savedAt = (try? await session.supportStore.draft(id: draftID))?.updatedAt
     }

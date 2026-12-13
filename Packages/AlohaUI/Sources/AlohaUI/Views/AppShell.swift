@@ -130,6 +130,8 @@ struct ThemedAppShell: View {
     /// The window's width on the Mac, for the detail column beside a list.
     @State var windowWidth: CGFloat = 0
     @State var reportTarget: ReportTarget?
+    /// The window this shell is in, for the share sheet's fallback.
+    @State var hostWindow = HostWindow()
     @State var translator = Translator()
     /// Looks fediverse links up on the reader's server before the browser
     /// gets them; its cache lasts as long as the app runs.
@@ -163,7 +165,7 @@ struct ThemedAppShell: View {
     /// Set on a window opened for one destination. Such a window shows it and
     /// otherwise stays out of the way: the app-wide requests — compose, open a
     /// route, add an account — are for the main window, or every open thread
-    /// window would answer them too.
+    /// window would answer them too (`isMainWindow`).
     let initialRoute: Route?
     /// The account a window opened for one destination belongs to.
     let pinnedAccountID: UUID?
@@ -248,12 +250,79 @@ struct ThemedAppShell: View {
         answeredAccountRequest = environment.accountRequest.serial
     }
 
-    /// Notes this window as the one in front when it becomes so.
+    /// A main window: the one that takes app-wide requests when it is in
+    /// front. Not a window opened for one destination, nor the Mini Timeline,
+    /// which is a glance at the feed and would otherwise put a sign-in sheet
+    /// or a navigation from ⌘1 in a 380-point floating window.
+    var isMainWindow: Bool {
+        #if os(macOS)
+            initialRoute == nil && !isMiniWindow
+        #else
+            initialRoute == nil
+        #endif
+    }
+
+    /// Notes this window as the one in front when it becomes so, and takes
+    /// what was asked for while another window was.
     private func noteFront(_ isFront: Bool) {
+        guard isMainWindow else { return }
         // Before any window has been in front — the first one appearing at
         // launch — the first to appear is the one in front.
-        guard isFront || environment.frontWindowID == nil, initialRoute == nil else { return }
-        environment.frontWindowID = syncSceneID
+        if isFront {
+            environment.shellRequests.noteFront(syncSceneID)
+        } else {
+            environment.shellRequests.noteAppeared(syncSceneID)
+        }
+        takeShellRequests()
+    }
+
+    /// Answers the app-wide requests waiting for this window, if it is the
+    /// main window in front (`ShellRequests`). Not while the accounts load:
+    /// the shell has no session to answer with yet, and `start()` asks again.
+    private func takeShellRequests() {
+        guard isMainWindow, !environment.isLoading else { return }
+        for request in environment.shellRequests.take(for: syncSceneID) {
+            perform(request)
+        }
+    }
+
+    /// Does what was asked, in this window.
+    private func perform(_ request: ShellRequest) {
+        switch request {
+        case .compose(let draft):
+            guard windowSession != nil else { return }
+            composing = ComposerPresentation(draftText: draft)
+        case .storyComposer(let camera):
+            // Stories are a Nextcloud Social extension; on any other server
+            // the control opens the app and nothing more. The camera falls
+            // back to the canvas where there is none.
+            guard windowSession?.capabilities.stories == true else { return }
+            storyStartsWithCamera = camera
+            isComposingStory = true
+        case .open(let route):
+            open(route)
+        case .addAccount:
+            presentSignIn()
+        case .signInAgain(let accountID):
+            presentSignIn(renewing: accountID)
+        }
+    }
+
+    /// A request from inside this window is this window's to answer; from a
+    /// window that takes no requests it goes to the main window in front.
+    var shellRequestAction: ShellRequestAction {
+        let isMainWindow = isMainWindow
+        return ShellRequestAction { request in
+            if isMainWindow { perform(request) } else { request.post() }
+        }
+    }
+
+    /// Whether a route left by an intent or a tapped notification is this
+    /// window's to take: the main window in front's, or a window opened at
+    /// launch before any was in front.
+    private var takesPendingRoute: Bool {
+        isMainWindow
+            && (environment.frontWindowID == nil || environment.frontWindowID == syncSceneID)
     }
 
     var body: some View { windowChrome(content) }
@@ -266,6 +335,11 @@ struct ThemedAppShell: View {
             // A request to show another account is the front window's to
             // take up; every other window stays on its own (`WindowAccount`).
             .onChange(of: environment.accountRequest) { _, _ in answerAccountRequest() }
+            // An app-wide request: the main window in front answers it.
+            .onChange(of: environment.shellRequests.serial) { _, _ in takeShellRequests() }
+            .onDisappear {
+                if isMainWindow { environment.shellRequests.noteGone(syncSceneID) }
+            }
             #if os(macOS)
                 .onChange(of: appearsActive, initial: true) { _, isKey in noteFront(isKey) }
                 .modifier(
@@ -283,6 +357,7 @@ struct ThemedAppShell: View {
 
     private var content: some View {
         root
+            .background { HostWindowReader(host: hostWindow).accessibilityHidden(true) }
             .overlay {
                 if isCelebrating { ConfettiView(isFalling: isCelebrating) }
             }
@@ -392,7 +467,9 @@ struct ThemedAppShell: View {
                 // An intent with `openAppWhenRun` brings a running app to the
                 // front rather than launching it, so `start()` never sees
                 // what it left behind; this does.
-                if phase == .active, let pending = IntentNavigation.take() { open(pending) }
+                if phase == .active, isMainWindow, let pending = IntentNavigation.take() {
+                    open(pending)
+                }
                 if phase == .active { applyFocusFilter() }
                 if phase == .active { Task { await DraftSync.shared.syncAll(ifOlderThan: 60) } }
             }
@@ -401,42 +478,12 @@ struct ThemedAppShell: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: IntentNavigation.routeRequested)) {
                 _ in
-                // A tapped notification, or an intent run in this process.
+                // A tapped notification, or an intent run in this process —
+                // for the main window in front, not every window there is.
+                guard takesPendingRoute else { return }
                 if let pending = IntentNavigation.take() { open(pending) }
             }
             .onOpenURL { url in handle(url) }
-            .onReceive(NotificationCenter.default.publisher(for: RouteResolver.composeRequested)) {
-                note in
-                // The compose deep link — from the quick-compose widget, a
-                // Shortcut, or a draft handed off from another device —
-                // reached here because the composer is a sheet the shell owns,
-                // not a navigation destination.
-                guard initialRoute == nil, windowSession != nil else { return }
-                composing = ComposerPresentation(
-                    draftText: note.userInfo?["draft"] as? String ?? "")
-            }
-            .onReceive(
-                NotificationCenter.default.publisher(for: RouteResolver.storyComposerRequested)
-            ) { _ in
-                // Stories are a Nextcloud Social extension; on any other
-                // server the control opens the app and nothing more.
-                guard initialRoute == nil,
-                    windowSession?.capabilities.stories == true
-                else { return }
-                storyStartsWithCamera = false
-                isComposingStory = true
-            }
-            .onReceive(
-                NotificationCenter.default.publisher(for: RouteResolver.storyCameraRequested)
-            ) { _ in
-                // The same rule as "New short"; the composer itself falls back
-                // to its canvas where there is no camera.
-                guard initialRoute == nil,
-                    windowSession?.capabilities.stories == true
-                else { return }
-                storyStartsWithCamera = true
-                isComposingStory = true
-            }
             .sheet(isPresented: $isComposingStory) {
                 if let session = windowSession {
                     StoryComposerSheet(
@@ -447,28 +494,9 @@ struct ThemedAppShell: View {
             // SharePlay: a session started here or joined from a FaceTime
             // call opens the shared player over the shell.
             .watchTogetherPresentation()
-            .onReceive(NotificationCenter.default.publisher(for: .alohaOpenRoute)) { note in
-                // Where Handoff arrives.
-                guard initialRoute == nil else { return }
-                if let route = note.userInfo?["route"] as? Route { open(route) }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .alohaAddAccount)) { _ in
-                // Where the Settings scene's "Add account" row arrives: the
-                // sign-in sheet belongs to this shell, wherever the request
-                // came from.
-                guard initialRoute == nil else { return }
-                presentSignIn()
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .alohaSignInAgain)) { note in
-                // The Settings scene's "Sign in again", which has no shell of
-                // its own to present from (`SignInAgainAction`).
-                guard initialRoute == nil,
-                    let id = note.userInfo?[SignInAgainAction.accountIDKey] as? UUID
-                else { return }
-                presentSignIn(renewing: id)
-            }
             // Everything inside this window asks this window for the sheet.
             .environment(\.signInAgain, SignInAgainAction { presentSignIn(renewing: $0) })
+            .environment(\.shellRequest, shellRequestAction)
             // The menu bar acts on the window in front (see `ShellCommands`).
             .focusedSceneValue(\.shellCommands, shellCommands)
     }
@@ -555,6 +583,7 @@ struct ThemedAppShell: View {
             await environment.loadIfNeeded()
             pinWindowAccount()
             if initialRoute != nil { openInitialRoute() } else { restoreShell() }
+            takeShellRequests()
             return
         }
         Self.hasStarted = true
@@ -584,8 +613,11 @@ struct ThemedAppShell: View {
         restoreShell()
         // An intent that opened the app left its destination behind, and it
         // outranks wherever the scene was.
-        if let pending = IntentNavigation.take() { open(pending) }
+        if takesPendingRoute, let pending = IntentNavigation.take() { open(pending) }
         openInitialRoute()
+        // So did a request made before there was a window to take it: a
+        // service, a handed-off draft.
+        takeShellRequests()
     }
 
     /// A window opened for one destination shows it. On the Mac that window

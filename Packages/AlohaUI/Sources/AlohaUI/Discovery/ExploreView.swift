@@ -14,6 +14,7 @@ import SwiftUI
 /// are Mastodon's own.
 public struct ExploreView: View {
     @Environment(\.alohaPalette) private var palette
+    @Environment(\.shellRequest) private var shellRequest
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.alohaMetrics) private var metrics
@@ -594,9 +595,7 @@ public struct ExploreView: View {
             onAction(.openCard(card))
             return
         }
-        NotificationCenter.default.post(
-            name: .alohaOpenRoute, object: nil,
-            userInfo: ["route": Route.linkTimeline(url: url, title: card.title)])
+        shellRequest(.open(.linkTimeline(url: url, title: card.title)))
     }
 
     private func tagRow(_ tag: Tag) -> some View {

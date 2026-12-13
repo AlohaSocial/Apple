@@ -120,8 +120,10 @@ struct AlohaSocialMacApp: App {
 
         // The composer in a window of its own, so the timeline stays usable
         // while a post is written (docs/09 §2). Not restored at relaunch: a
-        // composer closed by quitting has already kept its words as a draft,
-        // and reopening it empty beside that draft would be a second copy.
+        // composer closed by quitting has already kept its words as a draft
+        // — the app waits for that save before it quits
+        // (`MacAppDelegate.applicationShouldTerminate`) — and reopening it
+        // empty beside that draft would be a second copy.
         WindowGroup(for: ComposeWindowRequest.self) { $request in
             ComposeWindow(request: request)
                 .environment(environment)
@@ -242,6 +244,26 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationC
     func applicationDidFinishLaunching(_ notification: Notification) {
         UNUserNotificationCenter.current().delegate = self
         NSApplication.shared.servicesProvider = services
+        // Add Account or Sign In Again from the Settings window, with every
+        // main window closed: one opens to show the sign-in sheet.
+        AlohaSocialMacApp.environment.shellRequests.opensMainWindow = {
+            MacWindows.openMainWindow()
+        }
+        MacTextSizeKeys.install()
+    }
+
+    /// ⌘Q with a compose window open: what is in it is saved as a draft
+    /// before the app goes. The composer's own save on closing runs in a
+    /// task that quitting does not wait for, so without this the last words
+    /// typed — or all of them — were lost. A store that does not answer
+    /// holds the quit up for two seconds at most.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard !OpenComposers.isEmpty else { return .terminateNow }
+        Task { @MainActor in
+            await OpenComposers.saveAll(within: .seconds(2))
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 
     /// Closing the last window leaves the app running, in the Dock and — if

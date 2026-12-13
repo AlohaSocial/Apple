@@ -621,6 +621,7 @@ extension View {
 
 public struct SidebarView: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.shellRequest) private var shellRequest
     @Environment(\.alohaPalette) private var palette
 
     private let session: AccountSession
@@ -883,19 +884,16 @@ public struct SidebarView: View {
                 .padding(.horizontal, AlohaMetrics.space3)
                 .padding(.vertical, AlohaMetrics.space2)
                 // A link or a passage dragged onto your own face starts a
-                // post with it.
+                // post with it, from this window — a drop need not make it
+                // the key window.
                 .dropDestination(for: String.self) { items, _ in
                     guard let dropped = items.first, !dropped.isEmpty else { return false }
-                    NotificationCenter.default.post(
-                        name: RouteResolver.composeRequested, object: nil,
-                        userInfo: ["draft": dropped])
+                    shellRequest(.compose(draft: dropped))
                     return true
                 }
                 .dropDestination(for: URL.self) { items, _ in
                     guard let dropped = items.first else { return false }
-                    NotificationCenter.default.post(
-                        name: RouteResolver.composeRequested, object: nil,
-                        userInfo: ["draft": dropped.absoluteString])
+                    shellRequest(.compose(draft: dropped.absoluteString))
                     return true
                 }
             }

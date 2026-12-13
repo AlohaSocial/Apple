@@ -458,6 +458,7 @@ private struct ReactionChip: View {
 /// screen that shows it.
 public struct StatusMenu: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.shellRequest) private var shellRequest
     @Environment(\.windowAccountID) private var windowAccountID
 
     private let status: Status
@@ -622,9 +623,7 @@ public struct StatusMenu: View {
         // for the post a keyword cannot describe without catching others.
         if !isOwn, session?.capabilities.filtersV2 == true {
             Button {
-                NotificationCenter.default.post(
-                    name: .alohaOpenRoute, object: nil,
-                    userInfo: ["route": Route.filterPost(statusID: displayed.id)])
+                shellRequest(.open(.filterPost(statusID: displayed.id)))
             } label: {
                 Label {
                     Text("Filter this post…", comment: "Status menu item")
