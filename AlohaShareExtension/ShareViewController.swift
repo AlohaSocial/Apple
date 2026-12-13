@@ -34,7 +34,7 @@ enum ShareExtensionRoot {
     /// finishes the extension's request: `true` once posted, `false` when
     /// the person backs out.
     static func make(
-        context: NSExtensionContext?, environment: AppEnvironment,
+        context: NSExtensionContext?, environment: AppEnvironment, lifecycle: ShareLifecycle,
         end: @escaping @MainActor (_ posted: Bool) -> Void
     ) async -> AnyView {
         SharePayload.sweepLeftovers()
@@ -49,30 +49,101 @@ enum ShareExtensionRoot {
         let payload = await SharePayload.read(
             from: context, attachmentLimit: session.capabilities.limits.maxMediaAttachments)
         return AnyView(
-            ShareComposerView(session: session, payload: payload) { outcome in
-                // The hand-over files, for whatever did not go up.
-                payload.removeFiles()
-                end(outcome == .posted)
+            ShareLifecycleScope(lifecycle: lifecycle) {
+                ShareComposerView(session: session, payload: payload) { outcome in
+                    // The hand-over files, for whatever did not go up.
+                    payload.removeFiles()
+                    end(outcome == .posted)
+                }
             }
             .environment(environment))
+    }
+}
+
+/// Where the extension is in its life, in the terms the composer saves by.
+///
+/// The composer keeps what was written when its scene leaves `.active`
+/// and when it disappears. An extension has neither to give it: no scene
+/// of its own whose phase SwiftUI follows, and a process the system may
+/// end — the person switching away from the app they shared from — without
+/// any view disappearing first. A share written there was lost. The
+/// controller reports what the extension does get, the host's comings and
+/// goings and its own view going, and `ShareLifecycleScope` hands that to
+/// the composer as its scene phase.
+@MainActor
+@Observable
+final class ShareLifecycle {
+    var phase: ScenePhase = .active
+}
+
+/// Puts `ShareLifecycle`'s phase where the composer reads its scene's.
+private struct ShareLifecycleScope<Content: View>: View {
+    let lifecycle: ShareLifecycle
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        content().environment(\.scenePhase, lifecycle.phase)
     }
 }
 
 #if canImport(UIKit)
     final class ShareViewController: UIViewController {
         private var environment: AppEnvironment?
+        private let lifecycle = ShareLifecycle()
+        private var hostObservers: [NSObjectProtocol] = []
 
         override func viewDidLoad() {
             super.viewDidLoad()
             view.backgroundColor = .systemBackground
+            observeHost()
             Task { await present() }
+        }
+
+        /// The host app's comings and goings, which are the extension's:
+        /// once the host is in the background the extension may be ended
+        /// without another word. Inactive already when the host resigns,
+        /// which leaves the store time to write.
+        private func observeHost() {
+            let phases: [(Notification.Name, ScenePhase)] = [
+                (.NSExtensionHostWillResignActive, .inactive),
+                (.NSExtensionHostDidEnterBackground, .background),
+                (.NSExtensionHostWillEnterForeground, .inactive),
+                (.NSExtensionHostDidBecomeActive, .active),
+            ]
+            hostObservers = phases.map { name, phase in
+                NotificationCenter.default.addObserver(
+                    forName: name, object: nil, queue: .main
+                ) { [weak self] _ in
+                    MainActor.assumeIsolated { self?.move(to: phase) }
+                }
+            }
+        }
+
+        /// Swiped away, or ended by the system: the view goes before the
+        /// process does, and what was written is kept on the way.
+        override func viewWillDisappear(_ animated: Bool) {
+            super.viewWillDisappear(animated)
+            move(to: .background)
+        }
+
+        private func move(to phase: ScenePhase) {
+            guard lifecycle.phase != phase else { return }
+            lifecycle.phase = phase
+            guard phase == .background else { return }
+            // A few seconds more, so the draft the composer starts saving
+            // now is written before the system suspends the extension.
+            ProcessInfo.processInfo.performExpiringActivity(
+                withReason: "Saving the post being written as a draft"
+            ) { expired in
+                if !expired { Thread.sleep(forTimeInterval: 2) }
+            }
         }
 
         private func present() async {
             let environment = AppEnvironment(container: StoreContainer.make())
             self.environment = environment
             let root = await ShareExtensionRoot.make(
-                context: extensionContext, environment: environment
+                context: extensionContext, environment: environment, lifecycle: lifecycle
             ) { [weak self] posted in self?.end(posted: posted) }
 
             let host = UIHostingController(rootView: root)
@@ -98,6 +169,7 @@ enum ShareExtensionRoot {
     /// the composer draws Cancel and Post itself (`composerHost`).
     final class ShareViewController: NSViewController {
         private var environment: AppEnvironment?
+        private let lifecycle = ShareLifecycle()
 
         override func loadView() {
             view = NSView(frame: NSRect(origin: .zero, size: Self.size))
@@ -113,11 +185,19 @@ enum ShareExtensionRoot {
             Task { await present() }
         }
 
+        /// The Mac posts no host notifications to an extension; its view
+        /// going — the sheet closed, the app shared from quitting — is the
+        /// moment there is, and what was written is kept then.
+        override func viewWillDisappear() {
+            super.viewWillDisappear()
+            lifecycle.phase = .background
+        }
+
         private func present() async {
             let environment = AppEnvironment(container: StoreContainer.make())
             self.environment = environment
             let root = await ShareExtensionRoot.make(
-                context: extensionContext, environment: environment
+                context: extensionContext, environment: environment, lifecycle: lifecycle
             ) { [weak self] posted in self?.end(posted: posted) }
 
             let host = NSHostingController(rootView: root)
