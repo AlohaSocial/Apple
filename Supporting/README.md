@@ -2,7 +2,7 @@
 
 ## One Mac app
 
-The Mac is `AlohaSocialMac` (`social.aloha.app.mac`) and nothing else. The
+The Mac is `AlohaSocialMac` (`social.aloha.client.mac`) and nothing else. The
 `AlohaSocial` target builds for iPhone, iPad and Vision only: it used to list
 `macosx` too, which made it a second, native Mac app with its own bundle,
 store and Keychain and none of the Mac app's menu bar, window or notification
@@ -15,7 +15,7 @@ The UI tests follow: on macOS they drive `AlohaSocialMac`
 
 Because the Mac app has its own bundle id, it is a separate App Store record.
 Universal purchase (one record, one purchase across iPhone and Mac) would need
-the Mac app to share `social.aloha.app`, and its widgets and share extension
+the Mac app to share `social.aloha.client`, and its widgets and share extension
 to move under that id — a decision for App Store Connect, not for this file.
 
 ## App group and Keychain sharing
@@ -32,7 +32,7 @@ the project's Debug and Release configurations are based on.
   its store and tokens in its own container, so **widgets, the share sheet,
   the notification service and complications see no accounts**.
 - **`YES` (the default for Release): every target shares**
-  `group.social.aloha.app` and the keychain group
+  `group.social.aloha.client` and the keychain group
   `$(AppIdentifierPrefix)social.aloha.app`, and its Info.plist says so.
   Release is what gets archived for TestFlight and the App Store, so a
   shipped build has working widgets and share sheet without anyone
@@ -59,20 +59,20 @@ hand. The setting drives two things, so they cannot disagree:
 
 | Target | Bundle id | Entitlements (`NO` / `YES`) | Sandbox |
 |---|---|---|---|
-| AlohaSocial (iPhone, iPad, Vision) | `social.aloha.app` | `AlohaSocial` / `AlohaSocial-Shared` | — |
-| AlohaWidgets (iOS and Mac) | `social.aloha.app.widgets`, `social.aloha.app.mac.widgets` | `AlohaWidgets` / `AlohaWidgets-Shared` | ✓ + network client (Mac) |
-| AlohaShareExtension (iOS) | `social.aloha.app.share` | `AlohaShareExtension` / `AlohaShareExtension-Shared` | — |
-| AlohaShareExtension (Mac) | `social.aloha.app.mac.share` | `AlohaShareExtensionMac` / `AlohaShareExtensionMac-Shared` | ✓ + network client |
-| AlohaNotificationService | `social.aloha.app.notificationservice` | `AlohaNotificationService` / `AlohaNotificationService-Shared` | — |
-| AlohaSocialMac | `social.aloha.app.mac` | `AlohaSocialMac` / `AlohaSocialMac-Shared` | ✓ + network client, user-selected files |
-| AlohaSocialWatch | `social.aloha.app.watch` | `AlohaSocialWatch` / `AlohaSocialWatch-Shared` | — |
-| AlohaWatchWidgets (complications) | `social.aloha.app.watch.widgets` | `AlohaWatchWidgets` / `AlohaWatchWidgets-Shared` | — |
+| AlohaSocial (iPhone, iPad, Vision) | `social.aloha.client` | `AlohaSocial` / `AlohaSocial-Shared` | — |
+| AlohaWidgets (iOS and Mac) | `social.aloha.client.widgets`, `social.aloha.client.mac.widgets` | `AlohaWidgets` / `AlohaWidgets-Shared` | ✓ + network client (Mac) |
+| AlohaShareExtension (iOS) | `social.aloha.client.share` | `AlohaShareExtension` / `AlohaShareExtension-Shared` | — |
+| AlohaShareExtension (Mac) | `social.aloha.client.mac.share` | `AlohaShareExtensionMac` / `AlohaShareExtensionMac-Shared` | ✓ + network client |
+| AlohaNotificationService | `social.aloha.client.notificationservice` | `AlohaNotificationService` / `AlohaNotificationService-Shared` | — |
+| AlohaSocialMac | `social.aloha.client.mac` | `AlohaSocialMac` / `AlohaSocialMac-Shared` | ✓ + network client, user-selected files |
+| AlohaSocialWatch | `social.aloha.client.watch` | `AlohaSocialWatch` / `AlohaSocialWatch-Shared` | — |
+| AlohaWatchWidgets (complications) | `social.aloha.client.watch.widgets` | `AlohaWatchWidgets` / `AlohaWatchWidgets-Shared` | — |
 
 The iOS and Mac share extensions are one target with per-SDK entitlements and
 one Info.plist; the iOS and Mac widgets are one target with one of each. Both
 follow the switch like everything else, so the Mac is no longer half shared.
 
-- App group: `group.social.aloha.app`, on every platform. Since macOS 15 an
+- App group: `group.social.aloha.client`, on every platform. Since macOS 15 an
   iOS-style `group.` identifier is valid on the Mac when the provisioning
   profile grants it, so the Mac does not need a team-prefixed variant.
 - Keychain group: `$(AppIdentifierPrefix)social.aloha.app`. On the Mac the
@@ -89,10 +89,10 @@ With automatic signing and the switch on, building registers both
 capabilities on each App ID (**App Groups** and **Keychain Sharing**, plus the
 group itself) and puts them in the profiles. To check by hand: Certificates,
 Identifiers & Profiles → Identifiers → each bundle id above → App Groups ✓
-(with `group.social.aloha.app` assigned) and Keychain Sharing ✓.
+(with `group.social.aloha.client` assigned) and Keychain Sharing ✓.
 
 **Signing with another team.** An app group belongs to the team that
-registered it, so another team cannot claim `group.social.aloha.app` — and a
+registered it, so another team cannot claim `group.social.aloha.client` — and a
 free Apple ID cannot use app groups or keychain sharing at all. Leave the
 switch off and the build runs under any Apple ID once your team is in
 `Supporting/Local.xcconfig`:
@@ -100,7 +100,7 @@ switch off and the build runs under any Apple ID once your team is in
     DEVELOPMENT_TEAM = ABCDE12345
     ALOHA_APP_BUNDLE_IDENTIFIER = com.example.aloha
 
-The second line only if `social.aloha.app` is registered to a team that is
+The second line only if `social.aloha.client` is registered to a team that is
 not yours: an App ID belongs to one team, and every target's id is that
 prefix plus its own suffix. The project itself names no team and no
 personal id. **Don't pick a team in Signing & Capabilities** — Xcode writes
@@ -137,7 +137,7 @@ cleanly.
 
 To turn push on:
 
-1. Enable **Push Notifications** for `social.aloha.app` in the Apple
+1. Enable **Push Notifications** for `social.aloha.client` in the Apple
    Developer portal, and let Xcode regenerate the profile.
 2. Add the capability in Xcode (Signing & Capabilities → + → Push
    Notifications), which writes `aps-environment` for you.
@@ -162,8 +162,8 @@ at runtime and degrades.
 - Looking a song up in the Apple Music catalog — a song card's artwork and
   30-second preview, and a link for a song from the person's own library —
   needs the **MusicKit** App Service on the App ID: Certificates,
-  Identifiers & Profiles → Identifiers → `social.aloha.app` and
-  `social.aloha.app.mac` → App Services → **MusicKit** ✓. MusicKit makes its
+  Identifiers & Profiles → Identifiers → `social.aloha.client` and
+  `social.aloha.client.mac` → App Services → **MusicKit** ✓. MusicKit makes its
   developer token from that; there is no key to keep in the repository.
   Until it is enabled every lookup fails, and song links stay ordinary link
   cards.
@@ -187,7 +187,7 @@ configurations:
   extensions are unaffected.
 
 To turn it on: Certificates, Identifiers & Profiles → Identifiers →
-`social.aloha.app` and `social.aloha.app.mac` → **Group Activities** ✓, then
+`social.aloha.client` and `social.aloha.client.mac` → **Group Activities** ✓, then
 `ALOHA_SHAREPLAY = YES` in `Supporting/Local.xcconfig` (or in
 `Aloha.xcconfig` once the capability is on for the team that ships). Keep
 each `-SharePlay` file in step with the file it extends.

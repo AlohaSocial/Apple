@@ -8,7 +8,7 @@ import Foundation
 /// app and reading it from an extension silently returns nothing, because each
 /// process has its own standard domain. Naming it once removes the chance.
 public enum AppGroup {
-    public static let identifier = "group.social.aloha.app"
+    public static let identifier = "group.social.aloha.client"
 
     /// Whether this binary may use the shared app group.
     ///
