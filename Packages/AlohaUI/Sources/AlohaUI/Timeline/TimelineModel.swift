@@ -489,12 +489,14 @@ public final class TimelineModel {
             let protected = protectedStatusIDs(
                 in: harvest.statuses.map(\.displayed.id), since: requestedAt)
             await persist(harvest, direction: direction, preserving: protected)
+            await verdicts.warm(harvest.statuses)
+            await indexLinks(harvest.statuses)
+            // Merged after the awaits, into the rows as they are now: an
+            // older page or a filled gap may have landed meanwhile, and a
+            // merge into the rows from before would drop it again.
             let merged = Self.merging(
                 harvest.statuses, into: direction == .cold ? [] : mergeBase,
                 direction: direction, pageWasFull: harvest.pageWasFull)
-
-            await verdicts.warm(harvest.statuses)
-            await indexLinks(harvest.statuses)
             // Asked again after the awaits: an interaction may have landed
             // while the merge was being written.
             let local = localCopies(
@@ -661,9 +663,12 @@ public final class TimelineModel {
         _ page: [Status], into rows: [TimelineRow], direction: TimelineMerge.Direction,
         pageWasFull: Bool
     ) -> [TimelineRow] {
+        // A row listed twice is left out the second time, so a duplicate
+        // that reached the rows some other way does not outlive the merge.
+        var seen = Set<String>()
         let held = rows.filter {
             if case .caughtUpDivider = $0 { return false }
-            return true
+            return seen.insert($0.id).inserted
         }
         // Positions only order the rows here; spaced so a merge rarely has
         // to renumber.
@@ -763,12 +768,16 @@ public final class TimelineModel {
                     continue
                 }
                 await persist(harvest, direction: .older)
-                let merged = Self.merging(
-                    harvest.statuses, into: mergeBase, direction: .older,
-                    pageWasFull: harvest.pageWasFull)
                 await verdicts.warm(harvest.statuses)
                 // Parsed before the rows are drawn, so they never change height.
                 await indexLinks(harvest.statuses)
+                // Merged only now, after the last await, into the rows as they
+                // are: a refresh may have landed during any of the awaits
+                // above, and a merge into the rows from before it would put
+                // them back, its new posts gone until the next refresh.
+                let merged = Self.merging(
+                    harvest.statuses, into: mergeBase, direction: .older,
+                    pageWasFull: harvest.pageWasFull)
                 let before = rows.count(where: { $0.status != nil })
                 commitMerged(applyFilters(to: merged))
                 await session.latchCapabilities(observing: harvest.statuses)
@@ -881,12 +890,15 @@ public final class TimelineModel {
         do {
             let harvest = try await fetch(anchor: anchor)
             await persist(harvest, direction: direction)
+            await verdicts.warm(harvest.statuses)
+            await indexLinks(harvest.statuses)
+            // After the last await, as in `loadOlder`: merged into the rows
+            // from before a refresh that landed meanwhile, this commit would
+            // take that refresh's posts away again.
+            let before = Set(mergeBase.map(\.id))
             let merged = Self.merging(
                 harvest.statuses, into: mergeBase, direction: direction,
                 pageWasFull: harvest.pageWasFull)
-            await verdicts.warm(harvest.statuses)
-            let before = Set(mergeBase.map(\.id))
-            await indexLinks(harvest.statuses)
             commitMerged(applyFilters(to: merged))
             if let reader, rows.contains(where: { $0.id == reader }) {
                 keepInPlace = KeepInPlace(statusID: reader, serial: (keepInPlace?.serial ?? 0) + 1)
@@ -926,6 +938,11 @@ public final class TimelineModel {
             : 1
 
         var collected: [Status] = []
+        // Ids already collected. A server that pages by offset hands the
+        // last post of one page back as the first of the next whenever a
+        // new one arrives in between, and some list a post twice outright;
+        // kept twice, the list has two rows with one identity.
+        var collectedIDs = Set<String>()
         var cursor: URL? = { if case .url(let url) = anchor { return url } else { return nil } }()
         var lastPageWasFull = false
         var pagesFetched = 0
@@ -945,7 +962,8 @@ public final class TimelineModel {
             pagesFetched += 1
             lastPageWasFull = page.rawCount >= limit
             cursor = page.link.next
-            collected.append(contentsOf: page.value.elements)
+            collected.append(
+                contentsOf: page.value.elements.filter { collectedIDs.insert($0.id).inserted })
 
             // A short page is the last one; there is nothing more to over-fetch.
             if !lastPageWasFull || cursor == nil { break }

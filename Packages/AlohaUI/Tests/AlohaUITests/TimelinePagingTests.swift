@@ -116,6 +116,84 @@ struct TimelinePagingTests {
         #expect(model.rows.compactMap(\.status).count == 40)
     }
 
+    // MARK: - Duplicates
+
+    /// Offset paging hands the last post of one page back as the first of
+    /// the next once a post arrives in between, and a server can list a post
+    /// twice in one page. Each became a second row with the same id.
+    @Test("A post the server lists twice is shown once")
+    func serverDuplicatesAreShownOnce() async throws {
+        let (model, _, _) = try await makeModel(statusCount: 120) { RepeatingTransport(inner: $0) }
+        await model.appear()
+        var pages = 0
+        while model.canLoadOlder, pages < 10 {
+            await model.loadOlder()
+            pages += 1
+        }
+
+        let ids = rowIDs(model)
+        #expect(Set(ids).count == ids.count)
+        #expect(ids == newestFirst(881...1000))
+    }
+
+    /// A media feed filtered here collects several upstream pages into one,
+    /// and the overlap between them reached the list as a second row.
+    @Test("Pages collected into one by over-fetching hold each post once")
+    func overFetchedPagesHoldEachPostOnce() async throws {
+        let (model, _, _) = try await makeModel(
+            statusCount: 120, key: TimelineKey(mode: .photos, source: .home)
+        ) { RepeatingTransport(inner: $0) }
+        await model.appear()
+        #expect(await eventually { !model.isPagingOlder && !model.isRefreshing })
+        var pages = 0
+        while model.canLoadOlder, pages < 10 {
+            await model.loadOlder()
+            pages += 1
+        }
+
+        let ids = rowIDs(model)
+        #expect(!ids.isEmpty)
+        #expect(Set(ids).count == ids.count)
+    }
+
+    // MARK: - Overlapping loads
+
+    /// An older page and a refresh both under way: whichever lands second
+    /// used to commit a merge into the rows from before the first, and the
+    /// first one's posts vanished until the next refresh.
+    @Test("A refresh landing while an older page loads keeps both")
+    func refreshDuringLoadOlderKeepsBoth() async throws {
+        for _ in 0..<5 {
+            var made: GatedTransport?
+            let (model, server, _) = try await makeModel(statusCount: 100) {
+                let transport = GatedTransport(inner: $0)
+                made = transport
+                return transport
+            }
+            let gate = try #require(made)
+            await model.appear()
+            model.readerIsAtTop = true
+            await server.publishPosts(5)
+
+            // Both requests held at the server, then answered together, so
+            // the two merges overlap.
+            await gate.close()
+            let older = Task { await model.loadOlder() }
+            let refresh = Task { await model.refresh() }
+            var held = 0
+            for _ in 0..<500 where held < 2 {
+                held = await gate.heldCount
+                if held < 2 { try await Task.sleep(for: .milliseconds(10)) }
+            }
+            #expect(held == 2)
+            await gate.open()
+            await older.value
+            await refresh.value
+
+            #expect(rowIDs(model) == newestFirst(921...1005))
+        }
+    }
+
     // MARK: - Media feeds
 
     /// Photos filtered here, on a server that cannot: the newest two
@@ -186,7 +264,8 @@ struct TimelinePagingTests {
     }
 
     private func makeModel(
-        statusCount: Int, key: TimelineKey = TimelineKey(mode: .home, source: .home)
+        statusCount: Int, key: TimelineKey = TimelineKey(mode: .home, source: .home),
+        transport wrap: (MockAPIServer) -> any HTTPTransport = { $0 }
     ) async throws -> (TimelineModel, MockAPIServer, AccountSession) {
         let server = MockAPIServer(configuration: .mastodon43, statusCount: statusCount)
         let container = StoreContainer.make(inMemory: true)
@@ -197,9 +276,64 @@ struct TimelinePagingTests {
             account: Account(id: "1", username: "alice", acct: "alice"),
             capabilities: .minimal(apiBase: base))
         let session = AccountSession(
-            snapshot: snapshot, token: "test-token", transport: server,
+            snapshot: snapshot, token: "test-token", transport: wrap(server),
             timelines: TimelineStore(modelContainer: container),
             support: SupportStore(modelContainer: container), accounts: accounts)
         return (TimelineModel(key: key, session: session), server, session)
+    }
+}
+
+/// The mock server, answering every timeline page as a server that pages by
+/// offset does once posts arrive between two requests: the post the page is
+/// asked to start under comes back as its first row. Each page also lists
+/// its first post a second time at the end.
+private actor RepeatingTransport: HTTPTransport {
+    let inner: MockAPIServer
+    /// Every post seen so far, as the server sent it, by id.
+    private var seen: [String: Any] = [:]
+
+    init(inner: MockAPIServer) { self.inner = inner }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let (data, response) = try await inner.send(request)
+        guard let url = request.url, url.path().contains("/timelines/"),
+            var page = try JSONSerialization.jsonObject(with: data) as? [[String: Any]],
+            let first = page.first
+        else { return (data, response) }
+        for post in page { if let id = post["id"] as? String { seen[id] = post } }
+        let maxID = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "max_id" }?.value
+        if let maxID, let repeated = seen[maxID] as? [String: Any] {
+            page.insert(repeated, at: 0)
+        }
+        page.append(first)
+        return (try JSONSerialization.data(withJSONObject: page), response)
+    }
+}
+
+/// The mock server, with timeline requests held until `open` while closed.
+private actor GatedTransport: HTTPTransport {
+    let inner: MockAPIServer
+    private var isClosed = false
+    private var held: [CheckedContinuation<Void, Never>] = []
+
+    init(inner: MockAPIServer) { self.inner = inner }
+
+    var heldCount: Int { held.count }
+
+    func close() { isClosed = true }
+
+    func open() {
+        isClosed = false
+        let waiting = held
+        held = []
+        for continuation in waiting { continuation.resume() }
+    }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        if isClosed, request.url?.path().contains("/timelines/") == true {
+            await withCheckedContinuation { held.append($0) }
+        }
+        return try await inner.send(request)
     }
 }
