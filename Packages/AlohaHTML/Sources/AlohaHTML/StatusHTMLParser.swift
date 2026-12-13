@@ -17,6 +17,15 @@ public struct StatusHTMLParser: Sendable {
         "blockquote", "ul", "ol", "li", "div",
     ]
 
+    /// The most HTML read from one body. A Mastodon post is a few kilobytes;
+    /// a federated one can be anything, and some callers parse on the main
+    /// actor, so a body past this is cut short rather than read whole.
+    static let maxInputBytes = 64 * 1024
+
+    /// How deep formatting nests before deeper tags are read as plain text.
+    /// Real posts nest a handful deep; a hostile one nests thousands.
+    static let maxNesting = 32
+
     public init() {}
 
     public func parse(
@@ -26,7 +35,7 @@ public struct StatusHTMLParser: Sendable {
         emojis: [CustomEmoji] = []
     ) -> RichText {
         var builder = Builder(mentions: mentions, tags: tags, emojis: emojis)
-        var tokenizer = HTMLTokenizer(html)
+        var tokenizer = HTMLTokenizer(Self.capped(html))
 
         while let token = tokenizer.next() {
             switch token {
@@ -48,6 +57,15 @@ public struct StatusHTMLParser: Sendable {
         parse(html).plainText
     }
 
+    /// `html` cut to `maxInputBytes`, on a character boundary.
+    static func capped(_ html: String) -> String {
+        guard html.utf8.count > maxInputBytes else { return html }
+        let cut = html.utf8.index(html.utf8.startIndex, offsetBy: maxInputBytes)
+        // String subscripts round a UTF-8 index down to a character, so the
+        // cut never splits one.
+        return String(html[..<cut])
+    }
+
     // MARK: - Builder
 
     private struct Builder {
@@ -59,8 +77,17 @@ public struct StatusHTMLParser: Sendable {
         private var blocks: [RichText.Block] = []
         private var plain = ""
 
+        /// Each entry is the style in force at that depth, not the one tag's
+        /// own: reading the current style is then the last entry, where
+        /// combining the whole stack for every run made deep nesting
+        /// quadratic.
         private var styleStack: [RichText.Style] = []
+        /// Tags past `maxNesting`, counted so their closing tags pop nothing.
+        private var styleOverflow = 0
         private var linkStack: [RichText.Link?] = []
+        /// Open `<a>`s, checked against their visible text when they close.
+        private var anchors: [OpenAnchor] = []
+        private var anchorOverflow = 0
         private var blockStart = 0
         private var currentBlockKind: RichText.Block.Kind = .paragraph
         private var listCounters: [Int] = []
@@ -72,9 +99,7 @@ public struct StatusHTMLParser: Sendable {
             self.emojis = emojis
         }
 
-        private var currentStyle: RichText.Style {
-            styleStack.reduce(into: RichText.Style()) { $0.formUnion($1) }
-        }
+        private var currentStyle: RichText.Style { styleStack.last ?? [] }
 
         private var currentLink: RichText.Link? { linkStack.last.flatMap { $0 } }
 
@@ -86,6 +111,9 @@ public struct StatusHTMLParser: Sendable {
         }
 
         mutating func append(text: String) {
+            // A link's text loses every bidi control, the rest of the post
+            // the overrides only (`LinkSafety.isBidiControl`).
+            let text = LinkSafety.removingBidiControls(text, overridesOnly: currentLink == nil)
             guard !text.isEmpty else { return }
             // Emoji resolution happens on the text run, so a shortcode split
             // across tags is simply not an emoji — which is also true of the
@@ -115,20 +143,20 @@ public struct StatusHTMLParser: Sendable {
                 closeBlock(paragraphKind)
             case "blockquote":
                 closeBlock(.paragraph)
-                styleStack.append(.quote)
+                pushStyle(.quote)
                 currentBlockKind = .blockquote
             case "pre":
                 closeBlock(.paragraph)
-                styleStack.append(.code)
+                pushStyle(.code)
                 currentBlockKind = .codeBlock
             case "strong", "b":
-                styleStack.append(.bold)
+                pushStyle(.bold)
             case "em", "i":
-                styleStack.append(.italic)
+                pushStyle(.italic)
             case "del", "s":
-                styleStack.append(.strikethrough)
+                pushStyle(.strikethrough)
             case "code":
-                styleStack.append(.code)
+                pushStyle(.code)
             case "ul":
                 closeBlock(.paragraph)
                 orderedStack.append(false)
@@ -143,7 +171,16 @@ public struct StatusHTMLParser: Sendable {
                 currentBlockKind = .listItem(
                     ordered: orderedStack.last ?? false, index: listCounters.last ?? 1)
             case "a":
-                linkStack.append(resolveLink(attributes))
+                guard anchors.count < StatusHTMLParser.maxNesting else {
+                    // Too deep to check against its text, so not a link of
+                    // its own: what it says is read as part of the outer one.
+                    anchorOverflow += 1
+                    linkStack.append(currentLink)
+                    return
+                }
+                let link = resolveLink(attributes)
+                anchors.append(OpenAnchor(link: link, firstRun: runs.count))
+                linkStack.append(link)
             case "span":
                 // Mastodon wraps the `@` and the domain of a mention in spans
                 // with `invisible` / `ellipsis` classes. Both are presentation,
@@ -173,15 +210,34 @@ public struct StatusHTMLParser: Sendable {
             case "li":
                 closeBlock(currentBlockKind)
                 currentBlockKind = .paragraph
-            case "a", "span":
+            case "a":
+                if !linkStack.isEmpty { linkStack.removeLast() }
+                if anchorOverflow > 0 {
+                    anchorOverflow -= 1
+                } else if let anchor = anchors.popLast() {
+                    settle(anchor)
+                }
+            case "span":
                 if !linkStack.isEmpty { linkStack.removeLast() }
             default:
                 break
             }
         }
 
+        private mutating func pushStyle(_ style: RichText.Style) {
+            guard styleStack.count < StatusHTMLParser.maxNesting else {
+                styleOverflow += 1
+                return
+            }
+            styleStack.append(currentStyle.union(style))
+        }
+
         private mutating func popStyle() {
-            if !styleStack.isEmpty { styleStack.removeLast() }
+            if styleOverflow > 0 {
+                styleOverflow -= 1
+            } else if !styleStack.isEmpty {
+                styleStack.removeLast()
+            }
         }
 
         private mutating func closeBlock(_ kind: RichText.Block.Kind) {
@@ -255,7 +311,83 @@ public struct StatusHTMLParser: Sendable {
             return last.removingPercentEncoding ?? last
         }
 
+        // MARK: - What a link shows against where it goes
+
+        private struct OpenAnchor {
+            let link: RichText.Link?
+            let firstRun: Int
+        }
+
+        /// The longest stretch of a link's text read to check it: a handle or
+        /// an address is short, and a bound keeps nested links linear.
+        private static let visibleTextLimit = 256
+
+        /// Checks a closed link against the text it showed. The `class`
+        /// attribute is the sender's to write, so a mention whose text names
+        /// somebody other than its `href` is only a web link to that `href`;
+        /// and a web link whose text reads as an address on another host
+        /// shows the real host after it.
+        private mutating func settle(_ anchor: OpenAnchor) {
+            guard let link = anchor.link, anchor.firstRun <= runs.count else { return }
+            let shown = visibleText(from: anchor.firstRun)
+
+            var settled: RichText.Link? = link
+            if case .mention(_, let acct, let url) = link, !Self.text(shown, names: acct, url: url)
+            {
+                settled = url.map(RichText.Link.web)
+                for index in anchor.firstRun..<runs.count where runs[index].link == link {
+                    runs[index].link = settled
+                }
+            }
+
+            guard case .web(let url) = settled, let actual = url.host(), !actual.isEmpty,
+                let claimed = LinkSafety.claimedHost(in: shown),
+                !LinkSafety.host(actual, matches: claimed)
+            else { return }
+            let disclosure = " (\(actual))"
+            runs.append(.init(text: disclosure, style: currentStyle, link: settled))
+            plain += disclosure
+        }
+
+        private func visibleText(from start: Int) -> String {
+            var text = ""
+            var count = 0
+            for run in runs[start...] {
+                text += run.text
+                count += run.text.count
+                if count >= Self.visibleTextLimit { break }
+            }
+            return text
+        }
+
+        /// Whether a mention's text names the account it links to: the same
+        /// username and, where the text spells a server, that account's own
+        /// server or the one its `href` is on. Mastodon writes `@bob`, and
+        /// Misskey `@bob@host`; both pass. Anything that is not a handle
+        /// fails, and so is read as the web link it really is.
+        private static func text(_ shown: String, names acct: String, url: URL?) -> Bool {
+            var handle = Substring(shown.trimmingCharacters(in: .whitespacesAndNewlines))
+            if handle.hasPrefix("@") { handle = handle.dropFirst() }
+            let parts = handle.split(separator: "@", omittingEmptySubsequences: false)
+            guard (1...2).contains(parts.count), let user = parts.first, !user.isEmpty
+            else { return false }
+
+            let expected = acct.split(separator: "@", omittingEmptySubsequences: false)
+            guard let expectedUser = expected.first,
+                user.caseInsensitiveCompare(expectedUser) == .orderedSame
+            else { return false }
+            guard parts.count == 2 else { return true }
+
+            let shownHost = parts[1]
+            let hosts = [expected.count == 2 ? String(expected[1]) : nil, url?.host()]
+            return hosts.contains {
+                $0.map { shownHost.caseInsensitiveCompare($0) == .orderedSame } ?? false
+            }
+        }
+
         mutating func finish() -> RichText {
+            // A link left open still owes its check.
+            while let anchor = anchors.popLast() { settle(anchor) }
             if runs.count > blockStart {
                 blocks.append(.init(kind: currentBlockKind, range: blockStart..<runs.count))
             }

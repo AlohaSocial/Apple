@@ -365,7 +365,7 @@ public struct ConversationsView: View {
 
     private func preview(_ status: Status) -> String {
         if !status.spoilerText.isEmpty { return status.spoilerText }
-        let text = StatusHTMLParser().plainText(status.content)
+        let text = RichTextCache.shared.immediatePlainText(for: status)
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty, !status.mediaAttachments.isEmpty {
             return String(

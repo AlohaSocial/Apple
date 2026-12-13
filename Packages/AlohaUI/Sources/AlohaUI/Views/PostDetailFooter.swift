@@ -116,7 +116,8 @@ struct PostDetailFooter: View {
     private func applicationLabel(_ application: Status.ApplicationSummary) -> some View {
         if let website = application.website {
             Button {
-                openURL(website)
+                // The sender's app names its own website, and so its scheme.
+                LinkOpening.open(website, with: openURL)
             } label: {
                 Text("via \(application.name)", comment: "The app a post was written with")
             }

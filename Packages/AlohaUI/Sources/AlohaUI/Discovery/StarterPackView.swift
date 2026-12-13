@@ -10,6 +10,7 @@ import SwiftUI
 /// than silently dropped, with a retry.
 public struct StarterPackView: View {
     @Environment(\.alohaPalette) private var palette
+    @Environment(\.openURL) private var openURL
 
     private let slug: String
     private let session: AccountSession
@@ -58,9 +59,14 @@ public struct StarterPackView: View {
                             HStack(spacing: AlohaMetrics.space1) {
                                 Text("Put together by \(curator)", comment: "Starter pack curator")
                                 if let url = pack.url {
-                                    Link(destination: url) {
+                                    // Another server's address, checked like
+                                    // a link in a post (`LinkOpening`).
+                                    Button {
+                                        LinkOpening.open(url, with: openURL)
+                                    } label: {
                                         Text("See it there", comment: "Starter pack origin link")
                                     }
+                                    .buttonStyle(.borderless)
                                 }
                             }
                             .font(AlohaType.meta)

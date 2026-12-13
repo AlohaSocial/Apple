@@ -102,6 +102,14 @@ public final class RichTextCache: Sendable {
         return entry(for: status)
     }
 
+    /// A post's words without styling, for a row that shows them as one
+    /// line of text — a conversation preview, a reported post. Through the
+    /// table, so a list redrawing its rows parses each body once rather
+    /// than on every pass.
+    public func immediatePlainText(for status: Status) -> String {
+        entry(for: status).richText.plainText
+    }
+
     // MARK: - Off the caller's actor
 
     /// Parses a page of posts before its rows are handed to a list, so each

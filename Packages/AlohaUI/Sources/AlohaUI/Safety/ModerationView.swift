@@ -342,7 +342,7 @@ public struct ModerationReportView: View {
                             Button {
                                 onAction(.open(status))
                             } label: {
-                                Text(StatusHTMLParser().plainText(status.displayed.content))
+                                Text(RichTextCache.shared.immediatePlainText(for: status))
                                     .font(.subheadline)
                                     .foregroundStyle(palette.label)
                                     .lineLimit(6)

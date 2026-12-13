@@ -171,6 +171,8 @@ extension ThemedAppShell {
     /// platform. Without the AppKit branch a tap on a link did nothing on
     /// the Mac: the UIKit-only `open` compiled away and the action fell
     /// through silently, so no web content was reachable from a timeline there.
+    /// A post's link can name any scheme, so `LinkOpening` asks before
+    /// anything but a web page leaves the app.
     func openURL(_ url: URL) {
         LinkOpening.open(url, with: openURLAction)
     }
