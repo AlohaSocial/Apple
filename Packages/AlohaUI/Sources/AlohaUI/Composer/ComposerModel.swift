@@ -1027,6 +1027,7 @@ public final class ComposerModel {
         isQueuedForSend = false
         threadProgress = nil
         try? await session.supportStore.deleteDraft(id: draftID)
+        uploader.discardOriginals()
         // Only now: the original goes once its replacement exists — on the
         // server's schedule, for a scheduled one.
         if let redrafting {

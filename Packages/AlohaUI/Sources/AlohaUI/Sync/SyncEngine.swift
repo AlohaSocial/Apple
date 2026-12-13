@@ -211,6 +211,9 @@ public final class SyncEngine {
         lastInteraction = Date()
     }
 
+    /// Whether any window is active or inactive rather than in the background.
+    var hasForegroundScene: Bool { !foregroundScenes.isEmpty }
+
     /// The app group is where the widgets read it; `UserDefaults.standard`
     /// would be invisible to them.
     private func publishUnreadTotal() {

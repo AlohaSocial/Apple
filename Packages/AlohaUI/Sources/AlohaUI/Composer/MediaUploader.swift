@@ -46,6 +46,15 @@ public final class ComposerUploader {
         self.session = session
     }
 
+    /// A composer closed without posting is let go, never reset, and its
+    /// originals went with nothing: each one a full-size picture left in the
+    /// temporary folder.
+    isolated deinit {
+        for original in originals.values {
+            try? FileManager.default.removeItem(at: original.url)
+        }
+    }
+
     /// Spatial photos that went up with both eyes, by attachment id: what
     /// the composer marks "Spatial", and what the filters leave alone.
     public private(set) var spatialIDs: Set<String> = []
@@ -575,7 +584,7 @@ public final class ComposerUploader {
     ) {
         guard mimeType.hasPrefix("image/") else { return }
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("aloha-original-\(UUID().uuidString)")
+            .appendingPathComponent("\(Self.originalPrefix)\(UUID().uuidString)")
         do {
             try data.write(to: url, options: .atomic)
             originals[attachmentID] = Original(
@@ -603,6 +612,39 @@ public final class ComposerUploader {
         try? FileManager.default.removeItem(at: original.url)
     }
 
+    /// Lets go of every original, once the post they were kept for is made:
+    /// nothing filters a picture that is already on a post.
+    public func discardOriginals() {
+        for id in originals.keys { forgetOriginal(id) }
+    }
+
+    nonisolated static let originalPrefix = "aloha-original-"
+
+    /// Removes originals left over from a composer that never got to clean
+    /// up — the app quit or was stopped with one open. A day is longer than
+    /// anybody keeps a composer open, so nothing in use goes. Returns how
+    /// many went.
+    @discardableResult
+    nonisolated static func sweepStaleOriginals(
+        in directory: URL = FileManager.default.temporaryDirectory,
+        olderThan age: TimeInterval = 86_400, now: Date = Date()
+    ) -> Int {
+        let manager = FileManager.default
+        guard
+            let entries = try? manager.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: [.contentModificationDateKey])
+        else { return 0 }
+        let cutoff = now.addingTimeInterval(-age)
+        var removed = 0
+        for url in entries where url.lastPathComponent.hasPrefix(originalPrefix) {
+            let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey])
+                .contentModificationDate
+            guard let modified, modified < cutoff else { continue }
+            if (try? manager.removeItem(at: url)) != nil { removed += 1 }
+        }
+        return removed
+    }
+
     /// Adds an already-prepared file — what the trim sheet and the camera hand
     /// back, having done their own size check.
     ///
@@ -622,7 +664,7 @@ public final class ComposerUploader {
     }
 
     public func reset() {
-        for id in originals.keys { forgetOriginal(id) }
+        discardOriginals()
         attachments = []
         filters = [:]
         spatialIDs = []

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import AlohaNetwork
+import CoreData
 import Foundation
 import OSLog
 import SwiftData
@@ -18,7 +19,9 @@ import Synchronization
 ///   for that call and leaves the file alone — the Lock Screen widget runs
 ///   before the first unlock, when the file is unreadable but very much there.
 /// - Even the app never deletes a store: one it cannot open is moved aside to
-///   `AlohaSocial.unopenable.store`, so it can still be recovered.
+///   `AlohaSocial.unopenable-<time>.store`, so it can still be recovered. One
+///   that fails for a reason that passes — a full disk, a store a newer build
+///   wrote — is not even moved: this session runs in memory and leaves it.
 /// - Each process opens the store once. A widget timeline used to stand up
 ///   three or four containers on the same file.
 public enum StoreContainer {
@@ -42,6 +45,11 @@ public enum StoreContainer {
         case noStoreYet
         case unreadable
         case unopenable
+        /// The disk is full. The file is very likely fine.
+        case outOfSpace
+        /// Written by a newer build — an older TestFlight build installed
+        /// over a newer one. That build can read it again.
+        case newerVersion
     }
 
     enum Opened {
@@ -113,40 +121,142 @@ public enum StoreContainer {
                 at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         }
 
-        if let container = tryOpen(at: url, role: role) { return .store(container) }
+        let errors: [any Error]
+        switch tryOpen(at: url, role: role) {
+        case .success(let container): return .store(container)
+        case .failure(let failure): errors = failure.errors
+        }
 
         guard role == .app else {
             return .fallback(memoryContainer(), .unopenable)
         }
+        // Moving the store aside signs the person out and puts their drafts
+        // and send queue out of the app's reach. Worth it for a file that will
+        // never open; not for one that fails today and opens tomorrow.
+        if let passing = passingFailure(at: url, errors: errors) {
+            logger.fault(
+                "the store cannot be opened (\(String(describing: passing), privacy: .public)); leaving it in place, this session runs in memory"
+            )
+            return .fallback(memoryContainer(), passing)
+        }
         // Readable and still unopenable: a model this build cannot read, or a
         // damaged file. The app moves it aside — not away — and starts again.
         logger.fault("the store cannot be opened; moving it aside and starting a new one")
-        moveAside(url)
-        if let container = tryOpen(at: url, role: role) { return .store(container) }
+        guard moveAside(url) else {
+            logger.fault("the store could not be moved aside; this session runs in memory")
+            return .fallback(memoryContainer(), .unopenable)
+        }
+        if case .success(let container) = tryOpen(at: url, role: role) {
+            return .store(container)
+        }
         logger.fault("a new store failed too; this session runs in memory")
         return .fallback(memoryContainer(), .unopenable)
+    }
+
+    /// Why the store failed to open, when the reason is one that passes and
+    /// the file should therefore stay exactly where it is.
+    static func passingFailure(at url: URL, errors: [any Error]) -> Fallback? {
+        if errors.contains(where: isOutOfSpace) || isVolumeNearlyFull(at: url) {
+            return .outOfSpace
+        }
+        if let version = storedVersion(at: url), version > newestKnownVersion {
+            return .newerVersion
+        }
+        return nil
+    }
+
+    /// SwiftData wraps the Core Data error and does not always pass its
+    /// cause on, so the error is the first thing asked and the disk itself
+    /// the second (`isVolumeNearlyFull`).
+    static func isOutOfSpace(_ error: any Error) -> Bool {
+        let error = error as NSError
+        switch (error.domain, error.code) {
+        case (NSCocoaErrorDomain, NSFileWriteOutOfSpaceError),
+            (NSPOSIXErrorDomain, Int(ENOSPC)),
+            (NSSQLiteErrorDomain, sqliteFull):
+            return true
+        default:
+            break
+        }
+        if (error.userInfo[NSSQLiteErrorDomain] as? Int) == sqliteFull { return true }
+        var underlying = error.underlyingErrors
+        if let detailed = error.userInfo[NSDetailedErrorsKey] as? [any Error] {
+            underlying += detailed
+        }
+        return underlying.contains(where: isOutOfSpace)
+    }
+
+    /// `SQLITE_FULL`, which Core Data reports in the SQLite error domain.
+    private static let sqliteFull = 13
+
+    /// Less room than SQLite needs to open, migrate or check a store of this
+    /// size: at most a few megabytes for a journal and a migration copy.
+    static let nearlyFullThreshold: Int64 = 20 * 1_024 * 1_024
+
+    private static func isVolumeNearlyFull(at url: URL) -> Bool {
+        let values = try? url.deletingLastPathComponent()
+            .resourceValues(forKeys: [.volumeAvailableCapacityKey])
+        guard let available = values?.volumeAvailableCapacity else { return false }
+        return Int64(available) < nearlyFullThreshold
+    }
+
+    /// The newest schema version this build knows how to open.
+    static var newestKnownVersion: Schema.Version {
+        AlohaMigrationPlan.schemas.map { $0.versionIdentifier }.max() ?? Schema.Version(1, 0, 0)
+    }
+
+    /// The schema version the store says it was written with, read from its
+    /// metadata without opening it. `nil` for a file that has none — damaged,
+    /// or written before versions were recorded.
+    static func storedVersion(at url: URL) -> Schema.Version? {
+        guard
+            let metadata = try? NSPersistentStoreCoordinator.metadataForPersistentStore(
+                type: .sqlite, at: url),
+            let identifiers = metadata[NSStoreModelVersionIdentifiersKey] as? [Any]
+        else { return nil }
+        return identifiers.compactMap { parseVersion($0 as? String) }.max()
+    }
+
+    static func parseVersion(_ string: String?) -> Schema.Version? {
+        guard let string else { return nil }
+        let parts = string.split(separator: ".").map { Int($0) }
+        guard (1...3).contains(parts.count), parts.allSatisfy({ ($0 ?? -1) >= 0 }) else {
+            return nil
+        }
+        let numbers = parts.compactMap { $0 } + Array(repeating: 0, count: 3 - parts.count)
+        return Schema.Version(numbers[0], numbers[1], numbers[2])
+    }
+
+    struct OpenFailure: Error {
+        var errors: [any Error]
     }
 
     /// The migration plan first, then SwiftData's own lightweight inference: a
     /// store written by a build from before the plan existed carries a model
     /// the plan does not name, and inference is what has always opened those.
-    private static func tryOpen(at url: URL, role: Role) -> ModelContainer? {
+    private static func tryOpen(
+        at url: URL, role: Role
+    ) -> Result<ModelContainer, OpenFailure> {
         let configuration = ModelConfiguration(
             schema: schema, url: url, allowsSave: role != .reader, cloudKitDatabase: .none)
+        var errors: [any Error] = []
         do {
-            return try ModelContainer(
-                for: schema, migrationPlan: AlohaMigrationPlan.self,
-                configurations: [configuration])
+            return .success(
+                try ModelContainer(
+                    for: schema, migrationPlan: AlohaMigrationPlan.self,
+                    configurations: [configuration]))
         } catch {
+            errors.append(error)
             logger.error(
                 "store did not open with the migration plan: \(String(describing: error), privacy: .public)"
             )
         }
         do {
-            return try ModelContainer(for: schema, configurations: [configuration])
+            return .success(try ModelContainer(for: schema, configurations: [configuration]))
         } catch {
+            errors.append(error)
             logger.error("store did not open: \(String(describing: error), privacy: .public)")
-            return nil
+            return .failure(OpenFailure(errors: errors))
         }
     }
 
@@ -241,21 +351,85 @@ public enum StoreContainer {
         logger.notice("moved the local store into the app group")
     }
 
-    /// Puts an unopenable store where a new one will not overwrite it. One
-    /// generation is kept; the previous one is the one replaced.
-    static func moveAside(_ url: URL) {
+    /// How many stores moved aside are kept, newest first. A second failure
+    /// must not cost the copy the first one saved, and a store that fails on
+    /// every launch must not fill the disk with copies of itself.
+    static let keptAsideCopies = 3
+
+    private static let asidePrefix = "AlohaSocial.unopenable-"
+
+    /// Puts an unopenable store where a new one will not overwrite it, under
+    /// a name of its own, and keeps the newest `keptAsideCopies` of them.
+    ///
+    /// All or nothing: the log goes with the store, or the store stays where
+    /// it is with its log beside it. Returns whether it moved. Nothing here
+    /// ever deletes the store it was asked to move — one that cannot be moved
+    /// stays in place, and this session runs in memory instead.
+    @discardableResult
+    static func moveAside(
+        _ url: URL, now: Date = Date(),
+        move: (URL, URL) throws -> Void = { try FileManager.default.moveItem(at: $0, to: $1) }
+    ) -> Bool {
         let manager = FileManager.default
-        let aside = url.deletingLastPathComponent()
-            .appending(path: "AlohaSocial.unopenable.store")
+        let directory = url.deletingLastPathComponent()
+        let stamp = asideStamp(now)
+        var aside = directory.appending(path: "\(asidePrefix)\(stamp).store")
+        var attempt = 1
+        while manager.fileExists(atPath: aside.path) {
+            attempt += 1
+            aside = directory.appending(path: "\(asidePrefix)\(stamp)-\(attempt).store")
+        }
+
+        // The store first: once it has gone, nothing left behind can be
+        // mistaken for it.
+        var moved: [(from: URL, to: URL)] = []
         for suffix in ["", "-wal", "-shm"] {
             let source = URL(fileURLWithPath: url.path + suffix)
             let target = URL(fileURLWithPath: aside.path + suffix)
-            try? manager.removeItem(at: target)
             guard manager.fileExists(atPath: source.path) else { continue }
-            if (try? manager.moveItem(at: source, to: target)) == nil {
-                // A store left in place would never open again; one that
-                // cannot even be moved is not one anything could recover.
-                try? manager.removeItem(at: source)
+            do {
+                try move(source, target)
+                moved.append((source, target))
+            } catch {
+                logger.error(
+                    "could not move the store aside: \(String(describing: error), privacy: .public)"
+                )
+                // A log left beside a new store would be replayed into it,
+                // so what did move goes back.
+                for item in moved.reversed() { try? move(item.to, item.from) }
+                return false
+            }
+        }
+        pruneAsideCopies(in: directory)
+        return true
+    }
+
+    /// Sorts in time order as text, and says when it happened to whoever
+    /// opens the folder to recover it.
+    private static func asideStamp(_ date: Date) -> String {
+        date.formatted(
+            Date.ISO8601FormatStyle(timeZone: .gmt)
+                .year().month().day().time(includingFractionalSeconds: false)
+                .dateTimeSeparator(.standard)
+        )
+        .replacingOccurrences(of: ":", with: "")
+    }
+
+    /// The stores moved aside, oldest first.
+    static func asideCopies(in directory: URL) -> [URL] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path)) ?? []
+        return
+            names
+            .filter { $0.hasPrefix(asidePrefix) && $0.hasSuffix(".store") }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            .map { directory.appending(path: $0) }
+    }
+
+    private static func pruneAsideCopies(in directory: URL) {
+        let copies = asideCopies(in: directory)
+        for store in copies.dropLast(keptAsideCopies) {
+            for suffix in ["", "-wal", "-shm"] {
+                try? FileManager.default.removeItem(at: URL(fileURLWithPath: store.path + suffix))
             }
         }
     }

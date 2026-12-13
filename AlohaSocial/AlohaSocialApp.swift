@@ -51,6 +51,7 @@ struct AlohaSocialApp: App {
                     // Registration happens once, at launch, in `AppDelegate`.
                     BackgroundWork.scheduleRefresh()
                     BackgroundWork.scheduleMaintenance()
+                    environment.startMaintenance()
                 }
                 .modifier(ContinuityReceiver(environment: environment))
         }

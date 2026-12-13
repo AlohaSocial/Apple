@@ -433,8 +433,8 @@ public actor ImageLoader {
         directory.appending(path: resource.replacingOccurrences(of: "/", with: "_"))
     }
 
-    /// LRU eviction down to the ceiling. Runs in the maintenance background
-    /// task, never on a launch path.
+    /// LRU eviction down to the ceiling. Runs in the daily maintenance pass
+    /// (`AppEnvironment.sweepCaches`), never on a launch path.
     public func evictDiskCacheIfNeeded() {
         guard let diskDirectory else { return }
         let manager = FileManager.default

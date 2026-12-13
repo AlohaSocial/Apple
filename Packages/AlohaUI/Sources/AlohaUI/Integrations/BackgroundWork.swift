@@ -7,6 +7,9 @@ import OSLog
 #if canImport(BackgroundTasks)
     import BackgroundTasks
 #endif
+#if os(iOS) || os(visionOS)
+    import UIKit
+#endif
 
 /// `BGAppRefreshTask` and `BGProcessingTask` registration (docs/08 §4).
 public enum BackgroundWork {
@@ -56,6 +59,10 @@ public enum BackgroundWork {
         #endif
     }
 
+    /// Asks the system for the maintenance task. iOS runs it when it finds
+    /// the moment, which on a phone that is rarely on a charger can be
+    /// seldom; the Mac has none. `AppEnvironment.startMaintenance` sweeps
+    /// besides, once a day, so neither is left to grow.
     @MainActor
     public static func scheduleMaintenance() {
         #if os(iOS) || os(visionOS)
@@ -68,7 +75,39 @@ public enum BackgroundWork {
         #endif
     }
 
+    /// Runs `work` holding the time iOS grants an app that leaves the front,
+    /// so a sweep under way when the person switches away finishes instead
+    /// of being suspended halfway through a write to the shared store. The
+    /// pass is budgeted to end well within that time; past it, the grant is
+    /// handed back as the system asks.
+    @MainActor
+    static func finishingInBackground(
+        _ name: String, _ work: @MainActor () async -> Void
+    ) async {
+        #if os(iOS) || os(visionOS)
+            let grant = BackgroundGrant()
+            grant.identifier = UIApplication.shared.beginBackgroundTask(withName: name) {
+                grant.end()
+            }
+            await work()
+            grant.end()
+        #else
+            await work()
+        #endif
+    }
+
     #if os(iOS) || os(visionOS)
+        @MainActor
+        private final class BackgroundGrant {
+            var identifier = UIBackgroundTaskIdentifier.invalid
+
+            func end() {
+                guard identifier != .invalid else { return }
+                UIApplication.shared.endBackgroundTask(identifier)
+                identifier = .invalid
+            }
+        }
+
         /// `@MainActor` so the request never leaves the actor it was built on:
         /// `BGTaskRequest` is not `Sendable`, and handing one to a detached
         /// task is a data race the compiler is right to refuse.

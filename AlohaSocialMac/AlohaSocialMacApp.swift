@@ -81,6 +81,7 @@ struct AlohaSocialMacApp: App {
                     BackgroundWork.register(environment: environment)
                     BackgroundWork.scheduleRefresh()
                     BackgroundWork.scheduleMaintenance()
+                    environment.startMaintenance()
                 }
                 .modifier(ContinuityReceiver(environment: environment))
                 .providesWindowOpener()

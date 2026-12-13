@@ -191,9 +191,14 @@ as the server does. A page entirely below the cap is not written, and its status
 are not stored, because they would be orphans as soon as they were saved.
 | Video segments | `URLCache`, 1 GB ceiling, purged on low disk |
 
-Sweeping runs on a background `ModelActor` at launch and after each successful
-full refresh, never on the main actor, and is budgeted (max 2000 deletions per
-pass) so it cannot stall a launch.
+Sweeping — the store, the image cache's LRU eviction, and composer originals
+left in the temporary folder for more than a day — runs once a day, never on the
+main actor, and is budgeted (max 2000 deletions per pass) so it cannot stall the
+app. It runs in the maintenance background task (iOS, on external power) and
+also by itself: a minute after launch and then on an hourly check while the app
+runs, whenever the last pass is more than 24 hours old (`MaintenanceSchedule`).
+On iOS that is only with a window in the foreground, so a pass never holds the
+shared store as the app is suspended.
 
 Settings offer "Clear cache" (media only) and "Clear all cached content"
 (everything except accounts and drafts), both with a size readout.
