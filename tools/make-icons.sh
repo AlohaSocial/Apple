@@ -51,6 +51,10 @@ render() {
 recolour "$sand" "$coral" "$white" "$work/aloha.svg"
 render "$work/aloha.svg" 1024 "$primary/icon-1024.png"
 
+# The watch has one icon, the primary one; watchOS masks it to a circle, and
+# the flower sits inside that circle.
+cp "$primary/icon-1024.png" AlohaSocialWatch/Assets.xcassets/AppIcon.appiconset/watch-1024.png
+
 # Dark: the same mark on a deep-sea ground — not a different drawing.
 recolour '#082A33' "$coral" "$white" "$work/dark.svg"
 render "$work/dark.svg" 1024 "$primary/icon-1024-dark.png"
