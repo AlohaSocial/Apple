@@ -22,7 +22,9 @@ import SwiftUI
 /// They are deliberately mild. A filter that cannot be undone after upload
 /// should not be the kind that ruins a photograph, and these are the
 /// adjustments people actually reach for rather than the novelty ones.
-public enum PhotoFilter: String, Sendable, Hashable, CaseIterable, Identifiable {
+///
+/// Nonisolated: the baked copy is drawn off the main actor.
+nonisolated public enum PhotoFilter: String, Sendable, Hashable, CaseIterable, Identifiable {
     case none
     case mono
     case noir
@@ -54,7 +56,7 @@ public enum PhotoFilter: String, Sendable, Hashable, CaseIterable, Identifiable 
     /// The same numbers as the web's CSS declarations, because the preview and
     /// the baked copy have to agree and the CSS is what the other client shows.
     /// Cheap enough to put on a thumbnail row: it is a shader, not a redraw.
-    @ViewBuilder
+    @MainActor @ViewBuilder
     public func preview<Content: View>(_ content: Content) -> some View {
         switch self {
         case .none:
@@ -97,8 +99,16 @@ public enum PhotoFilter: String, Sendable, Hashable, CaseIterable, Identifiable 
     /// **Never throws.** A filter is a decoration, and losing somebody's upload
     /// because Core Image would not cooperate is not a trade worth making — the
     /// original bytes come back instead.
-    public enum PhotoFilterRenderer {
+    ///
+    /// Nonisolated, and called off the main actor: a 48-megapixel picture
+    /// takes seconds to draw. It reads the file through ImageIO rather than
+    /// from bytes in memory, so Core Image pulls the pixels in as it renders
+    /// and the only full-size bitmap is the one being written.
+    nonisolated public enum PhotoFilterRenderer {
         private static let context = CIContext(options: [.useSoftwareRenderer: false])
+
+        /// New bytes, and the type and file extension they are.
+        public typealias Rendered = (data: Data, mimeType: String, fileExtension: String)
 
         /// The types that survive a redraw. GIF and animated WebP do not.
         private static let filterable: Set<String> = [
@@ -106,18 +116,39 @@ public enum PhotoFilter: String, Sendable, Hashable, CaseIterable, Identifiable 
         ]
 
         public static func apply(
-            _ filter: PhotoFilter, to data: Data, mimeType: String, format: ImageFormat
-        ) -> (data: Data, mimeType: String, fileExtension: String)? {
+            _ filter: PhotoFilter, toFileAt url: URL, mimeType: String, format: ImageFormat
+        ) -> Rendered? {
             guard filter.changesAnything, filterable.contains(mimeType.lowercased()) else {
                 return nil
             }
-            guard
-                let source = CGImageSourceCreateWithData(data as CFData, nil),
-                let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil)
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                CGImageSourceGetCount(source) > 0
             else { return nil }
+            return apply(filter, to: source, mimeType: mimeType, format: format)
+        }
 
-            let input = CIImage(cgImage: cgImage)
-            guard let output = filter.apply(to: input) else { return nil }
+        public static func apply(
+            _ filter: PhotoFilter, to data: Data, mimeType: String, format: ImageFormat
+        ) -> Rendered? {
+            guard filter.changesAnything, filterable.contains(mimeType.lowercased()) else {
+                return nil
+            }
+            guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+                CGImageSourceGetCount(source) > 0
+            else { return nil }
+            return apply(filter, to: source, mimeType: mimeType, format: format)
+        }
+
+        private static func apply(
+            _ filter: PhotoFilter, to source: CGImageSource, mimeType: String,
+            format: ImageFormat
+        ) -> Rendered? {
+            // As stored: the orientation is written back below rather than
+            // applied, as it always was.
+            let input = CIImage(cgImageSource: source, index: 0, options: nil)
+            guard !input.extent.isEmpty, let output = filter.apply(to: input) else { return nil }
+            // A newer choice has made this one moot: skip the render.
+            guard !Task.isCancelled else { return nil }
             guard let rendered = context.createCGImage(output, from: input.extent) else {
                 return nil
             }
@@ -158,7 +189,7 @@ public enum PhotoFilter: String, Sendable, Hashable, CaseIterable, Identifiable 
 
     extension PhotoFilter {
         /// The Core Image equivalent of the preview's modifiers.
-        fileprivate func apply(to image: CIImage) -> CIImage? {
+        nonisolated fileprivate func apply(to image: CIImage) -> CIImage? {
             switch self {
             case .none:
                 return image
@@ -192,11 +223,11 @@ public enum PhotoFilter: String, Sendable, Hashable, CaseIterable, Identifiable 
             }
         }
 
-        private func saturation(_ image: CIImage, _ value: Float) -> CIImage? {
+        nonisolated private func saturation(_ image: CIImage, _ value: Float) -> CIImage? {
             colourControls(image, saturation: value, contrast: 1, brightness: 0)
         }
 
-        private func colourControls(
+        nonisolated private func colourControls(
             _ image: CIImage, saturation: Float, contrast: Float, brightness: Float
         ) -> CIImage? {
             let filter = CIFilter.colorControls()

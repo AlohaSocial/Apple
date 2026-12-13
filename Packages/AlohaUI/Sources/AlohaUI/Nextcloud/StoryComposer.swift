@@ -941,15 +941,50 @@ enum RecentPhotos {
             }
         }
     }
+
+    /// A tile's picture at `size` pixels, never the original: the library's
+    /// cached thumbnail at once, and a sharper one when it has it. Ten tiles
+    /// of full photographs were tens of megabytes for a strip of stamps.
+    /// Ending the iteration — the tile scrolled away — cancels the request.
+    nonisolated static func thumbnails(for asset: PHAsset, size: CGSize) -> AsyncStream<CGImage> {
+        AsyncStream { continuation in
+            let options = PHImageRequestOptions()
+            options.isNetworkAccessAllowed = true
+            options.version = .current
+            options.deliveryMode = .opportunistic
+            options.resizeMode = .fast
+            let request = PHImageManager.default().requestImage(
+                for: asset, targetSize: size, contentMode: .aspectFill, options: options
+            ) { image, info in
+                #if canImport(UIKit)
+                    let picture = image?.cgImage
+                #else
+                    let picture = image?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+                #endif
+                if let picture { continuation.yield(picture) }
+                // The degraded picture comes first; the stream ends with the
+                // final one, or with a failure or a cancellation.
+                if (info?[PHImageResultIsDegradedKey] as? Bool) != true {
+                    continuation.finish()
+                }
+            }
+            continuation.onTermination = { _ in
+                PHImageManager.default().cancelImageRequest(request)
+            }
+        }
+    }
 }
 
 /// One picture in the recent strip.
 private struct RecentPhotoTile: View {
     @Environment(\.alohaPalette) private var palette
+    @Environment(\.displayScale) private var displayScale
 
     let asset: PHAsset
     let action: () -> Void
     @State private var image: CGImage?
+
+    private static let size = CGSize(width: 84, height: 104)
 
     var body: some View {
         Button(action: action) {
@@ -962,16 +997,19 @@ private struct RecentPhotoTile: View {
                         .scaledToFill()
                 }
             }
-            .frame(width: 84, height: 104)
+            .frame(width: Self.size.width, height: Self.size.height)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text("Recent photo", comment: "Story composer recent photo"))
         .task(id: asset.localIdentifier) {
-            guard let data = await RecentPhotos.data(for: asset),
-                let decoded = StoryComposerSheet.decodeImage(data)
-            else { return }
-            image = decoded
+            // The tile's own size in pixels; the picture itself is loaded
+            // only when the tile is tapped.
+            let pixels = CGSize(
+                width: Self.size.width * displayScale, height: Self.size.height * displayScale)
+            for await thumbnail in RecentPhotos.thumbnails(for: asset, size: pixels) {
+                image = thumbnail
+            }
         }
     }
 }

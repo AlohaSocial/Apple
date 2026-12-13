@@ -166,11 +166,12 @@ public final class ComposerUploader {
     /// can be let go again under pressure, instead of all being copied in
     /// first.
     ///
-    /// A picture goes the way of `add(data:)`: it is small next to a video,
-    /// and converting or shrinking it needs its bytes anyway.
+    /// A picture goes the way of `add(data:)`, read mapped: its pages come
+    /// from the file as they are needed and do not count against a share
+    /// extension's memory the way bytes read in do — a ProRAW file is 75 MB.
     public func add(fileAt url: URL, filename: String, mimeType: String) async {
         guard !mimeType.hasPrefix("image/") else {
-            guard let data = try? Data(contentsOf: url) else {
+            guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else {
                 errorMessage = String(
                     localized: "That upload didn't finish.", comment: "Upload failure")
                 return
@@ -415,6 +416,9 @@ public final class ComposerUploader {
         processing.remove(attachmentID)
         forgetOriginal(attachmentID)
         filters[attachmentID] = nil
+        #if canImport(CoreImage) && canImport(ImageIO) && !os(watchOS)
+            filterRenders.removeValue(forKey: attachmentID)?.task.cancel()
+        #endif
     }
 
     // MARK: - Adjustments
@@ -442,13 +446,16 @@ public final class ComposerUploader {
     /// swept by the server's own media job.
     public func applyFilter(_ filter: PhotoFilter, to attachmentID: String) async {
         #if canImport(CoreImage) && canImport(ImageIO) && !os(watchOS)
-            guard
-                let index = attachments.firstIndex(where: { $0.id == attachmentID }),
-                let original = originals[attachmentID],
-                let data = try? Data(contentsOf: original.url)
+            guard attachments.contains(where: { $0.id == attachmentID }),
+                let original = originals[attachmentID]
             else { return }
 
-            let previous = filters[attachmentID] ?? .none
+            // A render still under way for this picture is superseded: it is
+            // cancelled, and what is on the server is still what it started
+            // from.
+            let superseded = filterRenders.removeValue(forKey: attachmentID)
+            superseded?.task.cancel()
+            let previous = superseded?.previous ?? filters[attachmentID] ?? .none
             filters[attachmentID] = filter
             guard filter != previous else { return }
             // The new picture replaces the old one only once it is up; a post
@@ -456,14 +463,38 @@ public final class ComposerUploader {
             beginUpload()
             defer { endUpload() }
 
+            // Drawn off the main actor, from the file: a 48-megapixel
+            // picture takes seconds and hundreds of megabytes, which used to
+            // freeze the composer while it worked.
+            let format = ImageFormat.target(for: limits) ?? .jpeg
+            let render = Task {
+                await Self.render(
+                    filter, fileAt: original.url, mimeType: original.mimeType, format: format)
+            }
+            filterRenders[attachmentID] = FilterRender(task: render, previous: previous)
+            let rendered = await withTaskCancellationHandler {
+                await render.value
+            } onCancel: {
+                render.cancel()
+            }
+            // Superseded meanwhile: the newer choice does the upload.
+            guard filterRenders[attachmentID]?.task == render else { return }
+            filterRenders[attachmentID] = nil
+            // Removed meanwhile, or the composer closed: nothing to replace.
+            guard let index = attachments.firstIndex(where: { $0.id == attachmentID }) else {
+                return
+            }
+            guard !Task.isCancelled else {
+                filters[attachmentID] = previous
+                return
+            }
+
             // "Original" needs no round trip when it is already what is up
             // there, and a redraw only happens for the rest.
-            guard
-                let rendered = PhotoFilterRenderer.apply(
-                    filter, to: data, mimeType: original.mimeType,
-                    format: ImageFormat.target(for: limits) ?? .jpeg)
-            else {
-                if filter == .none, previous != .none {
+            guard let rendered else {
+                if filter == .none, previous != .none,
+                    let data = await Self.contents(of: original.url)
+                {
                     await replace(at: index, with: data, original: original, id: attachmentID)
                 }
                 return
@@ -492,6 +523,29 @@ public final class ComposerUploader {
                     ?? String(localized: "That upload didn't finish.", comment: "Upload failure")
             }
         #endif
+    }
+
+    #if canImport(CoreImage) && canImport(ImageIO) && !os(watchOS)
+        /// A filter render under way, and the filter that was up before it.
+        private struct FilterRender {
+            let task: Task<PhotoFilterRenderer.Rendered?, Never>
+            let previous: PhotoFilter
+        }
+
+        @ObservationIgnored private var filterRenders: [String: FilterRender] = [:]
+
+        @concurrent
+        private static func render(
+            _ filter: PhotoFilter, fileAt url: URL, mimeType: String, format: ImageFormat
+        ) async -> PhotoFilterRenderer.Rendered? {
+            PhotoFilterRenderer.apply(filter, toFileAt: url, mimeType: mimeType, format: format)
+        }
+    #endif
+
+    /// The kept original, read mapped and off the main actor.
+    @concurrent
+    private static func contents(of url: URL) async -> Data? {
+        try? Data(contentsOf: url, options: .alwaysMapped)
     }
 
     /// Puts the unfiltered picture back, which is its own upload for the same
