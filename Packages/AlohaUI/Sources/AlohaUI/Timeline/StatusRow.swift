@@ -533,7 +533,9 @@ public struct StatusRow: View {
             }
 
             if displayed.mediaAttachments.isEmpty, let card = displayed.card, card.url != nil {
-                StatusLinkCard(card: card) { onAction(.openCard(card)) }
+                StatusLinkCard(card: card, isSensitive: displayed.sensitive, policy: policy) {
+                    onAction(.openCard(card))
+                }
             }
 
             if let quoted = displayed.quotedStatus ?? fetchedQuote {

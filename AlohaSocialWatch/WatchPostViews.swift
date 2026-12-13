@@ -18,9 +18,31 @@ enum WatchText {
         ).attributedString
     }
 
-    /// The content warning, trimmed; empty where the post has none.
-    static func warning(of status: Status) -> String {
-        status.displayed.spoilerText.trimmingCharacters(in: .whitespacesAndNewlines)
+    /// What is said before the post, in place of it: the name of the warn
+    /// filter that matched it, as the phone's collapsed row says it, else
+    /// its content warning, trimmed. Empty where neither applies.
+    static func warning(of status: Status, in context: FilterContext) -> String {
+        if case .warn(let title) = verdict(of: status, in: context) {
+            return FilterEvaluator.filteredLabel(title)
+        }
+        return status.displayed.spoilerText.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Whether a hide filter covers the post: a list on the wrist leaves it
+    /// out, as the phone's does.
+    static func isHidden(_ status: Status, in context: FilterContext) -> Bool {
+        verdict(of: status, in: context) == .hide
+    }
+
+    /// The server's verdict (`status.filtered`), which is the watch's only
+    /// one: it keeps no copy of the filters the phone synced, and reads every
+    /// post fresh from the server, which sends the filters that match each
+    /// one. A list shown from the cache is judged again as it is drawn, so a
+    /// filter that has since expired stops applying.
+    private static func verdict(
+        of status: Status, in context: FilterContext
+    ) -> FilterEvaluator.Decision {
+        FilterEvaluator.serverDecision(for: status, context: context)
     }
 
     /// The pictures a post can show on the wrist. Video is the phone's: only
@@ -54,9 +76,11 @@ struct WatchPostRow: View {
     /// Who to name above the post, where it is not the author — a mention's
     /// sender is, but a notification row names the account it is about.
     var title: String?
+    /// Where the post is read, for the filters, which each name theirs.
+    var filterContext: FilterContext = .home
 
     var body: some View {
-        let warning = WatchText.warning(of: status)
+        let warning = WatchText.warning(of: status, in: filterContext)
         HStack(alignment: .top, spacing: 6) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: title ?? status.displayed.account.bestDisplayName)
@@ -106,12 +130,13 @@ struct WatchThumbnail: View {
 /// a warning is blurred until tapped.
 struct WatchPostBody: View {
     let status: Status
+    var filterContext: FilterContext = .home
 
     @State private var isRevealed = false
     @State private var isMediaRevealed = false
 
     var body: some View {
-        let warning = WatchText.warning(of: status)
+        let warning = WatchText.warning(of: status, in: filterContext)
         VStack(alignment: .leading, spacing: 8) {
             if warning.isEmpty {
                 content(blursMedia: status.displayed.sensitive && !isMediaRevealed)

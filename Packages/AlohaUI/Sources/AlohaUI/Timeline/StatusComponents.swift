@@ -192,33 +192,69 @@ public struct LinkCardView: View {
     }
 
     private let card: Card
+    private let isSensitive: Bool
+    private let policy: SensitiveMediaPolicy
     private let onOpen: () -> Void
+
+    @State private var isRevealed = false
 
     #if os(macOS)
         @AppStorage(MacOptions.linkPreviewsKey) private var loadsPreviews = false
         @State private var fetchedPicture: Image?
     #endif
 
-    public init(card: Card, onOpen: @escaping () -> Void) {
+    /// - Parameters:
+    ///   - isSensitive: the post the card belongs to is marked sensitive. Its
+    ///     preview picture is the post's media as much as an attachment is,
+    ///     and is held to the same reading policy as `MediaGrid`: covered
+    ///     until tapped, and under `hide_all` not drawn at all.
+    public init(
+        card: Card, isSensitive: Bool = false, policy: SensitiveMediaPolicy = .blur,
+        onOpen: @escaping () -> Void
+    ) {
         self.card = card
+        self.isSensitive = isSensitive
+        self.policy = policy
         self.onOpen = onOpen
+    }
+
+    private var isCovered: Bool {
+        isSensitive && !policy.allowsAutomaticReveal && !isRevealed
+    }
+
+    /// `hide_all`: no picture, and not its blurhash either; the card's words
+    /// still say where the link goes.
+    private var isWithheld: Bool { isSensitive && !policy.drawsAtAll }
+
+    private var hasFetchedPicture: Bool {
+        #if os(macOS)
+            fetchedPicture != nil
+        #else
+            false
+        #endif
     }
 
     public var body: some View {
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: 0) {
-                if card.image != nil {
+                if card.image != nil, !isWithheld {
                     RemoteImage(url: card.image, blurhash: card.blurhash)
                         .aspectRatio(1.91, contentMode: .fit)
+                        .overlay {
+                            if isCovered { SensitiveCover { isRevealed = true } }
+                        }
                 }
                 #if os(macOS)
-                    if card.image == nil, let fetchedPicture {
+                    if card.image == nil, !isWithheld, let fetchedPicture {
                         Color.clear
                             .aspectRatio(1.91, contentMode: .fit)
                             .overlay {
                                 fetchedPicture
                                     .resizable()
                                     .aspectRatio(contentMode: .fill)
+                            }
+                            .overlay {
+                                if isCovered { SensitiveCover { isRevealed = true } }
                             }
                             .clipped()
                             .transition(.opacity)
@@ -256,13 +292,27 @@ public struct LinkCardView: View {
                 RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous))
         }
         .buttonStyle(.plain)
+        // The button reads as one element, so the cover's own tap is not
+        // reachable with VoiceOver; the reveal is offered as an action.
+        .accessibilityActions {
+            if isCovered && !isWithheld && (card.image != nil || hasFetchedPicture) {
+                Button {
+                    isRevealed = true
+                } label: {
+                    Text("Show", comment: "Reveal a sensitive link preview picture")
+                }
+            }
+        }
         .alohaHoverTarget(
             RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
         )
         .alohaHoverLift(scale: 1.01)
         #if os(macOS)
             .task(id: loadsPreviews) {
-                guard loadsPreviews, card.image == nil, let url = card.url else { return }
+                // A sensitive post's link is not fetched for a picture under
+                // `hide_all`: it would not be drawn.
+                guard loadsPreviews, card.image == nil, !isWithheld, let url = card.url
+                else { return }
                 let picture = await LinkPreviewLoader.shared.image(for: url)
                 withAnimation(.easeOut(duration: 0.2)) { fetchedPicture = picture }
             }

@@ -43,11 +43,18 @@ public struct ReplyToLatestMentionIntent: AppIntent {
         let page = try await context.client.decode(
             LossyArray<MastodonNotification>.self,
             from: Endpoint.notifications.flat(limit: 5, types: ["mention"]))
-        guard let mention = MentionReply.latest(in: page.elements) else {
+        // A mention a hide filter covers is not in the notifications list,
+        // and not the one Siri offers to answer.
+        guard
+            let mention = MentionReply.latest(
+                in: page.elements,
+                isHidden: { context.decision(for: $0, in: .notifications) == .hide })
+        else {
             throw IntentError.noMention
         }
         let author = mention.displayed.account.bestDisplayName
-        let said = SpokenPosts.text(of: mention)
+        let said = SpokenPosts.text(
+            of: mention, filterWarning: context.filterWarning(for: mention, in: .notifications))
 
         var typed = MentionReply.trimmed(text)
         if typed.isEmpty {
@@ -93,9 +100,12 @@ public struct ReplyToLatestMentionIntent: AppIntent {
 /// The pure parts of replying to a mention, apart from the intent so they
 /// can be tested without Siri.
 nonisolated enum MentionReply {
-    /// The newest mention that still has a post to answer.
-    static func latest(in notifications: [MastodonNotification]) -> Status? {
-        notifications.lazy.compactMap(\.status).first
+    /// The newest mention that still has a post to answer, and that no
+    /// hide filter covers.
+    static func latest(
+        in notifications: [MastodonNotification], isHidden: (Status) -> Bool = { _ in false }
+    ) -> Status? {
+        notifications.lazy.compactMap(\.status).first { !isHidden($0) }
     }
 
     static func trimmed(_ text: String?) -> String {
@@ -104,16 +114,10 @@ nonisolated enum MentionReply {
 }
 
 extension SpokenPosts {
-    /// What Siri reads of one post: its words, or only its content warning
-    /// where it has one — said aloud is said to the room.
-    nonisolated static func text(of status: Status) -> String {
-        let target = status.displayed
-        let text =
-            target.spoilerText.isEmpty
-            ? IntentText.plain(target.content)
-            : String(
-                localized: "Content warning: \(target.spoilerText)",
-                comment: "Siri reads a post's content warning instead of the post")
+    /// What Siri reads of one post (`PostEntity.text(of:filterWarning:)`),
+    /// cut to a sentence's length.
+    nonisolated static func text(of status: Status, filterWarning: String? = nil) -> String {
+        let text = PostEntity.text(of: status, filterWarning: filterWarning)
         guard text.count > characters else { return text }
         return String(text.prefix(characters)) + "…"
     }

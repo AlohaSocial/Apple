@@ -126,6 +126,10 @@ struct AppleMusicCardView: View {
 
     let card: Card
     let songID: String
+    /// For the plain link card shown until the song is known. The song's
+    /// artwork is the catalogue's, not a picture the post chose.
+    var isSensitive = false
+    var policy: SensitiveMediaPolicy = .blur
     let onOpen: () -> Void
 
     @State private var song: AppleMusicSong?
@@ -136,7 +140,7 @@ struct AppleMusicCardView: View {
             if let song {
                 songCard(song)
             } else {
-                LinkCardView(card: card, onOpen: onOpen)
+                LinkCardView(card: card, isSensitive: isSensitive, policy: policy, onOpen: onOpen)
             }
         }
         .task(id: songID) {
@@ -149,13 +153,19 @@ struct AppleMusicCardView: View {
         return HStack(spacing: AlohaMetrics.space3) {
             Button(action: onOpen) {
                 HStack(spacing: AlohaMetrics.space3) {
-                    RemoteImage(url: song.artworkURL ?? card.image, blurhash: card.blurhash)
-                        .frame(width: 64, height: 64)
-                        .clipShape(
-                            RoundedRectangle(
-                                cornerRadius: AlohaMetrics.cornerSmall, style: .continuous)
-                        )
-                        .accessibilityHidden(true)
+                    // The link's own picture only stands in where the post
+                    // may show it uncovered.
+                    RemoteImage(
+                        url: song.artworkURL
+                            ?? (isSensitive && !policy.allowsAutomaticReveal ? nil : card.image),
+                        blurhash: card.blurhash
+                    )
+                    .frame(width: 64, height: 64)
+                    .clipShape(
+                        RoundedRectangle(
+                            cornerRadius: AlohaMetrics.cornerSmall, style: .continuous)
+                    )
+                    .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Label {
                             Text("Apple Music", comment: "Provider line on a song card")
@@ -212,13 +222,18 @@ struct AppleMusicCardView: View {
 /// link card for everything else.
 struct StatusLinkCard: View {
     let card: Card
+    /// The post is marked sensitive: its preview picture is covered as its
+    /// attachments would be (`LinkCardView`).
+    var isSensitive = false
+    var policy: SensitiveMediaPolicy = .blur
     let onOpen: () -> Void
 
     var body: some View {
         if let id = AppleMusicLink.songID(in: card.url) {
-            AppleMusicCardView(card: card, songID: id, onOpen: onOpen)
+            AppleMusicCardView(
+                card: card, songID: id, isSensitive: isSensitive, policy: policy, onOpen: onOpen)
         } else {
-            LinkCardView(card: card, onOpen: onOpen)
+            LinkCardView(card: card, isSensitive: isSensitive, policy: policy, onOpen: onOpen)
         }
     }
 }

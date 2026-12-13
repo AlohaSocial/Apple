@@ -170,7 +170,10 @@ public struct ThreadReaderView: View {
                     }
                 }
                 if post.mediaAttachments.isEmpty, let card = post.card, card.url != nil {
-                    LinkCardView(card: card) { onAction(.openCard(card)) }
+                    LinkCardView(
+                        card: card, isSensitive: post.sensitive,
+                        policy: session.settings.sensitiveMediaPolicy
+                    ) { onAction(.openCard(card)) }
                 }
             }
         }

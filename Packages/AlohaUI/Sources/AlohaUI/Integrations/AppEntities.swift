@@ -32,19 +32,41 @@ public struct PostEntity: AppEntity {
 
     public let id: String
     public let author: String
+    /// What Shortcuts shows and Siri reads: never the words a content
+    /// warning or a warn filter covers (`PostEntity.text(of:filterWarning:)`).
     public let text: String
     public let url: URL?
+    /// Behind a content warning or marked sensitive: Spotlight indexes no
+    /// text of it at all.
+    let isSensitive: Bool
 
     public var displayRepresentation: DisplayRepresentation {
         DisplayRepresentation(title: "\(author)", subtitle: "\(text)")
     }
 
-    init(_ status: Status) {
+    /// - Parameter filterWarning: the name of the warn filter that matched
+    ///   the post, where one did; it is said in place of the post.
+    init(_ status: Status, filterWarning: String? = nil) {
         let target = status.displayed
         self.id = target.id
         self.author = target.account.bestDisplayName
-        self.text = IntentText.plain(target.content)
+        self.text = Self.text(of: status, filterWarning: filterWarning)
         self.url = target.url
+        self.isSensitive = target.sensitive || !target.spoilerText.isEmpty
+    }
+
+    /// A post's words, or only its content warning where it has one — said
+    /// aloud is said to the room — or only the filter's name where a warn
+    /// filter matched it, as the timeline's collapsed row says it.
+    nonisolated static func text(of status: Status, filterWarning: String? = nil) -> String {
+        let target = status.displayed
+        if let filterWarning { return FilterEvaluator.filteredLabel(filterWarning) }
+        guard target.spoilerText.isEmpty else {
+            return String(
+                localized: "Content warning: \(target.spoilerText)",
+                comment: "Siri reads a post's content warning instead of the post")
+        }
+        return IntentText.plain(target.content)
     }
 }
 
@@ -55,7 +77,7 @@ extension PostEntity: IndexedEntity {
     public var attributeSet: CSSearchableItemAttributeSet {
         let attributes = CSSearchableItemAttributeSet(contentType: .text)
         attributes.title = author
-        attributes.contentDescription = text
+        attributes.contentDescription = isSensitive ? nil : text
         attributes.contentURL = url
         return attributes
     }
@@ -82,7 +104,7 @@ public struct PostEntityQuery: EntityStringQuery {
         guard let context = await IntentContext.current() else { throw IntentError.noAccount }
         let bookmarks = try await context.client.decode(
             LossyArray<Status>.self, from: Endpoint.timelines.timeline(.bookmarks, limit: 20))
-        return bookmarks.elements.map(PostEntity.init)
+        return bookmarks.elements.map { PostEntity($0) }
     }
 
     public func entities(matching string: String) async throws -> [PostEntity] {
@@ -90,7 +112,8 @@ public struct PostEntityQuery: EntityStringQuery {
         let results = try await context.client.decode(
             SearchResults.self,
             from: Endpoint.search.search(string, type: "statuses", limit: 20))
-        return results.statuses.map(PostEntity.init)
+        // Filtered as the app's search is, in the public context.
+        return context.entities(results.statuses, in: .public)
     }
 }
 

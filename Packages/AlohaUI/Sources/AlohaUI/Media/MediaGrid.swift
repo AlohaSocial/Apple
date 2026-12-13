@@ -152,6 +152,31 @@ public struct MediaGrid: View {
     }
 
     private var cover: some View {
+        SensitiveCover {
+            isRevealed = true
+            RevealedContent.shared.revealMedia(attachments.map(\.id))
+        }
+    }
+
+    private var hiddenNotice: some View {
+        HStack(spacing: AlohaMetrics.space2) {
+            Image(systemName: AlohaSymbol.sensitive)
+            Text("Media hidden by your settings", comment: "hide_all policy notice")
+                .font(.footnote)
+        }
+        .foregroundStyle(palette.secondaryLabel)
+        .padding(.vertical, AlohaMetrics.space2)
+    }
+}
+
+/// The cover over a sensitive post's pictures, one tap from showing them:
+/// the media grid's, and a link card's preview image's (`LinkCardView`).
+struct SensitiveCover: View {
+    @Environment(\.alohaPalette) private var palette
+
+    let onReveal: () -> Void
+
+    var body: some View {
         ZStack {
             Rectangle().fill(.ultraThinMaterial)
             VStack(spacing: AlohaMetrics.space2) {
@@ -166,24 +191,13 @@ public struct MediaGrid: View {
         }
         .contentShape(Rectangle())
         .onTapGesture {
-            withAnimation(.easeOut(duration: 0.2)) { isRevealed = true }
-            RevealedContent.shared.revealMedia(attachments.map(\.id))
+            withAnimation(.easeOut(duration: 0.2)) { onReveal() }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             Text("Sensitive content. Double-tap to show.", comment: "Accessibility")
         )
         .accessibilityAddTraits(.isButton)
-    }
-
-    private var hiddenNotice: some View {
-        HStack(spacing: AlohaMetrics.space2) {
-            Image(systemName: AlohaSymbol.sensitive)
-            Text("Media hidden by your settings", comment: "hide_all policy notice")
-                .font(.footnote)
-        }
-        .foregroundStyle(palette.secondaryLabel)
-        .padding(.vertical, AlohaMetrics.space2)
     }
 }
 

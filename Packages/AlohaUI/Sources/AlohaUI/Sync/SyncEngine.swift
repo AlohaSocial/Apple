@@ -709,6 +709,9 @@ enum NotificationSync {
         let types = Endpoint.notifications.everyType(
             onAlohaSocial: session.capabilities.isNextcloudSocial)
         let anchor = newerThan.map(PageAnchor.immediatelyAfter) ?? .cold
+        // The payload is what an alert, the mentions widget and the menu bar
+        // print, so it is written as the notifications list would show it.
+        let filters = (try? await session.supportStore.activeFilters(accountID: session.id)) ?? []
         if session.capabilities.groupedNotifications {
             let results = try await session.client.decode(
                 GroupedNotificationsResults.self,
@@ -722,7 +725,8 @@ enum NotificationSync {
                     kind: group.type,
                     createdAt: group.latestPageNotificationAt ?? Date(),
                     groupCount: group.notificationsCount,
-                    payload: NotificationPayload.encode(group: group, results: results),
+                    payload: NotificationPayload.encode(
+                        group: group, results: results, filters: filters),
                     statusServerID: group.statusID)
             }
         }
@@ -739,7 +743,7 @@ enum NotificationSync {
                 kind: notification.type,
                 createdAt: notification.createdAt,
                 groupCount: 1,
-                payload: NotificationPayload.encode(notification),
+                payload: NotificationPayload.encode(notification, filters: filters),
                 statusServerID: notification.status?.id)
         }
     }

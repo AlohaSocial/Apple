@@ -14,10 +14,10 @@ struct WatchNotificationsView: View {
 
     var body: some View {
         List {
-            ForEach(WatchNotificationGroup.collapse(feed.items)) { group in
+            ForEach(WatchNotificationGroup.collapse(visible)) { group in
                 if let status = group.status {
                     NavigationLink {
-                        WatchStatusView(status: status)
+                        WatchStatusView(status: status, filterContext: .notifications)
                     } label: {
                         WatchNotificationRow(group: group)
                     }
@@ -42,6 +42,14 @@ struct WatchNotificationsView: View {
         .navigationTitle(Text("Activities", comment: "Watch notifications screen title"))
         .task(id: link.credentials?.accountID) { await load() }
         .refreshable { await load() }
+    }
+
+    /// What the phone's list shows: a notification about a post a hide
+    /// filter covers is left out.
+    private var visible: [MastodonNotification] {
+        feed.items.filter { notification in
+            notification.status.map { !WatchText.isHidden($0, in: .notifications) } ?? true
+        }
     }
 
     private func load() async {
@@ -177,7 +185,7 @@ struct WatchNotificationRow: View {
             if let status = group.status {
                 // The post it is about, by the same rules as any row: its
                 // warning before its words.
-                let warning = WatchText.warning(of: status)
+                let warning = WatchText.warning(of: status, in: .notifications)
                 if warning.isEmpty {
                     Text(WatchText.body(of: status))
                         .font(.caption2)

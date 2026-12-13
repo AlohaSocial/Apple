@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+import AlohaHTML
 import AlohaMedia
 import AlohaModels
 import AlohaNetwork
@@ -251,8 +252,9 @@ public struct LatestMentionsIntent: AppIntent {
             LossyArray<MastodonNotification>.self,
             from: Endpoint.notifications.flat(limit: min(max(count, 1), 20), types: ["mention"]))
 
-        // A mention whose post has since been deleted has nothing to open.
-        let posts = page.elements.compactMap { $0.status.map(PostEntity.init) }
+        // A mention whose post has since been deleted has nothing to open,
+        // and one a hide filter covers is not in the notifications list.
+        let posts = context.entities(page.elements.compactMap(\.status), in: .notifications)
 
         guard !posts.isEmpty else {
             return .result(
@@ -444,6 +446,38 @@ enum IntentContext {
         let defaultVisibility: Visibility
         /// What the server takes, for a picture an intent uploads.
         let limits: ServerLimits
+        /// The account's synced filters. The app's lists apply them as they
+        /// draw; an intent reads posts straight from the server, and must
+        /// not read out one the person filtered away.
+        var filters: [Filter] = []
+
+        /// The verdict on a post, in the context the app would show it in,
+        /// together with the server's own (`FilterEvaluator`).
+        nonisolated func decision(
+            for status: Status, in context: FilterContext
+        ) -> FilterEvaluator.Decision {
+            FilterEvaluator.decision(for: status, filters: filters, context: context)
+        }
+
+        /// The name of the warn filter that matched a post, if one did.
+        nonisolated func filterWarning(for status: Status, in context: FilterContext) -> String? {
+            guard case .warn(let title) = decision(for: status, in: context) else { return nil }
+            return title
+        }
+
+        /// A post as Shortcuts and Siri get it, or nil where a hide filter
+        /// covers it.
+        nonisolated func entity(_ status: Status, in context: FilterContext) -> PostEntity? {
+            switch decision(for: status, in: context) {
+            case .hide: nil
+            case .warn(let title): PostEntity(status, filterWarning: title)
+            case .show: PostEntity(status)
+            }
+        }
+
+        nonisolated func entities(_ statuses: [Status], in context: FilterContext) -> [PostEntity] {
+            statuses.compactMap { entity($0, in: context) }
+        }
     }
 
     /// The running app's environment, when the intent runs inside the app.
@@ -471,7 +505,9 @@ enum IntentContext {
                     client: session.client, handle: session.snapshot.qualifiedHandle,
                     viewerAcct: session.snapshot.handle,
                     defaultVisibility: session.settings.defaultVisibility,
-                    limits: session.capabilities.limits)
+                    limits: session.capabilities.limits,
+                    filters: (try? await session.supportStore.activeFilters(accountID: session.id))
+                        ?? [])
             }
             return nil
         }
@@ -494,7 +530,9 @@ enum IntentContext {
             handle: active.qualifiedHandle,
             viewerAcct: active.handle,
             defaultVisibility: active.settings.defaultVisibility,
-            limits: active.capabilities.limits)
+            limits: active.capabilities.limits,
+            filters: (try? await SupportStore(modelContainer: StoreContainer.reader())
+                .activeFilters(accountID: active.id)) ?? [])
     }
 
     /// Tells the running app about a post an intent made, as the composer

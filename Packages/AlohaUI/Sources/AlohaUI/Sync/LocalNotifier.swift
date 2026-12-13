@@ -85,8 +85,14 @@ public struct LocalNotifier: Sendable {
         // reported as handled, so it never waits in the queue a poll offers
         // again (SupportStore.pendingAnnouncements), crowding out what is
         // only held back by quiet hours or a Focus.
-        let switchedOff = notifications.filter { !enabled.contains($0.kind.rawValue) }
-            .map(\.serverID)
+        //
+        // So is a notification about a post a hide filter covers: the list
+        // leaves it out, and an alert must not read it out instead.
+        let switchedOff = notifications.filter {
+            !enabled.contains($0.kind.rawValue)
+                || NotificationPayload.decode($0.payload)?.isHiddenByFilter == true
+        }
+        .map(\.serverID)
         // What the Focus filters out is held, as quiet hours hold it: not
         // reported as announced, so it comes through once the Focus ends.
         let focus = FocusFilterState.current
@@ -96,7 +102,7 @@ public struct LocalNotifier: Sendable {
         let alreadyPushed = notifications.filter { pushed.contains($0.serverID) }.map(\.serverID)
         let eligible = notifications.filter {
             enabled.contains($0.kind.rawValue) && focus.allows(kind: $0.kind, accountID: session.id)
-                && !pushed.contains($0.serverID)
+                && !pushed.contains($0.serverID) && !switchedOff.contains($0.serverID)
         }
         let authorization = await center.notificationSettings().authorizationStatus
         guard authorization == .authorized || authorization == .provisional else {

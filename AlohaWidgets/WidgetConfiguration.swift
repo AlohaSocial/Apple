@@ -69,6 +69,16 @@ enum WidgetFeed: String, AppEnum {
             title: LocalizedStringResource("List", comment: "Widget feed choice")),
     ]
 
+    /// The context the feed's filters are read in, as the app reads it
+    /// (`FilterVerdicts.context(for:)`): For you is public posts the server
+    /// picked, not people followed.
+    var filterContext: FilterContext {
+        switch self {
+        case .home, .list: .home
+        case .interests, .local, .federated: .public
+        }
+    }
+
     /// The cache key the app stores this feed under: the mode, a colon and
     /// the source's storage key (`TimelineKey`).
     func timelineKey(listID: String?) -> String? {

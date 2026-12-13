@@ -4369,6 +4369,17 @@
         }
       }
     },
+    "Content warning: %@" : {
+      "comment" : "Siri reads a post's content warning instead of the post",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inhaltswarnung: %@"
+          }
+        }
+      }
+    },
     "Continue" : {
       "comment" : "Mode selection action\nOnboarding action\nSettings action\nSign-in action",
       "localizations" : {
@@ -12475,7 +12486,7 @@
       }
     },
     "Show" : {
-      "comment" : "Reports filter\nReveal a hidden reply\nTrends filter",
+      "comment" : "Reports filter\nReveal a hidden reply\nReveal a sensitive link preview picture\nTrends filter",
       "localizations" : {
         "de" : {
           "stringUnit" : {

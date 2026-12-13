@@ -134,6 +134,46 @@ struct WidgetSnapshotWriterTests {
         #expect(wanted.allSatisfy { $0.url.absoluteString.hasSuffix("-small.jpg") })
     }
 
+    @Test("The account's filters apply: hidden messages and photos are left out")
+    func filters() {
+        let hide = Filter(
+            id: "h", title: "No politics", context: [.thread, .home], filterAction: .hide,
+            keywords: [.init(id: "k", keyword: "politics")])
+        let warn = Filter(
+            id: "w", title: "Films", context: [.thread, .home], filterAction: .warn,
+            keywords: [.init(id: "k2", keyword: "ending")])
+        var fetched = WidgetSnapshotWriter.Fetched()
+        fetched.filters = [hide, warn]
+        fetched.conversations = [
+            Conversation(
+                id: "1", accounts: [me, ana], unread: true,
+                lastStatus: status("10", content: "<p>Politics again</p>")),
+            Conversation(
+                id: "2", accounts: [me, ana], unread: false,
+                lastStatus: status("11", content: "<p>The ending was sad</p>")),
+            Conversation(id: "3", accounts: [me, ana], unread: false, lastStatus: status("12")),
+        ]
+        fetched.photos = [
+            "home": [
+                status("p1", content: "<p>politics</p>", media: [picture("a")]),
+                status("p2", content: "<p>the ending</p>", media: [picture("b")]),
+                status("p3", media: [picture("c")]),
+            ]
+        ]
+        fetched.wantedSources = ["home"]
+
+        var snapshot = merge(fetched)
+        let rows = snapshot.messages?.conversations ?? []
+        #expect(rows.map(\.id) == ["2", "3"])
+        #expect(rows.first?.text.contains("Films") == true)
+        #expect(rows.first?.text.contains("sad") == false)
+        // The unread count is the server's, filtered or not.
+        #expect(snapshot.messages?.unread == 1)
+
+        _ = WidgetSnapshotWriter.pictures(for: fetched, serverAccountID: "me", in: &snapshot)
+        #expect(snapshot.photoSet(for: .home)?.photos.map(\.statusID) == ["p3"])
+    }
+
     @Test("A fresh snapshot is kept unless a widget asks for something it lacks")
     func refreshDecision() {
         let fresh = WidgetSnapshot(
