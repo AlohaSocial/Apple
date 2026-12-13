@@ -232,8 +232,13 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
         guard let token = (try? CredentialStore.shared.token(for: snapshot.id)) ?? nil else {
             return nil
         }
+        forgetOldResponseCache()
+        // Without a disk cache: what comes back is the person's
+        // notifications, and a cache in the extension's own container is out
+        // of reach of the app when the account is removed.
         let client = APIClient(
-            accountID: snapshot.id, apiBase: snapshot.capabilities.apiBase, accessToken: token)
+            accountID: snapshot.id, apiBase: snapshot.capabilities.apiBase, accessToken: token,
+            transport: URLSessionTransport(configuration: .alohaUncached))
         guard
             let page = try? await client.decode(
                 LossyArray<MastodonNotification>.self,
@@ -242,6 +247,15 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
             Date().timeIntervalSince(newest.createdAt) < matchWindow
         else { return nil }
         return newest
+    }
+
+    /// Builds before this one cached these answers on disk, in the default
+    /// location `URLSessionConfiguration.aloha`'s cache uses; emptied once.
+    private static func forgetOldResponseCache() {
+        let key = "aloha.notificationService.oldCacheCleared"
+        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        URLCache(memoryCapacity: 0, diskCapacity: 256 * 1024 * 1024).removeAllCachedResponses()
+        UserDefaults.standard.set(true, forKey: key)
     }
 
     /// Takes down what the push being withdrawn put up.

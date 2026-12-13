@@ -107,6 +107,18 @@ struct UploadTests {
         #expect(URLSessionConfiguration.alohaUploads.waitsForConnectivity == false)
         #expect(URLSessionConfiguration.aloha.waitsForConnectivity)
     }
+
+    @Test("The notification extension's configuration keeps nothing on disk")
+    func uncachedKeepsNothing() {
+        let configuration = URLSessionConfiguration.alohaUncached
+        #expect(configuration.urlCache == nil)
+        #expect(configuration.requestCachePolicy == .reloadIgnoringLocalCacheData)
+        // Otherwise the same as the app's: the timeouts and the user agent.
+        #expect(configuration.timeoutIntervalForRequest == 30)
+        #expect(
+            configuration.httpAdditionalHeaders?["User-Agent"] as? String
+                == AlohaUserAgent.value)
+    }
 }
 
 /// A server inside URLSession: a path with a trailing slash is redirected to
