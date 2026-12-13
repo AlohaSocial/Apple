@@ -714,9 +714,14 @@ public struct ShortsView: View {
     /// this person's feed holds, so everybody sees the same next one.
     private func watchTogether(from status: Status) -> WatchTogetherActivity? {
         guard let start = shorts.firstIndex(where: { $0.id == status.id }) else { return nil }
-        let videos = shorts[start...].prefix(25).compactMap { SharedVideo($0) }
-        guard !videos.isEmpty else { return nil }
-        return WatchTogetherActivity(kind: .shorts, videos: Array(videos), startIndex: 0)
+        let apiBase = session.capabilities.apiBase
+        let videos = shorts[start...].prefix(25).compactMap { SharedVideo($0, apiBase: apiBase) }
+        // The others accept a run served from one host only
+        // (`WatchTogetherActivity.isAcceptableFromPeer`), so it is cut to
+        // the videos on the same host as this one.
+        guard let host = videos.first?.mediaURL.host()?.lowercased() else { return nil }
+        let run = videos.filter { $0.mediaURL.host()?.lowercased() == host }
+        return WatchTogetherActivity(kind: .shorts, videos: run, startIndex: 0)
     }
 
     private func railButton(

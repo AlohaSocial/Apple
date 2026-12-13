@@ -705,7 +705,7 @@ public struct VideoAttachmentPlayer: View {
                 VStack {
                     HStack {
                         Spacer()
-                        if let video = SharedVideo(attachment) {
+                        if let video = SharedVideo(attachment, apiBase: apiBase) {
                             WatchTogetherButton(
                                 activity: WatchTogetherActivity(
                                     kind: .video, videos: [video], startIndex: 0)

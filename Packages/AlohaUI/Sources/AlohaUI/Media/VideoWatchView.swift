@@ -453,7 +453,7 @@ public struct VideoWatchView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(Text("Share", comment: "Status action"))
 
-                if let video = SharedVideo(status) {
+                if let video = SharedVideo(status, apiBase: session.capabilities.apiBase) {
                     WatchTogetherButton(
                         activity: WatchTogetherActivity(
                             kind: .video, videos: [video], startIndex: 0)
