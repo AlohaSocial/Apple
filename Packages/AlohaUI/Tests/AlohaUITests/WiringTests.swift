@@ -19,7 +19,7 @@ struct WiringTests {
     /// domain. The widget showed the wrong account for exactly this reason.
     @Test("Shared state uses the app group, not the standard domain")
     func sharedDefaultsAreTheAppGroup() {
-        #expect(AppGroup.identifier == "group.social.aloha.app")
+        #expect(AppGroup.identifier == "group.social.aloha.client")
 
         let key = "aloha.test.\(UUID().uuidString)"
         AppGroup.defaults.set("written", forKey: key)

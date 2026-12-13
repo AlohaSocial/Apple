@@ -16,7 +16,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>CFBundleURLName</key>
-			<string>social.aloha.app.watch</string>
+			<string>social.aloha.client.watch</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>alohasocial</string>

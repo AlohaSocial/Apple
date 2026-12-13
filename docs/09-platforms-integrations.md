@@ -237,7 +237,7 @@ Target: `AlohaShareExtension`, available on iOS, iPadOS and macOS.
   and tells the person so.
 - Memory budget is tight: the extension must not build the full model container
   with every relationship warm. It uses a dedicated lightweight fetch path.
-- One target builds for both: on the Mac it is `social.aloha.app.mac.share`
+- One target builds for both: on the Mac it is `social.aloha.client.mac.share`
   (an embedded extension's id must start with its app's), embedded in
   `AlohaSocialMac`, sandboxed with outgoing network, the app group and the
   Keychain group (`AlohaShareExtensionMac.entitlements`). Only the hosting
@@ -352,7 +352,7 @@ Search (§7).
 - Lock Screen and StandBy variants use the accessory families with the
   vibrant rendering mode handled explicitly.
 - macOS widgets in Notification Centre and on the desktop: the same extension
-  target builds for the Mac (bundle id `social.aloha.app.mac.widgets`, under
+  target builds for the Mac (bundle id `social.aloha.client.mac.widgets`, under
   the Mac app's) and is embedded in `AlohaSocialMac`. The Lock Screen
   accessory families are iPhone-only and left out there.
 

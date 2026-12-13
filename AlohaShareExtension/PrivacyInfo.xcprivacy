@@ -19,7 +19,7 @@
     <key>NSPrivacyAccessedAPITypes</key>
     <array>
         <!-- CA92.1: settings only this process reads. 1C8F.1: the app group
-             group.social.aloha.app, which the app, its extensions and
+             group.social.aloha.client, which the app, its extensions and
              widgets share (AppGroup.defaults). -->
         <dict>
             <key>NSPrivacyAccessedAPIType</key>

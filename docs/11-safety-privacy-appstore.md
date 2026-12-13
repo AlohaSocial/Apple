@@ -153,7 +153,7 @@ any future addition of analytics requires changing this document first.
 - Remote avatars and header images **are** loaded from their origin hosts,
   because Mastodon servers cache them and Nextcloud serves cached copies
   via `/document/get`. Prefer the local cache URL when the entity offers one.
-- The shared app group (`group.social.aloha.app`) and Keychain access group
+- The shared app group (`group.social.aloha.client`) and Keychain access group
   (`$(AppIdentifierPrefix)social.aloha.app`) are turned on and off together,
   for every target, by one build setting, `ALOHA_SHARED_CONTAINER`
   (`Supporting/Aloha.xcconfig`). It is on for Release, the configuration

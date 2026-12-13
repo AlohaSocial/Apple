@@ -21,7 +21,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>social.aloha.app.mac</string>
+			<string>social.aloha.client.mac</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>alohasocial</string>

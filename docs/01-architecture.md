@@ -59,11 +59,11 @@ IPHONEOS_DEPLOYMENT_TARGET = 27.0
 MACOSX_DEPLOYMENT_TARGET = 27.0
 XROS_DEPLOYMENT_TARGET = 27.0
 WATCHOS_DEPLOYMENT_TARGET = 27.0          // watch target
-PRODUCT_BUNDLE_IDENTIFIER = social.aloha.app
+PRODUCT_BUNDLE_IDENTIFIER = social.aloha.client
 ENABLE_USER_SCRIPT_SANDBOXING = YES
 ```
 
-App group: `group.social.aloha.app` — shared by app, share extension,
+App group: `group.social.aloha.client` — shared by app, share extension,
 widgets and intents extension for the SwiftData store and the Keychain access
 group. Keychain access group: `$(AppIdentifierPrefix)social.aloha.app`.
 

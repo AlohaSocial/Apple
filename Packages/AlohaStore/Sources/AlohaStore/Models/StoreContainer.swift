@@ -22,7 +22,7 @@ import Synchronization
 /// - Each process opens the store once. A widget timeline used to stand up
 ///   three or four containers on the same file.
 public enum StoreContainer {
-    public static let appGroupIdentifier = "group.social.aloha.app"
+    public static let appGroupIdentifier = "group.social.aloha.client"
 
     public static let schema = Schema(versionedSchema: AlohaSchemaV1.self)
 
