@@ -17,7 +17,9 @@ public enum BackgroundWork {
     /// what it has rather than being killed mid-write.
     public static let refreshBudget: TimeInterval = 25
 
-    private static let logger = Logger(
+    /// `nonisolated`: `Logger` is `Sendable`, and the expiration handlers use it
+    /// from whatever queue the scheduler calls them on.
+    private nonisolated static let logger = Logger(
         subsystem: "social.aloha.app", category: "background")
 
     /// The launch handlers run on the main queue (`using: .main`): they are
