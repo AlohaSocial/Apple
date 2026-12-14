@@ -17,21 +17,26 @@ public enum BackgroundWork {
     /// what it has rather than being killed mid-write.
     public static let refreshBudget: TimeInterval = 25
 
-    private static let logger = Logger(
+    /// `nonisolated`: `Logger` is `Sendable`, and the expiration handlers use it
+    /// from whatever queue the scheduler calls them on.
+    private nonisolated static let logger = Logger(
         subsystem: "social.aloha.app", category: "background")
 
+    /// The launch handlers run on the main queue (`using: .main`): they are
+    /// main-actor code, and on the scheduler's own background queue Swift 6
+    /// stops the app at the first isolation check.
     @MainActor
     public static func register(environment: AppEnvironment) {
         #if os(iOS) || os(visionOS)
             BGTaskScheduler.shared.register(
-                forTaskWithIdentifier: refreshIdentifier, using: nil
+                forTaskWithIdentifier: refreshIdentifier, using: .main
             ) { task in
                 guard let task = task as? BGAppRefreshTask else { return }
                 handleRefresh(task, environment: environment)
             }
 
             BGTaskScheduler.shared.register(
-                forTaskWithIdentifier: maintenanceIdentifier, using: nil
+                forTaskWithIdentifier: maintenanceIdentifier, using: .main
             ) { task in
                 guard let task = task as? BGProcessingTask else { return }
                 handleMaintenance(task, environment: environment)
@@ -93,7 +98,9 @@ public enum BackgroundWork {
                 task.setTaskCompleted(success: true)
             }
 
-            task.expirationHandler = {
+            task.expirationHandler = { @Sendable in
+                // On whatever queue the scheduler picks; cancelling and logging
+                // are safe from any of them.
                 logger.notice("background refresh expired; cancelling in flight work")
                 work.cancel()
             }
@@ -109,7 +116,7 @@ public enum BackgroundWork {
                 await environment.sweepCaches()
                 task.setTaskCompleted(success: true)
             }
-            task.expirationHandler = { work.cancel() }
+            task.expirationHandler = { @Sendable in work.cancel() }
         }
     #endif
 }
