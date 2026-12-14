@@ -857,19 +857,6 @@ public struct SidebarView: View {
                     return words.isEmpty ? nil : status.account.bestDisplayName + ": " + words
                 }
             }
-            // The server's colour, as light from the top of the sidebar: the
-            // one place the window says whose Nextcloud this is before a
-            // word of it is read.
-            .overlay(alignment: .top) {
-                LinearGradient(
-                    colors: [palette.accent.opacity(0.20), palette.accent.opacity(0)],
-                    startPoint: .top, endPoint: .bottom
-                )
-                .frame(height: 200)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
             // At the sidebar's foot, with the name beside the face, as on
             // iPad. In the window's toolbar the system drew it as one more
             // glass capsule beside the sidebar toggle, holding a pair of

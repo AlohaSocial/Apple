@@ -6,8 +6,6 @@ import Foundation
 /// so the Settings pane that sets one and the view that reads it cannot
 /// disagree about its spelling.
 public enum MacOptions {
-    /// The blurred desktop as the window's ground. On unless switched off.
-    public static let translucentWindowKey = "aloha.mac.translucentWindow"
     /// The reading column's width in points; zero is the default measure.
     public static let columnWidthKey = "aloha.mac.columnWidth"
     /// The column of trends and suggestions beside the feed.

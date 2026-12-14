@@ -36,8 +36,6 @@ struct AlohaSocialMacApp: App {
     /// Whether the menu bar extra is in the menu bar: off until the person
     /// turns it on in Settings (docs/09 §2).
     @AppStorage(MacMenuBarExtra.isShownKey) private var showsMenuBarExtra = false
-    /// Whether the window's ground is the blurred desktop (`MacWindowSettings`).
-    @AppStorage(MacWindowSettings.isTranslucentKey) private var isWindowTranslucent = true
     /// The sync engine's unread total, which the Dock badge shows too.
     @AppStorage(AppGroup.unreadTotalKey, store: AppGroup.defaults) private var unreadTotal = 0
 
@@ -85,7 +83,6 @@ struct AlohaSocialMacApp: App {
                 }
                 .modifier(ContinuityReceiver(environment: environment))
                 .providesWindowOpener()
-                .environment(\.alohaTranslucentWindow, isWindowTranslucent)
         }
         .modelContainer(environment.container)
         .commands { AlohaCommands() }
@@ -93,6 +90,9 @@ struct AlohaSocialMacApp: App {
         // plus a thread, not at the default square.
         .defaultSize(width: 1180, height: 820)
         .defaultPosition(.center)
+        // Title and toolbar in one bar, as in Mail and Finder: the screen's
+        // name at the leading edge, its controls beside it.
+        .windowToolbarStyle(.unified(showsTitle: true))
 
         // A thread or a profile in a window of its own, from "Open in New
         // Window": the screen alone, without a sidebar, narrower than the main
@@ -101,10 +101,10 @@ struct AlohaSocialMacApp: App {
         WindowGroup(for: RouteWindowRequest.self) { $request in
             RouteWindow(request: request)
                 .environment(environment)
-                .environment(\.alohaTranslucentWindow, isWindowTranslucent)
         }
         .modelContainer(environment.container)
         .defaultSize(width: 760, height: 820)
+        .windowToolbarStyle(.unified(showsTitle: true))
 
         // A post's pictures and videos in a window of their own: resizable,
         // full screen with the green button or ⌃⌘F, ← and → between them, Esc

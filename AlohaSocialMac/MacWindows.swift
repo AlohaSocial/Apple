@@ -80,9 +80,6 @@ private struct WindowOpenerProvider: ViewModifier {
 /// How the Mac's windows are drawn and laid out, as their own pane in the
 /// Settings window. Every switch here is an option the app works without.
 struct MacWindowSettings: View {
-    static let isTranslucentKey = MacOptions.translucentWindowKey
-
-    @AppStorage(MacOptions.translucentWindowKey) private var isTranslucent = true
     @AppStorage(MacOptions.columnWidthKey) private var columnWidth: Double = 0
     @AppStorage(MacOptions.contextColumnKey) private var showsContextColumn = false
     @AppStorage(MacOptions.deckKey) private var showsDeck = false
@@ -91,12 +88,6 @@ struct MacWindowSettings: View {
     var body: some View {
         Form {
             Section {
-                Toggle(isOn: $isTranslucent) {
-                    Text("Translucent window", comment: "Mac setting")
-                    Text(
-                        "The desktop shows through around what you are reading. Posts stay on a solid ground.",
-                        comment: "Mac setting detail")
-                }
                 Picker(selection: columnChoice) {
                     Text("Narrow", comment: "Reading column width").tag(MacOptions.narrowColumn)
                     Text("Medium", comment: "Reading column width").tag(MacOptions.mediumColumn)

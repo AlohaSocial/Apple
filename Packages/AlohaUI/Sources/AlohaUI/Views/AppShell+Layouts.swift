@@ -474,14 +474,13 @@ extension ThemedAppShell {
         // "Direct messages" and "Waiting to be looked at" are two-line labels at the
         // default, and this is the navigation for a reading app on a big
         // screen.
-        #if os(iOS)
-            .navigationSplitViewStyle(.balanced)
-        #elseif os(macOS)
-            // The Mac's own convention: the content leads and the sidebar is
-            // the affordance beside it. On iPad the balanced split is the one
-            // Apple uses, and it is the default there.
-            .navigationSplitViewStyle(.prominentDetail)
-        #endif
+        //
+        // Balanced on the Mac too, as Mail, Notes and Finder are: the sidebar
+        // button and ⌃⌘S move the content aside to make room for the sidebar
+        // and give it back when it closes. The prominent-detail style slid
+        // the sidebar in over the timeline instead, covering the start of
+        // every post until it was dismissed again.
+        .navigationSplitViewStyle(.balanced)
         .onChange(of: sidebarItem) { _, item in
             if case .mode(let mode) = item { selectedMode = mode }
         }
