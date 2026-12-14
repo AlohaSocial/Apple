@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import AlohaHTML
+import AlohaMedia
 import AlohaModels
 import AlohaNetwork
 import AlohaStore
@@ -366,13 +367,24 @@ public enum WidgetSnapshotWriter {
         }
     }
 
+    /// The app's image settings rather than `URLSession.shared`: no shared
+    /// disk cache keeps the pictures after their account is removed. It
+    /// does not wait for a connection: offline, the snapshot goes without
+    /// pictures instead of holding the background run open.
+    nonisolated private static let session: URLSession = {
+        let configuration = URLSessionConfiguration.imageLoading
+        configuration.waitsForConnectivity = false
+        return URLSession(configuration: configuration)
+    }()
+
+    /// Read within the image loader's size limit: the snapshot is written
+    /// in the background, where a huge response would cost the most.
     nonisolated private static func fetchPicture(_ picture: Picture) async -> Data? {
         var request = URLRequest(url: picture.url)
         request.timeoutInterval = 15
-        guard let fetched = try? await URLSession.shared.data(for: request),
-            let http = fetched.1 as? HTTPURLResponse, (200..<300).contains(http.statusCode)
+        guard let data = await ImageLoader.boundedImageData(for: request, session: session)
         else { return nil }
-        return jpeg(from: fetched.0, pixels: picture.pixels)
+        return jpeg(from: data, pixels: picture.pixels)
     }
 
     /// Shrunk once here, so the widget decodes a few kilobytes.

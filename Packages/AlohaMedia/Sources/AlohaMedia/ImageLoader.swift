@@ -316,6 +316,16 @@ public actor ImageLoader {
         return longest > 0 && longest <= max(maxPixels, maximumFullDecodePixels)
     }
 
+    /// The body of a successful image response, within the same limit the
+    /// loader keeps to: for code outside the loader that fetches pictures
+    /// itself, such as the widget snapshot. Nil for an error, a failed
+    /// request or a body over the limit.
+    public static func boundedImageData(
+        for request: URLRequest, session: URLSession
+    ) async -> Data? {
+        (try? await fetch(request, session: session)) ?? nil
+    }
+
     /// The body of a successful response, read no further than `limit`
     /// bytes: nil for an error status or a body over the limit, which is
     /// abandoned as soon as it says or shows itself to be.

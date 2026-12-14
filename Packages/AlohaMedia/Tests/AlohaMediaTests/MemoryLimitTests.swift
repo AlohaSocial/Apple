@@ -126,6 +126,13 @@ struct ImageLoaderLimitTests {
         let data = try await ImageLoader.fetch(request, session: session(), limit: 10_000)
         #expect(data?.count == OversizeProtocol.chunk.count * OversizeProtocol.chunks)
     }
+
+    @Test("Callers outside the loader get the body within the default cap")
+    func boundedForOthers() async {
+        let request = URLRequest(url: URL(string: "https://images.test/widget")!)
+        let data = await ImageLoader.boundedImageData(for: request, session: session())
+        #expect(data?.count == OversizeProtocol.chunk.count * OversizeProtocol.chunks)
+    }
 }
 
 @Suite("Image loader cancellation", .serialized)
