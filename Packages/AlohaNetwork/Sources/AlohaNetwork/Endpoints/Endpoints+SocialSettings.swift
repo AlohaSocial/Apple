@@ -32,6 +32,22 @@ extension Endpoint {
             Endpoint(method: .patch, path: "api/v1/social/counts", body: hideBody(hide))
         }
 
+        /// The reader's break reminder: `{"minutes": N}`, `0` for none, 30
+        /// unless chosen. The same value as `wellbeing:break_reminder_minutes`
+        /// in the preferences. A server without it — any but a current Aloha
+        /// Social — answers 404, and the app keeps the choice on the device.
+        public static var breakReminder: Endpoint {
+            Endpoint(path: "api/v1/social/break_reminder")
+        }
+
+        /// `minutes` from 0 to 1440; anything else is a 422 and nothing is
+        /// written. Answers the stored value.
+        public static func setBreakReminder(minutes: Int) -> Endpoint {
+            Endpoint(
+                method: .patch, path: "api/v1/social/break_reminder",
+                body: .json(Data(#"{"minutes":\#(minutes)}"#.utf8)))
+        }
+
         /// Who may start a conversation with the reader: `{"from": …}`.
         public static var directMessages: Endpoint {
             Endpoint(path: "api/v1/social/direct_messages")

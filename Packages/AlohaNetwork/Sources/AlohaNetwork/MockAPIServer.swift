@@ -563,16 +563,21 @@
                     ])
 
             case "api/v1/preferences":
-                return respond(
-                    url: url, status: 200,
-                    json: [
-                        "posting:default:visibility": "public",
-                        "posting:default:sensitive": false,
-                        "posting:default:language": "en",
-                        "reading:expand:media": "default",
-                        "reading:expand:spoilers": false,
-                        "reading:learn": learnsFromReading,
-                    ])
+                var preferences: [String: Any] = [
+                    "posting:default:visibility": "public",
+                    "posting:default:sensitive": false,
+                    "posting:default:language": "en",
+                    "reading:expand:media": "default",
+                    "reading:expand:spoilers": false,
+                    "reading:learn": learnsFromReading,
+                ]
+                // Aloha Social's own key; a Mastodon has no such thing.
+                if configuration == .nextcloudSocialWithRewrite
+                    || configuration == .nextcloudSocialWithoutRewrite
+                {
+                    preferences["wellbeing:break_reminder_minutes"] = mockBreakReminderMinutes
+                }
+                return respond(url: url, status: 200, json: preferences)
 
             // MARK: Timelines
 

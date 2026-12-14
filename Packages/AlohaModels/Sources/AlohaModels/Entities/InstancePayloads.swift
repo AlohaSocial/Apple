@@ -119,13 +119,12 @@ public enum InstancePayload {
         var accounts: Accounts?
         var translation: Translation?
         var vapid: Vapid?
-        var wellbeing: Wellbeing?
 
         // Without this mapping `media_attachments` never decodes, and the
         // limits silently fall back to Mastodon's defaults — which would cap
         // video uploads at 40 MB on a Nextcloud that allows 2048.
         enum CodingKeys: String, CodingKey {
-            case urls, statuses, polls, accounts, translation, vapid, wellbeing
+            case urls, statuses, polls, accounts, translation, vapid
             case mediaAttachments = "media_attachments"
         }
 
@@ -171,31 +170,6 @@ public enum InstancePayload {
         struct Vapid: Decodable, Sendable {
             var publicKey: String?
             enum CodingKeys: String, CodingKey { case publicKey = "public_key" }
-        }
-        /// Aloha Social's `configuration.wellbeing`: how many minutes of
-        /// continuous use before the break reminder, `0` for none. Absent on
-        /// any other server.
-        ///
-        /// Never throws: a block in a shape this client does not know reads
-        /// as absent, rather than taking the rest of the instance with it.
-        struct Wellbeing: Decodable, Sendable {
-            var breakReminderMinutes: Int?
-
-            enum CodingKeys: String, CodingKey {
-                case breakReminderMinutes = "break_reminder_minutes"
-            }
-
-            init(from decoder: any Decoder) throws {
-                let container = try? decoder.container(keyedBy: CodingKeys.self)
-                let key = CodingKeys.breakReminderMinutes
-                if let value = try? container?.decodeIfPresent(Int.self, forKey: key) {
-                    breakReminderMinutes = value
-                } else if let value = try? container?.decodeIfPresent(String.self, forKey: key) {
-                    breakReminderMinutes = Int(value)
-                } else {
-                    breakReminderMinutes = nil
-                }
-            }
         }
     }
 
@@ -248,8 +222,7 @@ extension InstanceDescription {
             vapidKey: v2.configuration?.vapid?.publicKey,
             translationEnabled: v2.configuration?.translation?.enabled ?? false,
             apiVersions: v2.apiVersions ?? [:],
-            limits: InstancePayload.limits(from: v2.configuration),
-            breakReminderMinutes: v2.configuration?.wellbeing?.breakReminderMinutes
+            limits: InstancePayload.limits(from: v2.configuration)
         )
     }
 
@@ -275,8 +248,7 @@ extension InstanceDescription {
             vapidKey: v1.configuration?.vapid?.publicKey,
             translationEnabled: v1.configuration?.translation?.enabled ?? false,
             apiVersions: [:],
-            limits: InstancePayload.limits(from: v1.configuration),
-            breakReminderMinutes: v1.configuration?.wellbeing?.breakReminderMinutes
+            limits: InstancePayload.limits(from: v1.configuration)
         )
     }
 }

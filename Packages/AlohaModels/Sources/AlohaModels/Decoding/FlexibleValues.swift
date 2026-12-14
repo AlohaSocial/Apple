@@ -147,6 +147,31 @@ public struct LenientInt: Codable, Hashable, Sendable {
     }
 }
 
+/// An optional `Int` that tolerates a numeric string, and reads anything else
+/// — or nothing — as `nil` rather than failing the entity around it.
+@propertyWrapper
+public struct LenientOptionalInt: Codable, Hashable, Sendable {
+    public var wrappedValue: Int?
+
+    public init(wrappedValue: Int?) { self.wrappedValue = wrappedValue }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        if let value = try? container.decode(Int.self) {
+            wrappedValue = value
+        } else if let value = try? container.decode(String.self) {
+            wrappedValue = Int(value)
+        } else {
+            wrappedValue = nil
+        }
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(wrappedValue)
+    }
+}
+
 // Absent keys decode as the wrapper's zero value rather than throwing, which is
 // what lets a fork that omits a documented field still produce a usable entity.
 extension KeyedDecodingContainer {
@@ -157,6 +182,11 @@ extension KeyedDecodingContainer {
     }
     public func decode(_ type: LenientURL.Type, forKey key: Key) throws -> LenientURL {
         try decodeIfPresent(type, forKey: key) ?? LenientURL(wrappedValue: nil)
+    }
+    public func decode(
+        _ type: LenientOptionalInt.Type, forKey key: Key
+    ) throws -> LenientOptionalInt {
+        try decodeIfPresent(type, forKey: key) ?? LenientOptionalInt(wrappedValue: nil)
     }
     public func decode(_ type: LenientBool.Type, forKey key: Key) throws -> LenientBool {
         try decodeIfPresent(type, forKey: key) ?? LenientBool(wrappedValue: false)

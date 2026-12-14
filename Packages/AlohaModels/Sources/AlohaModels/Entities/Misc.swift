@@ -312,6 +312,11 @@ public struct Preferences: Codable, Sendable, Hashable {
     /// Nextcloud Social: whether For you learns from this reader's reading
     /// right now. `nil` where the server does not say.
     public var learnsFromReading: Bool?
+    /// Aloha Social: the reader's own break reminder, in minutes, `0` for
+    /// none (`wellbeing:break_reminder_minutes`). `nil` where the server
+    /// does not say, which is every other server: the app then keeps the
+    /// choice on the device.
+    @LenientOptionalInt public var breakReminderMinutes: Int?
 
     enum CodingKeys: String, CodingKey {
         case defaultVisibility = "posting:default:visibility"
@@ -320,12 +325,14 @@ public struct Preferences: Codable, Sendable, Hashable {
         case expandMedia = "reading:expand:media"
         case expandSpoilers = "reading:expand:spoilers"
         case learnsFromReading = "reading:learn"
+        case breakReminderMinutes = "wellbeing:break_reminder_minutes"
     }
 
     public init(
         defaultVisibility: Visibility? = nil, defaultSensitive: Bool = false,
         defaultLanguage: String? = nil, expandMedia: SensitiveMediaPolicy? = nil,
-        expandSpoilers: Bool = false, learnsFromReading: Bool? = nil
+        expandSpoilers: Bool = false, learnsFromReading: Bool? = nil,
+        breakReminderMinutes: Int? = nil
     ) {
         self.defaultVisibility = defaultVisibility
         _defaultSensitive = .init(wrappedValue: defaultSensitive)
@@ -333,6 +340,7 @@ public struct Preferences: Codable, Sendable, Hashable {
         self.expandMedia = expandMedia
         _expandSpoilers = .init(wrappedValue: expandSpoilers)
         self.learnsFromReading = learnsFromReading
+        _breakReminderMinutes = .init(wrappedValue: breakReminderMinutes)
     }
 }
 

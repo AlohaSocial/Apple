@@ -113,6 +113,21 @@ The app must read this before showing any timeline and must honour all three
 states. `reading:expand:spoilers` is always `false` here — a content warning is
 not the same thing as sensitive media.
 
+### Break reminder
+
+| Route | Use |
+|---|---|
+| `GET /api/v1/preferences` | **Aloha Social.** `wellbeing:break_reminder_minutes`: the reader's own break reminder in minutes, `0` for none, `30` until chosen. Absent on every other server. |
+| `GET /api/v1/social/break_reminder` | `{"minutes": N}`, the same value. 404 on a server without it. |
+| `PATCH /api/v1/social/break_reminder` | JSON body `{"minutes": N}`, `0`–`1440`; anything else is a **422** and nothing is written. Answers `{"minutes": N}`. |
+
+Where the key or the route is there, the app reads the value on every
+`refreshServerState` and writes Settings' changes back, so it is the same on
+every device. Anywhere else — Mastodon, or an Aloha Social from before the
+setting (404) — the choice stays on the device, per account
+(`AccountSettings.breakReminderMinutes`, default 30). See
+[05-core-ui.md](05-core-ui.md) §12.
+
 ### Reactions, quotes, interaction policy
 
 | Route | Use |
@@ -201,7 +216,6 @@ struct ServerCapabilities: Sendable, Codable, Equatable {
 
     // Server-stated limits
     var limits: ServerLimits
-    var breakReminderMinutes: Int?   // configuration.wellbeing.break_reminder_minutes; nil → 30, ≤ 0 → off (05 §12)
 }
 ```
 

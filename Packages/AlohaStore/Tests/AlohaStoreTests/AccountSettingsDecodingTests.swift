@@ -50,4 +50,28 @@ struct AccountSettingsDecodingTests {
         #expect(settings.trailingSwipeAction == .boost)
         #expect(!settings.loopShorts)
     }
+
+    @Test("A blob from before the break reminder gets thirty minutes and keeps the rest")
+    func breakReminderDefault() throws {
+        let settings = try decode(#"{"showPopularityCounts":false}"#)
+        #expect(settings.breakReminderMinutes == 30)
+        #expect(!settings.showPopularityCounts)
+
+        var chosen = AccountSettings()
+        chosen.breakReminderMinutes = 0
+        let data = try JSONEncoder().encode(chosen)
+        #expect(
+            try AlohaJSON.decoder.decode(AccountSettings.self, from: data).breakReminderMinutes == 0
+        )
+    }
+
+    @Test("The server's preference is adopted; its absence leaves the device's choice")
+    func breakReminderFromPreferences() {
+        var settings = AccountSettings()
+        settings.breakReminderMinutes = 45
+        settings.adopt(Preferences())
+        #expect(settings.breakReminderMinutes == 45)
+        settings.adopt(Preferences(breakReminderMinutes: 0))
+        #expect(settings.breakReminderMinutes == 0)
+    }
 }

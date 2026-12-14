@@ -46,10 +46,6 @@ public struct ServerCapabilities: Codable, Sendable, Hashable {
     /// capability. `nil` on a plain Mastodon, and on a Nextcloud with the
     /// Theming app disabled.
     public var theme: NextcloudTheme?
-    /// `configuration.wellbeing.break_reminder_minutes` from the instance,
-    /// as sent: `nil` where the server has no such setting. Read it through
-    /// `breakReminderLimit`, which applies the default and the off switch.
-    public var breakReminderMinutes: Int?
     public var detectedAt: Date
 
     public init(
@@ -78,7 +74,6 @@ public struct ServerCapabilities: Codable, Sendable, Hashable {
         preferencesWrite: Bool = false,
         limits: ServerLimits = .mastodonDefaults,
         theme: NextcloudTheme? = nil,
-        breakReminderMinutes: Int? = nil,
         detectedAt: Date = Date()
     ) {
         self.apiBase = apiBase
@@ -106,7 +101,6 @@ public struct ServerCapabilities: Codable, Sendable, Hashable {
         self.preferencesWrite = preferencesWrite
         self.limits = limits
         self.theme = theme
-        self.breakReminderMinutes = breakReminderMinutes
         self.detectedAt = detectedAt
     }
 
@@ -153,25 +147,6 @@ extension ServerCapabilities {
 
     public enum SyncTier: String, Codable, Sendable, Hashable {
         case webPush, streaming, polling
-    }
-
-    /// The minutes of continuous use after which the app suggests a break,
-    /// or `nil` for no reminder.
-    ///
-    /// The administrator's setting on Aloha Social; `0` or less turns it
-    /// off. A server that says nothing — Mastodon, or an account whose
-    /// capabilities were stored before the setting existed — gets the
-    /// default, as on every other Aloha client.
-    public var breakReminderLimit: Int? {
-        Self.breakReminderLimit(serverMinutes: breakReminderMinutes)
-    }
-
-    /// The default reminder, in minutes, where the server has no setting.
-    public static let defaultBreakReminderMinutes = 30
-
-    public static func breakReminderLimit(serverMinutes: Int?) -> Int? {
-        let minutes = serverMinutes ?? defaultBreakReminderMinutes
-        return minutes > 0 ? minutes : nil
     }
 
     public func isStale(at now: Date = Date(), maximumAge: TimeInterval = 86_400) -> Bool {
