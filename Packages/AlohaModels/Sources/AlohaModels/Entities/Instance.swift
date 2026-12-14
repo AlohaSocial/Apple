@@ -36,6 +36,11 @@ public struct InstanceDescription: Codable, Sendable, Hashable {
     /// *instead of* parsing a version string that, on a fork, says nothing.
     public var apiVersions: [String: Int]
     public var limits: ServerLimits
+    /// `configuration.wellbeing.break_reminder_minutes`, as the server sent
+    /// it: `nil` where it sent nothing, which is every server but Aloha
+    /// Social. What that means is `ServerCapabilities.breakReminderLimit`'s
+    /// to decide.
+    public var breakReminderMinutes: Int?
 
     public struct Rule: Codable, Sendable, Hashable, Identifiable {
         @FlexibleID public var id: String
@@ -57,7 +62,7 @@ public struct InstanceDescription: Codable, Sendable, Hashable {
         approvalRequired: Bool = false, userCount: Int? = nil, statusCount: Int? = nil,
         domainCount: Int? = nil, streamingURL: URL? = nil, vapidKey: String? = nil,
         translationEnabled: Bool = false, apiVersions: [String: Int] = [:],
-        limits: ServerLimits = .mastodonDefaults
+        limits: ServerLimits = .mastodonDefaults, breakReminderMinutes: Int? = nil
     ) {
         self.domain = domain
         self.title = title
@@ -80,6 +85,7 @@ public struct InstanceDescription: Codable, Sendable, Hashable {
         _translationEnabled = .init(wrappedValue: translationEnabled)
         self.apiVersions = apiVersions
         self.limits = limits
+        self.breakReminderMinutes = breakReminderMinutes
     }
 }
 

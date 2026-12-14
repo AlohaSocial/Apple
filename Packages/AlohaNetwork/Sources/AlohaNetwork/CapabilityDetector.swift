@@ -111,6 +111,7 @@ public struct CapabilityDetector: Sendable {
             preferencesWrite: isNextcloudSocial,
             limits: instance.limits,
             theme: theme,
+            breakReminderMinutes: instance.breakReminderMinutes,
             detectedAt: Date()
         )
     }

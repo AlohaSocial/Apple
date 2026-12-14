@@ -201,6 +201,7 @@ struct ServerCapabilities: Sendable, Codable, Equatable {
 
     // Server-stated limits
     var limits: ServerLimits
+    var breakReminderMinutes: Int?   // configuration.wellbeing.break_reminder_minutes; nil → 30, ≤ 0 → off (05 §12)
 }
 ```
 
