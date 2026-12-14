@@ -42,12 +42,12 @@ import XCTest
             XCTAssertTrue(app.openFromAccountMenu("My profile"), "My profile not reachable")
             for tab in ["Saved", "Drafts"] {
                 XCTAssertTrue(
-                    app.buttons[tab].firstMatch.waitForExistence(timeout: 10),
+                    profileTab(tab).waitForExistence(timeout: 10),
                     "\(tab) tab missing from your own profile")
             }
             // The own-profile tabs come after the public ones and start off
             // an iPhone's screen, so the strip is scrolled to them first.
-            reveal(app.buttons["Saved"].firstMatch).tap()
+            reveal(profileTab("Saved")).tap()
             XCTAssertTrue(
                 app.buttons["Favorites"].firstMatch.waitForExistence(timeout: 5),
                 "Saved has no Favorites switch")
@@ -55,18 +55,29 @@ import XCTest
                 app.buttons["Bookmarks"].firstMatch.exists, "Saved has no Bookmarks switch")
             shoot("32-profile-saved")
 
-            reveal(app.buttons["Drafts"].firstMatch).tap()
+            reveal(profileTab("Drafts")).tap()
             XCTAssertTrue(
                 app.labelled("Scheduled posts").waitForExistence(timeout: 5),
                 "Drafts has no Scheduled posts section")
             shoot("33-profile-drafts")
         }
 
-        /// Swipes the profile's tab strip until `tab` can take a tap.
+        private var profileTabs: XCUIElement { app.scrollViews["profile-tabs"].firstMatch }
+
+        /// A tab of the profile's strip, looked up inside the strip so a
+        /// button of the same name elsewhere on the profile cannot answer.
+        private func profileTab(_ label: String) -> XCUIElement {
+            profileTabs.buttons[label].firstMatch
+        }
+
+        /// Swipes the profile's tab strip until `tab` lies wholly inside it.
+        /// Frames, not `isHittable`: asking an off-screen tab whether it is
+        /// hittable fails the test outright ("Activation point invalid")
+        /// instead of answering no, so the strip was never swiped.
         private func reveal(_ tab: XCUIElement) -> XCUIElement {
-            let strip = app.scrollViews["profile-tabs"].firstMatch
-            for _ in 0..<4 where !tab.isHittable && strip.exists { strip.swipeLeft() }
-            XCTAssertTrue(tab.isHittable, "\(tab.label) tab cannot be reached")
+            let strip = profileTabs
+            for _ in 0..<4 where !strip.frame.contains(tab.frame) { strip.swipeLeft() }
+            XCTAssertTrue(strip.frame.contains(tab.frame), "\(tab.label) tab cannot be reached")
             return tab
         }
 
