@@ -109,15 +109,14 @@ extension ThemedAppShell {
     #endif
 
     #if os(iOS)
-        /// The iPad's tab bar and sidebar, as one customisable set.
+        /// The iPad's tab bar and sidebar, as one set.
         ///
         /// Activities is a tab of its own with its unread count — it used to
         /// be a collapsed row in "Account", which vanished entirely whenever
         /// the iPad showed the tab bar instead of the sidebar. The library and
         /// account places are no longer sidebar-only: they sit in the
         /// sidebar's "More" section, closed until opened, and stay out of the
-        /// tab bar by default; the tab bar's own edit mode lets a person pin
-        /// the ones they use (`TabViewCustomization`, kept per device).
+        /// tab bar.
         ///
         /// In a wide window a thread or a profile opens in a detail column
         /// beside the list it came from, rather than pushed over it, with a
@@ -218,7 +217,10 @@ extension ThemedAppShell {
                 .customizationID("aloha.tab.search")
             }
             .tabViewStyle(.sidebarAdaptable)
-            .tabViewCustomization($tabCustomization)
+            // No `tabViewCustomization`: it put an Edit button at the top of
+            // the sidebar, a second place to decide what the app shows.
+            // Which feeds there are is chosen in Settings ▸ Feeds; the places
+            // stay where they are.
             // The window's width, not the column's: whether the sidebar is
             // showing should not make an open thread jump between a column
             // and a push.

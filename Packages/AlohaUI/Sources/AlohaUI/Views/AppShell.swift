@@ -156,11 +156,6 @@ struct ThemedAppShell: View {
     /// writes a new count, rather than when this view happens to redraw.
     @AppStorage(AppGroup.unreadConversationsKey, store: AppGroup.defaults)
     var unreadConversations = 0
-    #if os(iOS)
-        /// Which places a person pinned to the iPad's tab bar, and in what order.
-        @AppStorage("aloha.iPad.tabCustomization")
-        var tabCustomization = TabViewCustomization()
-    #endif
 
     /// Set on a window opened for one destination. Such a window shows it and
     /// otherwise stays out of the way: the app-wide requests — compose, open a
