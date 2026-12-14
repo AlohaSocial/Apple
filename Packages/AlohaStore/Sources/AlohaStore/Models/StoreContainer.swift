@@ -116,6 +116,15 @@ public enum StoreContainer {
             logger.notice("the store cannot be read yet; leaving it as it is")
             return .fallback(memoryContainer(), .unreadable)
         }
+        if exists, writtenByNewerBuild(at: url) {
+            // Opening it would succeed, and that is the danger: SwiftData's
+            // lightweight inference migrates a store backwards as readily as
+            // forwards, and drops whatever this build's model does not have.
+            logger.fault(
+                "the store was written by a newer build; leaving it as it is, this session runs in memory"
+            )
+            return .fallback(memoryContainer(), .newerVersion)
+        }
         if role == .app {
             try? manager.createDirectory(
                 at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -200,6 +209,26 @@ public enum StoreContainer {
         return Int64(available) < nearlyFullThreshold
     }
 
+    /// Whether a newer build wrote the store: a schema version above the
+    /// newest this build knows, or an entity this build's model does not
+    /// have. The second catches a newer build that only added a model and
+    /// kept the version number, which opens here without an error and loses
+    /// that model's rows. Nothing that cannot be read says newer.
+    static func writtenByNewerBuild(at url: URL) -> Bool {
+        guard
+            let metadata = try? NSPersistentStoreCoordinator.metadataForPersistentStore(
+                type: .sqlite, at: url)
+        else { return false }
+        if let version = storedVersion(in: metadata), version > newestKnownVersion {
+            return true
+        }
+        guard let hashes = metadata[NSStoreModelVersionHashesKey] as? [String: Any] else {
+            return false
+        }
+        let known = Set(schema.entities.map(\.name))
+        return !Set(hashes.keys).isSubset(of: known)
+    }
+
     /// The newest schema version this build knows how to open.
     static var newestKnownVersion: Schema.Version {
         AlohaMigrationPlan.schemas.map { $0.versionIdentifier }.max() ?? Schema.Version(1, 0, 0)
@@ -211,9 +240,15 @@ public enum StoreContainer {
     static func storedVersion(at url: URL) -> Schema.Version? {
         guard
             let metadata = try? NSPersistentStoreCoordinator.metadataForPersistentStore(
-                type: .sqlite, at: url),
-            let identifiers = metadata[NSStoreModelVersionIdentifiersKey] as? [Any]
+                type: .sqlite, at: url)
         else { return nil }
+        return storedVersion(in: metadata)
+    }
+
+    private static func storedVersion(in metadata: [String: Any]) -> Schema.Version? {
+        guard let identifiers = metadata[NSStoreModelVersionIdentifiersKey] as? [Any] else {
+            return nil
+        }
         return identifiers.compactMap { parseVersion($0 as? String) }.max()
     }
 

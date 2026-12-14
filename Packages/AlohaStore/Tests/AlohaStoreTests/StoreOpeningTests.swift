@@ -48,6 +48,35 @@ private func seedNewerStore(at url: URL) throws {
     try coordinator.remove(added)
 }
 
+/// A store written by a newer build whose only change is one more model:
+/// a change lightweight inference makes in either direction, so this build
+/// would open it without complaint and drop the new model's rows.
+private func seedStoreWithAddedModel(at url: URL, version: String) throws {
+    let model = try #require(
+        NSManagedObjectModel.makeManagedObjectModel(for: AlohaSchemaV1.models)?.copy()
+            as? NSManagedObjectModel)
+    let future = NSEntityDescription()
+    future.name = "FutureRecord"
+    future.managedObjectClassName = NSStringFromClass(NSManagedObject.self)
+    let note = NSAttributeDescription()
+    note.name = "note"
+    note.attributeType = .stringAttributeType
+    note.isOptional = true
+    future.properties = [note]
+    model.entities.append(future)
+    model.versionIdentifiers = [version]
+    let coordinator = NSPersistentStoreCoordinator(managedObjectModel: model)
+    let added = try coordinator.addPersistentStore(type: .sqlite, at: url)
+    try coordinator.remove(added)
+}
+
+private func storedEntities(at url: URL) throws -> Set<String> {
+    let metadata = try NSPersistentStoreCoordinator.metadataForPersistentStore(
+        type: .sqlite, at: url)
+    let hashes = try #require(metadata[NSStoreModelVersionHashesKey] as? [String: Any])
+    return Set(hashes.keys)
+}
+
 private func removeStore(at url: URL) throws {
     for suffix in ["", "-wal", "-shm"] {
         let file = URL(fileURLWithPath: url.path + suffix)
@@ -240,6 +269,38 @@ struct StoreOpeningTests {
         #expect(try accountCount(in: opened.container) == 0)
         #expect(StoreContainer.storedVersion(at: store) == Schema.Version(2, 0, 0))
         #expect(StoreContainer.asideCopies(in: root).isEmpty)
+    }
+
+    @Test(
+        "A newer build that only added a model is not migrated backwards",
+        arguments: ["2.0.0", "1.0.0"])
+    func addedModelIsNotDropped(version: String) throws {
+        let (root, store) = try scratchStore()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try seedStoreWithAddedModel(at: store, version: version)
+        #expect(StoreContainer.writtenByNewerBuild(at: store))
+
+        for role in [StoreContainer.Role.app, .reader] {
+            let opened = StoreContainer.open(at: store, role: role)
+            #expect(opened.fallback == .newerVersion)
+        }
+        #expect(try storedEntities(at: store).contains("FutureRecord"))
+        #expect(StoreContainer.asideCopies(in: root).isEmpty)
+    }
+
+    @Test("A store this build wrote is not taken for a newer one")
+    func ownStoreIsNotNewer() throws {
+        let (root, store) = try scratchStore()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try seedStore(at: store)
+        #expect(!StoreContainer.writtenByNewerBuild(at: store))
+
+        let opened = StoreContainer.open(at: store, role: .app)
+        #expect(opened.fallback == nil)
+        #expect(try accountCount(in: opened.container) == 1)
+
+        // Written again under the migration plan, as the app writes it.
+        #expect(!StoreContainer.writtenByNewerBuild(at: store))
     }
 
     @Test("A full disk is recognised however deep the error says it")
