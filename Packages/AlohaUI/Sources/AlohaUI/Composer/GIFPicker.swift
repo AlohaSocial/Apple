@@ -57,7 +57,7 @@ struct GIFPicker: View {
                 if let library {
                     if library.gifs.isEmpty && !isLoading {
                         ContentUnavailableView {
-                            Text("Nothing matches", comment: "GIF picker empty")
+                            Text("Nothing matches", bundle: .module, comment: "GIF picker empty")
                         }
                         .padding(.top, AlohaMetrics.space5)
                     }
@@ -72,8 +72,11 @@ struct GIFPicker: View {
                     ProgressView().padding(.top, AlohaMetrics.space5)
                 }
             }
-            .searchable(text: $query, prompt: Text("Search pictures", comment: "GIF search prompt"))
-            .navigationTitle(Text("Pictures", comment: "GIF picker title"))
+            .searchable(
+                text: $query,
+                prompt: Text("Search pictures", bundle: .module, comment: "GIF search prompt")
+            )
+            .navigationTitle(Text("Pictures", bundle: .module, comment: "GIF picker title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -82,7 +85,7 @@ struct GIFPicker: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                 }
             }

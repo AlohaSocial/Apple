@@ -44,7 +44,7 @@ struct MigrationImportsSection: View {
                         row(job)
                     }
                 } header: {
-                    Text("Imports", comment: "Migration section")
+                    Text("Imports", bundle: .module, comment: "Migration section")
                 }
             }
         }
@@ -72,7 +72,7 @@ struct MigrationImportsSection: View {
             if job.total > 0 {
                 Text(
                     "\(job.done) of \(job.total) done, \(job.skipped) skipped, \(job.failed) failed",
-                    comment: "Migration import progress counts"
+                    bundle: .module, comment: "Migration import progress counts"
                 )
                 .font(AlohaType.meta)
                 .foregroundStyle(palette.secondaryLabel)
@@ -92,7 +92,7 @@ struct MigrationImportsSection: View {
                     Task { await dismiss(job) }
                 } label: {
                     Label {
-                        Text("Clear", comment: "Migration import action")
+                        Text("Clear", bundle: .module, comment: "Migration import action")
                     } icon: {
                         Image(systemName: "xmark")
                     }
@@ -106,7 +106,7 @@ struct MigrationImportsSection: View {
                     Task { await dismiss(job) }
                 } label: {
                     Label {
-                        Text("Clear", comment: "Migration import action")
+                        Text("Clear", bundle: .module, comment: "Migration import action")
                     } icon: {
                         Image(systemName: "xmark")
                     }
@@ -119,10 +119,10 @@ struct MigrationImportsSection: View {
     private func statusLabel(_ job: MigrationImport) -> some View {
         Group {
             switch job.status {
-            case .queued: Text("Waiting", comment: "Migration import status")
-            case .running: Text("Running", comment: "Migration import status")
-            case .done: Text("Done", comment: "Migration import status")
-            case .failed: Text("Failed", comment: "Migration import status")
+            case .queued: Text("Waiting", bundle: .module, comment: "Migration import status")
+            case .running: Text("Running", bundle: .module, comment: "Migration import status")
+            case .done: Text("Done", bundle: .module, comment: "Migration import status")
+            case .failed: Text("Failed", bundle: .module, comment: "Migration import status")
             case .unknown: Text(verbatim: "")
             }
         }
@@ -172,18 +172,23 @@ struct MigrationImportsSection: View {
 enum MigrationImportText {
     static func title(_ kind: MigrationImport.Kind) -> String {
         switch kind {
-        case .follows: String(localized: "People you follow", comment: "Migration list")
-        case .blocks: String(localized: "Blocked accounts", comment: "Migration list")
-        case .mutes: String(localized: "Muted accounts", comment: "Migration list")
-        case .lists: String(localized: "Your lists", comment: "Migration list")
-        case .posts: String(localized: "Posts from an archive", comment: "Migration import")
-        case .bookmarks: String(localized: "Bookmarks", comment: "Migration list")
-        case .domainBlocks: String(localized: "Blocked servers", comment: "Migration list")
-        case .moveIn: String(localized: "Moving here", comment: "Migration import kind")
+        case .follows:
+            String(localized: "People you follow", bundle: .module, comment: "Migration list")
+        case .blocks:
+            String(localized: "Blocked accounts", bundle: .module, comment: "Migration list")
+        case .mutes: String(localized: "Muted accounts", bundle: .module, comment: "Migration list")
+        case .lists: String(localized: "Your lists", bundle: .module, comment: "Migration list")
+        case .posts:
+            String(localized: "Posts from an archive", bundle: .module, comment: "Migration import")
+        case .bookmarks: String(localized: "Bookmarks", bundle: .module, comment: "Migration list")
+        case .domainBlocks:
+            String(localized: "Blocked servers", bundle: .module, comment: "Migration list")
+        case .moveIn:
+            String(localized: "Moving here", bundle: .module, comment: "Migration import kind")
         case .blueskyFollows:
             String(
                 localized: "Following who a Bluesky account follows",
-                comment: "Migration import kind")
+                bundle: .module, comment: "Migration import kind")
         case .other(let raw): raw.replacingOccurrences(of: "_", with: " ").capitalized
         }
     }

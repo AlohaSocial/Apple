@@ -30,15 +30,21 @@ public nonisolated enum AlohaIconVariant: String, CaseIterable, Sendable, Codabl
 
     public var displayName: String {
         switch self {
-        case .aloha: String(localized: "Aloha", comment: "App icon name")
-        case .midnight: String(localized: "Midnight", comment: "App icon name: the dark icon")
-        case .coral: String(localized: "Coral", comment: "App icon name: coral tile, pale flower")
-        case .ocean: String(localized: "Ocean", comment: "App icon name")
-        case .forest: String(localized: "Forest", comment: "App icon name")
-        case .grape: String(localized: "Grape", comment: "App icon name")
-        case .rose: String(localized: "Rose", comment: "App icon name")
-        case .slate: String(localized: "Slate", comment: "App icon name")
-        case .mono: String(localized: "Mono", comment: "App icon name: black and white icon")
+        case .aloha: String(localized: "Aloha", bundle: .module, comment: "App icon name")
+        case .midnight:
+            String(localized: "Midnight", bundle: .module, comment: "App icon name: the dark icon")
+        case .coral:
+            String(
+                localized: "Coral", bundle: .module,
+                comment: "App icon name: coral tile, pale flower")
+        case .ocean: String(localized: "Ocean", bundle: .module, comment: "App icon name")
+        case .forest: String(localized: "Forest", bundle: .module, comment: "App icon name")
+        case .grape: String(localized: "Grape", bundle: .module, comment: "App icon name")
+        case .rose: String(localized: "Rose", bundle: .module, comment: "App icon name")
+        case .slate: String(localized: "Slate", bundle: .module, comment: "App icon name")
+        case .mono:
+            String(
+                localized: "Mono", bundle: .module, comment: "App icon name: black and white icon")
         }
     }
 

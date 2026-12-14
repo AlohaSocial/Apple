@@ -80,13 +80,15 @@ public nonisolated enum AlohaTheme: String, CaseIterable, Sendable, Codable, Ide
 
     public var displayName: String {
         switch self {
-        case .system: String(localized: "System", comment: "Theme name")
-        case .warmLight: String(localized: "Warm Light", comment: "Theme name")
-        case .warmDark: String(localized: "Warm Dark", comment: "Theme name")
-        case .highContrastLight: String(localized: "High Contrast Light", comment: "Theme name")
-        case .highContrastDark: String(localized: "High Contrast Dark", comment: "Theme name")
-        case .dim: String(localized: "Dim", comment: "Theme name")
-        case .black: String(localized: "Black", comment: "Theme name")
+        case .system: String(localized: "System", bundle: .module, comment: "Theme name")
+        case .warmLight: String(localized: "Warm Light", bundle: .module, comment: "Theme name")
+        case .warmDark: String(localized: "Warm Dark", bundle: .module, comment: "Theme name")
+        case .highContrastLight:
+            String(localized: "High Contrast Light", bundle: .module, comment: "Theme name")
+        case .highContrastDark:
+            String(localized: "High Contrast Dark", bundle: .module, comment: "Theme name")
+        case .dim: String(localized: "Dim", bundle: .module, comment: "Theme name")
+        case .black: String(localized: "Black", bundle: .module, comment: "Theme name")
         }
     }
 

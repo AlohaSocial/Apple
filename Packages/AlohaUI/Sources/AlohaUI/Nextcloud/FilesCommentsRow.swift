@@ -30,13 +30,15 @@ struct FilesCommentsRow: View {
                 ) {
                     VStack(alignment: .leading, spacing: 2) {
                         Label {
-                            Text("Show replies as comments in Files", comment: "Settings item")
+                            Text(
+                                "Show replies as comments in Files", bundle: .module,
+                                comment: "Settings item")
                         } icon: {
                             Image(systemName: "text.bubble")
                         }
                         Text(
                             "A reply to a post you made from a file in your Nextcloud is added to that file as a comment as well.",
-                            comment: "Files comments switch explanation"
+                            bundle: .module, comment: "Files comments switch explanation"
                         )
                         .font(.footnote)
                         .foregroundStyle(palette.secondaryLabel)

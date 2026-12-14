@@ -29,7 +29,7 @@ public struct TaggedPostsView: View {
             TaggedGrid(accountID: accountID, session: session, onAction: onAction)
         }
         .background(palette.background)
-        .navigationTitle(Text("Tagged", comment: "Screen title"))
+        .navigationTitle(Text("Tagged", bundle: .module, comment: "Screen title"))
     }
 }
 
@@ -62,7 +62,7 @@ struct TaggedGrid: View {
                     Button {
                         Task { await load() }
                     } label: {
-                        Text("Retry", comment: "Tagged photos retry action")
+                        Text("Retry", bundle: .module, comment: "Tagged photos retry action")
                     }
                     .font(.footnote.weight(.semibold))
                     .buttonStyle(.bordered)
@@ -92,11 +92,11 @@ struct TaggedGrid: View {
                     .padding(AlohaMetrics.space4)
             } else if statuses.isEmpty && errorMessage == nil {
                 ContentUnavailableView {
-                    Text("Not tagged anywhere", comment: "Empty tagged photos")
+                    Text("Not tagged anywhere", bundle: .module, comment: "Empty tagged photos")
                 } description: {
                     Text(
                         "Photos this account is tagged in appear here.",
-                        comment: "Tagged photos explanation")
+                        bundle: .module, comment: "Tagged photos explanation")
                 }
                 .padding(.top, AlohaMetrics.space6)
             }
@@ -145,7 +145,7 @@ struct TaggedGrid: View {
                 onAction(.open(status))
             } label: {
                 Label {
-                    Text("Open post", comment: "Tagged photo action")
+                    Text("Open post", bundle: .module, comment: "Tagged photo action")
                 } icon: {
                     Image(systemName: "arrow.up.right.square")
                 }
@@ -154,7 +154,9 @@ struct TaggedGrid: View {
                 onAction(.openProfile(target.account))
             } label: {
                 Label {
-                    Text("By \(target.account.bestDisplayName)", comment: "Tagged photo action")
+                    Text(
+                        "By \(target.account.bestDisplayName)", bundle: .module,
+                        comment: "Tagged photo action")
                 } icon: {
                     Image(systemName: AlohaSymbol.profile)
                 }
@@ -165,7 +167,7 @@ struct TaggedGrid: View {
                     Task { await untag(status) }
                 } label: {
                     Label {
-                        Text("Remove my tag", comment: "Tagged photo action")
+                        Text("Remove my tag", bundle: .module, comment: "Tagged photo action")
                     } icon: {
                         Image(systemName: "tag.slash")
                     }
@@ -197,7 +199,9 @@ struct TaggedGrid: View {
             guard !Task.isCancelled, loadID == request else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Tagged posts could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Tagged posts could not be loaded. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -221,7 +225,9 @@ struct TaggedGrid: View {
             guard !Task.isCancelled, loadID == request else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "More tagged posts could not be loaded. Please try again.")
+                ?? String(
+                    localized: "More tagged posts could not be loaded. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -243,7 +249,8 @@ struct TaggedGrid: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Your tag could not be removed. Please try again.")
+                ?? String(
+                    localized: "Your tag could not be removed. Please try again.", bundle: .module)
         }
     }
 }

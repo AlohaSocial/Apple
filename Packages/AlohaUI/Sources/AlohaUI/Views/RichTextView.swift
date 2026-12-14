@@ -332,7 +332,9 @@ public struct RichTextView: View {
         HStack(spacing: AlohaMetrics.space2) {
             ProgressView()
                 .controlSize(.mini)
-            Text("Translating…", comment: "Shown under a post while it is being translated")
+            Text(
+                "Translating…", bundle: .module,
+                comment: "Shown under a post while it is being translated")
         }
         .font(.footnote)
         .foregroundStyle(palette.secondaryLabel)
@@ -346,13 +348,15 @@ public struct RichTextView: View {
             if let source = translation.detectedSourceLanguage,
                 let name = Locale.current.localizedString(forLanguageCode: source)
             {
-                Text("from \(name)", comment: "Translation source language, e.g. 'from French'")
+                Text(
+                    "from \(name)", bundle: .module,
+                    comment: "Translation source language, e.g. 'from French'")
             }
             Spacer(minLength: 0)
             Button {
                 withAnimation(.easeOut(duration: 0.18)) { translator?.clear(displayed.id) }
             } label: {
-                Text("Show original", comment: "Undo a translation shown in place")
+                Text("Show original", bundle: .module, comment: "Undo a translation shown in place")
             }
             .buttonStyle(.borderless)
         }

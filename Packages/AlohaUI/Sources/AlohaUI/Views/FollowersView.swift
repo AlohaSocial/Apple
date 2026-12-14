@@ -69,14 +69,16 @@ public struct FollowersView: View {
             } else if accounts.isEmpty && errorMessage == nil {
                 ContentUnavailableView {
                     switch kind {
-                    case .followers: Text("No followers yet", comment: "Empty followers")
-                    case .following: Text("Not following anyone", comment: "Empty following")
+                    case .followers:
+                        Text("No followers yet", bundle: .module, comment: "Empty followers")
+                    case .following:
+                        Text("Not following anyone", bundle: .module, comment: "Empty following")
                     }
                 } description: {
                     if kind == .followers {
                         Text(
                             "A remote server may keep its list to itself; the count above is what it says.",
-                            comment: "Empty followers explanation")
+                            bundle: .module, comment: "Empty followers explanation")
                     }
                 }
                 .listRowBackground(palette.background)
@@ -92,8 +94,8 @@ public struct FollowersView: View {
 
     private var title: Text {
         switch kind {
-        case .followers: Text("Followers", comment: "Screen title")
-        case .following: Text("Following", comment: "Screen title")
+        case .followers: Text("Followers", bundle: .module, comment: "Screen title")
+        case .following: Text("Following", bundle: .module, comment: "Screen title")
         }
     }
 
@@ -197,7 +199,7 @@ struct FollowableAccountRow: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                         if relationship?.followedBy == true {
-                            Text("Follows you", comment: "Relationship badge")
+                            Text("Follows you", bundle: .module, comment: "Relationship badge")
                                 .font(AlohaType.micro)
                                 .foregroundStyle(palette.tertiaryLabel)
                         }
@@ -209,7 +211,7 @@ struct FollowableAccountRow: View {
             .accessibilityLabel(
                 Text(
                     "Profile of \(account.bestDisplayName)",
-                    comment: "Accessibility label for an avatar button"))
+                    bundle: .module, comment: "Accessibility label for an avatar button"))
 
             Spacer(minLength: 0)
 
@@ -228,9 +230,9 @@ struct FollowableAccountRow: View {
             Task { await toggleFollow() }
         } label: {
             switch relationship?.followState(locked: account.locked) ?? .notFollowing {
-            case .following: Text("Following", comment: "Follow button state")
-            case .requested: Text("Requested", comment: "Follow button state")
-            case .notFollowing: Text("Follow", comment: "Follow button action")
+            case .following: Text("Following", bundle: .module, comment: "Follow button state")
+            case .requested: Text("Requested", bundle: .module, comment: "Follow button state")
+            case .notFollowing: Text("Follow", bundle: .module, comment: "Follow button action")
             }
         }
         .controlSize(.small)

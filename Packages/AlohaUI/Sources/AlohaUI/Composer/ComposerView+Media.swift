@@ -36,13 +36,13 @@ extension ComposerView {
                                 .frame(width: 96)
                             Text(
                                 "^[\(model.describedCount) of \(model.describeAllTotal)](inflect: false)",
-                                comment: "Alt text batch progress"
+                                bundle: .module, comment: "Alt text batch progress"
                             )
                             .font(.caption2.monospacedDigit())
                             Button(role: .cancel) {
                                 model.cancelDescribeAll()
                             } label: {
-                                Text("Stop", comment: "Alt text batch cancel")
+                                Text("Stop", bundle: .module, comment: "Alt text batch cancel")
                                     .font(.caption2.weight(.semibold))
                             }
                             .buttonStyle(.plain)
@@ -56,7 +56,7 @@ extension ComposerView {
                         .accessibilityLabel(
                             Text(
                                 "Describing images: \(model.describedCount) of \(model.describeAllTotal) done",
-                                comment: "Alt text batch progress"))
+                                bundle: .module, comment: "Alt text batch progress"))
                     } else {
                         Button {
                             Task { await model.describeAllImages(environment: environment) }
@@ -64,11 +64,14 @@ extension ComposerView {
                             VStack(spacing: AlohaMetrics.space1) {
                                 Image(systemName: "text.badge.star")
                                     .font(.title3)
-                                Text("Describe all", comment: "Alt text batch action")
-                                    .font(.caption2.weight(.semibold))
+                                Text(
+                                    "Describe all", bundle: .module,
+                                    comment: "Alt text batch action"
+                                )
+                                .font(.caption2.weight(.semibold))
                                 Text(
                                     "^[\(model.imagesAwaitingDescription) image](inflect: true)",
-                                    comment: "Alt text batch count"
+                                    bundle: .module, comment: "Alt text batch count"
                                 )
                                 .font(.caption2.monospacedDigit())
                             }
@@ -82,7 +85,7 @@ extension ComposerView {
                         .accessibilityLabel(
                             Text(
                                 "Describe all \(model.imagesAwaitingDescription) images",
-                                comment: "Alt text batch action"))
+                                bundle: .module, comment: "Alt text batch action"))
                     }
                 }
 
@@ -118,7 +121,9 @@ extension ComposerView {
                                 .background(.black.opacity(0.5), in: Circle())
                                 .padding(4)
                                 .accessibilityLabel(
-                                    Text("Focal point set", comment: "Composer media badge"))
+                                    Text(
+                                        "Focal point set", bundle: .module,
+                                        comment: "Composer media badge"))
                         }
                     }
                     .contextMenu {
@@ -127,7 +132,9 @@ extension ComposerView {
                                 focusingAttachment = attachment
                             } label: {
                                 Label {
-                                    Text("Set focal point", comment: "Composer media action")
+                                    Text(
+                                        "Set focal point", bundle: .module,
+                                        comment: "Composer media action")
                                 } icon: {
                                     Image(systemName: "scope")
                                 }
@@ -137,7 +144,7 @@ extension ComposerView {
                             model.editDescription(of: attachment)
                         } label: {
                             Label {
-                                Text("Describe", comment: "Composer media action")
+                                Text("Describe", bundle: .module, comment: "Composer media action")
                             } icon: {
                                 Image(systemName: AlohaSymbol.altBadge)
                             }
@@ -147,7 +154,8 @@ extension ComposerView {
                                 filteringAttachment = attachment
                             } label: {
                                 Label {
-                                    Text("Adjust", comment: "Composer media action")
+                                    Text(
+                                        "Adjust", bundle: .module, comment: "Composer media action")
                                 } icon: {
                                     Image(systemName: "camera.filters")
                                 }
@@ -157,7 +165,7 @@ extension ComposerView {
                             model.removeAttachment(attachment.id)
                         } label: {
                             Label {
-                                Text("Remove", comment: "Composer media action")
+                                Text("Remove", bundle: .module, comment: "Composer media action")
                             } icon: {
                                 Image(systemName: AlohaSymbol.delete)
                             }
@@ -206,11 +214,11 @@ extension ComposerView {
             VStack(spacing: AlohaMetrics.space1) {
                 Image(systemName: AlohaSymbol.sparkles)
                     .font(.title3)
-                Text("Review", comment: "Alt text suggestions review action")
+                Text("Review", bundle: .module, comment: "Alt text suggestions review action")
                     .font(.caption2.weight(.semibold))
                 Text(
                     "^[\(waiting) suggestion](inflect: true)",
-                    comment: "Alt text suggestions waiting count"
+                    bundle: .module, comment: "Alt text suggestions waiting count"
                 )
                 .font(.caption2.monospacedDigit())
             }
@@ -229,7 +237,7 @@ extension ComposerView {
         .accessibilityLabel(
             Text(
                 "Review ^[\(waiting) suggested description](inflect: true)",
-                comment: "Alt text suggestions review action"))
+                bundle: .module, comment: "Alt text suggestions review action"))
     }
 
     /// The badge on each picture: described, a suggestion waiting for
@@ -244,7 +252,7 @@ extension ComposerView {
                 Image(systemName: AlohaSymbol.sparkles)
                     .font(.caption2.weight(.bold))
             }
-            Text("ALT", comment: "Composer alt text badge")
+            Text("ALT", bundle: .module, comment: "Composer alt text badge")
                 .font(.caption2.weight(.semibold))
         }
         .padding(.horizontal, 5)
@@ -259,11 +267,11 @@ extension ComposerView {
 
     private func altBadgeLabel(for attachment: MediaAttachment) -> Text {
         if attachment.hasAltText {
-            Text("Edit description", comment: "Composer media action")
+            Text("Edit description", bundle: .module, comment: "Composer media action")
         } else if model.altTextSuggestions[attachment.id] != nil {
-            Text("Review suggested description", comment: "Composer media action")
+            Text("Review suggested description", bundle: .module, comment: "Composer media action")
         } else {
-            Text("Add a description", comment: "Composer media action")
+            Text("Add a description", bundle: .module, comment: "Composer media action")
         }
     }
 

@@ -37,13 +37,14 @@ public struct RewriteSheet: View {
                 VStack(alignment: .leading, spacing: AlohaMetrics.space4) {
                     block(
                         title: String(
-                            localized: "What you wrote", comment: "Rewrite sheet section"),
+                            localized: "What you wrote", bundle: .module,
+                            comment: "Rewrite sheet section"),
                         text: original, isProposal: false)
 
                     if isWorking {
                         HStack(spacing: AlohaMetrics.space2) {
                             ProgressView()
-                            Text("Working on it…", comment: "Rewrite in progress")
+                            Text("Working on it…", bundle: .module, comment: "Rewrite in progress")
                                 .font(.footnote)
                                 .foregroundStyle(palette.secondaryLabel)
                         }
@@ -57,7 +58,9 @@ public struct RewriteSheet: View {
                         .foregroundStyle(palette.destructive)
                     } else {
                         block(
-                            title: String(localized: "Proposal", comment: "Rewrite sheet section"),
+                            title: String(
+                                localized: "Proposal", bundle: .module,
+                                comment: "Rewrite sheet section"),
                             text: proposal, isProposal: true)
                     }
                 }
@@ -73,7 +76,7 @@ public struct RewriteSheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -81,7 +84,7 @@ public struct RewriteSheet: View {
                         onReplace(proposal)
                         dismiss()
                     } label: {
-                        Text("Replace", comment: "Rewrite action")
+                        Text("Replace", bundle: .module, comment: "Rewrite action")
                     }
                     .disabled(isWorking || proposal.isEmpty || errorMessage != nil)
                 }
@@ -122,23 +125,26 @@ public struct RewriteSheet: View {
                 // Shown plainly. No retry loop, no prompt gymnastics.
                 errorMessage = String(
                     localized: "Apple Intelligence didn't want to rewrite that.",
-                    comment: "Rewrite refused")
+                    bundle: .module, comment: "Rewrite refused")
             case .tooLong:
                 errorMessage = String(
                     localized: "That didn't fit in your server's character limit.",
-                    comment: "Rewrite too long")
+                    bundle: .module, comment: "Rewrite too long")
             case .unavailable:
                 errorMessage = String(
                     localized: "Writing help isn't available on this device.",
-                    comment: "Rewrite unavailable")
+                    bundle: .module, comment: "Rewrite unavailable")
             case .contextExceeded:
                 errorMessage = String(
                     localized: "That's too long to rewrite on this device.",
-                    comment: "Rewrite input exceeded the on-device model's context")
+                    bundle: .module, comment: "Rewrite input exceeded the on-device model's context"
+                )
             case let other:
                 errorMessage =
                     IntelligenceMessages.transient(other)
-                    ?? String(localized: "Couldn't rewrite that.", comment: "Rewrite failed")
+                    ?? String(
+                        localized: "Couldn't rewrite that.", bundle: .module,
+                        comment: "Rewrite failed")
             }
         }
     }
@@ -166,7 +172,7 @@ public struct SummarySheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
                     Label {
-                        Text("Generated summary", comment: "Summary label")
+                        Text("Generated summary", bundle: .module, comment: "Summary label")
                     } icon: {
                         Image(systemName: AlohaSymbol.sparkles)
                     }
@@ -186,7 +192,7 @@ public struct SummarySheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(AlohaMetrics.space4)
             }
-            .navigationTitle(Text("Summary", comment: "Summary sheet title"))
+            .navigationTitle(Text("Summary", bundle: .module, comment: "Summary sheet title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -195,7 +201,7 @@ public struct SummarySheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Read the full thread", comment: "Summary action")
+                        Text("Read the full thread", bundle: .module, comment: "Summary action")
                     }
                 }
             }
@@ -217,19 +223,22 @@ public struct SummarySheet: View {
             case .refused:
                 errorMessage = String(
                     localized: "Apple Intelligence didn't want to summarize this.",
-                    comment: "Summary refused by the on-device model's guardrails")
+                    bundle: .module, comment: "Summary refused by the on-device model's guardrails")
             case .contextExceeded:
                 errorMessage = String(
                     localized: "This is too long to summarize on this device.",
-                    comment: "Summary input exceeded the on-device model's context")
+                    bundle: .module, comment: "Summary input exceeded the on-device model's context"
+                )
             case .unavailable:
                 errorMessage = String(
                     localized: "Summaries aren't available on this device.",
-                    comment: "Summary unavailable")
+                    bundle: .module, comment: "Summary unavailable")
             case let other:
                 errorMessage =
                     IntelligenceMessages.transient(other)
-                    ?? String(localized: "Couldn't summarize that.", comment: "Summary failed")
+                    ?? String(
+                        localized: "Couldn't summarize that.", bundle: .module,
+                        comment: "Summary failed")
             }
         }
     }
@@ -243,11 +252,12 @@ enum IntelligenceMessages {
         case .modelUnavailable:
             String(
                 localized: "The on-device model isn't ready yet. Try again once it has downloaded.",
-                comment: "On-device model assets missing or still downloading")
+                bundle: .module, comment: "On-device model assets missing or still downloading")
         case .busy:
             String(
                 localized: "Apple Intelligence is busy. Try again in a moment.",
-                comment: "On-device model rate-limited or handling another request")
+                bundle: .module, comment: "On-device model rate-limited or handling another request"
+            )
         default:
             nil
         }

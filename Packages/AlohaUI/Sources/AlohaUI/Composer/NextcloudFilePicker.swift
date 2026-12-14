@@ -32,7 +32,9 @@ public struct NextcloudFilePicker: View {
                         text: $path,
                         prompt: Text(verbatim: "Photos/holiday.jpg")
                     ) {
-                        Text("Path in your files", comment: "Nextcloud file picker field")
+                        Text(
+                            "Path in your files", bundle: .module,
+                            comment: "Nextcloud file picker field")
                     }
                     .autocorrectionDisabled()
                     #if os(iOS)
@@ -43,13 +45,13 @@ public struct NextcloudFilePicker: View {
                     Button {
                         pick()
                     } label: {
-                        Text("Attach", comment: "Nextcloud file picker action")
+                        Text("Attach", bundle: .module, comment: "Nextcloud file picker action")
                     }
                     .disabled(path.trimmingCharacters(in: .whitespaces).isEmpty)
                 } footer: {
                     Text(
                         "Relative to your own files. The file is copied, so moving or deleting it later won't empty your post.",
-                        comment: "Nextcloud file picker explanation")
+                        bundle: .module, comment: "Nextcloud file picker explanation")
                 }
 
                 if !recents.isEmpty {
@@ -69,13 +71,16 @@ public struct NextcloudFilePicker: View {
                         }
                     } header: {
                         HStack {
-                            Text("Recent", comment: "Nextcloud file picker section")
+                            Text(
+                                "Recent", bundle: .module, comment: "Nextcloud file picker section")
                             Spacer()
                             Button {
                                 RecentNextcloudPaths.clear()
                                 recents = []
                             } label: {
-                                Text("Clear", comment: "Nextcloud file picker action")
+                                Text(
+                                    "Clear", bundle: .module,
+                                    comment: "Nextcloud file picker action")
                             }
                             .font(.caption)
                         }
@@ -83,13 +88,15 @@ public struct NextcloudFilePicker: View {
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(Text("Attach from Nextcloud", comment: "Screen title"))
+            .navigationTitle(
+                Text("Attach from Nextcloud", bundle: .module, comment: "Screen title")
+            )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                 }
             }

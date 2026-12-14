@@ -24,12 +24,16 @@ import SwiftUI
                 Spacer(minLength: AlohaMetrics.space2)
                 Menu {
                     Picker(selection: $model.visibility) {
-                        Text("Public", comment: "Visibility").tag(Visibility.public)
-                        Text("Unlisted", comment: "Visibility").tag(Visibility.unlisted)
-                        Text("Followers", comment: "Visibility").tag(Visibility.private)
-                        Text("Direct message", comment: "Visibility").tag(Visibility.direct)
+                        Text("Public", bundle: .module, comment: "Visibility").tag(
+                            Visibility.public)
+                        Text("Unlisted", bundle: .module, comment: "Visibility").tag(
+                            Visibility.unlisted)
+                        Text("Followers", bundle: .module, comment: "Visibility").tag(
+                            Visibility.private)
+                        Text("Direct message", bundle: .module, comment: "Visibility").tag(
+                            Visibility.direct)
                     } label: {
-                        Text("Visibility", comment: "Composer picker")
+                        Text("Visibility", bundle: .module, comment: "Composer picker")
                     }
                     .pickerStyle(.inline)
                 } label: {
@@ -47,7 +51,7 @@ import SwiftUI
                 .menuStyle(.button)
                 .buttonStyle(.plain)
                 .fixedSize()
-                .help(Text("Who can see this", comment: "Composer action"))
+                .help(Text("Who can see this", bundle: .module, comment: "Composer action"))
             }
             .padding(.horizontal, AlohaMetrics.space4)
             .padding(.top, AlohaMetrics.space3)
@@ -55,11 +59,11 @@ import SwiftUI
 
         private var audienceTitle: Text {
             switch model.visibility {
-            case .public: Text("Public", comment: "Visibility")
-            case .unlisted: Text("Unlisted", comment: "Visibility")
-            case .private: Text("Followers", comment: "Visibility")
-            case .direct: Text("Direct message", comment: "Visibility")
-            default: Text("Visibility", comment: "Composer picker")
+            case .public: Text("Public", bundle: .module, comment: "Visibility")
+            case .unlisted: Text("Unlisted", bundle: .module, comment: "Visibility")
+            case .private: Text("Followers", bundle: .module, comment: "Visibility")
+            case .direct: Text("Direct message", bundle: .module, comment: "Visibility")
+            default: Text("Visibility", bundle: .module, comment: "Composer picker")
             }
         }
 
@@ -67,7 +71,7 @@ import SwiftUI
         /// link, a mention or a line break turns into, before it is sent.
         var macPreview: some View {
             VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
-                Text("Preview", comment: "Composer preview heading")
+                Text("Preview", bundle: .module, comment: "Composer preview heading")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(palette.secondaryLabel)
                     .textCase(.uppercase)
@@ -141,7 +145,7 @@ import SwiftUI
             .help(
                 Text(
                     "^[\(remaining) character](inflect: true) left",
-                    comment: "Composer counter"))
+                    bundle: .module, comment: "Composer counter"))
         }
     }
 #endif

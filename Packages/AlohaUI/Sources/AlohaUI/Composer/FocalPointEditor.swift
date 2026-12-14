@@ -49,11 +49,13 @@ struct FocalPointEditor: View {
                         }
                     )
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text("Focal point", comment: "Focal point editor"))
+                    .accessibilityLabel(
+                        Text("Focal point", bundle: .module, comment: "Focal point editor")
+                    )
                     .accessibilityValue(
                         Text(
                             "\(Int((point.x + 1) * 50)) percent across, \(Int((1 - point.y) * 50)) percent down",
-                            comment: "Focal point position")
+                            bundle: .module, comment: "Focal point position")
                     )
                     .accessibilityAdjustableAction { direction in
                         // Keyboard and switch users nudge it along one axis.
@@ -72,7 +74,7 @@ struct FocalPointEditor: View {
 
                 Text(
                     "Drag the crosshair onto what matters. Cropped previews keep that part in frame.",
-                    comment: "Focal point hint"
+                    bundle: .module, comment: "Focal point hint"
                 )
                 .font(.footnote)
                 .foregroundStyle(palette.secondaryLabel)
@@ -82,13 +84,13 @@ struct FocalPointEditor: View {
                 Button {
                     withAnimation { point = .zero }
                 } label: {
-                    Text("Center", comment: "Focal point reset")
+                    Text("Center", bundle: .module, comment: "Focal point reset")
                 }
                 .disabled(point == .zero)
             }
             .padding(.vertical, AlohaMetrics.space3)
             .background(palette.background)
-            .navigationTitle(Text("Focal point", comment: "Screen title"))
+            .navigationTitle(Text("Focal point", bundle: .module, comment: "Screen title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -97,7 +99,7 @@ struct FocalPointEditor: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -105,7 +107,7 @@ struct FocalPointEditor: View {
                         onSave(point)
                         dismiss()
                     } label: {
-                        Text("Save", comment: "Sheet action")
+                        Text("Save", bundle: .module, comment: "Sheet action")
                     }
                 }
             }

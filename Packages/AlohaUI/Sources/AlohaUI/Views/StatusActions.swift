@@ -204,7 +204,7 @@ public enum StatusActions {
                 error,
                 fallback: String(
                     localized: "The post could not be deleted. It is still up.",
-                    comment: "Delete failure"))
+                    bundle: .module, comment: "Delete failure"))
         }
         // The server has deleted it; a cache that could not be written is
         // repaired by the next refresh and is not the person's problem.
@@ -261,11 +261,11 @@ public enum StatusActions {
         case .block:
             String(
                 localized: "The block did not go through. They can still see and reach you.",
-                comment: "Block failure")
+                bundle: .module, comment: "Block failure")
         case .mute:
             String(
                 localized: "The mute did not go through. Their posts will still appear.",
-                comment: "Mute failure")
+                bundle: .module, comment: "Mute failure")
         }
     }
 
@@ -393,31 +393,44 @@ public enum StatusActions {
     nonisolated static func toggleFailure(_ action: Endpoint.StatusAction) -> String {
         switch action {
         case .favourite:
-            String(localized: "The like did not go through.", comment: "Favourite failure")
+            String(
+                localized: "The like did not go through.", bundle: .module,
+                comment: "Favourite failure")
         case .unfavourite:
             String(
-                localized: "The like could not be removed.", comment: "Unfavourite failure")
+                localized: "The like could not be removed.", bundle: .module,
+                comment: "Unfavourite failure")
         case .reblog:
-            String(localized: "The boost did not go through.", comment: "Boost failure")
+            String(
+                localized: "The boost did not go through.", bundle: .module,
+                comment: "Boost failure")
         case .unreblog:
-            String(localized: "The boost could not be undone.", comment: "Undo boost failure")
+            String(
+                localized: "The boost could not be undone.", bundle: .module,
+                comment: "Undo boost failure")
         case .bookmark:
-            String(localized: "The bookmark could not be saved.", comment: "Bookmark failure")
+            String(
+                localized: "The bookmark could not be saved.", bundle: .module,
+                comment: "Bookmark failure")
         case .unbookmark:
             String(
-                localized: "The bookmark could not be removed.", comment: "Remove bookmark failure")
+                localized: "The bookmark could not be removed.", bundle: .module,
+                comment: "Remove bookmark failure")
         case .mute:
             String(
                 localized: "The conversation could not be muted.",
-                comment: "Mute conversation failure")
+                bundle: .module, comment: "Mute conversation failure")
         case .unmute:
             String(
                 localized: "The conversation could not be unmuted.",
-                comment: "Unmute conversation failure")
+                bundle: .module, comment: "Unmute conversation failure")
         case .pin:
-            String(localized: "The post could not be pinned.", comment: "Pin failure")
+            String(
+                localized: "The post could not be pinned.", bundle: .module, comment: "Pin failure")
         case .unpin:
-            String(localized: "The post could not be unpinned.", comment: "Unpin failure")
+            String(
+                localized: "The post could not be unpinned.", bundle: .module,
+                comment: "Unpin failure")
         }
     }
 

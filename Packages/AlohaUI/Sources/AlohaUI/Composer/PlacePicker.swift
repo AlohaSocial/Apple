@@ -50,21 +50,26 @@ struct PlacePicker: View {
                         }
 
                         if results.isEmpty && !isSearching {
-                            Text("No place by that name yet.", comment: "Place search empty")
-                                .font(.footnote)
-                                .foregroundStyle(palette.tertiaryLabel)
+                            Text(
+                                "No place by that name yet.", bundle: .module,
+                                comment: "Place search empty"
+                            )
+                            .font(.footnote)
+                            .foregroundStyle(palette.tertiaryLabel)
                         }
                     } header: {
-                        Text("Places", comment: "Place picker section")
+                        Text("Places", bundle: .module, comment: "Place picker section")
                     }
 
                     Section {
                         if isNaming {
                             TextField(
                                 text: $country,
-                                prompt: Text("Country", comment: "Place country placeholder")
+                                prompt: Text(
+                                    "Country", bundle: .module, comment: "Place country placeholder"
+                                )
                             ) {
-                                Text("Country", comment: "Place country label")
+                                Text("Country", bundle: .module, comment: "Place country label")
                             }
                             Button {
                                 onPick(
@@ -75,14 +80,16 @@ struct PlacePicker: View {
                             } label: {
                                 Text(
                                     "Add \"\(query.trimmingCharacters(in: .whitespaces))\"",
-                                    comment: "Place create action")
+                                    bundle: .module, comment: "Place create action")
                             }
                         } else {
                             Button {
                                 withAnimation { isNaming = true }
                             } label: {
                                 Label {
-                                    Text("Use this name", comment: "Place picker action")
+                                    Text(
+                                        "Use this name", bundle: .module,
+                                        comment: "Place picker action")
                                 } icon: {
                                     Image(systemName: "plus.circle")
                                 }
@@ -91,19 +98,22 @@ struct PlacePicker: View {
                     } footer: {
                         Text(
                             "A new place is just a name and a country. Nothing is looked up on a map.",
-                            comment: "Place picker footer")
+                            bundle: .module, comment: "Place picker footer")
                     }
                 } else {
                     Text(
                         "Type the name of a town, a venue, a park.",
-                        comment: "Place picker hint"
+                        bundle: .module, comment: "Place picker hint"
                     )
                     .font(.footnote)
                     .foregroundStyle(palette.tertiaryLabel)
                 }
             }
-            .searchable(text: $query, prompt: Text("Search places", comment: "Place search prompt"))
-            .navigationTitle(Text("Add a place", comment: "Screen title"))
+            .searchable(
+                text: $query,
+                prompt: Text("Search places", bundle: .module, comment: "Place search prompt")
+            )
+            .navigationTitle(Text("Add a place", bundle: .module, comment: "Screen title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -112,7 +122,7 @@ struct PlacePicker: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                 }
             }

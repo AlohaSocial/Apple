@@ -18,6 +18,7 @@ import SwiftUI
                 Toggle(isOn: $isEnabled) {
                     Text(
                         "Count down to my polls and scheduled posts",
+                        bundle: .module,
                         comment: "Settings switch for the poll and scheduled post Live Activities")
                 }
                 .disabled(!EventLiveActivities.areSystemActivitiesEnabled)
@@ -31,15 +32,17 @@ import SwiftUI
                     }
                 }
             } header: {
-                Text("Live Activities", comment: "Settings section")
+                Text("Live Activities", bundle: .module, comment: "Settings section")
             } footer: {
                 if EventLiveActivities.areSystemActivitiesEnabled {
                     Text(
                         "When your poll closes or your next scheduled post goes out within the hour, a countdown appears on the Lock Screen and in the Dynamic Island.",
+                        bundle: .module,
                         comment: "Explanation of the poll and scheduled post Live Activities")
                 } else {
                     Text(
                         "Live Activities are turned off for Aloha Social. You can turn them on in the Settings app, under Aloha Social.",
+                        bundle: .module,
                         comment: "Shown when the system has Live Activities turned off for the app")
                 }
             }

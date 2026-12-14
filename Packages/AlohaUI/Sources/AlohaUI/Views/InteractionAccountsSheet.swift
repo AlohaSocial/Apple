@@ -76,8 +76,10 @@ struct InteractionAccountsSheet: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Picker(selection: $kind) {
-                        Text("Likes", comment: "Who favourited a post").tag(Kind.favourites)
-                        Text("Boosts", comment: "Who boosted a post").tag(Kind.boosts)
+                        Text("Likes", bundle: .module, comment: "Who favourited a post").tag(
+                            Kind.favourites)
+                        Text("Boosts", bundle: .module, comment: "Who boosted a post").tag(
+                            Kind.boosts)
                     } label: {
                         title
                     }
@@ -88,7 +90,9 @@ struct InteractionAccountsSheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Done", comment: "Close the list of who favourited or boosted")
+                        Text(
+                            "Done", bundle: .module,
+                            comment: "Close the list of who favourited or boosted")
                     }
                 }
             }
@@ -101,15 +105,18 @@ struct InteractionAccountsSheet: View {
 
     private var title: Text {
         switch kind {
-        case .favourites: Text("Liked by", comment: "Title of the list of who favourited")
-        case .boosts: Text("Boosted by", comment: "Title of the list of who boosted")
+        case .favourites:
+            Text("Liked by", bundle: .module, comment: "Title of the list of who favourited")
+        case .boosts:
+            Text("Boosted by", bundle: .module, comment: "Title of the list of who boosted")
         }
     }
 
     private var emptyTitle: Text {
         switch kind {
-        case .favourites: Text("No likes yet", comment: "Empty list of who favourited")
-        case .boosts: Text("No boosts yet", comment: "Empty list of who boosted")
+        case .favourites:
+            Text("No likes yet", bundle: .module, comment: "Empty list of who favourited")
+        case .boosts: Text("No boosts yet", bundle: .module, comment: "Empty list of who boosted")
         }
     }
 

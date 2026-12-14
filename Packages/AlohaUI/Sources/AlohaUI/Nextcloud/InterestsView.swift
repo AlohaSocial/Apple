@@ -72,7 +72,7 @@ public struct InterestsView: View {
                     Button {
                         Task { await refresh() }
                     } label: {
-                        Text("Retry", comment: "Interests retry action")
+                        Text("Retry", bundle: .module, comment: "Interests retry action")
                     }
                     .font(.footnote.weight(.semibold))
                 }
@@ -113,7 +113,9 @@ public struct InterestsView: View {
                         Task { await showFewer(like: status) }
                     } label: {
                         Label {
-                            Text("Show fewer like this", comment: "Interests row action")
+                            Text(
+                                "Show fewer like this", bundle: .module,
+                                comment: "Interests row action")
                         } icon: {
                             Image(systemName: "hand.thumbsdown")
                         }
@@ -173,14 +175,14 @@ public struct InterestsView: View {
     private var learningNotice: some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
             Label {
-                Text("About For you", comment: "For you notice title")
+                Text("About For you", bundle: .module, comment: "For you notice title")
                     .font(.subheadline.weight(.semibold))
             } icon: {
                 Image(systemName: "number")
             }
             Text(
                 "For you learns from the hashtags of posts you open, and of posts you like, boost, reply to or save. Scrolling quickly past a post counts a little against its hashtags. What it learns stays on your server and is never shown to anyone else. You can change this any time in Settings → For you.",
-                comment: "For you notice text"
+                bundle: .module, comment: "For you notice text"
             )
             .font(.footnote)
             .foregroundStyle(palette.secondaryLabel)
@@ -190,13 +192,13 @@ public struct InterestsView: View {
                 Button {
                     Task { await answerNotice(learning: false) }
                 } label: {
-                    Text("Turn off", comment: "For you notice action")
+                    Text("Turn off", bundle: .module, comment: "For you notice action")
                 }
                 .buttonStyle(.bordered)
                 Button {
                     Task { await answerNotice(learning: nil) }
                 } label: {
-                    Text("Got it", comment: "For you notice action")
+                    Text("Got it", bundle: .module, comment: "For you notice action")
                 }
                 .buttonStyle(.borderedProminent)
             }
@@ -234,7 +236,9 @@ public struct InterestsView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Interest settings could not be saved. Please try again.")
+                ?? String(
+                    localized: "Interest settings could not be saved. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -243,7 +247,7 @@ public struct InterestsView: View {
             Image(systemName: "pause.circle")
             Text(
                 "Learning is off, so this feed stays as it is. Turn it on in Settings.",
-                comment: "Interests feed notice"
+                bundle: .module, comment: "Interests feed notice"
             )
             .font(.footnote)
         }
@@ -260,20 +264,20 @@ public struct InterestsView: View {
 
     private var emptyState: some View {
         ContentUnavailableView {
-            Text("Nothing here yet", comment: "Empty interests feed")
+            Text("Nothing here yet", bundle: .module, comment: "Empty interests feed")
         } description: {
             if state.thin || state.interests.isEmpty {
                 Text(
                     "For you ranks posts from the people you follow, what you read and what is popular. Follow a few people, or read a little.",
-                    comment: "Empty interests feed explanation")
+                    bundle: .module, comment: "Empty interests feed explanation")
             } else {
                 Text(
                     "Nobody has posted with your interests lately.",
-                    comment: "Empty interests feed with interests")
+                    bundle: .module, comment: "Empty interests feed with interests")
             }
         } actions: {
             NavigationLink(value: Route.interests) {
-                Text("For you settings", comment: "Empty interests feed action")
+                Text("For you settings", bundle: .module, comment: "Empty interests feed action")
             }
             .buttonStyle(.borderedProminent)
         }
@@ -316,7 +320,9 @@ public struct InterestsView: View {
             guard !Task.isCancelled, refreshID == request else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Your interests feed could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Your interests feed could not be loaded. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -350,7 +356,8 @@ public struct InterestsView: View {
             guard !Task.isCancelled, refreshID == request else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "More posts could not be loaded. Please try again.")
+                ?? String(
+                    localized: "More posts could not be loaded. Please try again.", bundle: .module)
         }
     }
 
@@ -368,7 +375,9 @@ public struct InterestsView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Your feed preference could not be saved. Please try again.")
+                ?? String(
+                    localized: "Your feed preference could not be saved. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -396,19 +405,24 @@ public struct InterestsView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Your feed preference could not be saved. Please try again.")
+                ?? String(
+                    localized: "Your feed preference could not be saved. Please try again.",
+                    bundle: .module)
         }
     }
 
     private var undoBar: some View {
         HStack(spacing: AlohaMetrics.space3) {
-            Text("You'll see fewer posts like that.", comment: "Show fewer confirmation")
-                .font(.footnote)
+            Text(
+                "You'll see fewer posts like that.", bundle: .module,
+                comment: "Show fewer confirmation"
+            )
+            .font(.footnote)
             Spacer(minLength: 0)
             Button {
                 Task { await undoFewer() }
             } label: {
-                Text("Undo", comment: "Undo show fewer like this")
+                Text("Undo", bundle: .module, comment: "Undo show fewer like this")
                     .font(.footnote.weight(.semibold))
             }
         }
@@ -447,22 +461,24 @@ struct InterestReasonLine: View {
         switch interest.reason {
         case "followed":
             interest.tags.isEmpty
-                ? Text("Because you follow its hashtags", comment: "For you reason")
-                : Text("Because you follow \(tags)", comment: "For you reason")
+                ? Text(
+                    "Because you follow its hashtags", bundle: .module, comment: "For you reason")
+                : Text("Because you follow \(tags)", bundle: .module, comment: "For you reason")
         case "interest":
             interest.tags.isEmpty
-                ? Text("Because of what you read", comment: "For you reason")
-                : Text("Because you read about \(tags)", comment: "For you reason")
+                ? Text("Because of what you read", bundle: .module, comment: "For you reason")
+                : Text("Because you read about \(tags)", bundle: .module, comment: "For you reason")
         case "related":
             interest.tags.isEmpty
-                ? Text("Close to what you read", comment: "For you reason")
-                : Text("Close to \(tags), which you read", comment: "For you reason")
+                ? Text("Close to what you read", bundle: .module, comment: "For you reason")
+                : Text(
+                    "Close to \(tags), which you read", bundle: .module, comment: "For you reason")
         case "popular":
-            Text("Popular here", comment: "For you reason")
+            Text("Popular here", bundle: .module, comment: "For you reason")
         default:
             interest.tags.isEmpty
-                ? Text("Picked for you", comment: "For you reason")
-                : Text("Picked for you: \(tags)", comment: "For you reason")
+                ? Text("Picked for you", bundle: .module, comment: "For you reason")
+                : Text("Picked for you: \(tags)", bundle: .module, comment: "For you reason")
         }
     }
 }
@@ -479,7 +495,7 @@ struct InterestsSettingsScreen: View {
 
     var body: some View {
         InterestsSettingsView(session: session, state: $state, isLoaded: $isLoaded)
-            .navigationTitle(Text("For you", comment: "Screen title"))
+            .navigationTitle(Text("For you", bundle: .module, comment: "Screen title"))
     }
 }
 
@@ -509,7 +525,7 @@ struct InterestsSettingsView: View {
                     Button {
                         Task { await load() }
                     } label: {
-                        Text("Retry", comment: "Interests retry action")
+                        Text("Retry", bundle: .module, comment: "Interests retry action")
                     }
                     .font(.footnote.weight(.semibold))
                     .buttonStyle(.bordered)
@@ -537,22 +553,24 @@ struct InterestsSettingsView: View {
         .task { if !isLoaded { await load() } }
         .alohaRefreshable { await load() }
         .alert(
-            Text("Reset your interests?", comment: "Interests reset confirmation title"),
+            Text(
+                "Reset your interests?", bundle: .module,
+                comment: "Interests reset confirmation title"),
             isPresented: $isConfirmingReset
         ) {
             Button(role: .destructive) {
                 Task { await reset() }
             } label: {
-                Text("Reset", comment: "Interests reset action")
+                Text("Reset", bundle: .module, comment: "Interests reset action")
             }
             Button(role: .cancel) {
             } label: {
-                Text("Cancel", comment: "Interests reset action")
+                Text("Cancel", bundle: .module, comment: "Interests reset action")
             }
         } message: {
             Text(
                 "Everything the server has learned goes, and the feed starts over.",
-                comment: "Interests reset confirmation detail")
+                bundle: .module, comment: "Interests reset confirmation detail")
         }
     }
 
@@ -563,35 +581,35 @@ struct InterestsSettingsView: View {
                     get: { state.settings.learning },
                     set: { value in Task { await save(learning: value) } })
             ) {
-                Text("Learn from my reading", comment: "Interests setting")
+                Text("Learn from my reading", bundle: .module, comment: "Interests setting")
             }
             Toggle(
                 isOn: Binding(
                     get: { state.settings.paused },
                     set: { value in Task { await save(paused: value) } })
             ) {
-                Text("Pause learning", comment: "Interests setting")
+                Text("Pause learning", bundle: .module, comment: "Interests setting")
             }
             .disabled(!state.settings.learning)
         } header: {
-            Text("Learning", comment: "Interests section")
+            Text("Learning", bundle: .module, comment: "Interests section")
         } footer: {
             if !state.settings.learning {
                 Text(
                     "Nothing you read changes your interests. The feed keeps what it has.",
-                    comment: "Interests learning off explanation")
+                    bundle: .module, comment: "Interests learning off explanation")
             } else if state.settings.paused {
                 Text(
                     "Learning is paused for now; what the server knows stays as it is.",
-                    comment: "Interests paused explanation")
+                    bundle: .module, comment: "Interests paused explanation")
             } else if state.thin {
                 Text(
                     "The server keeps track of which hashtags you spend time on. It has not seen much yet.",
-                    comment: "Interests thin explanation")
+                    bundle: .module, comment: "Interests thin explanation")
             } else {
                 Text(
                     "The server keeps track of which hashtags you spend time on, and nothing else. It stays on your server.",
-                    comment: "Interests learning explanation")
+                    bundle: .module, comment: "Interests learning explanation")
             }
         }
     }
@@ -599,25 +617,25 @@ struct InterestsSettingsView: View {
     private var cloudSection: some View {
         Section {
             if state.interests.isEmpty {
-                Text("No interests yet.", comment: "Empty interest cloud")
+                Text("No interests yet.", bundle: .module, comment: "Empty interest cloud")
                     .font(.footnote)
                     .foregroundStyle(palette.secondaryLabel)
             } else {
                 InterestCloud(tags: state.interests)
             }
         } header: {
-            Text("Interests", comment: "Interests section")
+            Text("Interests", bundle: .module, comment: "Interests section")
         } footer: {
             Text(
                 "Learned from what you read. Bigger means the server is surer.",
-                comment: "Interest cloud explanation")
+                bundle: .module, comment: "Interest cloud explanation")
         }
     }
 
     private var languagesSection: some View {
         Section {
             if state.settings.languages.isEmpty {
-                Text("All languages", comment: "Interests languages empty")
+                Text("All languages", bundle: .module, comment: "Interests languages empty")
                     .foregroundStyle(palette.secondaryLabel)
             } else {
                 ForEach(state.settings.languages, id: \.self) { code in
@@ -640,7 +658,7 @@ struct InterestsSettingsView: View {
                 TextField(
                     String(
                         localized: "Language code, like de",
-                        comment: "Interests language field prompt"),
+                        bundle: .module, comment: "Interests language field prompt"),
                     text: $languageDraft
                 )
                 .textFieldStyle(.plain)
@@ -650,7 +668,9 @@ struct InterestsSettingsView: View {
                 .autocorrectionDisabled()
                 .onSubmit { addLanguage() }
                 .accessibilityLabel(
-                    Text("Language to add", comment: "Interests language field label"))
+                    Text(
+                        "Language to add", bundle: .module,
+                        comment: "Interests language field label"))
 
                 Button {
                     addLanguage()
@@ -661,14 +681,15 @@ struct InterestsSettingsView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(!isLanguageDraftValid)
-                .accessibilityLabel(Text("Add language", comment: "Interests language add action"))
+                .accessibilityLabel(
+                    Text("Add language", bundle: .module, comment: "Interests language add action"))
             }
         } header: {
-            Text("Languages", comment: "Interests section")
+            Text("Languages", bundle: .module, comment: "Interests section")
         } footer: {
             Text(
                 "Only posts in these languages reach the feed. Leave it empty for all of them.",
-                comment: "Interests languages explanation")
+                bundle: .module, comment: "Interests languages explanation")
         }
     }
 
@@ -677,7 +698,7 @@ struct InterestsSettingsView: View {
             Button(role: .destructive) {
                 isConfirmingReset = true
             } label: {
-                Text("Reset my interests", comment: "Interests reset action")
+                Text("Reset my interests", bundle: .module, comment: "Interests reset action")
             }
         }
     }
@@ -708,7 +729,8 @@ struct InterestsSettingsView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Interests could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Interests could not be loaded. Please try again.", bundle: .module)
         }
     }
 
@@ -728,7 +750,9 @@ struct InterestsSettingsView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Your interests could not be updated. Please try again.")
+                ?? String(
+                    localized: "Your interests could not be updated. Please try again.",
+                    bundle: .module)
             return false
         }
     }
@@ -766,7 +790,9 @@ struct InterestsSettingsView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Interest settings could not be saved. Please try again.")
+                ?? String(
+                    localized: "Interest settings could not be saved. Please try again.",
+                    bundle: .module)
             return false
         }
     }

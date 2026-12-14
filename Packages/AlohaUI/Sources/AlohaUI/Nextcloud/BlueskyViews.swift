@@ -47,7 +47,7 @@ public struct BlueskyFeedsView: View {
                         Button(role: .destructive) {
                             Task { await remove(feed) }
                         } label: {
-                            Text("Remove", comment: "Remove a Bluesky feed")
+                            Text("Remove", bundle: .module, comment: "Remove a Bluesky feed")
                         }
                     }
                     .contextMenu {
@@ -55,7 +55,7 @@ public struct BlueskyFeedsView: View {
                             Task { await remove(feed) }
                         } label: {
                             Label {
-                                Text("Remove", comment: "Remove a Bluesky feed")
+                                Text("Remove", bundle: .module, comment: "Remove a Bluesky feed")
                             } icon: {
                                 Image(systemName: AlohaSymbol.delete)
                             }
@@ -65,22 +65,23 @@ public struct BlueskyFeedsView: View {
                 if feeds.isEmpty && !isLoading && errorMessage == nil {
                     Text(
                         "You don't keep any Bluesky feeds yet. Add one below, or pick a suggestion.",
-                        comment: "Empty Bluesky feeds"
+                        bundle: .module, comment: "Empty Bluesky feeds"
                     )
                     .font(.footnote)
                     .foregroundStyle(palette.secondaryLabel)
                 }
             } header: {
-                Text("Your feeds", comment: "Bluesky feeds section")
+                Text("Your feeds", bundle: .module, comment: "Bluesky feeds section")
             }
 
             Section {
                 TextField(
                     text: $newFeed,
                     prompt: Text(
-                        "bsky.app/profile/…/feed/…", comment: "Bluesky feed address placeholder")
+                        "bsky.app/profile/…/feed/…", bundle: .module,
+                        comment: "Bluesky feed address placeholder")
                 ) {
-                    Text("Feed address", comment: "Bluesky feed address field")
+                    Text("Feed address", bundle: .module, comment: "Bluesky feed address field")
                 }
                 .textContentType(.URL)
                 .autocorrectionDisabled()
@@ -93,16 +94,16 @@ public struct BlueskyFeedsView: View {
                 Button {
                     Task { await add(newFeed) }
                 } label: {
-                    Text("Add feed", comment: "Bluesky feeds action")
+                    Text("Add feed", bundle: .module, comment: "Bluesky feeds action")
                 }
                 .disabled(
                     newFeed.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isAdding)
             } header: {
-                Text("Add a feed", comment: "Bluesky feeds section")
+                Text("Add a feed", bundle: .module, comment: "Bluesky feeds section")
             } footer: {
                 Text(
                     "Paste a feed's or a list's bsky.app address, or its at:// address.",
-                    comment: "Bluesky add feed explanation")
+                    bundle: .module, comment: "Bluesky add feed explanation")
             }
 
             let unkept = suggested.filter { candidate in
@@ -121,18 +122,20 @@ public struct BlueskyFeedsView: View {
                             }
                             .buttonStyle(.borderless)
                             .accessibilityLabel(
-                                Text("Add \(feed.title)", comment: "Add a suggested Bluesky feed")
+                                Text(
+                                    "Add \(feed.title)", bundle: .module,
+                                    comment: "Add a suggested Bluesky feed")
                             )
                             .disabled(isAdding)
                         }
                     }
                 } header: {
-                    Text("Suggested by Bluesky", comment: "Bluesky feeds section")
+                    Text("Suggested by Bluesky", bundle: .module, comment: "Bluesky feeds section")
                 }
             }
         }
         .alohaGround(palette)
-        .navigationTitle(Text("Bluesky feeds", comment: "Screen title"))
+        .navigationTitle(Text("Bluesky feeds", bundle: .module, comment: "Screen title"))
         .overlay {
             if isLoading && feeds.isEmpty { SkeletonListRow(text: 4) }
         }
@@ -269,13 +272,13 @@ public struct BlueskySettingsView: View {
                         Text(verbatim: "@\(identity.handle)")
                             .textSelection(.enabled)
                     } label: {
-                        Text("Handle", comment: "Bluesky identity row")
+                        Text("Handle", bundle: .module, comment: "Bluesky identity row")
                     }
                     if identity.customHandleBroken, !identity.customHandle.isEmpty {
                         Label {
                             Text(
                                 "Your own domain, \(identity.customHandle), no longer points here, so Bluesky shows @\(identity.assignedHandle) instead.",
-                                comment: "Bluesky custom handle is broken")
+                                bundle: .module, comment: "Bluesky custom handle is broken")
                         } icon: {
                             Image(systemName: AlohaSymbol.warning)
                         }
@@ -284,15 +287,19 @@ public struct BlueskySettingsView: View {
                     }
                     if let url = identity.url {
                         Link(destination: url) {
-                            Text("See your profile on Bluesky", comment: "Bluesky identity action")
+                            Text(
+                                "See your profile on Bluesky", bundle: .module,
+                                comment: "Bluesky identity action")
                         }
                     }
                 } header: {
-                    Text("Your account on Bluesky", comment: "Bluesky settings section")
+                    Text(
+                        "Your account on Bluesky", bundle: .module,
+                        comment: "Bluesky settings section")
                 } footer: {
                     Text(
                         "People on Bluesky can follow you and reply to you here. Your posts are published there as they are here.",
-                        comment: "Bluesky identity explanation")
+                        bundle: .module, comment: "Bluesky identity explanation")
                 }
 
                 Section {
@@ -301,7 +308,7 @@ public struct BlueskySettingsView: View {
                             get: { identity.active },
                             set: { value in Task { await setActive(value) } })
                     ) {
-                        Text("Be on Bluesky", comment: "Bluesky presence switch")
+                        Text("Be on Bluesky", bundle: .module, comment: "Bluesky presence switch")
                     }
                     .disabled(isSaving)
 
@@ -311,10 +318,12 @@ public struct BlueskySettingsView: View {
                             set: { value in Task { await setPublishBlocks(value) } })
                     ) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Publish my blocks", comment: "Bluesky publish blocks switch")
+                            Text(
+                                "Publish my blocks", bundle: .module,
+                                comment: "Bluesky publish blocks switch")
                             Text(
                                 "On Bluesky a block is public. Off, the accounts you block there are blocked here only.",
-                                comment: "Bluesky publish blocks explanation"
+                                bundle: .module, comment: "Bluesky publish blocks explanation"
                             )
                             .font(.footnote)
                             .foregroundStyle(palette.secondaryLabel)
@@ -324,7 +333,7 @@ public struct BlueskySettingsView: View {
                 } footer: {
                     Text(
                         "Switching off signs every Bluesky app out of your account there. Your handle stays yours, and switching on again brings it back as it was.",
-                        comment: "Bluesky presence explanation")
+                        bundle: .module, comment: "Bluesky presence explanation")
                 }
 
                 ownDomainSection(identity)
@@ -332,7 +341,7 @@ public struct BlueskySettingsView: View {
                 Section {
                     Text(
                         "Your account isn't published on Bluesky. Your server's web interface can set that up.",
-                        comment: "No Bluesky identity"
+                        bundle: .module, comment: "No Bluesky identity"
                     )
                     .foregroundStyle(palette.secondaryLabel)
                 }
@@ -340,7 +349,7 @@ public struct BlueskySettingsView: View {
 
             Section {
                 NavigationLink(value: Route.blueskyFeeds) {
-                    Text("Bluesky feeds", comment: "Settings item")
+                    Text("Bluesky feeds", bundle: .module, comment: "Settings item")
                 }
             }
 
@@ -349,7 +358,7 @@ public struct BlueskySettingsView: View {
                 session: session, kinds: ["bluesky_follows"], reload: importsReload)
         }
         .alohaGround(palette)
-        .navigationTitle(Text("Your Bluesky account", comment: "Screen title"))
+        .navigationTitle(Text("Your Bluesky account", bundle: .module, comment: "Screen title"))
         .overlay {
             if isLoading && identity == nil { SkeletonListRow(text: 3) }
         }
@@ -366,7 +375,7 @@ public struct BlueskySettingsView: View {
                     TextField(
                         String(
                             localized: "yourname.example.com",
-                            comment: "Bluesky custom handle placeholder"),
+                            bundle: .module, comment: "Bluesky custom handle placeholder"),
                         text: $handleDraft
                     )
                     #if os(iOS)
@@ -377,7 +386,7 @@ public struct BlueskySettingsView: View {
                     Button {
                         Task { await setHandle() }
                     } label: {
-                        Text("Use it", comment: "Bluesky custom handle action")
+                        Text("Use it", bundle: .module, comment: "Bluesky custom handle action")
                             .font(.footnote.weight(.semibold))
                     }
                     .disabled(isSaving || !handleDraft.contains("."))
@@ -386,23 +395,24 @@ public struct BlueskySettingsView: View {
                 LabeledContent {
                     Text(verbatim: "@\(identity.customHandle)")
                 } label: {
-                    Text("Your own domain", comment: "Bluesky custom handle row")
+                    Text("Your own domain", bundle: .module, comment: "Bluesky custom handle row")
                 }
                 Button(role: .destructive) {
                     Task { await clearHandle() }
                 } label: {
                     Text(
                         "Go back to @\(identity.assignedHandle)",
-                        comment: "Bluesky custom handle clear action")
+                        bundle: .module, comment: "Bluesky custom handle clear action")
                 }
                 .disabled(isSaving)
             }
         } header: {
-            Text("A handle on your own domain", comment: "Bluesky settings section")
+            Text(
+                "A handle on your own domain", bundle: .module, comment: "Bluesky settings section")
         } footer: {
             Text(
                 "Your domain must name your Bluesky account first: \(identity.did). Your server may ask for your password before it changes.",
-                comment: "Bluesky custom handle explanation")
+                bundle: .module, comment: "Bluesky custom handle explanation")
         }
     }
 
@@ -415,7 +425,7 @@ public struct BlueskySettingsView: View {
                 TextField(
                     String(
                         localized: "handle.bsky.social",
-                        comment: "Bluesky follow-from placeholder"),
+                        bundle: .module, comment: "Bluesky follow-from placeholder"),
                     text: $followFromDraft
                 )
                 #if os(iOS)
@@ -428,7 +438,7 @@ public struct BlueskySettingsView: View {
                     if isQueueingFollows {
                         ProgressView()
                     } else {
-                        Text("Follow them", comment: "Bluesky follow-from action")
+                        Text("Follow them", bundle: .module, comment: "Bluesky follow-from action")
                             .font(.footnote.weight(.semibold))
                     }
                 }
@@ -437,11 +447,13 @@ public struct BlueskySettingsView: View {
                         || followFromDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         } header: {
-            Text("Follow who a Bluesky account follows", comment: "Bluesky settings section")
+            Text(
+                "Follow who a Bluesky account follows", bundle: .module,
+                comment: "Bluesky settings section")
         } footer: {
             Text(
                 "Your old Bluesky account, for instance. Everybody it follows is followed from here, a few at a time.",
-                comment: "Bluesky follow-from explanation")
+                bundle: .module, comment: "Bluesky follow-from explanation")
         }
     }
 

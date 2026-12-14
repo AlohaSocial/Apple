@@ -23,15 +23,18 @@ struct AccountSetupBanner: View {
         Section {
             VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
                 Label {
-                    Text("Finish setting up your account", comment: "Account setup banner title")
-                        .font(.headline)
+                    Text(
+                        "Finish setting up your account", bundle: .module,
+                        comment: "Account setup banner title"
+                    )
+                    .font(.headline)
                 } icon: {
                     Image(systemName: "person.crop.circle.badge.exclamationmark")
                         .foregroundStyle(palette.accent)
                 }
                 Text(
                     "Your Nextcloud account is signed in, but Aloha Social needs you to choose a username first. It takes a moment, in a web browser.",
-                    comment: "Account setup banner detail"
+                    bundle: .module, comment: "Account setup banner detail"
                 )
                 .font(.footnote)
                 .foregroundStyle(palette.secondaryLabel)
@@ -39,7 +42,7 @@ struct AccountSetupBanner: View {
                     Button {
                         openURL(destination)
                     } label: {
-                        Text("Open in browser", comment: "Account setup action")
+                        Text("Open in browser", bundle: .module, comment: "Account setup action")
                     }
                     .buttonStyle(.borderedProminent)
                 }
@@ -72,13 +75,15 @@ struct AIContentFilterRow: View {
                 ) {
                     VStack(alignment: .leading, spacing: 2) {
                         Label {
-                            Text("Hide posts made with AI", comment: "Settings item")
+                            Text(
+                                "Hide posts made with AI", bundle: .module, comment: "Settings item"
+                            )
                         } icon: {
                             Image(systemName: "wand.and.sparkles")
                         }
                         Text(
                             "Posts that say they were made with AI, by a hashtag or by their photos, are left out of every timeline.",
-                            comment: "AI content filter explanation"
+                            bundle: .module, comment: "AI content filter explanation"
                         )
                         .font(.footnote)
                         .foregroundStyle(palette.secondaryLabel)
@@ -136,14 +141,14 @@ struct BlueskySettingsRows: View {
             case .available:
                 NavigationLink(value: Route.blueskyFeeds) {
                     Label {
-                        Text("Bluesky feeds", comment: "Settings item")
+                        Text("Bluesky feeds", bundle: .module, comment: "Settings item")
                     } icon: {
                         Image(systemName: "rectangle.stack.badge.person.crop")
                     }
                 }
                 NavigationLink(value: Route.blueskySettings) {
                     Label {
-                        Text("Your Bluesky account", comment: "Settings item")
+                        Text("Your Bluesky account", bundle: .module, comment: "Settings item")
                     } icon: {
                         Image(systemName: "antenna.radiowaves.left.and.right")
                     }
@@ -155,7 +160,7 @@ struct BlueskySettingsRows: View {
                         Label {
                             Text(
                                 "Finish setting up your account to use Bluesky",
-                                comment: "Settings item, account not set up")
+                                bundle: .module, comment: "Settings item, account not set up")
                         } icon: {
                             Image(systemName: "antenna.radiowaves.left.and.right")
                         }

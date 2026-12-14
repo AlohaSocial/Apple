@@ -107,12 +107,16 @@ public struct VideoModeView: View {
                 ToolbarItem(placement: .primaryAction) {
                     NavigationLink(value: Route.channels) {
                         Label {
-                            Text("Your channels", comment: "Video mode toolbar action")
+                            Text(
+                                "Your channels", bundle: .module,
+                                comment: "Video mode toolbar action")
                         } icon: {
                             Image(systemName: "tv")
                         }
                     }
-                    .accessibilityLabel(Text("Your channels", comment: "Video mode toolbar action"))
+                    .accessibilityLabel(
+                        Text("Your channels", bundle: .module, comment: "Video mode toolbar action")
+                    )
                 }
             }
         }
@@ -147,7 +151,7 @@ public struct VideoModeView: View {
 
     private var continueShelf: some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-            Text("Continue watching", comment: "Video mode shelf")
+            Text("Continue watching", bundle: .module, comment: "Video mode shelf")
                 .font(AlohaType.section)
                 .padding(.horizontal, isCompact ? AlohaMetrics.space3 : 0)
 
@@ -165,7 +169,9 @@ public struct VideoModeView: View {
                                 Button(role: .destructive) {
                                     Task { await forget(item) }
                                 } label: {
-                                    Text("Remove from Continue Watching", comment: "Video action")
+                                    Text(
+                                        "Remove from Continue Watching", bundle: .module,
+                                        comment: "Video action")
                                 }
                             }
                         }
@@ -214,14 +220,16 @@ public struct VideoModeView: View {
 
     private var emptyState: some View {
         ContentUnavailableView {
-            Text("No videos yet", comment: "Empty Video mode")
+            Text("No videos yet", bundle: .module, comment: "Empty Video mode")
         } description: {
             if !session.capabilities.onlyVideoFilter {
                 Text(
                     "This server can't filter by media type, so results may be sparse.",
-                    comment: "Empty mode explanation")
+                    bundle: .module, comment: "Empty mode explanation")
             } else {
-                Text("Follow someone who posts video.", comment: "Empty Video detail")
+                Text(
+                    "Follow someone who posts video.", bundle: .module,
+                    comment: "Empty Video detail")
             }
         }
         .padding(.top, AlohaMetrics.space6)
@@ -258,7 +266,8 @@ enum VideoTitle {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let first = plain.split(separator: "\n").first.map(String.init) ?? plain
         return first.isEmpty
-            ? String(localized: "Untitled video", comment: "Video with no text") : first
+            ? String(localized: "Untitled video", bundle: .module, comment: "Video with no text")
+            : first
     }
 }
 
@@ -340,7 +349,9 @@ public struct VideoCard: View {
                         style: .continuous))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Play \(VideoTitle.of(status))", comment: "Video card action"))
+            .accessibilityLabel(
+                Text("Play \(VideoTitle.of(status))", bundle: .module, comment: "Video card action")
+            )
 
             HStack(alignment: .top, spacing: AlohaMetrics.space3) {
                 Button {
@@ -352,7 +363,7 @@ public struct VideoCard: View {
                 .accessibilityLabel(
                     Text(
                         "Profile of \(target.account.bestDisplayName)",
-                        comment: "Accessibility label for an avatar button"))
+                        bundle: .module, comment: "Accessibility label for an avatar button"))
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(VideoTitle.of(status))
@@ -381,7 +392,8 @@ public struct VideoCard: View {
                         .contentShape(Rectangle())
                 }
                 .menuStyle(.borderlessButton)
-                .accessibilityLabel(Text("More actions", comment: "Video card action"))
+                .accessibilityLabel(
+                    Text("More actions", bundle: .module, comment: "Video card action"))
             }
             .padding(.horizontal, isEdgeToEdge ? AlohaMetrics.space3 : 0)
         }
@@ -399,9 +411,11 @@ public struct VideoCard: View {
         if showsCounts, target.favouritesCount > 0 {
             let count = Text(
                 "^[\(target.favouritesCount) like](inflect: true)",
-                comment: "Video byline count")
-            return Text("\(name) · \(count) · \(age)", comment: "Video byline with a count")
+                bundle: .module, comment: "Video byline count")
+            return Text(
+                "\(name) · \(count) · \(age)", bundle: .module, comment: "Video byline with a count"
+            )
         }
-        return Text("\(name) · \(age)", comment: "Video byline")
+        return Text("\(name) · \(age)", bundle: .module, comment: "Video byline")
     }
 }

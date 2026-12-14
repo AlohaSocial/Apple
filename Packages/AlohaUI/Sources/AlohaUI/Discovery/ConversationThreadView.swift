@@ -56,7 +56,7 @@ public struct ConversationThreadView: View {
     private var title: String {
         let names = others.map(\.bestDisplayName)
         return names.isEmpty
-            ? String(localized: "You", comment: "Conversation with nobody else")
+            ? String(localized: "You", bundle: .module, comment: "Conversation with nobody else")
             : names.formatted(.list(type: .and))
     }
 
@@ -126,21 +126,22 @@ public struct ConversationThreadView: View {
             talk = await TalkCall.capabilities(for: session, environment: environment)
         }
         .alert(
-            Text("Start a call?", comment: "Talk call confirmation title"),
+            Text("Start a call?", bundle: .module, comment: "Talk call confirmation title"),
             isPresented: $isConfirmingCall
         ) {
             Button {
                 Task { await startCall() }
             } label: {
-                Text("Start call", comment: "Talk call confirmation action")
+                Text("Start call", bundle: .module, comment: "Talk call confirmation action")
             }
             Button(role: .cancel) {
             } label: {
-                Text("Cancel", comment: "Talk call confirmation cancel")
+                Text("Cancel", bundle: .module, comment: "Talk call confirmation cancel")
             }
         } message: {
             Text(
                 "A Nextcloud Talk call named “\(callName)” is made on your Nextcloud and its link is posted here. Anyone with the link can join, including people on other servers.",
+                bundle: .module,
                 comment:
                     "Talk call confirmation. The argument is the call's name, made of the participants' names."
             )
@@ -163,14 +164,18 @@ public struct ConversationThreadView: View {
             } else {
                 Label {
                     Text(
-                        "Start a call", comment: "Conversation action: start a Nextcloud Talk call")
+                        "Start a call", bundle: .module,
+                        comment: "Conversation action: start a Nextcloud Talk call")
                 } icon: {
                     Image(systemName: "video")
                 }
             }
         }
         .disabled(isStartingCall || isSending)
-        .help(Text("Start a call", comment: "Conversation action: start a Nextcloud Talk call"))
+        .help(
+            Text(
+                "Start a call", bundle: .module,
+                comment: "Conversation action: start a Nextcloud Talk call"))
     }
 
     /// Makes the room, posts its link here so everybody in the conversation
@@ -185,6 +190,7 @@ public struct ConversationThreadView: View {
                 named: callName, capabilities: talk, session: session, environment: environment)
             let text = String(
                 localized: "Join the call on Nextcloud Talk: \(call.joinURL.absoluteString)",
+                bundle: .module,
                 comment:
                     "Message posted into a conversation when a call starts. The argument is the call's link."
             )
@@ -196,17 +202,17 @@ public struct ConversationThreadView: View {
                 sendError = String(
                     localized:
                         "The call was made, but its link couldn't be posted here. It opens now; share the link from Talk.",
-                    comment: "Talk call link could not be posted")
+                    bundle: .module, comment: "Talk call link could not be posted")
             }
             await TalkCall.open(call, with: openURL)
         } catch NextcloudTalk.TalkError.unauthorised {
             sendError = String(
                 localized: "Your Nextcloud connection has expired. Reconnect it in Settings.",
-                comment: "WebDAV auth failure")
+                bundle: .module, comment: "WebDAV auth failure")
         } catch {
             sendError = String(
                 localized: "The call couldn't be started on your Nextcloud.",
-                comment: "Talk call creation failure")
+                bundle: .module, comment: "Talk call creation failure")
         }
     }
 
@@ -223,9 +229,12 @@ public struct ConversationThreadView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.label)
                         .lineLimit(1)
-                    Text("Private conversation", comment: "Conversation header subtitle")
-                        .font(.caption2)
-                        .foregroundStyle(palette.tertiaryLabel)
+                    Text(
+                        "Private conversation", bundle: .module,
+                        comment: "Conversation header subtitle"
+                    )
+                    .font(.caption2)
+                    .foregroundStyle(palette.tertiaryLabel)
                 }
             }
         }
@@ -234,7 +243,9 @@ public struct ConversationThreadView: View {
         // control that does nothing is worse than no control at all.
         .disabled(others.isEmpty)
         .accessibilityLabel(
-            Text("Private conversation with \(title)", comment: "Conversation header label"))
+            Text(
+                "Private conversation with \(title)", bundle: .module,
+                comment: "Conversation header label"))
     }
 
     private var intro: some View {
@@ -249,7 +260,7 @@ public struct ConversationThreadView: View {
             }
             Text(
                 "Only the people in this conversation can see what you write here.",
-                comment: "Conversation intro"
+                bundle: .module, comment: "Conversation intro"
             )
             .font(.footnote)
             .foregroundStyle(palette.secondaryLabel)
@@ -296,10 +307,12 @@ public struct ConversationThreadView: View {
     private func dayLabel(_ date: Date) -> String {
         let calendar = Calendar.current
         if calendar.isDateInToday(date) {
-            return String(localized: "Today", comment: "Conversation day separator")
+            return String(
+                localized: "Today", bundle: .module, comment: "Conversation day separator")
         }
         if calendar.isDateInYesterday(date) {
-            return String(localized: "Yesterday", comment: "Conversation day separator")
+            return String(
+                localized: "Yesterday", bundle: .module, comment: "Conversation day separator")
         }
         return date.formatted(.dateTime.weekday(.wide).day().month(.wide))
     }
@@ -393,7 +406,7 @@ public struct ConversationThreadView: View {
                 onAction(.reply(message))
             } label: {
                 Label {
-                    Text("Reply", comment: "Status action")
+                    Text("Reply", bundle: .module, comment: "Status action")
                 } icon: {
                     Image(systemName: AlohaSymbol.reply)
                 }
@@ -402,7 +415,7 @@ public struct ConversationThreadView: View {
                 onAction(.open(message))
             } label: {
                 Label {
-                    Text("Open post", comment: "Conversation bubble action")
+                    Text("Open post", bundle: .module, comment: "Conversation bubble action")
                 } icon: {
                     Image(systemName: "arrow.up.right.square")
                 }
@@ -427,7 +440,7 @@ public struct ConversationThreadView: View {
     private func accessibilityLabel(_ message: Status, own: Bool) -> Text {
         let who =
             own
-            ? String(localized: "You", comment: "Conversation own message sender")
+            ? String(localized: "You", bundle: .module, comment: "Conversation own message sender")
             : message.account.bestDisplayName
         let when = message.createdAt.formatted(.dateTime.hour().minute())
         var parts = [who, when]
@@ -438,7 +451,7 @@ public struct ConversationThreadView: View {
             parts.append(
                 String(
                     localized: "^[\(message.mediaAttachments.count) attachment](inflect: true)",
-                    comment: "Accessibility media count"))
+                    bundle: .module, comment: "Accessibility media count"))
         }
         return Text(verbatim: parts.joined(separator: ", "))
     }
@@ -459,7 +472,7 @@ public struct ConversationThreadView: View {
             Button {
                 Task { await perform(retry) }
             } label: {
-                Text("Retry", comment: "Conversation reload action")
+                Text("Retry", bundle: .module, comment: "Conversation reload action")
             }
             .font(.footnote.weight(.semibold))
         }
@@ -495,11 +508,15 @@ public struct ConversationThreadView: View {
                 .buttonStyle(.plain)
                 .alohaGlassEffect(.regular.interactive(), in: Circle())
                 .disabled(messages.isEmpty)
-                .accessibilityLabel(Text("Attach", comment: "Conversation composer action"))
-                .help(Text("Attach", comment: "Conversation composer action"))
+                .accessibilityLabel(
+                    Text("Attach", bundle: .module, comment: "Conversation composer action")
+                )
+                .help(Text("Attach", bundle: .module, comment: "Conversation composer action"))
 
                 TextField(
-                    String(localized: "Write a message…", comment: "Conversation field prompt"),
+                    String(
+                        localized: "Write a message…", bundle: .module,
+                        comment: "Conversation field prompt"),
                     text: $draft, axis: .vertical
                 )
                 .lineLimit(1...5)
@@ -510,7 +527,9 @@ public struct ConversationThreadView: View {
                 .padding(.vertical, AlohaMetrics.space2)
                 .frame(minHeight: 44)
                 .alohaGlassEffect(.regular, in: Capsule())
-                .accessibilityLabel(Text("Message", comment: "Conversation field label"))
+                .accessibilityLabel(
+                    Text("Message", bundle: .module, comment: "Conversation field label")
+                )
                 .onChange(of: draft) { _, _ in
                     // Editing the text means the last failure no longer
                     // describes what is about to be sent.
@@ -529,8 +548,10 @@ public struct ConversationThreadView: View {
                 .alohaGlassEffect(.regular.tint(palette.accent).interactive(), in: Circle())
                 .disabled(!canSend)
                 .keyboardShortcut(.return, modifiers: .command)
-                .accessibilityLabel(Text("Send", comment: "Conversation composer action"))
-                .help(Text("Send", comment: "Conversation composer action"))
+                .accessibilityLabel(
+                    Text("Send", bundle: .module, comment: "Conversation composer action")
+                )
+                .help(Text("Send", bundle: .module, comment: "Conversation composer action"))
             }
         }
         .padding(.horizontal, AlohaMetrics.space3)
@@ -567,7 +588,9 @@ public struct ConversationThreadView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Messages could not be loaded. Pull down to try again.")
+                ?? String(
+                    localized: "Messages could not be loaded. Pull down to try again.",
+                    bundle: .module)
         }
     }
 
@@ -599,7 +622,8 @@ public struct ConversationThreadView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized:
-                        "Your message could not be sent. Your text has been kept; please try again."
+                        "Your message could not be sent. Your text has been kept; please try again.",
+                    bundle: .module
                 )
         }
     }

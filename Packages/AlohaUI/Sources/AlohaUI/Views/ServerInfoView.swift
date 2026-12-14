@@ -48,18 +48,20 @@ public struct ServerInfoView: View {
                 LabeledContent {
                     Text(verbatim: session.snapshot.instanceHost)
                 } label: {
-                    Text("Server", comment: "Server info field")
+                    Text("Server", bundle: .module, comment: "Server info field")
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(
                     Text(
                         "Server: \(Self.spoken(session.snapshot.instanceHost))",
-                        comment: "Spoken form of the server's hostname"))
+                        bundle: .module, comment: "Spoken form of the server's hostname"))
                 if !peers.isEmpty {
                     LabeledContent {
                         Text(peers.count, format: .number)
                     } label: {
-                        Text("Servers it has heard of", comment: "Server info field")
+                        Text(
+                            "Servers it has heard of", bundle: .module, comment: "Server info field"
+                        )
                     }
                 }
             }
@@ -70,10 +72,14 @@ public struct ServerInfoView: View {
                         ForEach(activity.sorted { $0.week < $1.week }) { week in
                             BarMark(
                                 x: .value(
-                                    String(localized: "Week", comment: "Chart axis"), week.date,
+                                    String(
+                                        localized: "Week", bundle: .module, comment: "Chart axis"),
+                                    week.date,
                                     unit: .weekOfYear),
                                 y: .value(
-                                    String(localized: "Posts", comment: "Chart axis"), week.statuses
+                                    String(
+                                        localized: "Posts", bundle: .module, comment: "Chart axis"),
+                                    week.statuses
                                 )
                             )
                             .foregroundStyle(palette.accent)
@@ -82,11 +88,11 @@ public struct ServerInfoView: View {
                     .frame(height: 160)
                     .listRowBackground(palette.background)
                 } header: {
-                    Text("Posts a week", comment: "Server info section")
+                    Text("Posts a week", bundle: .module, comment: "Server info section")
                 } footer: {
                     Text(
                         "Sign-ins and new accounts are not counted: an account here is a Nextcloud user, so there is no registration for the server to count.",
-                        comment: "Server info activity explanation")
+                        bundle: .module, comment: "Server info activity explanation")
                 }
             }
 
@@ -96,7 +102,7 @@ public struct ServerInfoView: View {
                         Text(rule.text)
                     }
                 } header: {
-                    Text("Rules", comment: "Server info section")
+                    Text("Rules", bundle: .module, comment: "Server info section")
                 }
             }
 
@@ -119,11 +125,11 @@ public struct ServerInfoView: View {
                             Text(verbatim: "\(Self.spoken(block.domain)) \(block.comment)"))
                     }
                 } header: {
-                    Text("Servers it refuses", comment: "Server info section")
+                    Text("Servers it refuses", bundle: .module, comment: "Server info section")
                 } footer: {
                     Text(
                         "Published by the administrators of this server. A server that publishes none shows nothing here, which is not the same as refusing none.",
-                        comment: "Server info blocks explanation")
+                        bundle: .module, comment: "Server info blocks explanation")
                 }
             }
 
@@ -131,9 +137,9 @@ public struct ServerInfoView: View {
                 Section {
                     TextField(
                         text: $peerFilter,
-                        prompt: Text("Filter", comment: "Server info peer filter")
+                        prompt: Text("Filter", bundle: .module, comment: "Server info peer filter")
                     ) {
-                        Text("Filter", comment: "Server info peer filter")
+                        Text("Filter", bundle: .module, comment: "Server info peer filter")
                     }
                     #if os(iOS)
                         .textInputAutocapitalization(.never)
@@ -147,18 +153,18 @@ public struct ServerInfoView: View {
                     if filteredPeers.count > 200 {
                         Text(
                             "^[\(filteredPeers.count - 200) more](inflect: true). Filter to narrow the list.",
-                            comment: "Server info peers truncated"
+                            bundle: .module, comment: "Server info peers truncated"
                         )
                         .font(.footnote)
                         .foregroundStyle(palette.secondaryLabel)
                     }
                 } header: {
-                    Text("Who it federates with", comment: "Server info section")
+                    Text("Who it federates with", bundle: .module, comment: "Server info section")
                 }
             }
         }
         .alohaGround(palette)
-        .navigationTitle(Text("About this server", comment: "Screen title"))
+        .navigationTitle(Text("About this server", bundle: .module, comment: "Screen title"))
         .overlay {
             if isLoading && activity.isEmpty && peers.isEmpty && blocks.isEmpty
                 && rules.isEmpty

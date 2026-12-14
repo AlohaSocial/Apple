@@ -35,11 +35,12 @@ struct StatusActionStrip: View {
                     ? AlohaSymbol.favouriteFilled : AlohaSymbol.favourite,
                 count: showsCounts ? displayed.favouritesCount : nil,
                 tint: palette.favourite, isOn: displayed.favourited, style: .heart,
-                label: Text("Like", comment: "Status action"),
+                label: Text("Like", bundle: .module, comment: "Status action"),
                 prominence: prominence,
                 onCountTap: interactions(.favourites, count: displayed.favouritesCount),
                 countHint: Text(
-                    "Shows who liked this post", comment: "Hint for the favourites number"),
+                    "Shows who liked this post", bundle: .module,
+                    comment: "Hint for the favourites number"),
                 contentAlignment: .center
             ) { onAction(.favourite(status)) }
             .frame(maxWidth: .infinity)
@@ -47,11 +48,12 @@ struct StatusActionStrip: View {
             StatusActionButton(
                 symbol: AlohaSymbol.boost, count: showsCounts ? displayed.reblogsCount : nil,
                 tint: palette.boost, isOn: displayed.reblogged, style: .spin,
-                label: Text("Boost", comment: "Status action"),
+                label: Text("Boost", bundle: .module, comment: "Status action"),
                 prominence: prominence,
                 onCountTap: interactions(.boosts, count: displayed.reblogsCount),
                 countHint: Text(
-                    "Shows who boosted this post", comment: "Hint for the boosts number"),
+                    "Shows who boosted this post", bundle: .module,
+                    comment: "Hint for the boosts number"),
                 contentAlignment: .center
             ) { onAction(.boost(status)) }
             .frame(maxWidth: .infinity)
@@ -59,7 +61,7 @@ struct StatusActionStrip: View {
             StatusActionButton(
                 symbol: AlohaSymbol.reply, count: showsCounts ? displayed.repliesCount : nil,
                 tint: palette.secondaryLabel, isOn: false, style: .plain,
-                label: Text("Reply", comment: "Status action"),
+                label: Text("Reply", bundle: .module, comment: "Status action"),
                 prominence: prominence, contentAlignment: .center
             ) { onAction(.reply(status)) }
             .frame(maxWidth: .infinity)
@@ -67,7 +69,7 @@ struct StatusActionStrip: View {
             StatusActionButton(
                 symbol: displayed.bookmarked ? AlohaSymbol.bookmarkFilled : AlohaSymbol.bookmark,
                 count: nil, tint: palette.bookmark, isOn: displayed.bookmarked, style: .pop,
-                label: Text("Bookmark", comment: "Status action"),
+                label: Text("Bookmark", bundle: .module, comment: "Status action"),
                 prominence: prominence, contentAlignment: .center
             ) { onAction(.bookmark(status)) }
             .frame(maxWidth: .infinity)
@@ -85,7 +87,8 @@ struct StatusActionStrip: View {
                 }
                 .buttonStyle(.plain)
                 .frame(maxWidth: .infinity)
-                .accessibilityLabel(Text("Share post", comment: "Thread share action"))
+                .accessibilityLabel(
+                    Text("Share post", bundle: .module, comment: "Thread share action"))
             }
         }
     }

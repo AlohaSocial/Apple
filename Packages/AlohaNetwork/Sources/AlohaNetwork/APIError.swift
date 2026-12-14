@@ -83,7 +83,8 @@ public enum APIError: Error, Sendable {
             return .unprocessable(
                 message: advice ?? payload.message
                     ?? String(
-                        localized: "The server rejected that.", comment: "HTTP 422 without a reason"
+                        localized: "The server rejected that.", bundle: .module,
+                        comment: "HTTP 422 without a reason"
                     ))
         case 429:
             return .rateLimited(retryAfter: retryAfter(in: headers, now: now))
@@ -226,19 +227,23 @@ extension APIError: LocalizedError {
             // expired there is how they end up believing it. The token story is
             // the banner, which is only ever raised after verify_credentials
             // confirms the token really is dead.
-            String(localized: "Your server wouldn't allow that.", comment: "HTTP 401")
+            String(
+                localized: "Your server wouldn't allow that.", bundle: .module, comment: "HTTP 401")
         case .forbidden(let message):
             message.flatMap(Self.readable)
-                ?? String(localized: "Your server wouldn't allow that.", comment: "HTTP 403")
+                ?? String(
+                    localized: "Your server wouldn't allow that.", bundle: .module,
+                    comment: "HTTP 403")
         case .accountNotSetUp(let message, _):
             message
                 ?? String(
                     localized:
                         "Your account isn't set up yet. Open Aloha Social in a web browser and choose your username.",
-                    comment: "HTTP 403, account not set up")
+                    bundle: .module, comment: "HTTP 403, account not set up")
         case .notFound(let message):
             message.flatMap(Self.readable)
-                ?? String(localized: "That isn't there any more.", comment: "HTTP 404")
+                ?? String(
+                    localized: "That isn't there any more.", bundle: .module, comment: "HTTP 404")
         case .unprocessable(let message):
             message
         case .refused(let refusal):
@@ -246,28 +251,35 @@ extension APIError: LocalizedError {
                 ?? refusal.message.flatMap(Self.readable)
                 ?? Self.statusDescription(refusal.status)
         case .rateLimited:
-            String(localized: "Your server is asking for a moment.", comment: "HTTP 429")
+            String(
+                localized: "Your server is asking for a moment.", bundle: .module,
+                comment: "HTTP 429")
         case .server(let status, let body):
             // A 5xx sentence is the server's fixed "something went wrong", and
             // a 4xx one says what was wrong with the request; only the second
             // is worth showing.
             (status < 500 ? body.flatMap(Self.readable) : nil) ?? Self.statusDescription(status)
         case .decoding:
-            String(localized: "Your server sent something unexpected.", comment: "Decoding failure")
+            String(
+                localized: "Your server sent something unexpected.", bundle: .module,
+                comment: "Decoding failure")
         case .transport:
-            String(localized: "Couldn't reach your server.", comment: "Network failure")
+            String(
+                localized: "Couldn't reach your server.", bundle: .module,
+                comment: "Network failure")
         case .invalidResponse:
             String(
-                localized: "Your server sent an unreadable reply.", comment: "Malformed response")
+                localized: "Your server sent an unreadable reply.", bundle: .module,
+                comment: "Malformed response")
         case .cancelled:
-            String(localized: "Canceled.", comment: "Request cancelled")
+            String(localized: "Canceled.", bundle: .module, comment: "Request cancelled")
         }
     }
 
     private static func statusDescription(_ status: Int) -> String {
         String(
             localized: "Your server had a problem (\(status)).",
-            comment: "HTTP 5xx, with the status code")
+            bundle: .module, comment: "HTTP 5xx, with the status code")
     }
 
     /// A server sentence fit to show: not an HTML error page, not a stack

@@ -43,11 +43,11 @@ public struct EditHistorySheet: View {
 
                 if edits.isEmpty && !isLoading && errorMessage == nil {
                     ContentUnavailableView {
-                        Text("No history", comment: "Empty edit history")
+                        Text("No history", bundle: .module, comment: "Empty edit history")
                     } description: {
                         Text(
                             "This server keeps no record of earlier versions.",
-                            comment: "Edit history empty detail")
+                            bundle: .module, comment: "Edit history empty detail")
                     }
                     .listRowBackground(palette.background)
                     .listRowSeparator(.hidden)
@@ -60,7 +60,7 @@ public struct EditHistorySheet: View {
                     SkeletonListRow(text: 3)
                 }
             }
-            .navigationTitle(Text("Edit history", comment: "Screen title"))
+            .navigationTitle(Text("Edit history", bundle: .module, comment: "Screen title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -69,7 +69,7 @@ public struct EditHistorySheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Done", comment: "Sheet action")
+                        Text("Done", bundle: .module, comment: "Sheet action")
                     }
                 }
             }
@@ -81,13 +81,13 @@ public struct EditHistorySheet: View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
             HStack(spacing: AlohaMetrics.space2) {
                 if isCurrent {
-                    Text("Current version", comment: "Edit history label")
+                    Text("Current version", bundle: .module, comment: "Edit history label")
                         .font(AlohaType.section)
                 } else if number == 1 {
-                    Text("Original", comment: "Edit history label")
+                    Text("Original", bundle: .module, comment: "Edit history label")
                         .font(AlohaType.section)
                 } else {
-                    Text("Version \(number)", comment: "Edit history label")
+                    Text("Version \(number)", bundle: .module, comment: "Edit history label")
                         .font(AlohaType.section)
                 }
                 Spacer()
@@ -114,7 +114,7 @@ public struct EditHistorySheet: View {
             if !edit.mediaAttachments.isEmpty {
                 Text(
                     "^[\(edit.mediaAttachments.count) attachment](inflect: true)",
-                    comment: "Edit history media count"
+                    bundle: .module, comment: "Edit history media count"
                 )
                 .font(AlohaType.meta)
                 .foregroundStyle(palette.tertiaryLabel)

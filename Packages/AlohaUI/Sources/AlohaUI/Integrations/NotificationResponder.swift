@@ -176,7 +176,8 @@ public enum NotificationResponder {
     ) async {
         let content = UNMutableNotificationContent()
         content.title = String(
-            localized: "Your reply wasn't sent", comment: "Notification title after a failed reply")
+            localized: "Your reply wasn't sent", bundle: .module,
+            comment: "Notification title after a failed reply")
         content.body = text
         content.categoryIdentifier = NotificationAlert.genericCategory
         content.userInfo = NotificationAlert.userInfo(

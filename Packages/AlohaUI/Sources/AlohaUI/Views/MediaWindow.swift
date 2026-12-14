@@ -124,7 +124,7 @@ import SwiftUI
                         .frame(minWidth: 640, minHeight: 480)
                 }
             }
-            .navigationTitle(Text("Media", comment: "Mac media window title"))
+            .navigationTitle(Text("Media", bundle: .module, comment: "Mac media window title"))
             .environment(\.windowAccountID, session?.id)
             .alohaTheme(
                 environment.theme, metrics: environment.metrics,

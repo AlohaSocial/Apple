@@ -91,7 +91,7 @@ public struct OpenInNewWindowButton: View {
                     #endif
                 } label: {
                     Label {
-                        Text("Open in New Window", comment: "Menu item")
+                        Text("Open in New Window", bundle: .module, comment: "Menu item")
                     } icon: {
                         Image(systemName: "macwindow.badge.plus")
                     }

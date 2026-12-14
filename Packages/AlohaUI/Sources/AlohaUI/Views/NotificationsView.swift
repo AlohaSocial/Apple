@@ -79,7 +79,8 @@ public struct NotificationsView: View {
                 Section {
                     NavigationLink(value: Route.notificationPolicy) {
                         Label {
-                            Text("Activity policy", comment: "Notifications header")
+                            Text(
+                                "Activity policy", bundle: .module, comment: "Notifications header")
                         } icon: {
                             Image(systemName: "lock.shield")
                         }
@@ -92,7 +93,7 @@ public struct NotificationsView: View {
                                 Image(systemName: "line.3.horizontal.decrease.circle")
                                 Text(
                                     "Filtered activities",
-                                    comment: "Filtered notifications section")
+                                    bundle: .module, comment: "Filtered notifications section")
                                 Spacer()
                                 Text(verbatim: "\(summary.pendingRequestsCount)")
                                     .font(.subheadline.weight(.semibold))
@@ -123,14 +124,20 @@ public struct NotificationsView: View {
                 && visibleFlat.isEmpty && !hasOlder
             {
                 ContentUnavailableView {
-                    Text("No matching activities", comment: "Notification filter empty state")
+                    Text(
+                        "No matching activities", bundle: .module,
+                        comment: "Notification filter empty state")
                 } description: {
                     Text(
                         "Choose another filter to see more activities.",
-                        comment: "Notification filter empty state guidance")
+                        bundle: .module, comment: "Notification filter empty state guidance")
                 } actions: {
-                    Button("Show all") { selectedKinds = [] }
-                        .buttonStyle(.bordered)
+                    Button(
+                        String(
+                            localized: "Show all", bundle: .module,
+                            comment: "Notification requests bulk action")
+                    ) { selectedKinds = [] }
+                    .buttonStyle(.bordered)
                 }
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
@@ -152,7 +159,7 @@ public struct NotificationsView: View {
         // toolbar does, instead of a slab of ground colour cutting the list.
         #if os(macOS)
             .toolbarFilter(
-                Text("Filter", comment: "Notification filter picker"),
+                Text("Filter", bundle: .module, comment: "Notification filter picker"),
                 selection: singleKind, options: Self.kindOptions)
         #else
             .safeAreaBar(edge: .top, spacing: 0) {
@@ -166,7 +173,7 @@ public struct NotificationsView: View {
                 SkeletonListRow(person: 4)
             }
         }
-        .navigationTitle(Text("Activities", comment: "Screen title"))
+        .navigationTitle(Text("Activities", bundle: .module, comment: "Screen title"))
         .alohaRefreshable { await load() }
         .task { await load() }
         // The chips ask the server (`types[]`), so the older mentions are
@@ -259,8 +266,11 @@ public struct NotificationsView: View {
     private func statusPreview(_ status: Status) -> some View {
         Group {
             if let warning = verdicts.warning(for: status) {
-                Text("Filtered: \(warning)", comment: "Row hidden by a keyword filter")
-                    .lineLimit(1)
+                Text(
+                    "Filtered: \(warning)", bundle: .module,
+                    comment: "Row hidden by a keyword filter"
+                )
+                .lineLimit(1)
             } else if status.displayed.spoilerText.isEmpty {
                 StatusPlainPreview(status: status)
             } else {
@@ -329,9 +339,11 @@ public struct NotificationsView: View {
 
     private static var hintTitle: Text {
         #if os(macOS)
-            Text("Right-click an activity", comment: "Activities hint title on the Mac")
+            Text(
+                "Right-click an activity", bundle: .module,
+                comment: "Activities hint title on the Mac")
         #else
-            Text("Hold an activity", comment: "Activities hint title")
+            Text("Hold an activity", bundle: .module, comment: "Activities hint title")
         #endif
     }
 
@@ -339,11 +351,11 @@ public struct NotificationsView: View {
         #if os(macOS)
             Text(
                 "Right-click a mention to mute the conversation it belongs to.",
-                comment: "Activities hint on the Mac")
+                bundle: .module, comment: "Activities hint on the Mac")
         #else
             Text(
                 "Touch and hold a mention to mute the conversation it belongs to.",
-                comment: "Activities hint")
+                bundle: .module, comment: "Activities hint")
         #endif
     }
 
@@ -358,13 +370,31 @@ public struct NotificationsView: View {
 
         private static var kindOptions: [(value: NotificationKind?, title: String)] {
             [
-                (nil, String(localized: "All", comment: "Notification filter")),
-                (.mention, String(localized: "Mentions", comment: "Notification filter")),
-                (.favourite, String(localized: "Favorites", comment: "Notification filter")),
-                (.reblog, String(localized: "Boosts", comment: "Notification filter")),
-                (.follow, String(localized: "Follows", comment: "Notification filter")),
-                (.poll, String(localized: "Polls", comment: "Notification filter")),
-                (.update, String(localized: "Edits", comment: "Notification filter")),
+                (nil, String(localized: "All", bundle: .module, comment: "Notification filter")),
+                (
+                    .mention,
+                    String(localized: "Mentions", bundle: .module, comment: "Notification filter")
+                ),
+                (
+                    .favourite,
+                    String(localized: "Favorites", bundle: .module, comment: "Notification filter")
+                ),
+                (
+                    .reblog,
+                    String(localized: "Boosts", bundle: .module, comment: "Notification filter")
+                ),
+                (
+                    .follow,
+                    String(localized: "Follows", bundle: .module, comment: "Notification filter")
+                ),
+                (
+                    .poll,
+                    String(localized: "Polls", bundle: .module, comment: "Notification filter")
+                ),
+                (
+                    .update,
+                    String(localized: "Edits", bundle: .module, comment: "Notification filter")
+                ),
             ]
         }
     #endif
@@ -373,22 +403,36 @@ public struct NotificationsView: View {
         ScrollView(.horizontal) {
             AlohaGlassContainer(spacing: AlohaMetrics.space2) {
                 HStack(spacing: AlohaMetrics.space2) {
-                    chip(nil, label: String(localized: "All", comment: "Notification filter"))
+                    chip(
+                        nil,
+                        label: String(
+                            localized: "All", bundle: .module, comment: "Notification filter"))
                     chip(
                         .mention,
-                        label: String(localized: "Mentions", comment: "Notification filter"))
+                        label: String(
+                            localized: "Mentions", bundle: .module, comment: "Notification filter"))
                     // Nextcloud Social's own filters, in its order.
                     chip(
                         .favourite,
-                        label: String(localized: "Favorites", comment: "Notification filter"))
+                        label: String(
+                            localized: "Favorites", bundle: .module, comment: "Notification filter")
+                    )
                     chip(
                         .reblog,
-                        label: String(localized: "Boosts", comment: "Notification filter"))
+                        label: String(
+                            localized: "Boosts", bundle: .module, comment: "Notification filter"))
                     chip(
                         .follow,
-                        label: String(localized: "Follows", comment: "Notification filter"))
-                    chip(.poll, label: String(localized: "Polls", comment: "Notification filter"))
-                    chip(.update, label: String(localized: "Edits", comment: "Notification filter"))
+                        label: String(
+                            localized: "Follows", bundle: .module, comment: "Notification filter"))
+                    chip(
+                        .poll,
+                        label: String(
+                            localized: "Polls", bundle: .module, comment: "Notification filter"))
+                    chip(
+                        .update,
+                        label: String(
+                            localized: "Edits", bundle: .module, comment: "Notification filter"))
                 }
                 .padding(.vertical, AlohaMetrics.space1)
             }
@@ -547,9 +591,9 @@ public struct NotificationsView: View {
         let calendar = Calendar.current
         let title: String
         if calendar.isDateInToday(date) {
-            title = String(localized: "Today", comment: "Activity day heading")
+            title = String(localized: "Today", bundle: .module, comment: "Activity day heading")
         } else if calendar.isDateInYesterday(date) {
-            title = String(localized: "Yesterday", comment: "Activity day heading")
+            title = String(localized: "Yesterday", bundle: .module, comment: "Activity day heading")
         } else {
             title = date.formatted(.dateTime.weekday(.wide).day().month(.wide))
         }
@@ -611,10 +655,10 @@ public struct NotificationsView: View {
     private var emptyState: some View {
         EmptyStateView(
             symbol: AlohaSymbol.notifications,
-            title: Text("Nothing yet", comment: "Empty notifications"),
+            title: Text("Nothing yet", bundle: .module, comment: "Empty notifications"),
             message: Text(
                 "Replies, boosts and likes land here.",
-                comment: "Empty notifications detail")
+                bundle: .module, comment: "Empty notifications detail")
         )
         .listRowBackground(palette.background)
         .listRowSeparator(.hidden)
@@ -923,7 +967,9 @@ public struct NotificationsView: View {
                     Spacer()
                     ProgressView()
                         .accessibilityLabel(
-                            Text("Loading older activities", comment: "Activities paging"))
+                            Text(
+                                "Loading older activities", bundle: .module,
+                                comment: "Activities paging"))
                     Spacer()
                 }
                 .padding(.vertical, AlohaMetrics.space3)
@@ -980,7 +1026,7 @@ public struct NotificationsView: View {
         let name =
             sample.first?.bestDisplayName
             ?? String(
-                localized: "Someone", comment: "Unknown account in a notification")
+                localized: "Someone", bundle: .module, comment: "Unknown account in a notification")
         let others = max(0, group.notificationsCount - 1)
 
         let who: String
@@ -988,59 +1034,75 @@ public struct NotificationsView: View {
         case (0, _): who = name
         case (1, true):
             who = String(
-                localized: "\(name) and 1 other", comment: "Grouped notification participants")
+                localized: "\(name) and 1 other", bundle: .module,
+                comment: "Grouped notification participants")
         case (_, true):
             who = String(
                 localized: "\(name) and \(others) others",
-                comment: "Grouped notification participants")
+                bundle: .module, comment: "Grouped notification participants")
         case (_, false):
             // Names stay, the list still opens; only the crowd's size goes.
             who = String(
-                localized: "\(name) and others", comment: "Grouped notification participants")
+                localized: "\(name) and others", bundle: .module,
+                comment: "Grouped notification participants")
         }
 
         switch group.type {
         case .favourite:
-            return String(localized: "\(who) liked your post", comment: "Notification summary")
+            return String(
+                localized: "\(who) liked your post", bundle: .module,
+                comment: "Notification summary")
         case .reblog:
-            return String(localized: "\(who) boosted your post", comment: "Notification summary")
+            return String(
+                localized: "\(who) boosted your post", bundle: .module,
+                comment: "Notification summary")
         case .follow:
-            return String(localized: "\(who) followed you", comment: "Notification summary")
+            return String(
+                localized: "\(who) followed you", bundle: .module, comment: "Notification summary")
         case .mention:
-            return String(localized: "\(who) mentioned you", comment: "Notification summary")
+            return String(
+                localized: "\(who) mentioned you", bundle: .module, comment: "Notification summary")
         case .poll:
-            return String(localized: "A poll has ended", comment: "Notification summary")
+            return String(
+                localized: "A poll has ended", bundle: .module, comment: "Notification summary")
         case .update:
-            return String(localized: "\(who) edited a post", comment: "Notification summary")
+            return String(
+                localized: "\(who) edited a post", bundle: .module, comment: "Notification summary")
         case .status:
-            return String(localized: "\(who) posted", comment: "Notification summary")
+            return String(
+                localized: "\(who) posted", bundle: .module, comment: "Notification summary")
         case .storyReaction:
             return String(
-                localized: "\(who) reacted to your short", comment: "Notification summary")
+                localized: "\(who) reacted to your short", bundle: .module,
+                comment: "Notification summary")
         case .storyComment:
             return String(
-                localized: "\(who) replied to your short", comment: "Notification summary")
+                localized: "\(who) replied to your short", bundle: .module,
+                comment: "Notification summary")
         case .tagged:
             return String(
-                localized: "\(who) tagged you in a photo", comment: "Notification summary")
+                localized: "\(who) tagged you in a photo", bundle: .module,
+                comment: "Notification summary")
         case .blueskyRepostLiked:
             return String(
-                localized: "\(who) liked your repost on Bluesky", comment: "Notification summary")
+                localized: "\(who) liked your repost on Bluesky", bundle: .module,
+                comment: "Notification summary")
         case .blueskyRepostReposted:
             return String(
                 localized: "\(who) reposted your repost on Bluesky",
-                comment: "Notification summary")
+                bundle: .module, comment: "Notification summary")
         case .blueskyVerified:
             return String(
-                localized: "Bluesky verified your account", comment: "Notification summary")
+                localized: "Bluesky verified your account", bundle: .module,
+                comment: "Notification summary")
         case .blueskyUnverified:
             return String(
                 localized: "Bluesky no longer verifies your account",
-                comment: "Notification summary")
+                bundle: .module, comment: "Notification summary")
         case .blueskyStarterPackJoined:
             return String(
                 localized: "\(who) joined Bluesky with your starter pack",
-                comment: "Notification summary")
+                bundle: .module, comment: "Notification summary")
         default:
             return who
         }
@@ -1101,7 +1163,7 @@ public struct NotificationsView: View {
             Rectangle()
                 .fill(palette.separator.opacity(0.6))
                 .frame(height: 0.5)
-            Text("You're caught up", comment: "Notifications caught up divider")
+            Text("You're caught up", bundle: .module, comment: "Notifications caught up divider")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(palette.secondaryLabel)
                 .padding(.horizontal, AlohaMetrics.space2)

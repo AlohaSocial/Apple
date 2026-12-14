@@ -60,14 +60,15 @@ import MusicKit
                 String(
                     localized:
                         "Allow Aloha Social to use Apple Music in Settings to share what's playing.",
-                    comment: "Composer: Apple Music access was not granted")
+                    bundle: .module, comment: "Composer: Apple Music access was not granted")
             case .nothingPlaying:
                 String(
                     localized: "Nothing is playing in Apple Music.",
-                    comment: "Composer: no song is playing")
+                    bundle: .module, comment: "Composer: no song is playing")
             case .noLink:
                 String(
                     localized: "That song has no Apple Music link to share.",
+                    bundle: .module,
                     comment: "Composer: the playing song could not be found in the catalog")
             }
         }

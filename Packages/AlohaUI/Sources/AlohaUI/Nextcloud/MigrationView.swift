@@ -101,7 +101,7 @@ public struct MigrationView: View {
         }
         .formStyle(.grouped)
         .alohaGround(palette)
-        .navigationTitle(Text("Moving your account", comment: "Screen title"))
+        .navigationTitle(Text("Moving your account", bundle: .module, comment: "Screen title"))
         .fileImporter(
             isPresented: Binding(
                 get: { pendingImport != nil }, set: { if !$0 { pendingImport = nil } }),
@@ -119,18 +119,20 @@ public struct MigrationView: View {
         .task { await loadMove() }
         .task { await loadMoving() }
         .confirmationDialog(
-            Text("Move this account to \(moveTarget)?", comment: "Move away confirmation title"),
+            Text(
+                "Move this account to \(moveTarget)?", bundle: .module,
+                comment: "Move away confirmation title"),
             isPresented: $isConfirmingMove, titleVisibility: .visible
         ) {
             Button(role: .destructive) {
                 Task { await moveAway() }
             } label: {
-                Text("Move my followers", comment: "Move away confirmation action")
+                Text("Move my followers", bundle: .module, comment: "Move away confirmation action")
             }
         } message: {
             Text(
                 "Your followers are told to follow the new account instead, and this one stops posting. Their servers do the rest; it cannot be pushed back by undoing it.",
-                comment: "Move away confirmation detail")
+                bundle: .module, comment: "Move away confirmation detail")
         }
     }
 
@@ -148,7 +150,8 @@ public struct MigrationView: View {
         Section {
             exportRow(
                 id: "archive",
-                title: Text("Everything, as an archive", comment: "Migration export"),
+                title: Text(
+                    "Everything, as an archive", bundle: .module, comment: "Migration export"),
                 symbol: "shippingbox", endpoint: Endpoint.migration.exportArchive,
                 filename: "social-archive.zip")
             ForEach(MigrationListKind.allCases) { kind in
@@ -158,11 +161,11 @@ public struct MigrationView: View {
                     filename: "\(kind.rawValue).csv")
             }
         } header: {
-            Text("Take a copy", comment: "Migration section")
+            Text("Take a copy", bundle: .module, comment: "Migration section")
         } footer: {
             Text(
                 "The archive holds your profile, posts, photos and videos, and the lists below. It never holds your private key.",
-                comment: "Migration export explanation")
+                bundle: .module, comment: "Migration export explanation")
         }
     }
 
@@ -181,7 +184,7 @@ public struct MigrationView: View {
             } else if let url = exported[id] {
                 ShareLink(item: url) {
                     Label {
-                        Text("Save", comment: "Migration export action")
+                        Text("Save", bundle: .module, comment: "Migration export action")
                     } icon: {
                         Image(systemName: AlohaSymbol.share)
                     }
@@ -193,7 +196,7 @@ public struct MigrationView: View {
                 Button {
                     Task { await download(id: id, endpoint: endpoint, filename: filename) }
                 } label: {
-                    Text("Prepare", comment: "Migration export action")
+                    Text("Prepare", bundle: .module, comment: "Migration export action")
                         .font(.footnote.weight(.semibold))
                 }
                 .buttonStyle(.bordered)
@@ -204,13 +207,13 @@ public struct MigrationView: View {
 
     private func listTitle(_ kind: MigrationListKind) -> Text {
         switch kind {
-        case .following: Text("People you follow", comment: "Migration list")
-        case .followers: Text("People following you", comment: "Migration list")
-        case .blocks: Text("Blocked accounts", comment: "Migration list")
-        case .mutes: Text("Muted accounts", comment: "Migration list")
-        case .lists: Text("Your lists", comment: "Migration list")
-        case .bookmarks: Text("Bookmarks", comment: "Migration list")
-        case .domainBlocks: Text("Blocked servers", comment: "Migration list")
+        case .following: Text("People you follow", bundle: .module, comment: "Migration list")
+        case .followers: Text("People following you", bundle: .module, comment: "Migration list")
+        case .blocks: Text("Blocked accounts", bundle: .module, comment: "Migration list")
+        case .mutes: Text("Muted accounts", bundle: .module, comment: "Migration list")
+        case .lists: Text("Your lists", bundle: .module, comment: "Migration list")
+        case .bookmarks: Text("Bookmarks", bundle: .module, comment: "Migration list")
+        case .domainBlocks: Text("Blocked servers", bundle: .module, comment: "Migration list")
         }
     }
 
@@ -233,7 +236,9 @@ public struct MigrationView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The export could not be prepared. Please try again.")
+                ?? String(
+                    localized: "The export could not be prepared. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -243,7 +248,9 @@ public struct MigrationView: View {
         Section {
             importRow(
                 .archive,
-                title: Text("An archive from here or elsewhere", comment: "Migration import"),
+                title: Text(
+                    "An archive from here or elsewhere", bundle: .module,
+                    comment: "Migration import"),
                 symbol: "shippingbox.and.arrow.backward")
             // Followers are other people's decision: they come with the old
             // server's move, not with a file.
@@ -251,16 +258,19 @@ public struct MigrationView: View {
                 importRow(.list(kind), title: listTitle(kind), symbol: "tablecells")
             }
             importRow(
-                .posts, title: Text("Posts from an archive", comment: "Migration import"),
+                .posts,
+                title: Text("Posts from an archive", bundle: .module, comment: "Migration import"),
                 symbol: "doc.text")
             Toggle(isOn: $fetchMedia) {
-                Text("Fetch the photos and videos too", comment: "Migration switch")
+                Text(
+                    "Fetch the photos and videos too", bundle: .module, comment: "Migration switch")
             }
 
             HStack(spacing: AlohaMetrics.space2) {
                 TextField(
                     String(
-                        localized: "Address of a video elsewhere", comment: "Migration video field"),
+                        localized: "Address of a video elsewhere", bundle: .module,
+                        comment: "Migration video field"),
                     text: $videoURL
                 )
                 #if os(iOS)
@@ -274,7 +284,7 @@ public struct MigrationView: View {
                     if busy.contains("video") {
                         ProgressView()
                     } else {
-                        Text("Bring it here", comment: "Migration video action")
+                        Text("Bring it here", bundle: .module, comment: "Migration video action")
                             .font(.footnote.weight(.semibold))
                     }
                 }
@@ -284,11 +294,11 @@ public struct MigrationView: View {
             }
             if let report = reports["video"] { reportView(report) }
         } header: {
-            Text("Bring something here", comment: "Migration section")
+            Text("Bring something here", bundle: .module, comment: "Migration section")
         } footer: {
             Text(
                 "Lists come as the CSV files Mastodon, Pixelfed, GoToSocial and Akkoma export. Posts and photos are copied, not linked.",
-                comment: "Migration import explanation")
+                bundle: .module, comment: "Migration import explanation")
         }
     }
 
@@ -308,7 +318,7 @@ public struct MigrationView: View {
                         importKind = kind
                         pendingImport = kind
                     } label: {
-                        Text("Choose file…", comment: "Migration import action")
+                        Text("Choose file…", bundle: .module, comment: "Migration import action")
                             .font(.footnote.weight(.semibold))
                     }
                     .buttonStyle(.bordered)
@@ -320,7 +330,7 @@ public struct MigrationView: View {
             } else if queued.contains(kind.id) {
                 Text(
                     "Queued — the imports below say how far it has got.",
-                    comment: "Migration import queued note"
+                    bundle: .module, comment: "Migration import queued note"
                 )
                 .font(AlohaType.meta)
                 .foregroundStyle(palette.secondaryLabel)
@@ -361,7 +371,8 @@ public struct MigrationView: View {
         guard !Task.isCancelled else { return }
         guard case .success(let data) = result else {
             errorMessage = String(
-                localized: "That file couldn't be read.", comment: "Migration import failed")
+                localized: "That file couldn't be read.", bundle: .module,
+                comment: "Migration import failed")
             return
         }
         let filename = url.lastPathComponent
@@ -392,7 +403,9 @@ public struct MigrationView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The import could not be completed. Please try again.")
+                ?? String(
+                    localized: "The import could not be completed. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -428,7 +441,9 @@ public struct MigrationView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The video could not be imported. Please try again.")
+                ?? String(
+                    localized: "The video could not be imported. Please try again.", bundle: .module
+                )
         }
     }
 
@@ -438,11 +453,14 @@ public struct MigrationView: View {
         Section {
             if let announcement {
                 VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
-                    Text("Moving here from another server?", comment: "Migration move heading")
-                        .font(AlohaType.name)
+                    Text(
+                        "Moving here from another server?", bundle: .module,
+                        comment: "Migration move heading"
+                    )
+                    .font(AlohaType.name)
                     Text(
                         "On the old server, add this account as an alias, then tell it to move to:",
-                        comment: "Migration move explanation"
+                        bundle: .module, comment: "Migration move explanation"
                     )
                     .font(.footnote)
                     .foregroundStyle(palette.secondaryLabel)
@@ -457,7 +475,8 @@ public struct MigrationView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.borderless)
-                        .accessibilityLabel(Text("Share the address", comment: "Migration action"))
+                        .accessibilityLabel(
+                            Text("Share the address", bundle: .module, comment: "Migration action"))
                     }
                 }
                 .padding(.vertical, AlohaMetrics.space1)
@@ -477,7 +496,9 @@ public struct MigrationView: View {
                         Task { await removeAlias(alias) }
                     } label: {
                         Label {
-                            Text("Remove alias \(alias)", comment: "Migration action")
+                            Text(
+                                "Remove alias \(alias)", bundle: .module,
+                                comment: "Migration action")
                         } icon: {
                             Image(systemName: "minus.circle")
                         }
@@ -488,7 +509,9 @@ public struct MigrationView: View {
 
             HStack(spacing: AlohaMetrics.space2) {
                 TextField(
-                    String(localized: "old@server.example", comment: "Migration alias placeholder"),
+                    String(
+                        localized: "old@server.example", bundle: .module,
+                        comment: "Migration alias placeholder"),
                     text: $newAlias
                 )
                 #if os(iOS)
@@ -502,7 +525,7 @@ public struct MigrationView: View {
                     if busy.contains("alias") {
                         ProgressView()
                     } else {
-                        Text("Add alias", comment: "Migration action")
+                        Text("Add alias", bundle: .module, comment: "Migration action")
                             .font(.footnote.weight(.semibold))
                     }
                 }
@@ -513,11 +536,11 @@ public struct MigrationView: View {
                 )
             }
         } header: {
-            Text("Move", comment: "Migration section")
+            Text("Move", bundle: .module, comment: "Migration section")
         } footer: {
             Text(
                 "An alias says another account is also you. It is what lets followers be carried across when one account moves to the other.",
-                comment: "Migration alias explanation")
+                bundle: .module, comment: "Migration alias explanation")
         }
     }
 
@@ -554,7 +577,8 @@ public struct MigrationView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The alias could not be added. Please try again.")
+                ?? String(
+                    localized: "The alias could not be added. Please try again.", bundle: .module)
         }
     }
 
@@ -571,7 +595,8 @@ public struct MigrationView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The alias could not be removed. Please try again.")
+                ?? String(
+                    localized: "The alias could not be removed. Please try again.", bundle: .module)
         }
     }
 
@@ -586,7 +611,9 @@ public struct MigrationView: View {
         Section {
             HStack(spacing: AlohaMetrics.space2) {
                 TextField(
-                    String(localized: "old@server.example", comment: "Move here handle field"),
+                    String(
+                        localized: "old@server.example", bundle: .module,
+                        comment: "Move here handle field"),
                     text: $oldHandle
                 )
                 #if os(iOS)
@@ -600,7 +627,7 @@ public struct MigrationView: View {
                     if busy.contains("inspect") {
                         ProgressView()
                     } else {
-                        Text("Look it up", comment: "Move here action")
+                        Text("Look it up", bundle: .module, comment: "Move here action")
                             .font(.footnote.weight(.semibold))
                     }
                 }
@@ -612,11 +639,12 @@ public struct MigrationView: View {
             if let candidate {
                 candidateCard(candidate)
                 Toggle(isOn: $bringFollows) {
-                    Text("Follow who it follows", comment: "Move here switch")
+                    Text("Follow who it follows", bundle: .module, comment: "Move here switch")
                 }
                 .disabled(!candidate.following.readable)
                 Toggle(isOn: $bringPosts) {
-                    Text("Bring its public posts over", comment: "Move here switch")
+                    Text(
+                        "Bring its public posts over", bundle: .module, comment: "Move here switch")
                 }
                 .disabled(!candidate.posts.readable)
                 Button {
@@ -625,28 +653,32 @@ public struct MigrationView: View {
                     if busy.contains("move-in") {
                         ProgressView()
                     } else {
-                        Text("Move here from \(candidate.acct)", comment: "Move here action")
+                        Text(
+                            "Move here from \(candidate.acct)", bundle: .module,
+                            comment: "Move here action")
                     }
                 }
                 .disabled(busy.contains("move-in"))
 
                 if candidate.finishable {
                     Picker(selection: $blueskyAfterMove) {
-                        Text("Switch it off", comment: "Bluesky after a move")
+                        Text("Switch it off", bundle: .module, comment: "Bluesky after a move")
                             .tag(BlueskyAfterMove.deactivate)
-                        Text("Move it here too", comment: "Bluesky after a move")
+                        Text("Move it here too", bundle: .module, comment: "Bluesky after a move")
                             .tag(BlueskyAfterMove.move)
-                        Text("Leave it as it is", comment: "Bluesky after a move")
+                        Text("Leave it as it is", bundle: .module, comment: "Bluesky after a move")
                             .tag(BlueskyAfterMove.keep)
                     } label: {
-                        Text("The old account's Bluesky", comment: "Bluesky after a move picker")
+                        Text(
+                            "The old account's Bluesky", bundle: .module,
+                            comment: "Bluesky after a move picker")
                     }
                     Button {
                         Task { await finishMoveIn(candidate) }
                     } label: {
                         Text(
                             "Tell \(candidate.acct) to move its followers",
-                            comment: "Move here finish action")
+                            bundle: .module, comment: "Move here finish action")
                     }
                     .disabled(busy.contains("finish"))
                 }
@@ -656,11 +688,11 @@ public struct MigrationView: View {
                 finishStatusRow(finishStatus)
             }
         } header: {
-            Text("Move here from another account", comment: "Migration section")
+            Text("Move here from another account", bundle: .module, comment: "Migration section")
         } footer: {
             Text(
                 "Follows and posts are copied a few at a time; the imports above say how far it got. The followers themselves come when the old server is told to move.",
-                comment: "Move here explanation")
+                bundle: .module, comment: "Move here explanation")
         }
     }
 
@@ -681,12 +713,12 @@ public struct MigrationView: View {
                     candidate.following,
                     Text(
                         "^[\(candidate.following.total) account](inflect: true) followed",
-                        comment: "Move here following count"))
+                        bundle: .module, comment: "Move here following count"))
                 readability(
                     candidate.posts,
                     Text(
                         "^[\(candidate.posts.total) post](inflect: true)",
-                        comment: "Move here posts count"))
+                        bundle: .module, comment: "Move here posts count"))
             }
         }
         .accessibilityElement(children: .combine)
@@ -700,7 +732,7 @@ public struct MigrationView: View {
             if !collection.readable {
                 Text(
                     "· hidden there; use its export file",
-                    comment: "Move here list not readable")
+                    bundle: .module, comment: "Move here list not readable")
             }
         }
         .font(AlohaType.meta)
@@ -713,17 +745,17 @@ public struct MigrationView: View {
             case .pending:
                 Text(
                     "Waiting for \(status.acct) to confirm the move.",
-                    comment: "Move here finish pending")
+                    bundle: .module, comment: "Move here finish pending")
             case .done:
                 Text(
                     "\(status.acct) has moved its followers here.",
-                    comment: "Move here finish done")
+                    bundle: .module, comment: "Move here finish done")
             case .failed:
                 Text(
                     status.error.isEmpty
                         ? String(
                             localized: "The move did not finish.",
-                            comment: "Move here finish failed")
+                            bundle: .module, comment: "Move here finish failed")
                         : status.error)
             case .none, .unknown:
                 EmptyView()
@@ -743,33 +775,35 @@ public struct MigrationView: View {
                 Label {
                     Text(
                         "This account has moved to \(moveStatus.target?.acct ?? moveStatus.movedTo ?? "").",
-                        comment: "Move away done")
+                        bundle: .module, comment: "Move away done")
                 } icon: {
                     Image(systemName: "arrow.right.circle.fill")
                 }
                 Button(role: .destructive) {
                     Task { await undoMove() }
                 } label: {
-                    Text("Undo the move", comment: "Move away undo action")
+                    Text("Undo the move", bundle: .module, comment: "Move away undo action")
                 }
                 .disabled(busy.contains("move-away"))
             } else if !canMoveAway {
                 Text(
                     "Moving away needs your Nextcloud account connected in Settings, because your server asks for it before anything this final.",
-                    comment: "Move away needs Nextcloud connection"
+                    bundle: .module, comment: "Move away needs Nextcloud connection"
                 )
                 .font(.footnote)
                 .foregroundStyle(palette.secondaryLabel)
             } else if let next = moveStatus?.canMoveAt, next > Date() {
                 Text(
                     "This account moved recently. It can move again \(next.formatted(.relative(presentation: .named))).",
-                    comment: "Move away cool-down"
+                    bundle: .module, comment: "Move away cool-down"
                 )
                 .font(.footnote)
                 .foregroundStyle(palette.secondaryLabel)
             } else {
                 TextField(
-                    String(localized: "new@server.example", comment: "Move away target field"),
+                    String(
+                        localized: "new@server.example", bundle: .module,
+                        comment: "Move away target field"),
                     text: $moveTarget
                 )
                 #if os(iOS)
@@ -779,7 +813,7 @@ public struct MigrationView: View {
                 TextField(
                     String(
                         localized: "Type \(ownHandle) to confirm",
-                        comment: "Move away confirm field"),
+                        bundle: .module, comment: "Move away confirm field"),
                     text: $moveConfirm
                 )
                 #if os(iOS)
@@ -787,14 +821,16 @@ public struct MigrationView: View {
                 #endif
                 .autocorrectionDisabled()
                 Picker(selection: $blueskyAfterMove) {
-                    Text("Switch it off", comment: "Bluesky after a move")
+                    Text("Switch it off", bundle: .module, comment: "Bluesky after a move")
                         .tag(BlueskyAfterMove.deactivate)
-                    Text("Move it too", comment: "Bluesky after a move")
+                    Text("Move it too", bundle: .module, comment: "Bluesky after a move")
                         .tag(BlueskyAfterMove.move)
-                    Text("Leave it as it is", comment: "Bluesky after a move")
+                    Text("Leave it as it is", bundle: .module, comment: "Bluesky after a move")
                         .tag(BlueskyAfterMove.keep)
                 } label: {
-                    Text("Your Bluesky account", comment: "Bluesky after a move picker")
+                    Text(
+                        "Your Bluesky account", bundle: .module,
+                        comment: "Bluesky after a move picker")
                 }
                 Button(role: .destructive) {
                     isConfirmingMove = true
@@ -802,7 +838,7 @@ public struct MigrationView: View {
                     if busy.contains("move-away") {
                         ProgressView()
                     } else {
-                        Text("Move away…", comment: "Move away action")
+                        Text("Move away…", bundle: .module, comment: "Move away action")
                     }
                 }
                 .disabled(
@@ -810,11 +846,11 @@ public struct MigrationView: View {
                         || moveConfirm.trimmingCharacters(in: .whitespaces).isEmpty)
             }
         } header: {
-            Text("Move away from here", comment: "Migration section")
+            Text("Move away from here", bundle: .module, comment: "Migration section")
         } footer: {
             Text(
                 "The new account has to name this one as an alias first. Your followers are moved; your posts stay here, and so does your copy.",
-                comment: "Move away explanation")
+                bundle: .module, comment: "Move away explanation")
         }
     }
 
@@ -854,7 +890,7 @@ public struct MigrationView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "That account could not be looked up.",
-                    comment: "Move here inspect failure")
+                    bundle: .module, comment: "Move here inspect failure")
         }
     }
 
@@ -877,7 +913,7 @@ public struct MigrationView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "The move could not be started.",
-                    comment: "Move here failure")
+                    bundle: .module, comment: "Move here failure")
         }
     }
 
@@ -905,7 +941,7 @@ public struct MigrationView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "The old server could not be asked to move.",
-                    comment: "Move here finish failure")
+                    bundle: .module, comment: "Move here finish failure")
         }
     }
 
@@ -928,7 +964,8 @@ public struct MigrationView: View {
             errorMessage =
                 (error as? APIError)?.errorDescription
                 ?? String(
-                    localized: "The account could not be moved.", comment: "Move away failure")
+                    localized: "The account could not be moved.", bundle: .module,
+                    comment: "Move away failure")
         }
     }
 
@@ -944,7 +981,8 @@ public struct MigrationView: View {
             errorMessage =
                 (error as? APIError)?.errorDescription
                 ?? String(
-                    localized: "The move could not be undone.", comment: "Move away undo failure")
+                    localized: "The move could not be undone.", bundle: .module,
+                    comment: "Move away undo failure")
         }
     }
 
@@ -954,7 +992,9 @@ public struct MigrationView: View {
         Section {
             HStack {
                 Label {
-                    Text("Find people from an Instagram archive", comment: "Migration Instagram")
+                    Text(
+                        "Find people from an Instagram archive", bundle: .module,
+                        comment: "Migration Instagram")
                 } icon: {
                     Image(systemName: "person.2.badge.gearshape")
                 }
@@ -966,7 +1006,7 @@ public struct MigrationView: View {
                         importKind = .instagram
                         pendingImport = .instagram
                     } label: {
-                        Text("Choose file…", comment: "Migration import action")
+                        Text("Choose file…", bundle: .module, comment: "Migration import action")
                             .font(.footnote.weight(.semibold))
                     }
                     .buttonStyle(.bordered)
@@ -975,15 +1015,17 @@ public struct MigrationView: View {
             }
 
             if !instagramHandles.isEmpty && !didLookup && !busy.contains("find") {
-                Button("Try again") { Task { await findPeople() } }
-                    .buttonStyle(.bordered)
+                Button(String(localized: "Try again", bundle: .module, comment: "Retry action")) {
+                    Task { await findPeople() }
+                }
+                .buttonStyle(.bordered)
             }
             if !instagramHandles.isEmpty && didLookup && !lookup.contains(where: { $0.found })
                 && !busy.contains("find")
             {
                 Text(
                     "^[\(instagramHandles.count) handle](inflect: true) found in the archive, none of them on the fediverse yet.",
-                    comment: "Migration Instagram no matches"
+                    bundle: .module, comment: "Migration Instagram no matches"
                 )
                 .font(.footnote)
                 .foregroundStyle(palette.secondaryLabel)
@@ -1010,8 +1052,12 @@ public struct MigrationView: View {
                                 ProgressView()
                             } else {
                                 (followed.contains(account.id)
-                                    ? Text("Following", comment: "Migration follow state")
-                                    : Text("Follow", comment: "Migration follow action"))
+                                    ? Text(
+                                        "Following", bundle: .module,
+                                        comment: "Migration follow state")
+                                    : Text(
+                                        "Follow", bundle: .module,
+                                        comment: "Migration follow action"))
                                     .font(.footnote.weight(.semibold))
                             }
                         }
@@ -1023,11 +1069,11 @@ public struct MigrationView: View {
                 }
             }
         } header: {
-            Text("People you knew elsewhere", comment: "Migration section")
+            Text("People you knew elsewhere", bundle: .module, comment: "Migration section")
         } footer: {
             Text(
                 "The archive is read for the handles people wrote in their profiles. Nothing from it is kept.",
-                comment: "Migration Instagram explanation")
+                bundle: .module, comment: "Migration Instagram explanation")
         }
     }
 
@@ -1050,7 +1096,8 @@ public struct MigrationView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "People could not be looked up. Please try again.")
+                ?? String(
+                    localized: "People could not be looked up. Please try again.", bundle: .module)
             return false
         }
     }
@@ -1067,7 +1114,9 @@ public struct MigrationView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The account could not be followed. Please try again.")
+                ?? String(
+                    localized: "The account could not be followed. Please try again.",
+                    bundle: .module)
         }
     }
 }

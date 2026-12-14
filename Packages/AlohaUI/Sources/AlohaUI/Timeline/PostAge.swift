@@ -19,7 +19,8 @@ public enum PostAge {
     /// The timeline's compact form: "now", "5m", "2d".
     public static func short(_ date: Date, now: Date = Date()) -> String {
         guard !isRecent(date, now: now) else {
-            return String(localized: "now", comment: "Age of a post less than a minute old")
+            return String(
+                localized: "now", bundle: .module, comment: "Age of a post less than a minute old")
         }
         return date.formatted(.relative(presentation: .numeric, unitsStyle: .narrow))
     }
@@ -27,7 +28,8 @@ public enum PostAge {
     /// The spoken form, for accessibility labels: "now", "5 minutes ago".
     public static func spoken(_ date: Date, now: Date = Date()) -> String {
         guard !isRecent(date, now: now) else {
-            return String(localized: "now", comment: "Age of a post less than a minute old")
+            return String(
+                localized: "now", bundle: .module, comment: "Age of a post less than a minute old")
         }
         return date.formatted(.relative(presentation: .named))
     }

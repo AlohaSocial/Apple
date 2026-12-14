@@ -36,11 +36,13 @@ struct TimelineSourceMenu: ViewModifier {
                                 Text(option.title).tag(option.source)
                             }
                         } label: {
-                            Text("Timeline source", comment: "Accessibility label")
+                            Text("Timeline source", bundle: .module, comment: "Accessibility label")
                         }
                         .pickerStyle(.segmented)
                         .labelsHidden()
-                        .help(Text("Timeline source", comment: "Accessibility label"))
+                        .help(
+                            Text("Timeline source", bundle: .module, comment: "Accessibility label")
+                        )
                     }
                 }
                 .onChange(of: source) {
@@ -55,7 +57,7 @@ struct TimelineSourceMenu: ViewModifier {
                             Text(option.title).tag(option.source)
                         }
                     } label: {
-                        Text("Timeline source", comment: "Accessibility label")
+                        Text("Timeline source", bundle: .module, comment: "Accessibility label")
                     }
                 }
                 .onChange(of: source) {
@@ -74,16 +76,22 @@ struct TimelineSourceMenu: ViewModifier {
         offersForYou: Bool
     ) -> [(source: TimelineSource, title: LocalizedStringResource)] {
         var options: [(source: TimelineSource, title: LocalizedStringResource)] = [
-            (.home, LocalizedStringResource("My Feed", comment: "Timeline source"))
+            (.home, LocalizedStringResource("My Feed", bundle: .module, comment: "Timeline source"))
         ]
         // Second, where the web app puts it.
         if offersForYou {
             options.append(
-                (.interests, LocalizedStringResource("For you", comment: "Timeline source")))
+                (
+                    .interests,
+                    LocalizedStringResource("For you", bundle: .module, comment: "Timeline source")
+                ))
         }
         options += [
-            (.local, LocalizedStringResource("Local", comment: "Timeline source")),
-            (.federated, LocalizedStringResource("Global", comment: "Timeline source")),
+            (.local, LocalizedStringResource("Local", bundle: .module, comment: "Timeline source")),
+            (
+                .federated,
+                LocalizedStringResource("Global", bundle: .module, comment: "Timeline source")
+            ),
         ]
         return options
     }

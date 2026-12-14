@@ -131,20 +131,20 @@ public enum UploadPreflight {
         case .needsTranscode:
             return String(
                 localized: "This will be converted before it's posted.",
-                comment: "Upload pre-flight notice")
+                bundle: .module, comment: "Upload pre-flight notice")
         case .tooLarge(_, let limit, let isVideo):
             let formatted = limit.formatted(.byteCount(style: .file))
             return isVideo
                 ? String(
                     localized: "Videos on your server have to be under \(formatted).",
-                    comment: "Upload too large")
+                    bundle: .module, comment: "Upload too large")
                 : String(
                     localized: "Images on your server have to be under \(formatted).",
-                    comment: "Upload too large")
+                    bundle: .module, comment: "Upload too large")
         case .unsupported:
             return String(
                 localized: "Your server doesn't accept this kind of file.",
-                comment: "Upload unsupported type")
+                bundle: .module, comment: "Upload unsupported type")
         }
     }
 
@@ -155,6 +155,7 @@ public enum UploadPreflight {
         return String(
             localized:
                 "This spatial photo is over your server's limit of \(formatted). Making it smaller would lose its depth, so it wasn't added.",
+            bundle: .module,
             comment: "Upload refused: a spatial (3D) photo larger than the server allows")
     }
 }
@@ -387,7 +388,9 @@ public struct MediaPreparer: Sendable {
     }
 
     static var couldNotPrepare: String {
-        String(localized: "That image couldn't be converted.", comment: "Upload failure")
+        String(
+            localized: "That image couldn't be converted.", bundle: .module,
+            comment: "Upload failure")
     }
 
     /// Trims and re-encodes a video. A file that cannot be brought under the

@@ -11,15 +11,32 @@ struct ContentWarningPresets: View {
     @Binding var spoilerText: String
 
     private static let presets: [(key: String, title: LocalizedStringResource)] = [
-        ("Spoiler", LocalizedStringResource("Spoiler", comment: "Content warning preset")),
-        ("Food", LocalizedStringResource("Food", comment: "Content warning preset")),
-        ("Politics", LocalizedStringResource("Politics", comment: "Content warning preset")),
+        (
+            "Spoiler",
+            LocalizedStringResource("Spoiler", bundle: .module, comment: "Content warning preset")
+        ),
+        (
+            "Food",
+            LocalizedStringResource("Food", bundle: .module, comment: "Content warning preset")
+        ),
+        (
+            "Politics",
+            LocalizedStringResource("Politics", bundle: .module, comment: "Content warning preset")
+        ),
         (
             "Mental health",
-            LocalizedStringResource("Mental health", comment: "Content warning preset")
+            LocalizedStringResource(
+                "Mental health", bundle: .module, comment: "Content warning preset")
         ),
-        ("Eye contact", LocalizedStringResource("Eye contact", comment: "Content warning preset")),
-        ("Work", LocalizedStringResource("Work", comment: "Content warning preset")),
+        (
+            "Eye contact",
+            LocalizedStringResource(
+                "Eye contact", bundle: .module, comment: "Content warning preset")
+        ),
+        (
+            "Work",
+            LocalizedStringResource("Work", bundle: .module, comment: "Content warning preset")
+        ),
     ]
 
     var body: some View {

@@ -40,28 +40,29 @@ public struct ModerationAccountsView: View {
 
             Section {
                 Picker(selection: $origin) {
-                    Text("Everyone", comment: "Moderation origin filter").tag(
+                    Text("Everyone", bundle: .module, comment: "Moderation origin filter").tag(
                         Endpoint.moderation.Origin.any)
-                    Text("Here", comment: "Moderation origin filter").tag(
+                    Text("Here", bundle: .module, comment: "Moderation origin filter").tag(
                         Endpoint.moderation.Origin.local)
-                    Text("Elsewhere", comment: "Moderation origin filter").tag(
+                    Text("Elsewhere", bundle: .module, comment: "Moderation origin filter").tag(
                         Endpoint.moderation.Origin.remote)
                 } label: {
-                    Text("From", comment: "Moderation filter")
+                    Text("From", bundle: .module, comment: "Moderation filter")
                 }
                 .pickerStyle(.segmented)
 
                 Picker(selection: $standing) {
-                    Text("Any standing", comment: "Moderation standing filter").tag(
-                        Endpoint.moderation.Standing.any)
-                    Text("Active", comment: "Moderation standing filter").tag(
+                    Text("Any standing", bundle: .module, comment: "Moderation standing filter")
+                        .tag(
+                            Endpoint.moderation.Standing.any)
+                    Text("Active", bundle: .module, comment: "Moderation standing filter").tag(
                         Endpoint.moderation.Standing.active)
-                    Text("Silenced", comment: "Moderation standing filter").tag(
+                    Text("Silenced", bundle: .module, comment: "Moderation standing filter").tag(
                         Endpoint.moderation.Standing.silenced)
-                    Text("Suspended", comment: "Moderation standing filter").tag(
+                    Text("Suspended", bundle: .module, comment: "Moderation standing filter").tag(
                         Endpoint.moderation.Standing.suspended)
                 } label: {
-                    Text("Standing", comment: "Moderation filter")
+                    Text("Standing", bundle: .module, comment: "Moderation filter")
                 }
                 // Four standings do not fit on a row, and the current one is
                 // what the list below is filtered by.
@@ -84,16 +85,18 @@ public struct ModerationAccountsView: View {
                         .padding(.vertical, AlohaMetrics.space5)
                 } else if accounts.isEmpty && errorMessage == nil {
                     ContentUnavailableView {
-                        Text("Nobody matches that.", comment: "Moderation accounts empty")
+                        Text(
+                            "Nobody matches that.", bundle: .module,
+                            comment: "Moderation accounts empty")
                     }
                 }
             }
         }
         .alohaGround(palette)
-        .navigationTitle(Text("Accounts", comment: "Screen title"))
+        .navigationTitle(Text("Accounts", bundle: .module, comment: "Screen title"))
         .searchable(
             text: $query,
-            prompt: Text("Username", comment: "Moderation account search prompt")
+            prompt: Text("Username", bundle: .module, comment: "Moderation account search prompt")
         )
         .alohaRefreshable { await load() }
         .task(id: filterKey) { await load() }
@@ -149,7 +152,8 @@ public struct ModerationAccountsView: View {
             guard loadID == requestID else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Accounts could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Accounts could not be loaded. Please try again.", bundle: .module)
         }
     }
 }
@@ -188,11 +192,15 @@ struct AdminAccountRow: View {
         case .silenced:
             // Not the boost colour: this is a standing on an account, not an
             // action on a post.
-            label(Text("Silenced", comment: "Account standing"), palette.accent)
+            label(Text("Silenced", bundle: .module, comment: "Account standing"), palette.accent)
         case .suspended:
-            label(Text("Suspended", comment: "Account standing"), palette.destructive)
+            label(
+                Text("Suspended", bundle: .module, comment: "Account standing"), palette.destructive
+            )
         case .sensitized:
-            label(Text("Marked sensitive", comment: "Account standing"), palette.secondaryLabel)
+            label(
+                Text("Marked sensitive", bundle: .module, comment: "Account standing"),
+                palette.secondaryLabel)
         }
     }
 
@@ -234,7 +242,7 @@ struct ModerationAccountSheet: View {
                             dismiss()
                             onAction(.openProfile(account))
                         } label: {
-                            Text("Open profile", comment: "Moderation action")
+                            Text("Open profile", bundle: .module, comment: "Moderation action")
                         }
                     }
                 }
@@ -242,22 +250,24 @@ struct ModerationAccountSheet: View {
                 Section {
                     TextField(
                         text: $note,
-                        prompt: Text("Why, for the record", comment: "Moderation note prompt")
+                        prompt: Text(
+                            "Why, for the record", bundle: .module,
+                            comment: "Moderation note prompt")
                     ) {
-                        Text("Note", comment: "Moderation field")
+                        Text("Note", bundle: .module, comment: "Moderation field")
                     }
 
                     if entry.silenced {
                         Button {
                             Task { await run(Endpoint.moderation.unsilence(entry.id)) }
                         } label: {
-                            Text("Lift the silence", comment: "Moderation action")
+                            Text("Lift the silence", bundle: .module, comment: "Moderation action")
                         }
                     } else {
                         Button {
                             Task { await act(.silence) }
                         } label: {
-                            Text("Silence", comment: "Moderation action")
+                            Text("Silence", bundle: .module, comment: "Moderation action")
                         }
                     }
 
@@ -265,13 +275,15 @@ struct ModerationAccountSheet: View {
                         Button {
                             Task { await run(Endpoint.moderation.unsuspend(entry.id)) }
                         } label: {
-                            Text("Lift the suspension", comment: "Moderation action")
+                            Text(
+                                "Lift the suspension", bundle: .module, comment: "Moderation action"
+                            )
                         }
                     } else {
                         Button(role: .destructive) {
                             Task { await act(.suspend) }
                         } label: {
-                            Text("Suspend", comment: "Moderation action")
+                            Text("Suspend", bundle: .module, comment: "Moderation action")
                         }
                     }
 
@@ -280,16 +292,17 @@ struct ModerationAccountSheet: View {
                             Task { await run(Endpoint.moderation.unsensitive(entry.id)) }
                         } label: {
                             Text(
-                                "Stop forcing warnings on their media", comment: "Moderation action"
+                                "Stop forcing warnings on their media", bundle: .module,
+                                comment: "Moderation action"
                             )
                         }
                     }
                 } header: {
-                    Text("Decide", comment: "Moderation section")
+                    Text("Decide", bundle: .module, comment: "Moderation section")
                 } footer: {
                     Text(
                         "Silencing keeps their posts from anyone who does not follow them. Suspending stops them being delivered or shown at all.",
-                        comment: "Moderation decisions explanation")
+                        bundle: .module, comment: "Moderation decisions explanation")
                 }
                 .disabled(isWorking)
             }
@@ -303,7 +316,7 @@ struct ModerationAccountSheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Close", comment: "Sheet action")
+                        Text("Close", bundle: .module, comment: "Sheet action")
                     }
                 }
             }
@@ -332,7 +345,9 @@ struct ModerationAccountSheet: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The account action could not be completed. Please try again.")
+                ?? String(
+                    localized: "The account action could not be completed. Please try again.",
+                    bundle: .module)
         }
     }
 }
@@ -382,11 +397,14 @@ public struct ModerationTrendsView: View {
             }
 
             Picker(selection: $kind) {
-                Text("Hashtags", comment: "Trends filter").tag(Endpoint.moderation.TrendKind.tags)
-                Text("Posts", comment: "Trends filter").tag(Endpoint.moderation.TrendKind.statuses)
-                Text("Links", comment: "Trends filter").tag(Endpoint.moderation.TrendKind.links)
+                Text("Hashtags", bundle: .module, comment: "Trends filter").tag(
+                    Endpoint.moderation.TrendKind.tags)
+                Text("Posts", bundle: .module, comment: "Trends filter").tag(
+                    Endpoint.moderation.TrendKind.statuses)
+                Text("Links", bundle: .module, comment: "Trends filter").tag(
+                    Endpoint.moderation.TrendKind.links)
             } label: {
-                Text("Show", comment: "Trends filter")
+                Text("Show", bundle: .module, comment: "Trends filter")
             }
             .pickerStyle(.segmented)
 
@@ -419,17 +437,19 @@ public struct ModerationTrendsView: View {
                         .padding(.vertical, AlohaMetrics.space5)
                 } else if isEmpty && errorMessage == nil {
                     ContentUnavailableView {
-                        Text("Nothing is trending here yet.", comment: "Trends empty")
+                        Text(
+                            "Nothing is trending here yet.", bundle: .module,
+                            comment: "Trends empty")
                     }
                 }
             } footer: {
                 Text(
                     "Everything nobody has objected to trends already, so approving only records that you have looked. Rejecting is what keeps something out of Explore.",
-                    comment: "Trends moderation explanation")
+                    bundle: .module, comment: "Trends moderation explanation")
             }
         }
         .alohaGround(palette)
-        .navigationTitle(Text("What may trend", comment: "Screen title"))
+        .navigationTitle(Text("What may trend", bundle: .module, comment: "Screen title"))
         .alohaRefreshable { await load() }
         .task(id: kind) { await load() }
     }
@@ -448,7 +468,7 @@ public struct ModerationTrendsView: View {
                     }
                 }
             } label: {
-                Text("Retry", comment: "Trends reload action")
+                Text("Retry", bundle: .module, comment: "Trends reload action")
             }
             .font(.footnote.weight(.semibold))
         }
@@ -489,7 +509,7 @@ public struct ModerationTrendsView: View {
             }
 
             if decided.contains(id) {
-                Text("Decided", comment: "Trend decision badge")
+                Text("Decided", bundle: .module, comment: "Trend decision badge")
                     .font(AlohaType.micro)
                     .foregroundStyle(palette.secondaryLabel)
             } else {
@@ -498,7 +518,7 @@ public struct ModerationTrendsView: View {
                     Button {
                         Task { await decide(id: id, approve: true) }
                     } label: {
-                        Text("Looked at it", comment: "Trend decision")
+                        Text("Looked at it", bundle: .module, comment: "Trend decision")
                             .font(.footnote)
                     }
                     .buttonStyle(.bordered)
@@ -507,7 +527,7 @@ public struct ModerationTrendsView: View {
                     Button(role: .destructive) {
                         Task { await decide(id: id, approve: false) }
                     } label: {
-                        Text("Keep it out", comment: "Trend decision")
+                        Text("Keep it out", bundle: .module, comment: "Trend decision")
                             .font(.footnote)
                     }
                     .buttonStyle(.bordered)

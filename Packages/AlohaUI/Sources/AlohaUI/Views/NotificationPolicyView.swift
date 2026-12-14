@@ -37,28 +37,31 @@ public struct NotificationPolicyView: View {
                 Section {
                     policyRow(
                         key: "for_not_following",
-                        title: Text("People you don't follow", comment: "Policy row"),
+                        title: Text(
+                            "People you don't follow", bundle: .module, comment: "Policy row"),
                         policy: policy)
                     policyRow(
                         key: "for_not_followers",
-                        title: Text("People who don't follow you", comment: "Policy row"),
+                        title: Text(
+                            "People who don't follow you", bundle: .module, comment: "Policy row"),
                         policy: policy)
                     policyRow(
                         key: "for_new_accounts",
-                        title: Text("New accounts", comment: "Policy row"),
+                        title: Text("New accounts", bundle: .module, comment: "Policy row"),
                         policy: policy)
                     policyRow(
                         key: "for_private_mentions",
-                        title: Text("Unsolicited private mentions", comment: "Policy row"),
+                        title: Text(
+                            "Unsolicited private mentions", bundle: .module, comment: "Policy row"),
                         policy: policy)
                     policyRow(
                         key: "for_limited_accounts",
-                        title: Text("Limited accounts", comment: "Policy row"),
+                        title: Text("Limited accounts", bundle: .module, comment: "Policy row"),
                         policy: policy)
                 } footer: {
                     Text(
                         "Mentions from people you don't follow, new accounts and limited accounts are the most common sources of unwanted attention. Setting them to \"Filter\" sends them to the Filtered activities screen instead of your inbox.",
-                        comment: "Notification policy explanation")
+                        bundle: .module, comment: "Notification policy explanation")
 
                     // docs/05 §6: on Nextcloud Social `drop` behaves as
                     // `filter` — the server has no fourth action. Saying so is
@@ -68,7 +71,7 @@ public struct NotificationPolicyView: View {
                     if session.capabilities.isNextcloudSocial {
                         Text(
                             "On this server \"Drop\" holds messages out of your inbox the same way \"Filter\" does — there is no way to refuse them outright, and they are never sent back to their sender.",
-                            comment: "Notification policy drop footnote")
+                            bundle: .module, comment: "Notification policy drop footnote")
                     }
                 }
 
@@ -81,7 +84,7 @@ public struct NotificationPolicyView: View {
                                 Image(systemName: "line.3.horizontal.decrease.circle")
                                 Text(
                                     "Filtered activities",
-                                    comment: "Filtered notifications section")
+                                    bundle: .module, comment: "Filtered notifications section")
                                 Spacer()
                                 Text(verbatim: "\(summary.pendingRequestsCount)")
                                     .font(.subheadline.weight(.semibold))
@@ -91,14 +94,16 @@ public struct NotificationPolicyView: View {
                         .accessibilityLabel(
                             Text(
                                 "Filtered activities: \(summary.pendingRequestsCount) waiting",
-                                comment: "Filtered count"))
+                                bundle: .module, comment: "Filtered count"))
                     }
                 }
 
                 Section {
                     NavigationLink(value: Route.notificationRequests) {
                         Label {
-                            Text("Open filtered activities", comment: "Policy action")
+                            Text(
+                                "Open filtered activities", bundle: .module,
+                                comment: "Policy action")
                         } icon: {
                             Image(systemName: "line.3.horizontal.decrease.circle")
                         }
@@ -108,7 +113,8 @@ public struct NotificationPolicyView: View {
                             AllowedSendersView(session: session)
                         } label: {
                             Label {
-                                Text("Always let through", comment: "Policy action")
+                                Text(
+                                    "Always let through", bundle: .module, comment: "Policy action")
                             } icon: {
                                 Image(systemName: "person.badge.shield.checkmark")
                             }
@@ -120,7 +126,7 @@ public struct NotificationPolicyView: View {
             }
         }
         .alohaGround(palette)
-        .navigationTitle(Text("Activity policy", comment: "Screen title"))
+        .navigationTitle(Text("Activity policy", bundle: .module, comment: "Screen title"))
         .task { await load() }
     }
 
@@ -129,18 +135,23 @@ public struct NotificationPolicyView: View {
     private var noticeSection: some View {
         Section {
             VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-                Text("You decide who reaches you", comment: "Notification policy notice title")
-                    .font(.headline)
+                Text(
+                    "You decide who reaches you", bundle: .module,
+                    comment: "Notification policy notice title"
+                )
+                .font(.headline)
                 Text(
                     "Activities from people you don't know can wait in Filtered activities instead of your inbox. New accounts start this way; yours can too.",
-                    comment: "Notification policy notice detail"
+                    bundle: .module, comment: "Notification policy notice detail"
                 )
                 .font(.footnote)
                 .foregroundStyle(palette.secondaryLabel)
                 Button {
                     Task { await dismissNotice() }
                 } label: {
-                    Text("Got it", comment: "Dismiss the notification policy notice")
+                    Text(
+                        "Got it", bundle: .module, comment: "Dismiss the notification policy notice"
+                    )
                 }
                 .buttonStyle(.bordered)
             }
@@ -196,15 +207,23 @@ public struct NotificationPolicyView: View {
     private func decisionTitle(_ decision: NotificationPolicy.Decision) -> Text {
         switch decision {
         case .accept:
-            Text("Accept", comment: "Notification policy decision: mention reaches the inbox")
+            Text(
+                "Accept", bundle: .module,
+                comment: "Notification policy decision: mention reaches the inbox")
         case .filter:
-            Text("Filter", comment: "Notification policy decision: held in the requests inbox")
+            Text(
+                "Filter", bundle: .module,
+                comment: "Notification policy decision: held in the requests inbox")
         case .drop:
-            Text("Drop", comment: "Notification policy decision: discarded by the server")
+            Text(
+                "Drop", bundle: .module,
+                comment: "Notification policy decision: discarded by the server")
         case .unknownCase:
             // A state from a newer server than the app: named, not blank, and
             // never offered for sending.
-            Text("Unknown", comment: "Notification policy decision the app does not know")
+            Text(
+                "Unknown", bundle: .module,
+                comment: "Notification policy decision the app does not know")
         }
     }
 

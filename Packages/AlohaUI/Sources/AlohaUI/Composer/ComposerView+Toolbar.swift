@@ -30,8 +30,8 @@ extension ComposerView {
                     Image(systemName: isShowingPreview ? "eye.fill" : "eye")
                 }
                 .buttonStyle(ComposerToolStyle())
-                .accessibilityLabel(Text("Preview", comment: "Composer action"))
-                .help(Text("Preview", comment: "Composer action"))
+                .accessibilityLabel(Text("Preview", bundle: .module, comment: "Composer action"))
+                .help(Text("Preview", bundle: .module, comment: "Composer action"))
             #endif
 
             if let remaining = model.remainingCharacters {
@@ -41,7 +41,7 @@ extension ComposerView {
                         .accessibilityLabel(
                             Text(
                                 "^[\(remaining) character](inflect: true) left",
-                                comment: "Composer counter"))
+                                bundle: .module, comment: "Composer counter"))
                 #else
                     Text(remaining, format: .number)
                         .font(.caption.monospacedDigit())
@@ -52,7 +52,7 @@ extension ComposerView {
                         .accessibilityLabel(
                             Text(
                                 "^[\(remaining) character](inflect: true) left",
-                                comment: "Composer counter"))
+                                bundle: .module, comment: "Composer counter"))
                 #endif
             }
         }
@@ -69,8 +69,8 @@ extension ComposerView {
             Image(systemName: AlohaSymbol.media)
         }
         .disabled(!model.canAddMedia)
-        .accessibilityLabel(Text("Add media", comment: "Composer action"))
-        .help(Text("Add media", comment: "Composer action"))
+        .accessibilityLabel(Text("Add media", bundle: .module, comment: "Composer action"))
+        .help(Text("Add media", bundle: .module, comment: "Composer action"))
 
         #if os(iOS)
             if CameraCapture.isAvailable, !isInAppExtension {
@@ -80,8 +80,10 @@ extension ComposerView {
                     Image(systemName: "camera")
                 }
                 .disabled(!model.canAddMedia)
-                .accessibilityLabel(Text("Take a photo or video", comment: "Composer action"))
-                .help(Text("Take a photo or video", comment: "Composer action"))
+                .accessibilityLabel(
+                    Text("Take a photo or video", bundle: .module, comment: "Composer action")
+                )
+                .help(Text("Take a photo or video", bundle: .module, comment: "Composer action"))
             }
         #endif
 
@@ -109,8 +111,10 @@ extension ComposerView {
                     Image(systemName: "paperclip")
                 }
                 .disabled(!model.canAddMedia)
-                .accessibilityLabel(Text("Attach Files…", comment: "Composer action"))
-                .help(Text("Attach Files…", comment: "Composer action"))
+                .accessibilityLabel(
+                    Text("Attach Files…", bundle: .module, comment: "Composer action")
+                )
+                .help(Text("Attach Files…", bundle: .module, comment: "Composer action"))
             }
         #endif
 
@@ -121,40 +125,40 @@ extension ComposerView {
             Image(systemName: AlohaSymbol.poll)
         }
         .disabled(!model.attachments.isEmpty)
-        .accessibilityLabel(Text("Add a poll", comment: "Composer action"))
-        .help(Text("Add a poll", comment: "Composer action"))
+        .accessibilityLabel(Text("Add a poll", bundle: .module, comment: "Composer action"))
+        .help(Text("Add a poll", bundle: .module, comment: "Composer action"))
 
         Menu {
             Picker(selection: $model.visibility) {
                 Label {
-                    Text("Public", comment: "Visibility")
+                    Text("Public", bundle: .module, comment: "Visibility")
                 } icon: {
                     Image(systemName: AlohaSymbol.globe)
                 }.tag(Visibility.public)
                 Label {
-                    Text("Unlisted", comment: "Visibility")
+                    Text("Unlisted", bundle: .module, comment: "Visibility")
                 } icon: {
                     Image(systemName: "eye.slash")
                 }.tag(Visibility.unlisted)
                 Label {
-                    Text("Followers", comment: "Visibility")
+                    Text("Followers", bundle: .module, comment: "Visibility")
                 } icon: {
                     Image(systemName: AlohaSymbol.lock)
                 }.tag(Visibility.private)
                 Label {
-                    Text("Direct message", comment: "Visibility")
+                    Text("Direct message", bundle: .module, comment: "Visibility")
                 } icon: {
                     Image(systemName: AlohaSymbol.directVisibility)
                 }.tag(Visibility.direct)
             } label: {
-                Text("Visibility", comment: "Composer picker")
+                Text("Visibility", bundle: .module, comment: "Composer picker")
             }
             .pickerStyle(.inline)
         } label: {
             Image(systemName: model.visibilitySymbol)
         }
-        .accessibilityLabel(Text("Who can see this", comment: "Composer action"))
-        .help(Text("Who can see this", comment: "Composer action"))
+        .accessibilityLabel(Text("Who can see this", bundle: .module, comment: "Composer action"))
+        .help(Text("Who can see this", bundle: .module, comment: "Composer action"))
 
         Menu {
             if model.canBeCard {
@@ -162,34 +166,38 @@ extension ComposerView {
                     showsCardOptions.toggle()
                 } label: {
                     Label {
-                        Text("Post it as a card", comment: "Composer action")
+                        Text("Post it as a card", bundle: .module, comment: "Composer action")
                     } icon: {
                         Image(systemName: "rectangle.on.rectangle")
                     }
                 }
-                .accessibilityLabel(Text("Post it as a card", comment: "Composer card section"))
+                .accessibilityLabel(
+                    Text("Post it as a card", bundle: .module, comment: "Composer card section")
+                )
                 .accessibilityValue(
                     showsCardOptions
-                        ? Text("Expanded", comment: "Accessibility state")
-                        : Text("Collapsed", comment: "Accessibility state"))
+                        ? Text("Expanded", bundle: .module, comment: "Accessibility state")
+                        : Text("Collapsed", bundle: .module, comment: "Accessibility state"))
             }
             Button {
                 model.showsContentWarningField.toggle()
             } label: {
                 Label {
-                    Text("Add content warning", comment: "Composer action")
+                    Text("Add content warning", bundle: .module, comment: "Composer action")
                 } icon: {
                     Image(systemName: AlohaSymbol.warning)
                 }
             }
-            .accessibilityLabel(Text("Add content warning", comment: "Composer action"))
-            .help(Text("Add content warning", comment: "Composer action"))
+            .accessibilityLabel(
+                Text("Add content warning", bundle: .module, comment: "Composer action")
+            )
+            .help(Text("Add content warning", bundle: .module, comment: "Composer action"))
 
             Button {
                 model.addThreadSegment()
             } label: {
                 Label {
-                    Text("Add to thread", comment: "Composer action")
+                    Text("Add to thread", bundle: .module, comment: "Composer action")
                 } icon: {
                     Image(systemName: "text.append")
                 }
@@ -197,35 +205,39 @@ extension ComposerView {
             // A thread and a time do not go together: a scheduled post has
             // nothing for the next one to reply to until it is out.
             .disabled(model.scheduledAt != nil)
-            .accessibilityLabel(Text("Add to thread", comment: "Composer action"))
-            .help(Text("Add to thread", comment: "Composer action"))
+            .accessibilityLabel(Text("Add to thread", bundle: .module, comment: "Composer action"))
+            .help(Text("Add to thread", bundle: .module, comment: "Composer action"))
 
             Button {
                 isShowingSchedule = true
             } label: {
                 Label {
-                    Text("Schedule this post", comment: "Composer action")
+                    Text("Schedule this post", bundle: .module, comment: "Composer action")
                 } icon: {
                     Image(systemName: model.scheduledAt == nil ? "clock" : "clock.fill")
                 }
             }
             .disabled(model.isThread && model.scheduledAt == nil)
-            .accessibilityLabel(Text("Schedule this post", comment: "Composer action"))
-            .help(Text("Schedule this post", comment: "Composer action"))
+            .accessibilityLabel(
+                Text("Schedule this post", bundle: .module, comment: "Composer action")
+            )
+            .help(Text("Schedule this post", bundle: .module, comment: "Composer action"))
 
             if model.capabilities.mediaFromNextcloudFiles {
                 Button {
                     isShowingNextcloudFiles = true
                 } label: {
                     Label {
-                        Text("Attach from your Nextcloud", comment: "Composer action")
+                        Text(
+                            "Attach from your Nextcloud", bundle: .module,
+                            comment: "Composer action")
                     } icon: {
                         Image(systemName: "folder")
                     }
                 }
                 .disabled(!model.canAddMedia)
                 .accessibilityLabel(
-                    Text("Attach from your Nextcloud", comment: "Composer action"))
+                    Text("Attach from your Nextcloud", bundle: .module, comment: "Composer action"))
             }
 
             if model.isNextcloud {
@@ -233,41 +245,49 @@ extension ComposerView {
                     isShowingGIFPicker = true
                 } label: {
                     Label {
-                        Text("Add a photo from the library", comment: "Composer action")
+                        Text(
+                            "Add a photo from the library", bundle: .module,
+                            comment: "Composer action")
                     } icon: {
                         Image(systemName: "photo.stack")
                     }
                 }
                 .disabled(!model.canAddMedia)
                 .accessibilityLabel(
-                    Text("Add a photo from the library", comment: "Composer action"))
+                    Text(
+                        "Add a photo from the library", bundle: .module, comment: "Composer action")
+                )
 
                 Button {
                     isShowingPlacePicker = true
                 } label: {
                     Label {
-                        Text("Add a place", comment: "Composer action")
+                        Text("Add a place", bundle: .module, comment: "Composer action")
                     } icon: {
                         Image(
                             systemName: model.place == nil
                                 ? "mappin.and.ellipse" : "mappin.circle.fill")
                     }
                 }
-                .accessibilityLabel(Text("Add a place", comment: "Composer action"))
-                .help(Text("Add a place", comment: "Composer action"))
+                .accessibilityLabel(
+                    Text("Add a place", bundle: .module, comment: "Composer action")
+                )
+                .help(Text("Add a place", bundle: .module, comment: "Composer action"))
             }
 
             Button {
                 isShowingEmojiPicker = true
             } label: {
                 Label {
-                    Text("Add a custom emoji", comment: "Composer action")
+                    Text("Add a custom emoji", bundle: .module, comment: "Composer action")
                 } icon: {
                     Image(systemName: "face.smiling")
                 }
             }
-            .accessibilityLabel(Text("Add a custom emoji", comment: "Composer action"))
-            .help(Text("Add a custom emoji", comment: "Composer action"))
+            .accessibilityLabel(
+                Text("Add a custom emoji", bundle: .module, comment: "Composer action")
+            )
+            .help(Text("Add a custom emoji", bundle: .module, comment: "Composer action"))
 
             #if os(iOS) || os(visionOS)
                 // Asks for Apple Music access, which the share extension has
@@ -277,13 +297,16 @@ extension ComposerView {
                         Task { await insertNowPlaying() }
                     } label: {
                         Label {
-                            Text("Share what's playing", comment: "Composer action")
+                            Text(
+                                "Share what's playing", bundle: .module, comment: "Composer action")
                         } icon: {
                             Image(systemName: "music.note")
                         }
                     }
                     .accessibilityLabel(
-                        Text("Share the song playing in Apple Music", comment: "Composer action"))
+                        Text(
+                            "Share the song playing in Apple Music", bundle: .module,
+                            comment: "Composer action"))
                 }
             #endif
 
@@ -296,48 +319,50 @@ extension ComposerView {
                         .frame(minWidth: 24, minHeight: 24)
                 } else {
                     Label {
-                        Text("Language", comment: "Composer action")
+                        Text("Language", bundle: .module, comment: "Composer action")
                     } icon: {
                         Image(systemName: "character.book.closed")
                     }
                 }
             }
-            .accessibilityLabel(Text("Language", comment: "Composer action"))
-            .help(Text("Language", comment: "Composer action"))
+            .accessibilityLabel(Text("Language", bundle: .module, comment: "Composer action"))
+            .help(Text("Language", bundle: .module, comment: "Composer action"))
 
             if model.canQuote, model.editingStatus == nil {
                 Menu {
                     Picker(selection: $model.quotePolicy) {
                         Label {
-                            Text("Anybody", comment: "Quote policy")
+                            Text("Anybody", bundle: .module, comment: "Quote policy")
                         } icon: {
                             Image(systemName: AlohaSymbol.globe)
                         }.tag(ComposerModel.QuotePolicy.public)
                         Label {
-                            Text("People who follow me", comment: "Quote policy")
+                            Text("People who follow me", bundle: .module, comment: "Quote policy")
                         } icon: {
                             Image(systemName: "person.2")
                         }.tag(ComposerModel.QuotePolicy.followers)
                         Label {
-                            Text("Nobody but me", comment: "Quote policy")
+                            Text("Nobody but me", bundle: .module, comment: "Quote policy")
                         } icon: {
                             Image(systemName: AlohaSymbol.lock)
                         }.tag(ComposerModel.QuotePolicy.nobody)
                     } label: {
-                        Text("Who may quote this", comment: "Composer picker")
+                        Text("Who may quote this", bundle: .module, comment: "Composer picker")
                     }
                     .pickerStyle(.inline)
                 } label: {
                     Label {
-                        Text("Who may quote this", comment: "Composer action")
+                        Text("Who may quote this", bundle: .module, comment: "Composer action")
                     } icon: {
                         Image(
                             systemName: model.quotePolicy == .public
                                 ? "text.quote" : "text.badge.xmark")
                     }
                 }
-                .accessibilityLabel(Text("Who may quote this", comment: "Composer action"))
-                .help(Text("Who may quote this", comment: "Composer action"))
+                .accessibilityLabel(
+                    Text("Who may quote this", bundle: .module, comment: "Composer action")
+                )
+                .help(Text("Who may quote this", bundle: .module, comment: "Composer action"))
             }
 
             if model.isNextcloud, model.editingStatus == nil {
@@ -347,22 +372,24 @@ extension ComposerView {
                             ReplyPolicyLabel(policy: policy).tag(policy)
                         }
                     } label: {
-                        Text("Who can reply", comment: "Composer picker")
+                        Text("Who can reply", bundle: .module, comment: "Composer picker")
                     }
                     .pickerStyle(.inline)
                 } label: {
                     Label {
-                        Text("Who can reply", comment: "Composer action")
+                        Text("Who can reply", bundle: .module, comment: "Composer action")
                     } icon: {
                         Image(systemName: ReplyPolicyLabel.symbol(model.replyPolicy))
                     }
                 }
-                .accessibilityLabel(Text("Who can reply", comment: "Composer action"))
-                .help(Text("Who can reply", comment: "Composer action"))
+                .accessibilityLabel(
+                    Text("Who can reply", bundle: .module, comment: "Composer action")
+                )
+                .help(Text("Who can reply", bundle: .module, comment: "Composer action"))
 
                 Toggle(isOn: $model.marksAsAIGenerated) {
                     Label {
-                        Text("Made with AI", comment: "Composer toggle")
+                        Text("Made with AI", bundle: .module, comment: "Composer toggle")
                     } icon: {
                         Image(systemName: "wand.and.sparkles")
                     }
@@ -370,29 +397,30 @@ extension ComposerView {
                 .accessibilityHint(
                     Text(
                         "Adds #AIgenerated, which readers can choose to filter.",
-                        comment: "Composer toggle hint"))
+                        bundle: .module, comment: "Composer toggle hint"))
             }
 
             if !model.teams.isEmpty {
                 Menu {
                     Picker(selection: $model.postAs) {
-                        Text("Myself", comment: "Post as option").tag(TeamAccount?.none)
+                        Text("Myself", bundle: .module, comment: "Post as option").tag(
+                            TeamAccount?.none)
                         ForEach(model.teams) { team in
                             Text(team.name).tag(TeamAccount?.some(team))
                         }
                     } label: {
-                        Text("Post as", comment: "Composer picker")
+                        Text("Post as", bundle: .module, comment: "Composer picker")
                     }
                     .pickerStyle(.inline)
                 } label: {
                     Label {
-                        Text("Post as", comment: "Composer action")
+                        Text("Post as", bundle: .module, comment: "Composer action")
                     } icon: {
                         Image(systemName: model.postAs == nil ? "person" : "person.3.fill")
                     }
                 }
-                .accessibilityLabel(Text("Post as", comment: "Composer action"))
-                .help(Text("Post as", comment: "Composer action"))
+                .accessibilityLabel(Text("Post as", bundle: .module, comment: "Composer action"))
+                .help(Text("Post as", bundle: .module, comment: "Composer action"))
             }
 
             #if canImport(ImagePlayground) && !os(watchOS)
@@ -401,7 +429,7 @@ extension ComposerView {
                         isShowingImagePlayground = true
                     } label: {
                         Label {
-                            Text("Create an image", comment: "Composer action")
+                            Text("Create an image", bundle: .module, comment: "Composer action")
                         } icon: {
                             Image(systemName: "apple.image.playground")
                         }
@@ -421,14 +449,16 @@ extension ComposerView {
                     }
                 } label: {
                     Label {
-                        Text("Writing help", comment: "Composer action")
+                        Text("Writing help", bundle: .module, comment: "Composer action")
                     } icon: {
                         Image(systemName: AlohaSymbol.sparkles)
                     }
                 }
                 .disabled(model.text.isEmpty)
-                .accessibilityLabel(Text("Writing help", comment: "Composer action"))
-                .help(Text("Writing help", comment: "Composer action"))
+                .accessibilityLabel(
+                    Text("Writing help", bundle: .module, comment: "Composer action")
+                )
+                .help(Text("Writing help", bundle: .module, comment: "Composer action"))
             }
 
             // Drafts were reachable only from Settings, which meant leaving
@@ -439,18 +469,22 @@ extension ComposerView {
                     isShowingDrafts = true
                 } label: {
                     Label {
-                        Text("Drafts", comment: "Composer action: open the saved drafts")
+                        Text(
+                            "Drafts", bundle: .module,
+                            comment: "Composer action: open the saved drafts")
                     } icon: {
                         Image(systemName: "tray.full")
                     }
                 }
-                .accessibilityLabel(Text("Drafts", comment: "Composer action"))
-                .help(Text("Drafts", comment: "Composer action"))
+                .accessibilityLabel(Text("Drafts", bundle: .module, comment: "Composer action"))
+                .help(Text("Drafts", bundle: .module, comment: "Composer action"))
             }
         } label: {
             Image(systemName: "ellipsis")
         }
-        .accessibilityLabel(Text("More options", comment: "Composer additional actions"))
+        .accessibilityLabel(
+            Text("More options", bundle: .module, comment: "Composer additional actions")
+        )
         // Each picker comes out of the button it was chosen from: a popover
         // on an iPad or a Mac, where a full sheet over the composer hid the
         // post being written, and a sheet on a phone, where a popover would

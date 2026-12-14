@@ -87,7 +87,8 @@ public struct TimelineView: View {
                     .tint(palette.accent)
                     .frame(height: 2)
                     .transition(.opacity)
-                    .accessibilityLabel(Text("Refreshing", comment: "Timeline refresh progress"))
+                    .accessibilityLabel(
+                        Text("Refreshing", bundle: .module, comment: "Timeline refresh progress"))
                 }
             }
             .animation(.easeInOut(duration: 0.2), value: model.isRefreshing)
@@ -375,16 +376,17 @@ public struct TimelineView: View {
         // A rotor to move post by post, and one to land on the posts that
         // carry links, without walking every action inside each row
         // (docs/12 §3).
-        .accessibilityRotor(Text("Posts", comment: "VoiceOver rotor name")) {
+        .accessibilityRotor(Text("Posts", bundle: .module, comment: "VoiceOver rotor name")) {
             ForEach(model.index.statuses) { status in
                 AccessibilityRotorEntry(
                     Text(
                         "\(status.displayed.account.bestDisplayName), \(PostAge.spoken(status.displayed.createdAt))",
+                        bundle: .module,
                         comment: "VoiceOver rotor entry for a post: author, then age"),
                     id: status.id, in: rotorNamespace)
             }
         }
-        .accessibilityRotor(Text("Links", comment: "VoiceOver rotor name")) {
+        .accessibilityRotor(Text("Links", bundle: .module, comment: "VoiceOver rotor name")) {
             // One entry per link, in reading order, named for where it goes.
             ForEach(model.index.linkEntries) { entry in
                 AccessibilityRotorEntry(
@@ -420,7 +422,7 @@ public struct TimelineView: View {
             HStack(spacing: AlohaMetrics.space2) {
                 Spacer()
                 Image(systemName: AlohaSymbol.gap)
-                Text("Load the posts in between", comment: "Timeline gap row")
+                Text("Load the posts in between", bundle: .module, comment: "Timeline gap row")
                 Spacer()
             }
             .font(.footnote.weight(.medium))
@@ -440,7 +442,7 @@ public struct TimelineView: View {
                 Rectangle()
                     .fill(palette.separator)
                     .frame(height: 1)
-                Text("You're caught up", comment: "Timeline caught up divider")
+                Text("You're caught up", bundle: .module, comment: "Timeline caught up divider")
                     .font(AlohaType.micro)
                     .foregroundStyle(palette.tertiaryLabel)
             }
@@ -461,7 +463,8 @@ public struct TimelineView: View {
             HStack(spacing: AlohaMetrics.space2) {
                 Image(systemName: "arrow.up")
                 Text(
-                    "^[\(model.pendingNewCount) new post](inflect: true)", comment: "New posts pill"
+                    "^[\(model.pendingNewCount) new post](inflect: true)", bundle: .module,
+                    comment: "New posts pill"
                 )
             }
             .font(.footnote.weight(.semibold))
@@ -484,12 +487,12 @@ public struct TimelineView: View {
         HStack(spacing: AlohaMetrics.space3) {
             Image(systemName: AlohaSymbol.warning)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Your sign-in has expired", comment: "Re-auth banner title")
+                Text("Your sign-in has expired", bundle: .module, comment: "Re-auth banner title")
                     .font(.footnote.weight(.semibold))
                 // Nothing is deleted: the cache stays, and so does the account.
                 Text(
                     "Your posts are still here. Sign in again to refresh.",
-                    comment: "Re-auth banner detail"
+                    bundle: .module, comment: "Re-auth banner detail"
                 )
                 .font(.caption)
                 .foregroundStyle(palette.secondaryLabel)
@@ -500,13 +503,14 @@ public struct TimelineView: View {
             Button {
                 signInAgain(session.id)
             } label: {
-                Text("Sign in", comment: "Re-auth banner action")
+                Text("Sign in", bundle: .module, comment: "Re-auth banner action")
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.small)
             .accessibilityHint(
                 Text(
-                    "Opens your server's sign-in page", comment: "Re-auth banner action hint"))
+                    "Opens your server's sign-in page", bundle: .module,
+                    comment: "Re-auth banner action hint"))
         }
         .padding(AlohaMetrics.space3)
         .background(palette.surfaceRaised)
@@ -518,7 +522,7 @@ public struct TimelineView: View {
     private var offlineStrip: some View {
         HStack(spacing: AlohaMetrics.space2) {
             Image(systemName: AlohaSymbol.offline)
-            Text("Offline — showing what's cached", comment: "Offline strip")
+            Text("Offline — showing what's cached", bundle: .module, comment: "Offline strip")
             Spacer()
         }
         .font(.caption)
@@ -542,7 +546,7 @@ public struct TimelineView: View {
         ) {
             // A timeline with nothing in it has one useful next step.
             NavigationLink(value: Route.explore) {
-                Text("Find people to follow", comment: "Empty timeline action")
+                Text("Find people to follow", bundle: .module, comment: "Empty timeline action")
             }
         }
         .listRowBackground(palette.background)
@@ -551,12 +555,16 @@ public struct TimelineView: View {
 
     private var emptyTitle: String {
         switch model.key.mode {
-        case .home: String(localized: "Nothing here yet", comment: "Empty timeline")
-        case .photos: String(localized: "No photos yet", comment: "Empty Photos mode")
-        case .video: String(localized: "No videos yet", comment: "Empty Video mode")
-        case .shorts: String(localized: "No shorts yet", comment: "Empty Shorts mode")
-        case .news: String(localized: "No links yet", comment: "Empty News mode")
-        case .audio: String(localized: "No audio yet", comment: "Empty Audio mode")
+        case .home:
+            String(localized: "Nothing here yet", bundle: .module, comment: "Empty timeline")
+        case .photos:
+            String(localized: "No photos yet", bundle: .module, comment: "Empty Photos mode")
+        case .video:
+            String(localized: "No videos yet", bundle: .module, comment: "Empty Video mode")
+        case .shorts:
+            String(localized: "No shorts yet", bundle: .module, comment: "Empty Shorts mode")
+        case .news: String(localized: "No links yet", bundle: .module, comment: "Empty News mode")
+        case .audio: String(localized: "No audio yet", bundle: .module, comment: "Empty Audio mode")
         }
     }
 
@@ -568,11 +576,12 @@ public struct TimelineView: View {
         if model.key.mode != .home && serverFilters.isEmpty {
             return String(
                 localized: "This server can't filter by media type, so results may be sparse.",
+                bundle: .module,
                 comment: "Empty mode explanation on a server without the narrowings")
         }
         return String(
             localized: "Follow a few people and this will fill up.",
-            comment: "Empty timeline explanation")
+            bundle: .module, comment: "Empty timeline explanation")
     }
 }
 

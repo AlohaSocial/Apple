@@ -124,8 +124,10 @@ nonisolated struct WatchTogetherActivity: GroupActivity, Transferable {
         metadata.type = .watchTogether
         metadata.title =
             kind == .shorts
-            ? String(localized: "Shorts together", comment: "SharePlay activity title")
-            : String(localized: "Watch together", comment: "SharePlay activity title")
+            ? String(
+                localized: "Shorts together", bundle: .module, comment: "SharePlay activity title")
+            : String(
+                localized: "Watch together", bundle: .module, comment: "SharePlay activity title")
         if videos.indices.contains(startIndex) {
             let first = videos[startIndex]
             if !first.author.isEmpty { metadata.subtitle = first.author }

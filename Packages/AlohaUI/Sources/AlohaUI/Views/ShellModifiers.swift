@@ -121,7 +121,8 @@ private struct ReaderColumn: ViewModifier {
                 )
                 .help(
                     Text(
-                        "Drag to change the column's width", comment: "Reading column resize handle"
+                        "Drag to change the column's width", bundle: .module,
+                        comment: "Reading column resize handle"
                     ))
         }
     #endif

@@ -50,13 +50,18 @@ struct DiscoverMediaGrid: View {
             } else if statuses.isEmpty && errorMessage == nil {
                 ContentUnavailableView {
                     switch media {
-                    case .image: Text("No photos trending", comment: "Empty Discover pictures")
-                    case .video: Text("No videos trending", comment: "Empty Discover videos")
+                    case .image:
+                        Text(
+                            "No photos trending", bundle: .module,
+                            comment: "Empty Discover pictures")
+                    case .video:
+                        Text(
+                            "No videos trending", bundle: .module, comment: "Empty Discover videos")
                     }
                 } description: {
                     Text(
                         "What people here are looking at appears once there is enough of it.",
-                        comment: "Empty Discover media detail")
+                        bundle: .module, comment: "Empty Discover media detail")
                 }
                 .padding(.top, AlohaMetrics.space6)
             }
@@ -127,7 +132,7 @@ struct DiscoverMediaGrid: View {
     private func label(for status: Status, alt: String?) -> Text {
         var spoken = String(
             localized: "Post by \(status.account.bestDisplayName)",
-            comment: "Discover grid cell label")
+            bundle: .module, comment: "Discover grid cell label")
         if let alt, !alt.isEmpty {
             spoken += ", " + alt
         }
@@ -162,7 +167,8 @@ struct DiscoverMediaGrid: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Media could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Media could not be loaded. Please try again.", bundle: .module)
         }
     }
 }

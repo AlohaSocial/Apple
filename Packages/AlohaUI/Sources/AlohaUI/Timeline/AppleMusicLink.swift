@@ -37,6 +37,7 @@ nonisolated enum AppleMusicLink {
     static func shareText(title: String, artist: String, url: URL) -> String {
         let line = String(
             localized: "Listening to \(title) by \(artist)",
+            bundle: .module,
             comment: "Composer text for the song playing in Apple Music, before its link")
         return "\(line)\n\(url.absoluteString)"
     }

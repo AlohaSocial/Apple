@@ -26,9 +26,12 @@ struct OlderPostsFooter: View {
                 ProgressView()
             } else {
                 Button(action: load) {
-                    Text("Load more posts", comment: "Feed footer: fetches older posts")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(palette.accent)
+                    Text(
+                        "Load more posts", bundle: .module,
+                        comment: "Feed footer: fetches older posts"
+                    )
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(palette.accent)
                 }
                 .buttonStyle(.plain)
             }

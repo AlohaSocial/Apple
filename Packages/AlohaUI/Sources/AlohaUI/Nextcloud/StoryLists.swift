@@ -26,8 +26,10 @@ struct StoryViewersSheet: View {
                         Text(errorMessage)
                             .font(.footnote)
                             .foregroundStyle(palette.destructive)
-                        Button("Try again") { Task { await load() } }
-                            .buttonStyle(.bordered)
+                        Button(
+                            String(localized: "Try again", bundle: .module, comment: "Retry action")
+                        ) { Task { await load() } }
+                        .buttonStyle(.bordered)
                     }
                     .listRowBackground(palette.background)
                 }
@@ -35,10 +37,13 @@ struct StoryViewersSheet: View {
                     accountRow(account)
                 }
                 if viewers.isEmpty && !isLoading && errorMessage == nil {
-                    Text("Nobody has watched this yet.", comment: "Empty story viewers")
-                        .font(.footnote)
-                        .foregroundStyle(palette.tertiaryLabel)
-                        .listRowBackground(palette.background)
+                    Text(
+                        "Nobody has watched this yet.", bundle: .module,
+                        comment: "Empty story viewers"
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(palette.tertiaryLabel)
+                    .listRowBackground(palette.background)
                 }
             }
             .listStyle(.plain)
@@ -47,7 +52,7 @@ struct StoryViewersSheet: View {
                 if isLoading && viewers.isEmpty { ProgressView() }
             }
             .alohaRefreshable { await load() }
-            .navigationTitle(Text("Seen by", comment: "Story viewers title"))
+            .navigationTitle(Text("Seen by", bundle: .module, comment: "Story viewers title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -56,7 +61,7 @@ struct StoryViewersSheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Done", comment: "Sheet action")
+                        Text("Done", bundle: .module, comment: "Sheet action")
                     }
                 }
             }
@@ -103,7 +108,9 @@ struct StoryViewersSheet: View {
             guard !Task.isCancelled, loadID == request else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Viewers of this short could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Viewers of this short could not be loaded. Please try again.",
+                    bundle: .module)
         }
     }
 }
@@ -129,8 +136,10 @@ struct StoryReactionsSheet: View {
                         Text(errorMessage)
                             .font(.footnote)
                             .foregroundStyle(palette.destructive)
-                        Button("Try again") { Task { await load() } }
-                            .buttonStyle(.bordered)
+                        Button(
+                            String(localized: "Try again", bundle: .module, comment: "Retry action")
+                        ) { Task { await load() } }
+                        .buttonStyle(.bordered)
                     }
                     .listRowBackground(palette.background)
                 }
@@ -138,7 +147,7 @@ struct StoryReactionsSheet: View {
                     row(reaction)
                 }
                 if reactions.isEmpty && !isLoading && errorMessage == nil {
-                    Text("No reactions yet.", comment: "Empty story reactions")
+                    Text("No reactions yet.", bundle: .module, comment: "Empty story reactions")
                         .font(.footnote)
                         .foregroundStyle(palette.tertiaryLabel)
                         .listRowBackground(palette.background)
@@ -150,7 +159,7 @@ struct StoryReactionsSheet: View {
                 if isLoading && reactions.isEmpty { ProgressView() }
             }
             .alohaRefreshable { await load() }
-            .navigationTitle(Text("Reactions", comment: "Story reactions title"))
+            .navigationTitle(Text("Reactions", bundle: .module, comment: "Story reactions title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -159,7 +168,7 @@ struct StoryReactionsSheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Done", comment: "Sheet action")
+                        Text("Done", bundle: .module, comment: "Sheet action")
                     }
                 }
             }
@@ -193,7 +202,8 @@ struct StoryReactionsSheet: View {
             if let emoji = reaction.reaction, !emoji.isEmpty {
                 Text(emoji)
                     .font(.title2)
-                    .accessibilityLabel(Text("Reacted \(emoji)", comment: "Story reaction label"))
+                    .accessibilityLabel(
+                        Text("Reacted \(emoji)", bundle: .module, comment: "Story reaction label"))
             }
         }
         .accessibilityElement(children: .combine)
@@ -220,7 +230,8 @@ struct StoryReactionsSheet: View {
             errorMessage =
                 (error as? APIError)?.errorDescription
                 ?? String(
-                    localized: "Reactions to this short could not be loaded. Please try again.")
+                    localized: "Reactions to this short could not be loaded. Please try again.",
+                    bundle: .module)
         }
     }
 }

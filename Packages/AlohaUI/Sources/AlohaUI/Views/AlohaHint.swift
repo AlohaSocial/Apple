@@ -77,7 +77,7 @@ struct AlohaHint: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Dismiss hint", comment: "Hint action"))
+                .accessibilityLabel(Text("Dismiss hint", bundle: .module, comment: "Hint action"))
             }
             .padding(AlohaMetrics.space3)
             .background(

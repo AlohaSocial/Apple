@@ -92,7 +92,7 @@ struct BlueskySuggestionsSection: View {
                         .accessibilityLabel(Text(person.displayName))
                     }
                 } header: {
-                    Text("Suggested on Bluesky", comment: "Discover section")
+                    Text("Suggested on Bluesky", bundle: .module, comment: "Discover section")
                 }
             }
         }
@@ -116,7 +116,7 @@ struct BlueskySuggestionsSection: View {
             } else {
                 errorMessage = String(
                     localized: "That account couldn't be found from here.",
-                    comment: "Bluesky suggestion lookup found nobody")
+                    bundle: .module, comment: "Bluesky suggestion lookup found nobody")
             }
         } catch {
             await session.handle(error)
@@ -149,7 +149,7 @@ struct BlueskyTrendsSection: View {
                         }
                     }
                 } header: {
-                    Text("Trending on Bluesky", comment: "Discover section")
+                    Text("Trending on Bluesky", bundle: .module, comment: "Discover section")
                 }
             }
         }
@@ -185,7 +185,7 @@ struct BlueskyStarterPackLinkRow: View {
             TextField(
                 String(
                     localized: "Link to a Bluesky starter pack",
-                    comment: "Bluesky starter pack link field"),
+                    bundle: .module, comment: "Bluesky starter pack link field"),
                 text: $address
             )
             #if os(iOS)
@@ -194,7 +194,7 @@ struct BlueskyStarterPackLinkRow: View {
             #endif
             .autocorrectionDisabled()
             NavigationLink(value: Route.blueskyStarterPack(address: trimmed)) {
-                Text("Open", comment: "Bluesky starter pack link action")
+                Text("Open", bundle: .module, comment: "Bluesky starter pack link action")
                     .font(.footnote.weight(.semibold))
             }
             .disabled(!looksLikePack)
@@ -237,7 +237,7 @@ struct BlueskyStarterPackView: View {
                         if let creator = pack.creator {
                             Text(
                                 "By \(creator.displayName) · @\(creator.handle)",
-                                comment: "Bluesky starter pack creator"
+                                bundle: .module, comment: "Bluesky starter pack creator"
                             )
                             .font(AlohaType.meta)
                             .foregroundStyle(palette.secondaryLabel)
@@ -250,7 +250,7 @@ struct BlueskyStarterPackView: View {
                         if pack.joined > 0 {
                             Text(
                                 "^[\(pack.joined) person](inflect: true) joined Bluesky with it",
-                                comment: "Bluesky starter pack joined count"
+                                bundle: .module, comment: "Bluesky starter pack joined count"
                             )
                             .font(AlohaType.meta)
                             .foregroundStyle(palette.tertiaryLabel)
@@ -259,6 +259,7 @@ struct BlueskyStarterPackView: View {
                             Toggle(isOn: $keepFeeds) {
                                 Text(
                                     "Keep its ^[\(pack.feeds.count) feed](inflect: true) too",
+                                    bundle: .module,
                                     comment: "Bluesky starter pack keep feeds switch")
                             }
                         }
@@ -275,21 +276,23 @@ struct BlueskyStarterPackView: View {
                                 Image(systemName: "checkmark")
                                     .foregroundStyle(palette.accent)
                                     .accessibilityLabel(
-                                        Text("Following", comment: "Starter pack member state"))
+                                        Text(
+                                            "Following", bundle: .module,
+                                            comment: "Starter pack member state"))
                             } else if failed.contains(member.did) {
                                 Image(systemName: AlohaSymbol.warning)
                                     .foregroundStyle(palette.destructive)
                                     .accessibilityLabel(
                                         Text(
                                             "Couldn't be followed",
-                                            comment: "Starter pack member state"))
+                                            bundle: .module, comment: "Starter pack member state"))
                             }
                         }
                     }
                 } header: {
                     Text(
                         "^[\(pack.members.count) account](inflect: true)",
-                        comment: "Starter pack section")
+                        bundle: .module, comment: "Starter pack section")
                 }
 
                 if !pack.feeds.isEmpty {
@@ -310,7 +313,7 @@ struct BlueskyStarterPackView: View {
                             }
                         }
                     } header: {
-                        Text("Feeds", comment: "Bluesky starter pack section")
+                        Text("Feeds", bundle: .module, comment: "Bluesky starter pack section")
                     }
                 }
             } else if isLoading {
@@ -319,7 +322,7 @@ struct BlueskyStarterPackView: View {
         }
         .navigationTitle(
             pack.map { Text($0.name) }
-                ?? Text("Starter pack", comment: "Screen title")
+                ?? Text("Starter pack", bundle: .module, comment: "Screen title")
         )
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -342,15 +345,19 @@ struct BlueskyStarterPackView: View {
             HStack(spacing: AlohaMetrics.space2) {
                 if isFollowing {
                     ProgressView().controlSize(.small)
-                    Text("Following everyone…", comment: "Starter pack action in progress")
+                    Text(
+                        "Following everyone…", bundle: .module,
+                        comment: "Starter pack action in progress")
                 } else if toFollow.isEmpty {
                     Image(systemName: "checkmark")
-                    Text("You follow everyone in it", comment: "Starter pack all followed")
+                    Text(
+                        "You follow everyone in it", bundle: .module,
+                        comment: "Starter pack all followed")
                 } else {
                     Image(systemName: "person.3.sequence.fill")
                     Text(
                         "Follow ^[\(toFollow.count) account](inflect: true)",
-                        comment: "Starter pack follow all action")
+                        bundle: .module, comment: "Starter pack follow all action")
                 }
             }
             .frame(maxWidth: .infinity)
@@ -373,7 +380,7 @@ struct BlueskyStarterPackView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "The starter pack could not be opened.",
-                    comment: "Bluesky starter pack load failure")
+                    bundle: .module, comment: "Bluesky starter pack load failure")
         }
     }
 
@@ -401,7 +408,7 @@ struct BlueskyStarterPackView: View {
                     (error as? APIError)?.errorDescription
                     ?? String(
                         localized: "Not everyone could be followed. Please try again.",
-                        comment: "Bluesky starter pack follow failure")
+                        bundle: .module, comment: "Bluesky starter pack follow failure")
                 return
             }
         }

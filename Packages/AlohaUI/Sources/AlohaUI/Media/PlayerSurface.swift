@@ -319,7 +319,8 @@ struct AirPlayButton: View {
     var body: some View {
         RoutePicker()
             .frame(width: 44, height: 44)
-            .accessibilityLabel(Text("AirPlay", comment: "Video action: choose a playback device"))
+            .accessibilityLabel(
+                Text("AirPlay", bundle: .module, comment: "Video action: choose a playback device"))
     }
 }
 

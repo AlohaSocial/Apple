@@ -35,7 +35,9 @@ public struct ScheduledPostsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(
-                    Text("Choose another time to send it", comment: "Scheduled post row hint")
+                    Text(
+                        "Choose another time to send it", bundle: .module,
+                        comment: "Scheduled post row hint")
                 )
                 .contextMenu { actions(post) }
                 .accessibilityActions { actions(post) }
@@ -50,7 +52,7 @@ public struct ScheduledPostsView: View {
                 ProfileSectionNote(
                     text: Text(
                         "Posts you schedule from the composer wait here until they go out.",
-                        comment: "Scheduled posts explanation"))
+                        bundle: .module, comment: "Scheduled posts explanation"))
             } else if scheduled.isEmpty && isLoading {
                 SkeletonListRow(text: 2)
             }
@@ -69,7 +71,7 @@ public struct ScheduledPostsView: View {
             rescheduling = post
         } label: {
             Label {
-                Text("Change time", comment: "Scheduled post action")
+                Text("Change time", bundle: .module, comment: "Scheduled post action")
             } icon: {
                 Image(systemName: "clock")
             }
@@ -80,7 +82,8 @@ public struct ScheduledPostsView: View {
             }
         } label: {
             Label {
-                Text("Cancel this scheduled post", comment: "Scheduled post action")
+                Text(
+                    "Cancel this scheduled post", bundle: .module, comment: "Scheduled post action")
             } icon: {
                 Image(systemName: "xmark.circle")
             }
@@ -111,7 +114,7 @@ public struct ScheduledPostsView: View {
                 Label {
                     Text(
                         "^[\(post.mediaAttachments.count) attachment](inflect: true)",
-                        comment: "Scheduled post attachment count")
+                        bundle: .module, comment: "Scheduled post attachment count")
                 } icon: {
                     Image(systemName: AlohaSymbol.media)
                 }
@@ -141,7 +144,8 @@ public struct ScheduledPostsView: View {
             errorMessage =
                 (error as? APIError)?.errorDescription
                 ?? String(
-                    localized: "Couldn't move that post.", comment: "Reschedule failure")
+                    localized: "Couldn't move that post.", bundle: .module,
+                    comment: "Reschedule failure")
         }
     }
 
@@ -185,7 +189,7 @@ public struct ScheduledPostsView: View {
             lastError,
             fallback: String(
                 localized: "That post could not be canceled. It will still go out.",
-                comment: "Scheduled post cancel failure"))
+                bundle: .module, comment: "Scheduled post cancel failure"))
     }
 
     /// Puts refused rows back where they belong — the list is in the order
@@ -223,7 +227,7 @@ public struct SchedulePicker: View {
                     selection: $date, in: earliest...,
                     displayedComponents: [.date, .hourAndMinute]
                 ) {
-                    Text("Send at", comment: "Schedule picker label")
+                    Text("Send at", bundle: .module, comment: "Schedule picker label")
                 }
                 #if os(iOS)
                     .datePickerStyle(.graphical)
@@ -234,18 +238,19 @@ public struct SchedulePicker: View {
                         scheduledAt = nil
                         dismiss()
                     } label: {
-                        Text("Post immediately instead", comment: "Schedule action")
+                        Text(
+                            "Post immediately instead", bundle: .module, comment: "Schedule action")
                     }
                 }
             }
             .formStyle(.grouped)
-            .navigationTitle(Text("Schedule", comment: "Schedule picker title"))
+            .navigationTitle(Text("Schedule", bundle: .module, comment: "Schedule picker title"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -253,7 +258,7 @@ public struct SchedulePicker: View {
                         scheduledAt = max(date, earliest)
                         dismiss()
                     } label: {
-                        Text("Schedule", comment: "Schedule action")
+                        Text("Schedule", bundle: .module, comment: "Schedule action")
                     }
                 }
             }
@@ -285,20 +290,20 @@ struct RescheduleSheet: View {
                     selection: $date, in: earliest...,
                     displayedComponents: [.date, .hourAndMinute]
                 ) {
-                    Text("Send at", comment: "Schedule picker label")
+                    Text("Send at", bundle: .module, comment: "Schedule picker label")
                 }
                 #if os(iOS)
                     .datePickerStyle(.graphical)
                 #endif
             }
             .formStyle(.grouped)
-            .navigationTitle(Text("Reschedule", comment: "Reschedule sheet title"))
+            .navigationTitle(Text("Reschedule", bundle: .module, comment: "Reschedule sheet title"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -306,7 +311,7 @@ struct RescheduleSheet: View {
                         onChoose(max(date, earliest))
                         dismiss()
                     } label: {
-                        Text("Save", comment: "Reschedule action")
+                        Text("Save", bundle: .module, comment: "Reschedule action")
                     }
                 }
             }

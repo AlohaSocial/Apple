@@ -35,16 +35,16 @@ public struct AuthorizedAppsView: View {
 
             if apps.isEmpty && !isLoading && errorMessage == nil {
                 ContentUnavailableView {
-                    Text("No apps", comment: "Empty authorized apps")
+                    Text("No apps", bundle: .module, comment: "Empty authorized apps")
                 } description: {
                     Text(
                         "No authorized applications were returned by your server.",
-                        comment: "Empty authorized apps detail")
+                        bundle: .module, comment: "Empty authorized apps detail")
                 }
             }
         }
         .alohaGround(palette)
-        .navigationTitle(Text("Authorized apps", comment: "Screen title"))
+        .navigationTitle(Text("Authorized apps", bundle: .module, comment: "Screen title"))
         .overlay {
             if isLoading && apps.isEmpty {
                 SkeletonListRow(text: 3)
@@ -53,7 +53,11 @@ public struct AuthorizedAppsView: View {
         .task { await load() }
         .alohaRefreshable { await load() }
         .confirmationDialog(
-            revoking.map { Text("Sign \($0.name) out?", comment: "Revoke app confirmation title") }
+            revoking.map {
+                Text(
+                    "Sign \($0.name) out?", bundle: .module,
+                    comment: "Revoke app confirmation title")
+            }
                 ?? Text(verbatim: ""),
             isPresented: Binding(get: { revoking != nil }, set: { if !$0 { revoking = nil } }),
             titleVisibility: .visible
@@ -62,17 +66,17 @@ public struct AuthorizedAppsView: View {
                 if let app = revoking { Task { await revoke(app) } }
                 revoking = nil
             } label: {
-                Text("Revoke access", comment: "Revoke app action")
+                Text("Revoke access", bundle: .module, comment: "Revoke app action")
             }
             Button(role: .cancel) {
                 revoking = nil
             } label: {
-                Text("Cancel", comment: "Revoke app action")
+                Text("Cancel", bundle: .module, comment: "Revoke app action")
             }
         } message: {
             Text(
                 "This app will lose access to your account. You can authorize it again by signing in.",
-                comment: "Revoke app confirmation detail")
+                bundle: .module, comment: "Revoke app confirmation detail")
         }
     }
 
@@ -84,7 +88,7 @@ public struct AuthorizedAppsView: View {
             Button {
                 Task { await load() }
             } label: {
-                Text("Retry", comment: "Authorized apps retry action")
+                Text("Retry", bundle: .module, comment: "Authorized apps retry action")
             }
             .font(.footnote.weight(.semibold))
             .buttonStyle(.bordered)
@@ -103,7 +107,9 @@ public struct AuthorizedAppsView: View {
             VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
                 Text(
                     app.name.isEmpty
-                        ? String(localized: "Unnamed app", comment: "App without a name") : app.name
+                        ? String(
+                            localized: "Unnamed app", bundle: .module, comment: "App without a name"
+                        ) : app.name
                 )
                 .font(AlohaType.name)
                 if let website = app.website {
@@ -120,7 +126,7 @@ public struct AuthorizedAppsView: View {
                 if let signedIn = app.signedIn ?? app.createdAt {
                     Text(
                         "Signed in \(signedIn, format: .relative(presentation: .named))",
-                        comment: "Authorized app sign-in time"
+                        bundle: .module, comment: "Authorized app sign-in time"
                     )
                     .font(AlohaType.meta)
                     .foregroundStyle(palette.secondaryLabel)
@@ -128,7 +134,7 @@ public struct AuthorizedAppsView: View {
                 if let lastUsed = app.lastUsedAt {
                     Text(
                         "Last used \(lastUsed, format: .relative(presentation: .named))",
-                        comment: "Authorized app last use"
+                        bundle: .module, comment: "Authorized app last use"
                     )
                     .font(AlohaType.meta)
                     .foregroundStyle(palette.secondaryLabel)
@@ -149,13 +155,14 @@ public struct AuthorizedAppsView: View {
                 if pendingRevocation == app.id {
                     ProgressView()
                 } else {
-                    Text("Revoke", comment: "Authorized app action")
+                    Text("Revoke", bundle: .module, comment: "Authorized app action")
                         .font(.footnote.weight(.semibold))
                 }
             }
             .buttonStyle(.bordered)
             .disabled(isLoading || pendingRevocation != nil)
-            .accessibilityLabel(Text("Revoke \(app.name)", comment: "Authorized app action"))
+            .accessibilityLabel(
+                Text("Revoke \(app.name)", bundle: .module, comment: "Authorized app action"))
         }
         .padding(.vertical, AlohaMetrics.space1)
     }
@@ -180,7 +187,9 @@ public struct AuthorizedAppsView: View {
             guard !Task.isCancelled, loadID == request else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Authorized apps could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Authorized apps could not be loaded. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -198,7 +207,8 @@ public struct AuthorizedAppsView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Access could not be revoked. Please try again.")
+                ?? String(
+                    localized: "Access could not be revoked. Please try again.", bundle: .module)
         }
     }
 }

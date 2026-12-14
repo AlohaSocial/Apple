@@ -21,7 +21,7 @@ public struct AlohaLogo: View {
             AlohaWordmark()
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Aloha Social", comment: "App name"))
+        .accessibilityLabel(Text("Aloha Social", bundle: .module, comment: "App name"))
     }
 }
 
@@ -90,7 +90,7 @@ public struct AlohaWordmark: View {
     public init() {}
 
     public var body: some View {
-        Text("Aloha Social", comment: "App name")
+        Text("Aloha Social", bundle: .module, comment: "App name")
             .font(AlohaType.wordmark)
             .tracking(AlohaType.wordmarkTracking)
             .foregroundStyle(palette.label)

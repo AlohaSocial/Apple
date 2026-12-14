@@ -40,14 +40,14 @@ nonisolated public enum PhotoFilter: String, Sendable, Hashable, CaseIterable, I
 
     public var name: String {
         switch self {
-        case .none: String(localized: "Original", comment: "Photo filter")
-        case .mono: String(localized: "Mono", comment: "Photo filter")
-        case .noir: String(localized: "Noir", comment: "Photo filter")
-        case .warm: String(localized: "Warm", comment: "Photo filter")
-        case .cool: String(localized: "Cool", comment: "Photo filter")
-        case .vivid: String(localized: "Vivid", comment: "Photo filter")
-        case .faded: String(localized: "Faded", comment: "Photo filter")
-        case .sepia: String(localized: "Sepia", comment: "Photo filter")
+        case .none: String(localized: "Original", bundle: .module, comment: "Photo filter")
+        case .mono: String(localized: "Mono", bundle: .module, comment: "Photo filter")
+        case .noir: String(localized: "Noir", bundle: .module, comment: "Photo filter")
+        case .warm: String(localized: "Warm", bundle: .module, comment: "Photo filter")
+        case .cool: String(localized: "Cool", bundle: .module, comment: "Photo filter")
+        case .vivid: String(localized: "Vivid", bundle: .module, comment: "Photo filter")
+        case .faded: String(localized: "Faded", bundle: .module, comment: "Photo filter")
+        case .sepia: String(localized: "Sepia", bundle: .module, comment: "Photo filter")
         }
     }
 

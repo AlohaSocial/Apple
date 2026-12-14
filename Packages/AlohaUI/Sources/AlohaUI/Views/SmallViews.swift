@@ -65,7 +65,9 @@ public struct DraftsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(
-                    Text("Opens the draft in the composer", comment: "Drafts row hint")
+                    Text(
+                        "Opens the draft in the composer", bundle: .module,
+                        comment: "Drafts row hint")
                 )
                 .contextMenu { deleteButton(draft) }
                 .accessibilityActions { deleteButton(draft) }
@@ -75,7 +77,7 @@ public struct DraftsView: View {
                 ProfileSectionNote(
                     text: Text(
                         "A post you close without sending is saved here.",
-                        comment: "Drafts explanation"))
+                        bundle: .module, comment: "Drafts explanation"))
             } else if shownDrafts.isEmpty && isLoading {
                 SkeletonListRow(text: 2)
             }
@@ -91,7 +93,7 @@ public struct DraftsView: View {
             Task { await delete([draft]) }
         } label: {
             Label {
-                Text("Delete draft", comment: "Drafts row action")
+                Text("Delete draft", bundle: .module, comment: "Drafts row action")
             } icon: {
                 Image(systemName: "trash")
             }
@@ -112,7 +114,9 @@ public struct DraftsView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(
-                    Text("Opens the draft in the composer", comment: "Drafts row hint"))
+                    Text(
+                        "Opens the draft in the composer", bundle: .module,
+                        comment: "Drafts row hint"))
             }
             .onDelete { offsets in
                 let shown = shownDrafts
@@ -122,11 +126,11 @@ public struct DraftsView: View {
 
             if shownDrafts.isEmpty && !isLoading && errorMessage == nil {
                 ContentUnavailableView {
-                    Text("No drafts", comment: "Empty drafts")
+                    Text("No drafts", bundle: .module, comment: "Empty drafts")
                 } description: {
                     Text(
                         "A post you close without sending is saved here.",
-                        comment: "Drafts explanation")
+                        bundle: .module, comment: "Drafts explanation")
                 }
             }
         }
@@ -136,7 +140,7 @@ public struct DraftsView: View {
                 SkeletonListRow(text: 4)
             }
         }
-        .navigationTitle(Text("Drafts", comment: "Screen title"))
+        .navigationTitle(Text("Drafts", bundle: .module, comment: "Screen title"))
         // Read again whenever sync brought a draft in from another device
         // or took one away (docs/14 §7).
         .task(id: DraftSync.shared.state(for: session.id).revision) { await load() }
@@ -161,7 +165,8 @@ public struct DraftsView: View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
             Text(
                 draft.text.isEmpty
-                    ? String(localized: "Empty draft", comment: "Draft with no text")
+                    ? String(
+                        localized: "Empty draft", bundle: .module, comment: "Draft with no text")
                     : draft.text
             )
             .font(.subheadline)
@@ -171,6 +176,7 @@ public struct DraftsView: View {
                 Label {
                     Text(
                         "Changed on two devices at once. This is the older version, kept so nothing is lost.",
+                        bundle: .module,
                         comment: "Drafts row note on a copy draft sync kept after a conflict")
                 } icon: {
                     Image(systemName: "doc.on.doc")
@@ -183,6 +189,7 @@ public struct DraftsView: View {
                 Label {
                     Text(
                         "^[\(draft.attachmentsLeftOnOtherDevice) attachment](inflect: true) stayed on the device this was written on.",
+                        bundle: .module,
                         comment: "Drafts row note: media that could not sync with the draft")
                 } icon: {
                     Image(systemName: AlohaSymbol.media)
@@ -205,7 +212,9 @@ public struct DraftsView: View {
                 Text(draft.updatedAt, format: .relative(presentation: .named))
                 if draft.queuedForSend {
                     Label {
-                        Text("Will post when you're online", comment: "Queued draft state")
+                        Text(
+                            "Will post when you're online", bundle: .module,
+                            comment: "Queued draft state")
                     } icon: {
                         Image(systemName: AlohaSymbol.offline)
                     }
@@ -214,7 +223,7 @@ public struct DraftsView: View {
                     Label {
                         Text(
                             "^[\(draft.uploadedMediaIDs.count) attachment](inflect: true)",
-                            comment: "Draft attachment count")
+                            bundle: .module, comment: "Draft attachment count")
                     } icon: {
                         Image(systemName: AlohaSymbol.media)
                     }
@@ -268,7 +277,7 @@ public struct DraftsView: View {
                 drafts.removeAll { $0.id == draft.id }
             } catch {
                 errorMessage = String(
-                    localized: "The draft could not be deleted. Please try again.")
+                    localized: "The draft could not be deleted. Please try again.", bundle: .module)
             }
         }
     }
@@ -302,7 +311,7 @@ public struct NotificationRequestsView: View {
 
                     Text(
                         "^[\(request.notificationsCount) activity](inflect: true) held",
-                        comment: "Notification request count"
+                        bundle: .module, comment: "Notification request count"
                     )
                     .font(.caption)
                     .foregroundStyle(palette.secondaryLabel)
@@ -311,7 +320,9 @@ public struct NotificationRequestsView: View {
                         Button {
                             Task { await accept(request) }
                         } label: {
-                            Text("Show these", comment: "Notification request action")
+                            Text(
+                                "Show these", bundle: .module,
+                                comment: "Notification request action")
                         }
                         .buttonStyle(.borderedProminent)
                         .controlSize(.small)
@@ -319,7 +330,9 @@ public struct NotificationRequestsView: View {
                         Button {
                             Task { await dismiss(request) }
                         } label: {
-                            Text("Stop asking", comment: "Notification request action")
+                            Text(
+                                "Stop asking", bundle: .module,
+                                comment: "Notification request action")
                         }
                         .controlSize(.small)
                     }
@@ -328,11 +341,11 @@ public struct NotificationRequestsView: View {
 
             if requests.isEmpty && !isLoading && errorMessage == nil {
                 ContentUnavailableView {
-                    Text("Nothing held", comment: "Empty notification requests")
+                    Text("Nothing held", bundle: .module, comment: "Empty notification requests")
                 } description: {
                     Text(
                         "Activities your policy holds back appear here, one row per sender.",
-                        comment: "Notification requests explanation")
+                        bundle: .module, comment: "Notification requests explanation")
                 }
             }
         }
@@ -342,7 +355,7 @@ public struct NotificationRequestsView: View {
                 SkeletonListRow(person: 4)
             }
         }
-        .navigationTitle(Text("Filtered activities", comment: "Screen title"))
+        .navigationTitle(Text("Filtered activities", bundle: .module, comment: "Screen title"))
         .toolbar {
             // A screenful decided at once: the server takes `id[]` and skips
             // an id that has gone stale, so one old row never loses the rest
@@ -354,7 +367,9 @@ public struct NotificationRequestsView: View {
                             Task { await decideAll(accept: true) }
                         } label: {
                             Label {
-                                Text("Show all", comment: "Notification requests bulk action")
+                                Text(
+                                    "Show all", bundle: .module,
+                                    comment: "Notification requests bulk action")
                             } icon: {
                                 Image(systemName: "checkmark.circle")
                             }
@@ -365,14 +380,16 @@ public struct NotificationRequestsView: View {
                             Label {
                                 Text(
                                     "Stop asking for all",
-                                    comment: "Notification requests bulk action")
+                                    bundle: .module, comment: "Notification requests bulk action")
                             } icon: {
                                 Image(systemName: "xmark.circle")
                             }
                         }
                     } label: {
                         Label {
-                            Text("All requests", comment: "Notification requests bulk menu")
+                            Text(
+                                "All requests", bundle: .module,
+                                comment: "Notification requests bulk menu")
                         } icon: {
                             Image(systemName: "checklist")
                         }
@@ -481,11 +498,13 @@ public struct ResolvingProfileView: View {
                 ProfileView(accountID: accountID, session: session, onAction: onAction)
             } else if failed {
                 ContentUnavailableView {
-                    Text("Couldn't find them", comment: "Profile resolution failure")
+                    Text(
+                        "Couldn't find them", bundle: .module, comment: "Profile resolution failure"
+                    )
                 } description: {
                     Text(
                         "Your server couldn't look up @\(handle).",
-                        comment: "Profile resolution failure detail")
+                        bundle: .module, comment: "Profile resolution failure detail")
                 }
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)

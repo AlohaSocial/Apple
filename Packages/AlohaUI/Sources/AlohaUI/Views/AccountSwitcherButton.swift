@@ -36,7 +36,7 @@ struct AccountMenuButton: View {
                         )
                     }
                 } header: {
-                    Text("Explore", comment: "Account menu section")
+                    Text("Explore", bundle: .module, comment: "Account menu section")
                 }
 
             }
@@ -58,7 +58,7 @@ struct AccountMenuButton: View {
                         openWindow(id: AlohaWindow.settings)
                     } label: {
                         Label {
-                            Text("Settings…", comment: "Account menu item")
+                            Text("Settings…", bundle: .module, comment: "Account menu item")
                         } icon: {
                             Image(systemName: AlohaSymbol.settings)
                         }
@@ -67,7 +67,7 @@ struct AccountMenuButton: View {
                     item("Settings", symbol: AlohaSymbol.settings, route: .settings)
                 #endif
             } header: {
-                Text("Account", comment: "Account menu section")
+                Text("Account", bundle: .module, comment: "Account menu section")
             }
 
             Section {
@@ -84,7 +84,7 @@ struct AccountMenuButton: View {
                     }
                 } label: {
                     Label {
-                        Text("Switch account", comment: "Account switcher action")
+                        Text("Switch account", bundle: .module, comment: "Account switcher action")
                     } icon: {
                         Image(systemName: "person.crop.circle")
                     }
@@ -100,6 +100,7 @@ struct AccountMenuButton: View {
                         Label {
                             Text(
                                 "Sign in again as \(expired.snapshot.bestDisplayName)",
+                                bundle: .module,
                                 comment: "Account menu action for an account whose sign-in expired")
                         } icon: {
                             Image(systemName: AlohaSymbol.warning)
@@ -108,7 +109,7 @@ struct AccountMenuButton: View {
                 }
                 Button(action: onAddAccount) {
                     Label {
-                        Text("Add account…", comment: "Account switcher action")
+                        Text("Add account…", bundle: .module, comment: "Account switcher action")
                     } icon: {
                         Image(systemName: "person.badge.plus")
                     }
@@ -144,13 +145,13 @@ struct AccountMenuButton: View {
         #endif
         .menuIndicator(showsName ? .visible : .hidden)
         .accessibilityLabel(accessibilityLabel)
-        .help(Text("Account", comment: "Account menu section"))
+        .help(Text("Account", bundle: .module, comment: "Account menu section"))
     }
 
     private var accessibilityLabel: Text {
         Text(
             "\(session.snapshot.bestDisplayName), account menu",
-            comment: "Accessibility label for the account drawer toggle")
+            bundle: .module, comment: "Accessibility label for the account drawer toggle")
     }
 
     private func item(
@@ -160,7 +161,7 @@ struct AccountMenuButton: View {
             onOpen(route)
         } label: {
             Label {
-                Text(String(localized: title, comment: "Account menu item"))
+                Text(String(localized: title, bundle: .module, comment: "Account menu item"))
             } icon: {
                 Image(systemName: symbol)
             }

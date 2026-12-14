@@ -168,7 +168,9 @@ struct AppleMusicCardView: View {
                     .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Label {
-                            Text("Apple Music", comment: "Provider line on a song card")
+                            Text(
+                                "Apple Music", bundle: .module,
+                                comment: "Provider line on a song card")
                         } icon: {
                             Image(systemName: "music.note")
                         }
@@ -191,7 +193,9 @@ struct AppleMusicCardView: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityHint(
-                Text("Opens the song in Apple Music.", comment: "Song card accessibility hint"))
+                Text(
+                    "Opens the song in Apple Music.", bundle: .module,
+                    comment: "Song card accessibility hint"))
 
             if song.previewURL != nil {
                 Button {
@@ -207,8 +211,8 @@ struct AppleMusicCardView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(
                     isPlaying
-                        ? Text("Stop preview", comment: "Song card action")
-                        : Text("Play preview", comment: "Song card action"))
+                        ? Text("Stop preview", bundle: .module, comment: "Song card action")
+                        : Text("Play preview", bundle: .module, comment: "Song card action"))
             }
         }
         .padding(AlohaMetrics.space3)

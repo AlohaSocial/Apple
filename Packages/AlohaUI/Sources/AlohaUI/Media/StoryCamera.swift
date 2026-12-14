@@ -34,16 +34,20 @@
                             camera.isDenied
                                 ? String(
                                     localized: "Camera access is off",
-                                    comment: "Story camera state")
+                                    bundle: .module, comment: "Story camera state")
                                 : String(
                                     localized: "Starting camera…",
-                                    comment: "Story camera state")
+                                    bundle: .module, comment: "Story camera state")
                         )
                         .font(.footnote.weight(.medium))
                         if camera.isDenied {
-                            Button("Choose from library", action: onPickLibrary)
-                                .buttonStyle(.bordered)
-                                .tint(.white)
+                            Button(
+                                String(
+                                    localized: "Choose from library", bundle: .module,
+                                    comment: "Story camera action"), action: onPickLibrary
+                            )
+                            .buttonStyle(.bordered)
+                            .tint(.white)
                         }
                     }
                     .foregroundStyle(.white)
@@ -61,11 +65,13 @@
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(
-                            Text("Choose from library", comment: "Story camera action"))
+                            Text(
+                                "Choose from library", bundle: .module,
+                                comment: "Story camera action"))
 
                         Spacer()
 
-                        Text("LIVE", comment: "Story camera badge")
+                        Text("LIVE", bundle: .module, comment: "Story camera badge")
                             .font(.caption2.weight(.bold))
                             .foregroundStyle(.white)
                             .padding(.horizontal, 8)
@@ -93,7 +99,9 @@
                     .buttonStyle(.plain)
                     .disabled(!camera.isReady || isCapturing)
                     .opacity(camera.isReady ? 1 : 0.4)
-                    .accessibilityLabel(Text("Take a photo", comment: "Story camera action"))
+                    .accessibilityLabel(
+                        Text("Take a photo", bundle: .module, comment: "Story camera action")
+                    )
                     .padding(.bottom, AlohaMetrics.space4)
                 }
             }
@@ -104,7 +112,9 @@
                     .strokeBorder(.white.opacity(0.18), lineWidth: 1)
             )
             .accessibilityElement(children: .contain)
-            .accessibilityLabel(Text("Live camera preview", comment: "Short camera"))
+            .accessibilityLabel(
+                Text("Live camera preview", bundle: .module, comment: "Short camera")
+            )
             .accessibilityIdentifier("story.camera")
             .task { await camera.start() }
             .onDisappear { camera.stop() }

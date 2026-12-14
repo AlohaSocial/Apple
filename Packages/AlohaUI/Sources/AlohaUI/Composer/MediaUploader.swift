@@ -148,7 +148,7 @@ public final class ComposerUploader {
             case .needsTranscode(_, let target):
                 errorMessage = String(
                     localized: "That file has to be \(target) for your server.",
-                    comment: "Upload needs a conversion this app cannot do")
+                    bundle: .module, comment: "Upload needs a conversion this app cannot do")
             case let verdict:
                 errorMessage = UploadPreflight.explanation(for: verdict)
             }
@@ -182,7 +182,8 @@ public final class ComposerUploader {
         guard !mimeType.hasPrefix("image/") else {
             guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else {
                 errorMessage = String(
-                    localized: "That upload didn't finish.", comment: "Upload failure")
+                    localized: "That upload didn't finish.", bundle: .module,
+                    comment: "Upload failure")
                 return
             }
             await add(data: data, filename: filename, mimeType: mimeType)
@@ -211,7 +212,7 @@ public final class ComposerUploader {
             if !Task.isCancelled {
                 errorMessage = String(
                     localized: "That video couldn't be prepared.",
-                    comment: "Video export failure")
+                    bundle: .module, comment: "Video export failure")
             }
             return
         }
@@ -220,7 +221,7 @@ public final class ComposerUploader {
         guard let mapped = try? Data(contentsOf: cleaned, options: .alwaysMapped) else {
             progress.finish(ticket, failed: true)
             errorMessage = String(
-                localized: "That upload didn't finish.", comment: "Upload failure")
+                localized: "That upload didn't finish.", bundle: .module, comment: "Upload failure")
             return
         }
         await send(mapped, filename: filename, mimeType: mimeType, ticket: ticket)
@@ -238,7 +239,7 @@ public final class ComposerUploader {
             try data.write(to: url)
         } catch {
             errorMessage = String(
-                localized: "That upload didn't finish.", comment: "Upload failure")
+                localized: "That upload didn't finish.", bundle: .module, comment: "Upload failure")
             return
         }
         await add(fileAt: url, filename: filename, mimeType: mimeType)
@@ -253,7 +254,7 @@ public final class ComposerUploader {
         case .needsTranscode(_, let target):
             errorMessage = String(
                 localized: "That file has to be \(target) for your server.",
-                comment: "Upload needs a conversion this app cannot do")
+                bundle: .module, comment: "Upload needs a conversion this app cannot do")
         case .tooLarge(let size, let limit, let isVideo):
             errorMessage = UploadPreflight.explanation(
                 for: .tooLarge(size: size, limit: limit, isVideo: isVideo))
@@ -300,7 +301,9 @@ public final class ComposerUploader {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "That upload didn't finish.", comment: "Upload failure")
+                ?? String(
+                    localized: "That upload didn't finish.", bundle: .module,
+                    comment: "Upload failure")
         }
     }
 
@@ -385,7 +388,7 @@ public final class ComposerUploader {
                 message.isEmpty
                 ? String(
                     localized: "That file isn't in your Nextcloud files.",
-                    comment: "Nextcloud attach failure")
+                    bundle: .module, comment: "Nextcloud attach failure")
                 : message
         } catch {
             progress.finish(ticket, failed: true)
@@ -529,7 +532,9 @@ public final class ComposerUploader {
                 await session.handle(error)
                 errorMessage =
                     (error as? APIError)?.errorDescription
-                    ?? String(localized: "That upload didn't finish.", comment: "Upload failure")
+                    ?? String(
+                        localized: "That upload didn't finish.", bundle: .module,
+                        comment: "Upload failure")
             }
         #endif
     }

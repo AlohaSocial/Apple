@@ -41,15 +41,15 @@ public struct MemoriesView: View {
                         get: { recap?.enabled ?? false },
                         set: { value in Task { await setRecap(enabled: value) } })
                 ) {
-                    Text("Weekly recap", comment: "Memories setting")
+                    Text("Weekly recap", bundle: .module, comment: "Memories setting")
                 }
                 .disabled(recap == nil || isLoading || isSaving)
             } header: {
-                Text("This week", comment: "Memories section")
+                Text("This week", bundle: .module, comment: "Memories section")
             } footer: {
                 Text(
                     "Once a week, a line at the top of your feed says how much you posted against the week before. Counted on your server, shown to you alone.",
-                    comment: "Weekly recap explanation")
+                    bundle: .module, comment: "Weekly recap explanation")
             }
 
             Section {
@@ -60,13 +60,13 @@ public struct MemoriesView: View {
                 if memories.isEmpty && !isLoading && errorMessage == nil {
                     Text(
                         "Nothing from this day in earlier years.",
-                        comment: "Empty on this day"
+                        bundle: .module, comment: "Empty on this day"
                     )
                     .font(.footnote)
                     .foregroundStyle(palette.secondaryLabel)
                 }
             } header: {
-                Text("On this day", comment: "Memories section")
+                Text("On this day", bundle: .module, comment: "Memories section")
             }
         }
         .alohaGround(palette)
@@ -75,7 +75,7 @@ public struct MemoriesView: View {
                 SkeletonListRow(person: 3)
             }
         }
-        .navigationTitle(Text("Looking back", comment: "Screen title"))
+        .navigationTitle(Text("Looking back", bundle: .module, comment: "Screen title"))
         .task { await load() }
         .alohaRefreshable { await load() }
     }
@@ -88,7 +88,7 @@ public struct MemoriesView: View {
             Button {
                 Task { await load() }
             } label: {
-                Text("Retry", comment: "Memories retry action")
+                Text("Retry", bundle: .module, comment: "Memories retry action")
             }
             .font(.footnote.weight(.semibold))
             .buttonStyle(.bordered)
@@ -119,7 +119,8 @@ public struct MemoriesView: View {
             guard !Task.isCancelled, loadID == request else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Memories could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Memories could not be loaded. Please try again.", bundle: .module)
         }
         // A server without the recap route has no recap; the rest of the
         // screen still loads.
@@ -150,7 +151,8 @@ public struct MemoriesView: View {
             errorMessage =
                 (error as? APIError)?.errorDescription
                 ?? String(
-                    localized: "The weekly recap setting could not be saved. Please try again.")
+                    localized: "The weekly recap setting could not be saved. Please try again.",
+                    bundle: .module)
         }
     }
 }
@@ -178,14 +180,16 @@ struct MemoryRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("\(yearsAgo). \(excerpt)", comment: "Memory row"))
+        .accessibilityLabel(Text("\(yearsAgo). \(excerpt)", bundle: .module, comment: "Memory row"))
     }
 
     private var yearsAgo: String {
         let years = max(
             1,
             Calendar.current.dateComponents([.year], from: status.createdAt, to: Date()).year ?? 1)
-        return String(localized: "^[\(years) year](inflect: true) ago", comment: "Memory age")
+        return String(
+            localized: "^[\(years) year](inflect: true) ago", bundle: .module, comment: "Memory age"
+        )
     }
 
     private var excerpt: String {
@@ -196,7 +200,7 @@ struct MemoryRow: View {
         if plain.isEmpty, !target.mediaAttachments.isEmpty {
             return String(
                 localized: "^[\(target.mediaAttachments.count) attachment](inflect: true)",
-                comment: "Memory with media only")
+                bundle: .module, comment: "Memory with media only")
         }
         return plain.count > 140 ? String(plain.prefix(140)) + "…" : plain
     }
@@ -226,26 +230,29 @@ struct WeeklyRecapSummary: View {
 
     private var headline: Text {
         if recap.thisWeek == 0 {
-            return Text("Nothing posted this week yet.", comment: "Weekly recap headline")
+            return Text(
+                "Nothing posted this week yet.", bundle: .module, comment: "Weekly recap headline")
         }
         return Text(
-            "^[\(recap.thisWeek) post](inflect: true) this week.", comment: "Weekly recap headline")
+            "^[\(recap.thisWeek) post](inflect: true) this week.", bundle: .module,
+            comment: "Weekly recap headline")
     }
 
     private var comparison: Text {
         if recap.lastWeek == 0 && recap.thisWeek == 0 {
-            return Text("Last week was quiet too.", comment: "Weekly recap comparison")
+            return Text(
+                "Last week was quiet too.", bundle: .module, comment: "Weekly recap comparison")
         }
         if recap.thisWeek > recap.lastWeek {
             return Text(
                 "Up from ^[\(recap.lastWeek) post](inflect: true) last week.",
-                comment: "Weekly recap comparison")
+                bundle: .module, comment: "Weekly recap comparison")
         }
         if recap.thisWeek < recap.lastWeek {
             return Text(
                 "Down from ^[\(recap.lastWeek) post](inflect: true) last week.",
-                comment: "Weekly recap comparison")
+                bundle: .module, comment: "Weekly recap comparison")
         }
-        return Text("The same as last week.", comment: "Weekly recap comparison")
+        return Text("The same as last week.", bundle: .module, comment: "Weekly recap comparison")
     }
 }

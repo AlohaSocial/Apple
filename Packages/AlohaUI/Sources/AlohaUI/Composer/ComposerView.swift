@@ -188,7 +188,7 @@ public struct ComposerView: View {
                         isShowingPollEditor = true
                     } label: {
                         Label {
-                            Text("Edit poll", comment: "Composer action")
+                            Text("Edit poll", bundle: .module, comment: "Composer action")
                         } icon: {
                             // Post is greyed out by a poll the server would
                             // refuse; this says where to look.
@@ -237,7 +237,9 @@ public struct ComposerView: View {
                 }
             }
             .alert(
-                Text("Some media has no description", comment: "Alt text warning title"),
+                Text(
+                    "Some media has no description", bundle: .module,
+                    comment: "Alt text warning title"),
                 isPresented: $model.isShowingAltTextWarning
             ) {
                 altTextCoachActions
@@ -247,10 +249,11 @@ public struct ComposerView: View {
                 if model.attachmentsAwaitingReview.isEmpty {
                     Text(
                         "Descriptions let people using a screen reader know what you posted. You can switch this reminder off in Settings.",
-                        comment: "Alt text warning detail")
+                        bundle: .module, comment: "Alt text warning detail")
                 } else {
                     Text(
                         "Suggested descriptions are added only once you accept them. Check each one says what matters in the photo.",
+                        bundle: .module,
                         comment: "Alt text warning detail when suggestions wait for review")
                 }
             }
@@ -267,13 +270,15 @@ public struct ComposerView: View {
             .sheet(isPresented: $isShowingPollEditor) {
                 NavigationStack {
                     ScrollView { pollEditor }
-                        .navigationTitle(Text("Poll", comment: "Poll editor title"))
+                        .navigationTitle(
+                            Text("Poll", bundle: .module, comment: "Poll editor title")
+                        )
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button {
                                     isShowingPollEditor = false
                                 } label: {
-                                    Text("Done", comment: "Sheet action")
+                                    Text("Done", bundle: .module, comment: "Sheet action")
                                 }
                             }
                             ToolbarItem(placement: .cancellationAction) {
@@ -281,7 +286,9 @@ public struct ComposerView: View {
                                     model.pollOptions = []
                                     isShowingPollEditor = false
                                 } label: {
-                                    Text("Remove poll", comment: "Poll editor action")
+                                    Text(
+                                        "Remove poll", bundle: .module,
+                                        comment: "Poll editor action")
                                 }
                             }
                         }
@@ -301,7 +308,7 @@ public struct ComposerView: View {
                             Button {
                                 isShowingDrafts = false
                             } label: {
-                                Text("Cancel", comment: "Sheet action")
+                                Text("Cancel", bundle: .module, comment: "Sheet action")
                             }
                         }
                     }
@@ -321,30 +328,30 @@ public struct ComposerView: View {
             // looked at it, and the person should hear that rather than watch
             // it vanish (the server's own rule for its review queue).
             .alert(
-                Text("Waiting for review", comment: "Held for review title"),
+                Text("Waiting for review", bundle: .module, comment: "Held for review title"),
                 isPresented: $isShowingHeldNotice
             ) {
                 Button {
                     finish(.posted)
                 } label: {
-                    Text("OK", comment: "Held for review action")
+                    Text("OK", bundle: .module, comment: "Held for review action")
                 }
             } message: {
                 Text(
                     "Your post is with a moderator and will appear once it has been looked at. Until then it is on your profile, under Drafts.",
-                    comment: "Held for review detail")
+                    bundle: .module, comment: "Held for review detail")
             }
             // A scheduled post is a success with nothing to show for it yet,
             // so the composer says when it will go out and where to find it
             // rather than vanishing as if the post were already up.
             .alert(
-                Text("Scheduled", comment: "Scheduled post confirmation title"),
+                Text("Scheduled", bundle: .module, comment: "Scheduled post confirmation title"),
                 isPresented: $isShowingScheduledNotice
             ) {
                 Button {
                     finish(.posted)
                 } label: {
-                    Text("OK", comment: "Scheduled post confirmation action")
+                    Text("OK", bundle: .module, comment: "Scheduled post confirmation action")
                 }
             } message: {
                 if let date = model.scheduledFor {
@@ -354,6 +361,7 @@ public struct ComposerView: View {
                         \(date.formatted(.dateTime.weekday().day().month().hour().minute())). \
                         You can change or cancel it on your profile, under Drafts.
                         """,
+                        bundle: .module,
                         comment: "Scheduled post confirmation. The argument is a date and time.")
                 }
             }
@@ -567,13 +575,13 @@ public struct ComposerView: View {
             Button {
                 model.reviewSuggestions()
             } label: {
-                Text("Review suggestions", comment: "Alt text warning action")
+                Text("Review suggestions", bundle: .module, comment: "Alt text warning action")
             }
         } else if let attachment = model.firstUndescribedAttachment {
             Button {
                 model.editDescription(of: attachment)
             } label: {
-                Text("Add a description", comment: "Alt text warning action")
+                Text("Add a description", bundle: .module, comment: "Alt text warning action")
             }
         }
         // Suggestions, not descriptions: nothing is sent from here. What the
@@ -586,17 +594,17 @@ public struct ComposerView: View {
             Button {
                 Task { await model.describeAllImages(environment: environment) }
             } label: {
-                Text("Describe on this device", comment: "Alt text warning action")
+                Text("Describe on this device", bundle: .module, comment: "Alt text warning action")
             }
         }
         Button {
             Task { await send(skippingAltTextCheck: true) }
         } label: {
-            Text("Post anyway", comment: "Alt text warning action")
+            Text("Post anyway", bundle: .module, comment: "Alt text warning action")
         }
         Button(role: .cancel) {
         } label: {
-            Text("Not now", comment: "Alt text warning action")
+            Text("Not now", bundle: .module, comment: "Alt text warning action")
         }
     }
 
@@ -632,7 +640,7 @@ public struct ComposerView: View {
         Button {
             close()
         } label: {
-            Text("Cancel", comment: "Composer action")
+            Text("Cancel", bundle: .module, comment: "Composer action")
                 .foregroundStyle(palette.label)
         }
         .keyboardShortcut(.cancelAction)
@@ -645,7 +653,7 @@ public struct ComposerView: View {
             if model.isPosting {
                 ProgressView()
             } else {
-                Text("Post", comment: "Composer action")
+                Text("Post", bundle: .module, comment: "Composer action")
                     .font(.subheadline.weight(.semibold))
             }
         }

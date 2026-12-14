@@ -24,13 +24,13 @@ enum AlohaTips {
 
 struct SwipeActionsTip: Tip {
     var title: Text {
-        Text("Swipe a post", comment: "Tip title: swipe actions on timeline posts")
+        Text("Swipe a post", bundle: .module, comment: "Tip title: swipe actions on timeline posts")
     }
 
     var message: Text? {
         Text(
             "Swipe from either edge to reply, like, boost or bookmark. You choose which in Settings.",
-            comment: "Tip detail: swipe actions on timeline posts")
+            bundle: .module, comment: "Tip detail: swipe actions on timeline posts")
     }
 
     var image: Image? { Image(systemName: "hand.draw") }
@@ -38,13 +38,13 @@ struct SwipeActionsTip: Tip {
 
 struct ShortsDoubleTapTip: Tip {
     var title: Text {
-        Text("Double-tap to like", comment: "Tip title: double-tap a short")
+        Text("Double-tap to like", bundle: .module, comment: "Tip title: double-tap a short")
     }
 
     var message: Text? {
         Text(
             "Double-tap anywhere on a short to like it without looking for the button.",
-            comment: "Tip detail: double-tap a short")
+            bundle: .module, comment: "Tip detail: double-tap a short")
     }
 
     var image: Image? { Image(systemName: AlohaSymbol.favourite) }
@@ -52,13 +52,13 @@ struct ShortsDoubleTapTip: Tip {
 
 struct PhotosDoubleTapTip: Tip {
     var title: Text {
-        Text("Double-tap to like", comment: "Tip title: double-tap a photo")
+        Text("Double-tap to like", bundle: .module, comment: "Tip title: double-tap a photo")
     }
 
     var message: Text? {
         Text(
             "Double-tap a photo to like it.",
-            comment: "Tip detail: double-tap a photo")
+            bundle: .module, comment: "Tip detail: double-tap a photo")
     }
 
     var image: Image? { Image(systemName: AlohaSymbol.favourite) }
@@ -66,13 +66,14 @@ struct PhotosDoubleTapTip: Tip {
 
 struct TimelineSourceTip: Tip {
     var title: Text {
-        Text("Choose whose posts", comment: "Tip title: the timeline source switch")
+        Text(
+            "Choose whose posts", bundle: .module, comment: "Tip title: the timeline source switch")
     }
 
     var message: Text? {
         Text(
             "Tap the title to switch between the people you follow, your server, and everyone it knows.",
-            comment: "Tip detail: the timeline source menu in the screen title")
+            bundle: .module, comment: "Tip detail: the timeline source menu in the screen title")
     }
 
     var image: Image? { Image(systemName: "person.2") }

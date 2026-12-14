@@ -41,11 +41,13 @@ public struct ModerationView: View {
             if isPermitted == false {
                 Section {
                     ContentUnavailableView {
-                        Text("Not yours to moderate", comment: "Moderation forbidden")
+                        Text(
+                            "Not yours to moderate", bundle: .module,
+                            comment: "Moderation forbidden")
                     } description: {
                         Text(
                             "Only an administrator of this Nextcloud can see reports and act on accounts.",
-                            comment: "Moderation forbidden detail")
+                            bundle: .module, comment: "Moderation forbidden detail")
                     }
                 }
             } else {
@@ -53,7 +55,7 @@ public struct ModerationView: View {
                     NavigationLink(value: Route.moderationReports) {
                         HStack {
                             Label {
-                                Text("Reports", comment: "Moderation section")
+                                Text("Reports", bundle: .module, comment: "Moderation section")
                             } icon: {
                                 Image(systemName: AlohaSymbol.report)
                             }
@@ -72,7 +74,7 @@ public struct ModerationView: View {
 
                     NavigationLink(value: Route.moderationAccounts) {
                         Label {
-                            Text("Accounts", comment: "Moderation section")
+                            Text("Accounts", bundle: .module, comment: "Moderation section")
                         } icon: {
                             Image(systemName: AlohaSymbol.profile)
                         }
@@ -80,7 +82,7 @@ public struct ModerationView: View {
 
                     NavigationLink(value: Route.moderationTrends) {
                         Label {
-                            Text("What may trend", comment: "Moderation section")
+                            Text("What may trend", bundle: .module, comment: "Moderation section")
                         } icon: {
                             Image(systemName: "chart.line.uptrend.xyaxis")
                         }
@@ -88,12 +90,12 @@ public struct ModerationView: View {
                 } footer: {
                     Text(
                         "Everything else an administrator does to this instance — storage, retention, relays, the blocklist — stays in the Nextcloud administration page.",
-                        comment: "Moderation scope explanation")
+                        bundle: .module, comment: "Moderation scope explanation")
                 }
             }
         }
         .alohaGround(palette)
-        .navigationTitle(Text("Moderation", comment: "Screen title"))
+        .navigationTitle(Text("Moderation", bundle: .module, comment: "Screen title"))
         .task { await probe() }
     }
 
@@ -141,10 +143,10 @@ public struct ModerationReportsView: View {
             }
 
             Picker(selection: $showsResolved) {
-                Text("Open", comment: "Reports filter").tag(false)
-                Text("Handled", comment: "Reports filter").tag(true)
+                Text("Open", bundle: .module, comment: "Reports filter").tag(false)
+                Text("Handled", bundle: .module, comment: "Reports filter").tag(true)
             } label: {
-                Text("Show", comment: "Reports filter")
+                Text("Show", bundle: .module, comment: "Reports filter")
             }
             .pickerStyle(.segmented)
 
@@ -162,17 +164,21 @@ public struct ModerationReportsView: View {
                 ContentUnavailableView {
                     Text(
                         showsResolved
-                            ? String(localized: "Nothing handled yet", comment: "Reports empty")
-                            : String(localized: "Nothing to look at", comment: "Reports empty"))
+                            ? String(
+                                localized: "Nothing handled yet", bundle: .module,
+                                comment: "Reports empty")
+                            : String(
+                                localized: "Nothing to look at", bundle: .module,
+                                comment: "Reports empty"))
                 } description: {
                     Text(
                         "Reports from people here and from other servers land in this queue.",
-                        comment: "Reports empty detail")
+                        bundle: .module, comment: "Reports empty detail")
                 }
             }
         }
         .alohaGround(palette)
-        .navigationTitle(Text("Reports", comment: "Screen title"))
+        .navigationTitle(Text("Reports", bundle: .module, comment: "Screen title"))
         .alohaRefreshable { await load() }
         .task(id: showsResolved) { await load() }
     }
@@ -216,11 +222,11 @@ struct ReportSummaryRow: View {
                 }
                 Spacer()
                 if report.actionTaken {
-                    Text("Handled", comment: "Report badge")
+                    Text("Handled", bundle: .module, comment: "Report badge")
                         .font(AlohaType.micro)
                         .foregroundStyle(palette.secondaryLabel)
                 } else if report.isAssigned {
-                    Text("Taken", comment: "Report badge")
+                    Text("Taken", bundle: .module, comment: "Report badge")
                         .font(AlohaType.micro)
                         .foregroundStyle(palette.accent)
                 }
@@ -240,14 +246,17 @@ struct ReportSummaryRow: View {
                         .foregroundStyle(palette.tertiaryLabel)
                 }
                 if report.forwarded {
-                    Text("Forwarded", comment: "Report badge")
+                    Text("Forwarded", bundle: .module, comment: "Report badge")
                         .font(AlohaType.micro)
                         .foregroundStyle(palette.tertiaryLabel)
                 }
                 if !report.statuses.isEmpty {
-                    Text("^[\(report.statuses.count) post](inflect: true)", comment: "Report badge")
-                        .font(AlohaType.micro)
-                        .foregroundStyle(palette.tertiaryLabel)
+                    Text(
+                        "^[\(report.statuses.count) post](inflect: true)", bundle: .module,
+                        comment: "Report badge"
+                    )
+                    .font(AlohaType.micro)
+                    .foregroundStyle(palette.tertiaryLabel)
                 }
             }
         }
@@ -301,25 +310,25 @@ public struct ModerationReportView: View {
                         LabeledContent {
                             Text(verbatim: report.category)
                         } label: {
-                            Text("Category", comment: "Report field")
+                            Text("Category", bundle: .module, comment: "Report field")
                         }
                     }
                     if let created = report.createdAt {
                         LabeledContent {
                             Text(created, format: .dateTime)
                         } label: {
-                            Text("Reported", comment: "Report field")
+                            Text("Reported", bundle: .module, comment: "Report field")
                         }
                     }
                 } header: {
-                    Text("Reported account", comment: "Report section")
+                    Text("Reported account", bundle: .module, comment: "Report section")
                 }
 
                 if !report.comment.isEmpty {
                     Section {
                         Text(report.comment)
                     } header: {
-                        Text("What the reporter said", comment: "Report section")
+                        Text("What the reporter said", bundle: .module, comment: "Report section")
                     }
                 }
 
@@ -332,7 +341,7 @@ public struct ModerationReportView: View {
                         }
                         .buttonStyle(.plain)
                     } header: {
-                        Text("Reported by", comment: "Report section")
+                        Text("Reported by", bundle: .module, comment: "Report section")
                     }
                 }
 
@@ -351,7 +360,7 @@ public struct ModerationReportView: View {
                             .buttonStyle(.plain)
                         }
                     } header: {
-                        Text("The posts", comment: "Report section")
+                        Text("The posts", bundle: .module, comment: "Report section")
                     }
                 }
 
@@ -359,7 +368,7 @@ public struct ModerationReportView: View {
             }
         }
         .alohaGround(palette)
-        .navigationTitle(Text("Report", comment: "Screen title"))
+        .navigationTitle(Text("Report", bundle: .module, comment: "Screen title"))
         // Only while the request runs: a failure used to leave the spinner
         // over an empty screen with nothing to do about it.
         .overlay { if isLoading && report == nil { ProgressView() } }
@@ -377,23 +386,24 @@ public struct ModerationReportView: View {
         Section {
             TextField(
                 text: $note,
-                prompt: Text("Why, for the record", comment: "Moderation note prompt")
+                prompt: Text(
+                    "Why, for the record", bundle: .module, comment: "Moderation note prompt")
             ) {
-                Text("Note", comment: "Moderation field")
+                Text("Note", bundle: .module, comment: "Moderation field")
             }
 
             if let target = report.targetAccount {
                 Button {
                     Task { await act(.silence, on: target.id, report: report) }
                 } label: {
-                    Text("Silence this account", comment: "Moderation action")
+                    Text("Silence this account", bundle: .module, comment: "Moderation action")
                 }
                 .disabled(isWorking)
 
                 Button(role: .destructive) {
                     Task { await act(.suspend, on: target.id, report: report) }
                 } label: {
-                    Text("Suspend this account", comment: "Moderation action")
+                    Text("Suspend this account", bundle: .module, comment: "Moderation action")
                 }
                 .disabled(isWorking)
             }
@@ -402,14 +412,14 @@ public struct ModerationReportView: View {
                 Button {
                     Task { await simple(Endpoint.moderation.reopenReport(report.id)) }
                 } label: {
-                    Text("Reopen", comment: "Moderation action")
+                    Text("Reopen", bundle: .module, comment: "Moderation action")
                 }
                 .disabled(isWorking)
             } else {
                 Button {
                     Task { await simple(Endpoint.moderation.resolveReport(report.id)) }
                 } label: {
-                    Text("Mark handled, no action", comment: "Moderation action")
+                    Text("Mark handled, no action", bundle: .module, comment: "Moderation action")
                 }
                 .disabled(isWorking)
 
@@ -417,24 +427,24 @@ public struct ModerationReportView: View {
                     Button {
                         Task { await simple(Endpoint.moderation.unassignReport(report.id)) }
                     } label: {
-                        Text("Hand it back", comment: "Moderation action")
+                        Text("Hand it back", bundle: .module, comment: "Moderation action")
                     }
                     .disabled(isWorking)
                 } else {
                     Button {
                         Task { await simple(Endpoint.moderation.assignReportToSelf(report.id)) }
                     } label: {
-                        Text("Take this one", comment: "Moderation action")
+                        Text("Take this one", bundle: .module, comment: "Moderation action")
                     }
                     .disabled(isWorking)
                 }
             }
         } header: {
-            Text("Decide", comment: "Report section")
+            Text("Decide", bundle: .module, comment: "Report section")
         } footer: {
             Text(
                 "Silencing keeps an account's posts from anyone who does not follow it. Suspending stops them being delivered or shown at all. Either way the report is marked handled.",
-                comment: "Moderation decisions explanation")
+                bundle: .module, comment: "Moderation decisions explanation")
         }
     }
 
@@ -455,7 +465,8 @@ public struct ModerationReportView: View {
             errorMessage =
                 (error as? APIError)?.errorDescription
                 ?? String(
-                    localized: "The report could not be opened.", comment: "Report load failure")
+                    localized: "The report could not be opened.", bundle: .module,
+                    comment: "Report load failure")
         }
     }
 

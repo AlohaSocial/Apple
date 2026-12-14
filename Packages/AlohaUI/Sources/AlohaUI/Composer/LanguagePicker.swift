@@ -26,12 +26,12 @@ struct LanguagePicker: View {
 
     var body: some View {
         Picker(selection: $language) {
-            Text("Not set", comment: "Language picker option").tag(String?.none)
+            Text("Not set", bundle: .module, comment: "Language picker option").tag(String?.none)
             ForEach(options, id: \.self) { code in
                 Text(Self.name(for: code)).tag(String?.some(code))
             }
         } label: {
-            Text("Language", comment: "Composer picker")
+            Text("Language", bundle: .module, comment: "Composer picker")
         }
         .pickerStyle(.inline)
     }

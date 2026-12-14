@@ -39,19 +39,23 @@ struct FilterPostView: View {
                 } footer: {
                     Text(
                         "A filter that covers this post hides it or warns about it wherever the filter applies, whatever its words.",
-                        comment: "Filter this post explanation")
+                        bundle: .module, comment: "Filter this post explanation")
                 }
             }
 
             Section {
                 TextField(
-                    String(localized: "Name of the filter", comment: "Filter this post field"),
+                    String(
+                        localized: "Name of the filter", bundle: .module,
+                        comment: "Filter this post field"),
                     text: $newTitle)
                 Picker(selection: $newAction) {
-                    Text("Hide it", comment: "Filter action").tag(FilterAction.hide)
-                    Text("Warn me", comment: "Filter action").tag(FilterAction.warn)
+                    Text("Hide it", bundle: .module, comment: "Filter action").tag(
+                        FilterAction.hide)
+                    Text("Warn me", bundle: .module, comment: "Filter action").tag(
+                        FilterAction.warn)
                 } label: {
-                    Text("When it appears", comment: "Filter action picker")
+                    Text("When it appears", bundle: .module, comment: "Filter action picker")
                 }
                 Button {
                     Task { await createAndAdd() }
@@ -60,18 +64,19 @@ struct FilterPostView: View {
                         ProgressView()
                     } else {
                         Text(
-                            "Make the filter and add this post", comment: "Filter this post action")
+                            "Make the filter and add this post", bundle: .module,
+                            comment: "Filter this post action")
                     }
                 }
                 .disabled(
                     newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                         || busy.contains(Self.newFilterKey))
             } header: {
-                Text("A new filter", comment: "Filter this post section")
+                Text("A new filter", bundle: .module, comment: "Filter this post section")
             }
         }
         .alohaGround(palette)
-        .navigationTitle(Text("Filter this post", comment: "Screen title"))
+        .navigationTitle(Text("Filter this post", bundle: .module, comment: "Screen title"))
         .overlay {
             if isLoading && filters.isEmpty { SkeletonListRow(text: 3) }
         }
@@ -89,7 +94,7 @@ struct FilterPostView: View {
                         .foregroundStyle(palette.label)
                     Text(
                         "^[\(filter.keywords.count) word](inflect: true), ^[\(filter.statuses.count) post](inflect: true)",
-                        comment: "Filter this post row detail"
+                        bundle: .module, comment: "Filter this post row detail"
                     )
                     .font(.footnote)
                     .foregroundStyle(palette.secondaryLabel)
@@ -123,7 +128,7 @@ struct FilterPostView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "Your filters could not be loaded.",
-                    comment: "Filter this post load failure")
+                    bundle: .module, comment: "Filter this post load failure")
         }
     }
 
@@ -148,7 +153,7 @@ struct FilterPostView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "The filter could not be changed. Please try again.",
-                    comment: "Filter this post failure")
+                    bundle: .module, comment: "Filter this post failure")
         }
     }
 
@@ -177,7 +182,7 @@ struct FilterPostView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "The filter could not be made. Please try again.",
-                    comment: "Filter this post create failure")
+                    bundle: .module, comment: "Filter this post create failure")
         }
     }
 

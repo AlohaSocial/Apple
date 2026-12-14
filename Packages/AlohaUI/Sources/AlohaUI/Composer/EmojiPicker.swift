@@ -40,11 +40,11 @@ struct EmojiPicker: View {
                     ProgressView().padding(.top, AlohaMetrics.space5)
                 } else if emoji.isEmpty {
                     ContentUnavailableView {
-                        Text("No custom emoji", comment: "Emoji picker empty")
+                        Text("No custom emoji", bundle: .module, comment: "Emoji picker empty")
                     } description: {
                         Text(
                             "This server hasn't published any.",
-                            comment: "Emoji picker empty detail")
+                            bundle: .module, comment: "Emoji picker empty detail")
                     }
                     .padding(.top, AlohaMetrics.space5)
                 } else {
@@ -83,8 +83,11 @@ struct EmojiPicker: View {
                     .padding(.vertical, AlohaMetrics.space3)
                 }
             }
-            .searchable(text: $query, prompt: Text("Search emoji", comment: "Emoji search prompt"))
-            .navigationTitle(Text("Custom emoji", comment: "Screen title"))
+            .searchable(
+                text: $query,
+                prompt: Text("Search emoji", bundle: .module, comment: "Emoji search prompt")
+            )
+            .navigationTitle(Text("Custom emoji", bundle: .module, comment: "Screen title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -93,7 +96,7 @@ struct EmojiPicker: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                 }
             }

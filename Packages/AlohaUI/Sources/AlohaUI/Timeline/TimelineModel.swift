@@ -1130,7 +1130,9 @@ public final class TimelineModel {
         isOffline = false
         errorMessage =
             (error as? APIError)?.errorDescription
-            ?? String(localized: "Something went wrong.", comment: "Generic timeline error")
+            ?? String(
+                localized: "Something went wrong.", bundle: .module,
+                comment: "Generic timeline error")
     }
 }
 

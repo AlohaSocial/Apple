@@ -83,7 +83,7 @@ struct StatusRowInteractions: ViewModifier {
         case .reply:
             swipe(.reply(status), tint: palette.accent) {
                 Label {
-                    Text("Reply", comment: "Swipe action on a post")
+                    Text("Reply", bundle: .module, comment: "Swipe action on a post")
                 } icon: {
                     Image(systemName: AlohaSymbol.reply)
                 }
@@ -92,9 +92,9 @@ struct StatusRowInteractions: ViewModifier {
             swipe(.favourite(status), tint: palette.favourite) {
                 Label {
                     if displayed.favourited {
-                        Text("Unlike", comment: "Swipe action on a post")
+                        Text("Unlike", bundle: .module, comment: "Swipe action on a post")
                     } else {
-                        Text("Like", comment: "Swipe action on a post")
+                        Text("Like", bundle: .module, comment: "Swipe action on a post")
                     }
                 } icon: {
                     Image(
@@ -106,9 +106,9 @@ struct StatusRowInteractions: ViewModifier {
             swipe(.boost(status), tint: palette.boost) {
                 Label {
                     if displayed.reblogged {
-                        Text("Undo boost", comment: "Swipe action on a post")
+                        Text("Undo boost", bundle: .module, comment: "Swipe action on a post")
                     } else {
-                        Text("Boost", comment: "Swipe action on a post")
+                        Text("Boost", bundle: .module, comment: "Swipe action on a post")
                     }
                 } icon: {
                     Image(systemName: AlohaSymbol.boost)
@@ -118,9 +118,9 @@ struct StatusRowInteractions: ViewModifier {
             swipe(.bookmark(status), tint: palette.bookmark) {
                 Label {
                     if displayed.bookmarked {
-                        Text("Remove bookmark", comment: "Swipe action on a post")
+                        Text("Remove bookmark", bundle: .module, comment: "Swipe action on a post")
                     } else {
-                        Text("Bookmark", comment: "Swipe action on a post")
+                        Text("Bookmark", bundle: .module, comment: "Swipe action on a post")
                     }
                 } icon: {
                     Image(

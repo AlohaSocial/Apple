@@ -100,7 +100,9 @@ public struct ProfileView: View {
                 content(account)
             } else if let errorMessage {
                 ContentUnavailableView {
-                    Text("Couldn't load this profile", comment: "Profile error title")
+                    Text(
+                        "Couldn't load this profile", bundle: .module,
+                        comment: "Profile error title")
                 } description: {
                     Text(errorMessage)
                 }
@@ -117,47 +119,53 @@ public struct ProfileView: View {
         .task { await load() }
         .alohaRefreshable { await load() }
         .alert(
-            Text("Note about this account", comment: "Account note alert title"),
+            Text("Note about this account", bundle: .module, comment: "Account note alert title"),
             isPresented: $isEditingNote
         ) {
             TextField(
-                String(localized: "Only you can see this", comment: "Account note placeholder"),
+                String(
+                    localized: "Only you can see this", bundle: .module,
+                    comment: "Account note placeholder"),
                 text: $noteDraft)
             Button {
                 Task { await saveNote() }
             } label: {
-                Text("Save", comment: "Account note action")
+                Text("Save", bundle: .module, comment: "Account note action")
             }
             Button(role: .cancel) {
             } label: {
-                Text("Cancel", comment: "Account note action")
+                Text("Cancel", bundle: .module, comment: "Account note action")
             }
         }
         .confirmationDialog(
-            Text("Block everyone on \(account?.host ?? "")?", comment: "Domain block title"),
+            Text(
+                "Block everyone on \(account?.host ?? "")?", bundle: .module,
+                comment: "Domain block title"),
             isPresented: $isConfirmingDomainBlock, titleVisibility: .visible
         ) {
             Button(role: .destructive) {
                 Task { await blockDomain() }
             } label: {
-                Text("Block domain", comment: "Domain block action")
+                Text("Block domain", bundle: .module, comment: "Domain block action")
             }
         } message: {
             Text(
                 "You will not see posts from that server, and its people cannot follow you.",
-                comment: "Domain block detail")
+                bundle: .module, comment: "Domain block detail")
         }
         .confirmationDialog(
-            Text("Remove this follower?", comment: "Remove follower title"),
+            Text("Remove this follower?", bundle: .module, comment: "Remove follower title"),
             isPresented: $isConfirmingRemoveFollower, titleVisibility: .visible
         ) {
             Button(role: .destructive) {
                 Task { await update(with: Endpoint.profile.removeFromFollowers(accountID)) }
             } label: {
-                Text("Remove from followers", comment: "Remove follower action")
+                Text("Remove from followers", bundle: .module, comment: "Remove follower action")
             }
         } message: {
-            Text("They are not told, and can follow you again.", comment: "Remove follower detail")
+            Text(
+                "They are not told, and can follow you again.", bundle: .module,
+                comment: "Remove follower detail")
         }
         .fullScreenCoverIfAvailable(
             item: Binding(
@@ -266,14 +274,15 @@ public struct ProfileView: View {
 
     private func title(for tab: Tab) -> Text {
         switch tab {
-        case .posts: Text("Posts", comment: "Profile tab")
-        case .photos: Text("Photos", comment: "Profile tab")
-        case .videos: Text("Videos", comment: "Profile tab")
-        case .collections: Text("Collections", comment: "Profile tab")
-        case .tagged: Text("Tagged", comment: "Profile tab")
-        case .saved: Text("Saved", comment: "Profile tab, own profile only")
-        case .drafts: Text("Drafts", comment: "Profile tab, own profile only")
-        case .statistics: Text("Statistics", comment: "Profile tab, own profile only")
+        case .posts: Text("Posts", bundle: .module, comment: "Profile tab")
+        case .photos: Text("Photos", bundle: .module, comment: "Profile tab")
+        case .videos: Text("Videos", bundle: .module, comment: "Profile tab")
+        case .collections: Text("Collections", bundle: .module, comment: "Profile tab")
+        case .tagged: Text("Tagged", bundle: .module, comment: "Profile tab")
+        case .saved: Text("Saved", bundle: .module, comment: "Profile tab, own profile only")
+        case .drafts: Text("Drafts", bundle: .module, comment: "Profile tab, own profile only")
+        case .statistics:
+            Text("Statistics", bundle: .module, comment: "Profile tab, own profile only")
         }
     }
 
@@ -309,10 +318,14 @@ public struct ProfileView: View {
     /// Favorites or Bookmarks, the switch the web's Saved tab has.
     private var savedSwitch: some View {
         Picker(selection: $savedKind) {
-            Text("Favorites", comment: "Profile Saved tab switch").tag(SavedKind.favorites)
-            Text("Bookmarks", comment: "Profile Saved tab switch").tag(SavedKind.bookmarks)
+            Text("Favorites", bundle: .module, comment: "Profile Saved tab switch").tag(
+                SavedKind.favorites)
+            Text("Bookmarks", bundle: .module, comment: "Profile Saved tab switch").tag(
+                SavedKind.bookmarks)
         } label: {
-            Text("Which saved posts to show", comment: "Profile Saved tab switch label")
+            Text(
+                "Which saved posts to show", bundle: .module,
+                comment: "Profile Saved tab switch label")
         }
         .pickerStyle(.segmented)
         .labelsHidden()
@@ -361,11 +374,11 @@ public struct ProfileView: View {
                 .accessibilityLabel(
                     Text(
                         "Showing posts tagged \(taggedFilter). Show all posts",
-                        comment: "Profile hashtag filter chip"))
+                        bundle: .module, comment: "Profile hashtag filter chip"))
             }
             Spacer(minLength: 0)
             Toggle(isOn: $showsBoosts) {
-                Text("Boosts", comment: "Profile posts filter switch")
+                Text("Boosts", bundle: .module, comment: "Profile posts filter switch")
                     .font(.footnote)
             }
             .toggleStyle(.button)
@@ -374,7 +387,7 @@ public struct ProfileView: View {
             .accessibilityHint(
                 Text(
                     "Shows or hides the posts this account boosted.",
-                    comment: "Profile boosts switch hint"))
+                    bundle: .module, comment: "Profile boosts switch hint"))
         }
         .padding(.horizontal, AlohaMetrics.space4)
         .padding(.vertical, AlohaMetrics.space1)
@@ -384,7 +397,7 @@ public struct ProfileView: View {
     /// endorsements: the ones they would point a stranger to.
     private var endorsedStrip: some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-            Text("People you feature", comment: "Profile section")
+            Text("People you feature", bundle: .module, comment: "Profile section")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(palette.secondaryLabel)
                 .padding(.horizontal, AlohaMetrics.space4)
@@ -452,14 +465,18 @@ public struct ProfileView: View {
                                     .font(.caption)
                                     .foregroundStyle(palette.tertiaryLabel)
                                     .accessibilityLabel(
-                                        Text("Approves followers", comment: "Locked account badge"))
+                                        Text(
+                                            "Approves followers", bundle: .module,
+                                            comment: "Locked account badge"))
                             }
                             if account.bot {
                                 Image(systemName: "gearshape.2")
                                     .font(.caption)
                                     .foregroundStyle(palette.tertiaryLabel)
                                     .accessibilityLabel(
-                                        Text("Automated account", comment: "Bot badge"))
+                                        Text(
+                                            "Automated account", bundle: .module,
+                                            comment: "Bot badge"))
                             }
                             if let verification = account.verification {
                                 verificationBadge(verification)
@@ -473,7 +490,7 @@ public struct ProfileView: View {
                     Spacer()
                     if isOwn {
                         NavigationLink(value: Route.editProfile) {
-                            Text("Edit profile", comment: "Profile action")
+                            Text("Edit profile", bundle: .module, comment: "Profile action")
                         }
                         .buttonStyle(.bordered)
                         .controlSize(.small)
@@ -494,7 +511,9 @@ public struct ProfileView: View {
                 if let supportLink = account.supportLink {
                     Link(destination: supportLink) {
                         Label {
-                            Text("Support \(account.bestDisplayName)", comment: "Profile action")
+                            Text(
+                                "Support \(account.bestDisplayName)", bundle: .module,
+                                comment: "Profile action")
                         } icon: {
                             Image(systemName: "heart.circle")
                         }
@@ -527,7 +546,7 @@ public struct ProfileView: View {
                 Text(verbatim: "·").accessibilityHidden(true)
                 Text(pronouns)
                     .accessibilityLabel(
-                        Text("Pronouns: \(pronouns)", comment: "Profile pronouns"))
+                        Text("Pronouns: \(pronouns)", bundle: .module, comment: "Profile pronouns"))
             }
         }
         .font(.subheadline)
@@ -543,15 +562,17 @@ public struct ProfileView: View {
             .foregroundStyle(palette.accent)
             .accessibilityLabel(
                 verification.by.isEmpty
-                    ? Text("Verified", comment: "Verified account badge")
+                    ? Text("Verified", bundle: .module, comment: "Verified account badge")
                     : Text(
-                        "Verified by \(verification.by)", comment: "Verified account badge")
+                        "Verified by \(verification.by)", bundle: .module,
+                        comment: "Verified account badge")
             )
             .help(
                 verification.by.isEmpty
-                    ? Text("Verified", comment: "Verified account badge")
+                    ? Text("Verified", bundle: .module, comment: "Verified account badge")
                     : Text(
-                        "Verified by \(verification.by)", comment: "Verified account badge"))
+                        "Verified by \(verification.by)", bundle: .module,
+                        comment: "Verified account badge"))
     }
 
     private func blueskyLine(_ bluesky: BlueskyAccountReference) -> some View {
@@ -565,7 +586,9 @@ public struct ProfileView: View {
         .foregroundStyle(palette.secondaryLabel)
         .lineLimit(1)
         .accessibilityLabel(
-            Text("On Bluesky as \(bluesky.displayHandle)", comment: "Profile Bluesky handle"))
+            Text(
+                "On Bluesky as \(bluesky.displayHandle)", bundle: .module,
+                comment: "Profile Bluesky handle"))
 
         return Group {
             if let url = bluesky.url {
@@ -596,7 +619,8 @@ public struct ProfileView: View {
         if stories.isEmpty {
             AvatarView(account: account, size: 72)
                 .accessibilityElement()
-                .accessibilityLabel(Text("Profile picture", comment: "Profile avatar"))
+                .accessibilityLabel(
+                    Text("Profile picture", bundle: .module, comment: "Profile avatar"))
         } else {
             let allSeen = stories.allSatisfy(\.seen)
             Button {
@@ -619,7 +643,9 @@ public struct ProfileView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(
-                Text("Play \(account.bestDisplayName)'s shorts", comment: "Profile stories ring"))
+                Text(
+                    "Play \(account.bestDisplayName)'s shorts", bundle: .module,
+                    comment: "Profile stories ring"))
         }
     }
 
@@ -628,19 +654,22 @@ public struct ProfileView: View {
         if let relationship, !isOwn {
             HStack(spacing: AlohaMetrics.space2) {
                 if relationship.followedBy {
-                    badge(Text("Follows you", comment: "Relationship badge"))
+                    badge(Text("Follows you", bundle: .module, comment: "Relationship badge"))
                 }
                 if relationship.endorsed {
-                    badge(Text("Featured on your profile", comment: "Relationship badge"))
+                    badge(
+                        Text(
+                            "Featured on your profile", bundle: .module,
+                            comment: "Relationship badge"))
                 }
                 if relationship.blocking {
-                    badge(Text("Blocked", comment: "Relationship badge"))
+                    badge(Text("Blocked", bundle: .module, comment: "Relationship badge"))
                 }
                 if relationship.muting {
-                    badge(Text("Muted", comment: "Relationship badge"))
+                    badge(Text("Muted", bundle: .module, comment: "Relationship badge"))
                 }
                 if relationship.domainBlocking {
-                    badge(Text("Domain blocked", comment: "Relationship badge"))
+                    badge(Text("Domain blocked", bundle: .module, comment: "Relationship badge"))
                 }
             }
         }
@@ -663,7 +692,7 @@ public struct ProfileView: View {
                 Image(systemName: "note.text")
                     .foregroundStyle(palette.accent)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Your note", comment: "Private account note heading")
+                    Text("Your note", bundle: .module, comment: "Private account note heading")
                         .font(AlohaType.micro)
                         .foregroundStyle(palette.secondaryLabel)
                     Text(note)
@@ -680,7 +709,8 @@ public struct ProfileView: View {
                 in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerSmall, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("Your note: \(note). Edit", comment: "Private account note"))
+        .accessibilityLabel(
+            Text("Your note: \(note). Edit", bundle: .module, comment: "Private account note"))
     }
 
     private func stats(_ account: Account) -> some View {
@@ -688,17 +718,19 @@ public struct ProfileView: View {
         // navigable either way (docs/05 §4).
         let showsCounts = session.settings.showPopularityCounts
         return HStack(spacing: AlohaMetrics.space4) {
-            stat(showsCounts ? account.statusesCount : nil, Text("Posts", comment: "Profile stat"))
+            stat(
+                showsCounts ? account.statusesCount : nil,
+                Text("Posts", bundle: .module, comment: "Profile stat"))
             NavigationLink(value: Route.following(accountID: accountID)) {
                 stat(
                     showsCounts ? account.followingCount : nil,
-                    Text("Following", comment: "Profile stat"))
+                    Text("Following", bundle: .module, comment: "Profile stat"))
             }
             .buttonStyle(.plain)
             NavigationLink(value: Route.followers(accountID: accountID)) {
                 stat(
                     showsCounts ? account.followersCount : nil,
-                    Text("Followers", comment: "Profile stat"))
+                    Text("Followers", bundle: .module, comment: "Profile stat"))
             }
             .buttonStyle(.plain)
         }
@@ -741,12 +773,16 @@ public struct ProfileView: View {
         let listed = Text(names.formatted(.list(type: .and)))
         if rest > 0 {
             let others = Text(
-                "^[\(rest) other](inflect: true)", comment: "Familiar followers count")
+                "^[\(rest) other](inflect: true)", bundle: .module,
+                comment: "Familiar followers count")
             return Text(
-                "Followed by \(listed) and \(others) you follow", comment: "Familiar followers line"
+                "Followed by \(listed) and \(others) you follow", bundle: .module,
+                comment: "Familiar followers line"
             )
         }
-        return Text("Followed by \(listed), whom you follow", comment: "Familiar followers line")
+        return Text(
+            "Followed by \(listed), whom you follow", bundle: .module,
+            comment: "Familiar followers line")
     }
 
     private func fieldsTable(_ account: Account) -> some View {
@@ -767,7 +803,8 @@ public struct ProfileView: View {
                         Image(systemName: "checkmark.seal.fill")
                             .font(.caption)
                             .foregroundStyle(palette.boost)
-                            .accessibilityLabel(Text("Verified link", comment: "Profile field"))
+                            .accessibilityLabel(
+                                Text("Verified link", bundle: .module, comment: "Profile field"))
                     }
                 }
             }
@@ -817,19 +854,23 @@ public struct ProfileView: View {
                     .contextMenu {
                         NavigationLink(value: Route.hashtag(tag.name)) {
                             Label {
-                                Text("Open #\(tag.name) everywhere", comment: "Featured tag menu")
+                                Text(
+                                    "Open #\(tag.name) everywhere", bundle: .module,
+                                    comment: "Featured tag menu")
                             } icon: {
                                 Image(systemName: "number")
                             }
                         }
                     }
                     .accessibilityLabel(
-                        Text("Featured hashtag \(tag.name)", comment: "Featured tag chip")
+                        Text(
+                            "Featured hashtag \(tag.name)", bundle: .module,
+                            comment: "Featured tag chip")
                     )
                     .accessibilityHint(
                         Text(
                             "Shows this account's posts with the hashtag.",
-                            comment: "Featured tag chip hint")
+                            bundle: .module, comment: "Featured tag chip hint")
                     )
                     .accessibilityAddTraits(isPicked ? [.isButton, .isSelected] : .isButton)
                 }
@@ -848,14 +889,14 @@ public struct ProfileView: View {
                 if let since = highlights.since {
                     Text(
                         "Here since \(since.formatted(.dateTime.month(.wide).year()))",
-                        comment: "Profile highlights join line"
+                        bundle: .module, comment: "Profile highlights join line"
                     )
                     .font(.caption)
                     .foregroundStyle(palette.secondaryLabel)
                 }
                 Text(
                     "^[\(highlights.total) post](inflect: true) in the last twelve weeks",
-                    comment: "Profile highlights count"
+                    bundle: .module, comment: "Profile highlights count"
                 )
                 .font(.footnote.weight(.medium))
                 rhythmText(highlights.rhythm)
@@ -874,10 +915,10 @@ public struct ProfileView: View {
 
     private func rhythmText(_ rhythm: ProfileHighlights.Rhythm) -> Text {
         switch rhythm {
-        case .quiet: Text("Quiet lately", comment: "Posting rhythm")
-        case .busier: Text("Busier than usual", comment: "Posting rhythm")
-        case .slowing: Text("Slowing down", comment: "Posting rhythm")
-        case .steady: Text("Posting steadily", comment: "Posting rhythm")
+        case .quiet: Text("Quiet lately", bundle: .module, comment: "Posting rhythm")
+        case .busier: Text("Busier than usual", bundle: .module, comment: "Posting rhythm")
+        case .slowing: Text("Slowing down", bundle: .module, comment: "Posting rhythm")
+        case .steady: Text("Posting steadily", bundle: .module, comment: "Posting rhythm")
         }
     }
 
@@ -885,18 +926,39 @@ public struct ProfileView: View {
         let points = Array(weeks.enumerated())
         return Chart {
             ForEach(points, id: \.offset) { point in
-                AreaMark(x: .value("Week", point.offset), y: .value("Posts", point.element))
-                    .foregroundStyle(palette.accent.opacity(0.12))
-                    .interpolationMethod(.catmullRom)
-                LineMark(x: .value("Week", point.offset), y: .value("Posts", point.element))
-                    .foregroundStyle(palette.accent)
-                    .interpolationMethod(.catmullRom)
-                    .lineStyle(StrokeStyle(lineWidth: 1.5))
+                AreaMark(
+                    x: .value(
+                        String(localized: "Week", bundle: .module, comment: "Chart axis"),
+                        point.offset),
+                    y: .value(
+                        String(localized: "Posts", bundle: .module, comment: "Chart axis"),
+                        point.element)
+                )
+                .foregroundStyle(palette.accent.opacity(0.12))
+                .interpolationMethod(.catmullRom)
+                LineMark(
+                    x: .value(
+                        String(localized: "Week", bundle: .module, comment: "Chart axis"),
+                        point.offset),
+                    y: .value(
+                        String(localized: "Posts", bundle: .module, comment: "Chart axis"),
+                        point.element)
+                )
+                .foregroundStyle(palette.accent)
+                .interpolationMethod(.catmullRom)
+                .lineStyle(StrokeStyle(lineWidth: 1.5))
             }
             if let last = points.last {
-                PointMark(x: .value("Week", last.offset), y: .value("Posts", last.element))
-                    .foregroundStyle(palette.accent)
-                    .symbolSize(20)
+                PointMark(
+                    x: .value(
+                        String(localized: "Week", bundle: .module, comment: "Chart axis"),
+                        last.offset),
+                    y: .value(
+                        String(localized: "Posts", bundle: .module, comment: "Chart axis"),
+                        last.element)
+                )
+                .foregroundStyle(palette.accent)
+                .symbolSize(20)
             }
         }
         .chartXAxis(.hidden)
@@ -909,7 +971,7 @@ public struct ProfileView: View {
     private var pinnedStrip: some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
             Label {
-                Text("Pinned", comment: "Pinned posts section")
+                Text("Pinned", bundle: .module, comment: "Pinned posts section")
             } icon: {
                 Image(systemName: AlohaSymbol.pin)
             }
@@ -942,7 +1004,9 @@ public struct ProfileView: View {
                     target.hasContentWarning
                         ? target.spoilerText
                         : plain.isEmpty
-                            ? String(localized: "Media post", comment: "Pinned card without text")
+                            ? String(
+                                localized: "Media post", bundle: .module,
+                                comment: "Pinned card without text")
                             : plain
                 )
                 .font(.footnote)
@@ -992,7 +1056,7 @@ public struct ProfileView: View {
                             .lineLimit(1)
                         Text(
                             "^[\(collection.postCount) post](inflect: true)",
-                            comment: "Collection post count"
+                            bundle: .module, comment: "Collection post count"
                         )
                         .font(.caption)
                         .foregroundStyle(palette.secondaryLabel)
@@ -1005,9 +1069,11 @@ public struct ProfileView: View {
         .overlay {
             if collections.isEmpty {
                 ContentUnavailableView {
-                    Text("No collections", comment: "Empty collections")
+                    Text("No collections", bundle: .module, comment: "Empty collections")
                 } description: {
-                    Text("Collections group photos together.", comment: "Collections explanation")
+                    Text(
+                        "Collections group photos together.", bundle: .module,
+                        comment: "Collections explanation")
                 }
                 .padding(.top, AlohaMetrics.space6)
             }
@@ -1028,9 +1094,9 @@ public struct ProfileView: View {
 
     private var followTitle: Text {
         switch followState {
-        case .following: Text("Following", comment: "Profile action")
-        case .requested: Text("Requested", comment: "Profile action")
-        case .notFollowing: Text("Follow", comment: "Profile action")
+        case .following: Text("Following", bundle: .module, comment: "Profile action")
+        case .requested: Text("Requested", bundle: .module, comment: "Profile action")
+        case .notFollowing: Text("Follow", bundle: .module, comment: "Profile action")
         }
     }
 
@@ -1070,17 +1136,24 @@ public struct ProfileView: View {
                 } label: {
                     Text(
                         relationship?.showingReblogs == true
-                            ? String(localized: "Hide boosts", comment: "Profile action")
-                            : String(localized: "Show boosts", comment: "Profile action"))
+                            ? String(
+                                localized: "Hide boosts", bundle: .module, comment: "Profile action"
+                            )
+                            : String(
+                                localized: "Show boosts", bundle: .module, comment: "Profile action"
+                            ))
                 }
                 Button {
                     Task { await toggleNotify() }
                 } label: {
                     Text(
                         relationship?.notifying == true
-                            ? String(localized: "Stop notifying me", comment: "Profile action")
+                            ? String(
+                                localized: "Stop notifying me", bundle: .module,
+                                comment: "Profile action")
                             : String(
-                                localized: "Notify me about posts", comment: "Profile action"))
+                                localized: "Notify me about posts", bundle: .module,
+                                comment: "Profile action"))
                 }
                 Button {
                     Task { await toggleEndorse() }
@@ -1089,9 +1162,10 @@ public struct ProfileView: View {
                         relationship?.endorsed == true
                             ? String(
                                 localized: "Don't feature on my profile",
-                                comment: "Profile action")
+                                bundle: .module, comment: "Profile action")
                             : String(
-                                localized: "Feature on my profile", comment: "Profile action"))
+                                localized: "Feature on my profile", bundle: .module,
+                                comment: "Profile action"))
                 }
                 Divider()
             }
@@ -1101,7 +1175,7 @@ public struct ProfileView: View {
                     Conversation(id: "new-\(account.id)", accounts: [account]))
             ) {
                 Label {
-                    Text("Message", comment: "Profile action")
+                    Text("Message", bundle: .module, comment: "Profile action")
                 } icon: {
                     Image(systemName: AlohaSymbol.directMessage)
                 }
@@ -1110,7 +1184,7 @@ public struct ProfileView: View {
                 onAction(.addToList(account))
             } label: {
                 Label {
-                    Text("Add to list", comment: "Profile action")
+                    Text("Add to list", bundle: .module, comment: "Profile action")
                 } icon: {
                     Image(systemName: AlohaSymbol.list)
                 }
@@ -1120,8 +1194,8 @@ public struct ProfileView: View {
             } label: {
                 Label {
                     (relationship?.note ?? "").isEmpty
-                        ? Text("Add a note", comment: "Profile action")
-                        : Text("Edit note", comment: "Profile action")
+                        ? Text("Add a note", bundle: .module, comment: "Profile action")
+                        : Text("Edit note", bundle: .module, comment: "Profile action")
                 } icon: {
                     Image(systemName: "note.text")
                 }
@@ -1131,7 +1205,7 @@ public struct ProfileView: View {
                     isConfirmingRemoveFollower = true
                 } label: {
                     Label {
-                        Text("Remove from followers", comment: "Profile action")
+                        Text("Remove from followers", bundle: .module, comment: "Profile action")
                     } icon: {
                         Image(systemName: "person.badge.minus")
                     }
@@ -1142,12 +1216,12 @@ public struct ProfileView: View {
             Button(role: .destructive) {
                 onAction(.mute(account))
             } label: {
-                Text("Mute", comment: "Profile action")
+                Text("Mute", bundle: .module, comment: "Profile action")
             }
             Button(role: .destructive) {
                 onAction(.block(account))
             } label: {
-                Text("Block", comment: "Profile action")
+                Text("Block", bundle: .module, comment: "Profile action")
             }
             if let host = account.host, host != session.snapshot.instanceHost,
                 relationship?.domainBlocking != true
@@ -1155,13 +1229,13 @@ public struct ProfileView: View {
                 Button(role: .destructive) {
                     isConfirmingDomainBlock = true
                 } label: {
-                    Text("Block \(host)", comment: "Profile action")
+                    Text("Block \(host)", bundle: .module, comment: "Profile action")
                 }
             }
             Button(role: .destructive) {
                 onAction(.report(Status(id: "", account: account)))
             } label: {
-                Text("Report", comment: "Profile action")
+                Text("Report", bundle: .module, comment: "Profile action")
             }
         } label: {
             Image(systemName: AlohaSymbol.more)
@@ -1169,7 +1243,7 @@ public struct ProfileView: View {
                 .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
-        .accessibilityLabel(Text("More actions", comment: "Profile action"))
+        .accessibilityLabel(Text("More actions", bundle: .module, comment: "Profile action"))
     }
 
     // MARK: - Loading
@@ -1381,7 +1455,7 @@ struct ProfileStatusList: View {
                 }
             } else if statuses.isEmpty && model.hasSettledLoading {
                 ContentUnavailableView {
-                    Text("Nothing here yet", comment: "Empty profile tab")
+                    Text("Nothing here yet", bundle: .module, comment: "Empty profile tab")
                 }
                 .padding(.top, AlohaMetrics.space6)
             }

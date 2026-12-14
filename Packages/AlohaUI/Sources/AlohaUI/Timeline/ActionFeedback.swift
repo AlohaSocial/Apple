@@ -116,7 +116,9 @@ struct ActionFeedbackToast: View {
         .onTapGesture { feedback.dismiss(message.id) }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isStaticText)
-        .accessibilityAction(named: Text("Dismiss", comment: "Action failure toast action")) {
+        .accessibilityAction(
+            named: Text("Dismiss", bundle: .module, comment: "Action failure toast action")
+        ) {
             feedback.dismiss(message.id)
         }
     }

@@ -76,7 +76,7 @@ public final class Translator {
                     content: translated.content,
                     attribution: String(
                         localized: "Translated by your server",
-                        comment: "Translation attribution"),
+                        bundle: .module, comment: "Translation attribution"),
                     detectedSourceLanguage: translated.detectedSourceLanguage,
                     isHTML: true)
                 return
@@ -122,7 +122,8 @@ public final class Translator {
         slot(statusID).result = Result(
             content: content,
             attribution: String(
-                localized: "Translated on this device", comment: "Translation attribution"),
+                localized: "Translated on this device", bundle: .module,
+                comment: "Translation attribution"),
             detectedSourceLanguage: pendingOnDevice?.sourceLanguage)
         pendingOnDevice = nil
     }

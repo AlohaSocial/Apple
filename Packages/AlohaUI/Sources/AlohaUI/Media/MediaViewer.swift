@@ -273,6 +273,7 @@ public struct MediaViewer: View {
             }
             depthFailure = String(
                 localized: "This photo couldn't be shown in 3D.",
+                bundle: .module,
                 comment: "Media viewer: a photo could not be shown in depth on Vision Pro")
         }
 
@@ -313,11 +314,17 @@ public struct MediaViewer: View {
                 } label: {
                     Label {
                         if isInDepth {
-                            Text("Flat", comment: "Media viewer: show a 3D photo flat again")
+                            Text(
+                                "Flat", bundle: .module,
+                                comment: "Media viewer: show a 3D photo flat again")
                         } else if isSpatial {
-                            Text("Spatial", comment: "Badge on a spatial (3D) photo")
+                            Text(
+                                "Spatial", bundle: .module, comment: "Badge on a spatial (3D) photo"
+                            )
                         } else {
-                            Text("3D", comment: "Media viewer: turn a flat photo into a 3D scene")
+                            Text(
+                                "3D", bundle: .module,
+                                comment: "Media viewer: turn a flat photo into a 3D scene")
                         }
                     } icon: {
                         if fetchingScene == attachment.id {
@@ -334,10 +341,13 @@ public struct MediaViewer: View {
                 .disabled(fetchingScene != nil)
                 .accessibilityHint(
                     isInDepth
-                        ? Text("Shows the photo flat.", comment: "Media viewer action hint")
+                        ? Text(
+                            "Shows the photo flat.", bundle: .module,
+                            comment: "Media viewer action hint")
                         : Text(
                             "Shows the photo in depth.",
-                            comment: "Media viewer action hint for a spatial photo"))
+                            bundle: .module, comment: "Media viewer action hint for a spatial photo"
+                        ))
             }
         }
     #endif
@@ -430,7 +440,8 @@ public struct MediaViewer: View {
                             .padding(10)
                             .alohaGlassEffect(Self.controlGlass, in: Circle())
                     }
-                    .accessibilityLabel(Text("Close", comment: "Media viewer action"))
+                    .accessibilityLabel(
+                        Text("Close", bundle: .module, comment: "Media viewer action"))
 
                     Spacer()
 
@@ -444,7 +455,9 @@ public struct MediaViewer: View {
                                 quickLookURL = file
                             } label: {
                                 Label {
-                                    Text("Spatial", comment: "Badge on a spatial (3D) photo")
+                                    Text(
+                                        "Spatial", bundle: .module,
+                                        comment: "Badge on a spatial (3D) photo")
                                 } icon: {
                                     Image(systemName: "view.3d")
                                 }
@@ -454,11 +467,14 @@ public struct MediaViewer: View {
                                 .alohaGlassEffect(Self.controlGlass, in: Capsule())
                             }
                             .accessibilityLabel(
-                                Text("Spatial photo", comment: "Media viewer action")
+                                Text(
+                                    "Spatial photo", bundle: .module, comment: "Media viewer action"
+                                )
                             )
                             .accessibilityHint(
                                 Text(
                                     "Opens the photo in depth.",
+                                    bundle: .module,
                                     comment: "Media viewer action hint for a spatial photo"))
                         }
                     #endif
@@ -467,14 +483,16 @@ public struct MediaViewer: View {
                         Button {
                             isShowingAltText = true
                         } label: {
-                            Text("ALT", comment: "Alt text button")
+                            Text("ALT", bundle: .module, comment: "Alt text button")
                                 .font(.caption.weight(.semibold))
                                 .padding(.horizontal, 12)
                                 .padding(.vertical, 6)
                                 .alohaGlassEffect(Self.controlGlass, in: Capsule())
                         }
                         .accessibilityLabel(
-                            Text("Show description", comment: "Media viewer action"))
+                            Text(
+                                "Show description", bundle: .module, comment: "Media viewer action")
+                        )
                     }
 
                     if canSaveToNextcloud, let attachment = attachments[safe: index],
@@ -492,9 +510,14 @@ public struct MediaViewer: View {
                         }
                         .disabled(saver.isWorking)
                         .accessibilityLabel(
-                            Text("Save to Nextcloud", comment: "Media viewer action")
+                            Text(
+                                "Save to Nextcloud", bundle: .module, comment: "Media viewer action"
+                            )
                         )
-                        .help(Text("Save to Nextcloud", comment: "Media viewer action"))
+                        .help(
+                            Text(
+                                "Save to Nextcloud", bundle: .module, comment: "Media viewer action"
+                            ))
                     }
 
                     if let url = attachments[safe: index]?.url {
@@ -522,13 +545,13 @@ public struct MediaViewer: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding()
             }
-            .navigationTitle(Text("Description", comment: "Alt text sheet title"))
+            .navigationTitle(Text("Description", bundle: .module, comment: "Alt text sheet title"))
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
                         isShowingAltText = false
                     } label: {
-                        Text("Done", comment: "Sheet action")
+                        Text("Done", bundle: .module, comment: "Sheet action")
                     }
                 }
             }
@@ -689,7 +712,7 @@ public struct VideoAttachmentPlayer: View {
                         sourceIndex = 0
                         retryCount += 1
                     } label: {
-                        Text("Try again", comment: "Retry media playback")
+                        Text("Try again", bundle: .module, comment: "Retry media playback")
                     }
                     .alohaGlassButtonStyle()
                 }
@@ -728,7 +751,8 @@ public struct VideoAttachmentPlayer: View {
                                     .padding(10)
                                     .alohaGlassEffect(MediaViewer.controlGlass, in: Circle())
                             }
-                            .accessibilityLabel(Text("Share video", comment: "Video action"))
+                            .accessibilityLabel(
+                                Text("Share video", bundle: .module, comment: "Video action"))
                         }
                     }
                     .foregroundStyle(.white)
@@ -856,7 +880,7 @@ public struct VideoAttachmentPlayer: View {
         playbackError = String(
             localized:
                 "This video could not be played. Please check your connection and try again.",
-            comment: "Video playback failure")
+            bundle: .module, comment: "Video playback failure")
     }
 
     /// The rungs, in the order this attempt should try them.
@@ -937,7 +961,7 @@ public struct VideoAttachmentPlayer: View {
             playbackError =
                 String(
                     localized: "This video could not be played.",
-                    comment: "Video playback failure")
+                    bundle: .module, comment: "Video playback failure")
         }
     }
 

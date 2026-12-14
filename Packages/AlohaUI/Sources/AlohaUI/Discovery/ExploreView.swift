@@ -103,7 +103,7 @@ public struct ExploreView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .background(palette.background)
-        .navigationTitle(Text("Discover", comment: "Screen title"))
+        .navigationTitle(Text("Discover", bundle: .module, comment: "Screen title"))
         #if os(macOS)
             // The sections in the toolbar's centre, where every other screen
             // has its filter (`toolbarFilter`).
@@ -141,17 +141,17 @@ public struct ExploreView: View {
         Picker(selection: $section) {
             ForEach(sections) { option in title(for: option).tag(option) }
         } label: {
-            Text("Section", comment: "Discover section picker")
+            Text("Section", bundle: .module, comment: "Discover section picker")
         }
     }
 
     private func title(for section: Section) -> Text {
         switch section {
-        case .people: Text("People", comment: "Discover section")
-        case .packs: Text("Starter packs", comment: "Discover section")
-        case .pictures: Text("Photos", comment: "Discover section")
-        case .videos: Text("Videos", comment: "Discover section")
-        case .hashtags: Text("Hashtags", comment: "Discover section")
+        case .people: Text("People", bundle: .module, comment: "Discover section")
+        case .packs: Text("Starter packs", bundle: .module, comment: "Discover section")
+        case .pictures: Text("Photos", bundle: .module, comment: "Discover section")
+        case .videos: Text("Videos", bundle: .module, comment: "Discover section")
+        case .hashtags: Text("Hashtags", bundle: .module, comment: "Discover section")
         }
     }
 
@@ -243,15 +243,18 @@ public struct ExploreView: View {
                             .listRowInsets(EdgeInsets())
                         }
                         Toggle(isOn: $showsConstellation) {
-                            Text("Draw it as a constellation", comment: "Discover section option")
-                                .font(.footnote)
+                            Text(
+                                "Draw it as a constellation", bundle: .module,
+                                comment: "Discover section option"
+                            )
+                            .font(.footnote)
                         }
                         ForEach(showsConstellation ? [] : followGraph.suggestions) { suggestion in
                             accountButton(suggestion.account) {
                                 if suggestion.count > 0 {
                                     Text(
                                         "^[\(suggestion.count) person](inflect: true) you follow follow them",
-                                        comment: "Follow graph row detail"
+                                        bundle: .module, comment: "Follow graph row detail"
                                     )
                                     .font(.caption)
                                     .foregroundStyle(palette.tertiaryLabel)
@@ -259,7 +262,9 @@ public struct ExploreView: View {
                             }
                         }
                     } header: {
-                        Text("Followed by people you follow", comment: "Discover section")
+                        Text(
+                            "Followed by people you follow", bundle: .module,
+                            comment: "Discover section")
                     }
                 }
 
@@ -284,11 +289,13 @@ public struct ExploreView: View {
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel(
-                                    Text("Not interested", comment: "Suggestion action"))
+                                    Text(
+                                        "Not interested", bundle: .module,
+                                        comment: "Suggestion action"))
                             }
                         }
                     } header: {
-                        Text("People to follow", comment: "Explore section")
+                        Text("People to follow", bundle: .module, comment: "Explore section")
                     }
                 }
 
@@ -302,39 +309,41 @@ public struct ExploreView: View {
                             accountButton(account) { EmptyView() }
                         }
                     } header: {
-                        Text("Popular here", comment: "Discover section")
+                        Text("Popular here", bundle: .module, comment: "Discover section")
                     }
                 }
 
                 if !directory.isEmpty {
                     SwiftUI.Section {
                         Picker(selection: $directoryOrder) {
-                            Text("Recently active", comment: "Directory order")
+                            Text("Recently active", bundle: .module, comment: "Directory order")
                                 .tag(Endpoint.search.DirectoryOrder.active)
-                            Text("Newest here", comment: "Directory order")
+                            Text("Newest here", bundle: .module, comment: "Directory order")
                                 .tag(Endpoint.search.DirectoryOrder.new)
                         } label: {
                             // A menu shows its label, so the label says which
                             // order is in force rather than "Order".
                             if directoryOrder == .active {
-                                Text("Recently active", comment: "Directory order")
+                                Text("Recently active", bundle: .module, comment: "Directory order")
                             } else {
-                                Text("Newest here", comment: "Directory order")
+                                Text("Newest here", bundle: .module, comment: "Directory order")
                             }
                         }
                         .pickerStyle(.menu)
-                        .accessibilityLabel(Text("Order", comment: "Directory order picker"))
+                        .accessibilityLabel(
+                            Text("Order", bundle: .module, comment: "Directory order picker")
+                        )
                         .listRowSeparator(.hidden)
 
                         ForEach(directory) { account in
                             accountButton(account) { EmptyView() }
                         }
                     } header: {
-                        Text("The directory", comment: "Discover section")
+                        Text("The directory", bundle: .module, comment: "Discover section")
                     } footer: {
                         Text(
                             "Everybody on this server who asked to be listed. Nobody appears here without opting in.",
-                            comment: "Directory explanation")
+                            bundle: .module, comment: "Directory explanation")
                     }
                 }
 
@@ -346,14 +355,16 @@ public struct ExploreView: View {
                     } else if peopleError == nil {
                         ContentUnavailableView {
                             Label {
-                                Text("Nobody to suggest yet", comment: "Empty Discover people")
+                                Text(
+                                    "Nobody to suggest yet", bundle: .module,
+                                    comment: "Empty Discover people")
                             } icon: {
                                 Image(systemName: "person.2")
                             }
                         } description: {
                             Text(
                                 "Follow a few people and the server will find more like them.",
-                                comment: "Empty Discover people detail")
+                                bundle: .module, comment: "Empty Discover people detail")
                         }
                         .frame(maxWidth: .infinity)
                         .listRowSeparator(.hidden)
@@ -366,7 +377,10 @@ public struct ExploreView: View {
         #else
             .listStyle(.inset)
         #endif
-        .searchable(text: $query, prompt: Text("Search people", comment: "Discover search field"))
+        .searchable(
+            text: $query,
+            prompt: Text("Search people", bundle: .module, comment: "Discover search field")
+        )
         .onSubmit(of: .search) {
             searchTask?.cancel()
             searchTask = Task { await search(resolving: true) }
@@ -397,7 +411,7 @@ public struct ExploreView: View {
                     accountButton(account) { EmptyView() }
                 }
             } header: {
-                Text("Found", comment: "Discover search section")
+                Text("Found", bundle: .module, comment: "Discover search section")
             }
         }
 
@@ -407,12 +421,13 @@ public struct ExploreView: View {
                     accountButton(account) { EmptyView() }
                 }
             } header: {
-                Text("On other servers", comment: "Discover search section")
+                Text("On other servers", bundle: .module, comment: "Discover search section")
             } footer: {
                 let answered = foundElsewhere.sources.filter { $0.error == nil }
                 if !answered.isEmpty {
                     Text(
                         "From \(answered.map(\.host).formatted(.list(type: .and))).",
+                        bundle: .module,
                         comment: "Discover search footer naming the servers that answered")
                 }
             }
@@ -470,19 +485,21 @@ public struct ExploreView: View {
     private func sourceLabel(_ suggestion: Suggestion) -> Text? {
         let sources = Set((suggestion.sources ?? []) + [suggestion.source].compactMap { $0 })
         if sources.contains(where: { $0.contains("colleague") || $0.contains("nextcloud") }) {
-            return Text("Colleague on your Nextcloud", comment: "Suggestion source")
+            return Text(
+                "Colleague on your Nextcloud", bundle: .module, comment: "Suggestion source")
         }
         if sources.contains("featured") || sources.contains("staff") {
-            return Text("Featured by your server", comment: "Suggestion source")
+            return Text("Featured by your server", bundle: .module, comment: "Suggestion source")
         }
         if sources.contains("most_followed") || sources.contains("global") {
-            return Text("Widely followed", comment: "Suggestion source")
+            return Text("Widely followed", bundle: .module, comment: "Suggestion source")
         }
         if sources.contains("most_interactions") || sources.contains("past_interactions") {
-            return Text("You've interacted before", comment: "Suggestion source")
+            return Text("You've interacted before", bundle: .module, comment: "Suggestion source")
         }
         if sources.contains("similar_to_recently_followed") {
-            return Text("Like people you recently followed", comment: "Suggestion source")
+            return Text(
+                "Like people you recently followed", bundle: .module, comment: "Suggestion source")
         }
         return nil
     }
@@ -500,24 +517,26 @@ public struct ExploreView: View {
                     ForEach(trendingTags) { tag in tagRow(tag) }
                 } header: {
                     HStack {
-                        Text("Trending hashtags", comment: "Explore section")
+                        Text("Trending hashtags", bundle: .module, comment: "Explore section")
                         Spacer()
                         // Only Nextcloud Social narrows trends by period;
                         // Mastodon ignores the parameter, and a control that
                         // changes nothing is worse than no control.
                         if isNextcloud {
                             Picker(selection: $period) {
-                                Text("Hour", comment: "Trend period").tag("1h")
-                                Text("Today", comment: "Trend period").tag("1d")
-                                Text("3 days", comment: "Trend period").tag("3d")
-                                Text("10 days", comment: "Trend period").tag("10d")
+                                Text("Hour", bundle: .module, comment: "Trend period").tag("1h")
+                                Text("Today", bundle: .module, comment: "Trend period").tag("1d")
+                                Text("3 days", bundle: .module, comment: "Trend period").tag("3d")
+                                Text("10 days", bundle: .module, comment: "Trend period").tag("10d")
                             } label: {
-                                Text("Period", comment: "Trend period picker")
+                                Text("Period", bundle: .module, comment: "Trend period picker")
                             }
                             .pickerStyle(.menu)
                             .labelsHidden()
                             .accessibilityLabel(
-                                Text("Trend period", comment: "Trend period picker"))
+                                Text(
+                                    "Trend period", bundle: .module, comment: "Trend period picker")
+                            )
                         }
                     }
                 }
@@ -527,7 +546,7 @@ public struct ExploreView: View {
                 SwiftUI.Section {
                     ForEach(elsewhereTags) { tag in tagRow(tag) }
                 } header: {
-                    Text("On other servers", comment: "Discover section")
+                    Text("On other servers", bundle: .module, comment: "Discover section")
                 }
             }
 
@@ -545,7 +564,9 @@ public struct ExploreView: View {
                                         onAction(.openCard(card))
                                     } label: {
                                         Label {
-                                            Text("Open link", comment: "Trending link action")
+                                            Text(
+                                                "Open link", bundle: .module,
+                                                comment: "Trending link action")
                                         } icon: {
                                             Image(systemName: "safari")
                                         }
@@ -560,7 +581,7 @@ public struct ExploreView: View {
                             )
                     }
                 } header: {
-                    Text("Trending links", comment: "Explore section")
+                    Text("Trending links", bundle: .module, comment: "Explore section")
                 }
             }
 
@@ -569,11 +590,11 @@ public struct ExploreView: View {
                     SkeletonListRow(person: 4)
                 } else if trendsError == nil {
                     ContentUnavailableView {
-                        Text("Nothing trending", comment: "Empty Explore")
+                        Text("Nothing trending", bundle: .module, comment: "Empty Explore")
                     } description: {
                         Text(
                             "Your server hasn't seen enough activity to rank anything yet.",
-                            comment: "Empty Explore detail")
+                            bundle: .module, comment: "Empty Explore detail")
                     }
                     .listRowSeparator(.hidden)
                 }
@@ -643,7 +664,7 @@ public struct ExploreView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "People could not be loaded. Pull down to try again.",
-                    comment: "Discover people load failure")
+                    bundle: .module, comment: "Discover people load failure")
             return
         }
         peopleError = nil
@@ -694,7 +715,7 @@ public struct ExploreView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "Trends could not be loaded. Pull down to try again.",
-                    comment: "Discover trends load failure")
+                    bundle: .module, comment: "Discover trends load failure")
         }
     }
 
@@ -768,7 +789,9 @@ public struct ExploreView: View {
             foundElsewhere = DirectorySearchResults()
             searchError =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The search could not be run.", comment: "Search failure")
+                ?? String(
+                    localized: "The search could not be run.", bundle: .module,
+                    comment: "Search failure")
         }
     }
 
@@ -831,8 +854,8 @@ struct HashtagFollowButton: View {
         .disabled(isWorking)
         .accessibilityLabel(
             isFollowing
-                ? Text("Unfollow #\(name)", comment: "Hashtag follow button")
-                : Text("Follow #\(name)", comment: "Hashtag follow button")
+                ? Text("Unfollow #\(name)", bundle: .module, comment: "Hashtag follow button")
+                : Text("Follow #\(name)", bundle: .module, comment: "Hashtag follow button")
         )
         .accessibilityAddTraits(isFollowing ? [.isButton, .isSelected] : .isButton)
     }

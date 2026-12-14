@@ -40,7 +40,8 @@ import SwiftUI
                     Item(
                         id: "search",
                         title: String(
-                            localized: "Search for “\(needle)”", comment: "Command palette item"),
+                            localized: "Search for “\(needle)”", bundle: .module,
+                            comment: "Command palette item"),
                         symbolName: AlohaSymbol.search, route: .search(query: needle)))
             }
             return found
@@ -59,9 +60,10 @@ import SwiftUI
                             .foregroundStyle(palette.secondaryLabel)
                         TextField(
                             text: $query,
-                            prompt: Text("Go to…", comment: "Command palette field")
+                            prompt: Text(
+                                "Go to…", bundle: .module, comment: "Command palette field")
                         ) {
-                            Text("Go to", comment: "Command palette field")
+                            Text("Go to", bundle: .module, comment: "Command palette field")
                         }
                         .textFieldStyle(.plain)
                         .font(.title3)

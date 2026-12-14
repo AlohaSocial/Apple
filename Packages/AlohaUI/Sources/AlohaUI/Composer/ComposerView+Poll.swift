@@ -10,7 +10,7 @@ extension ComposerView {
         VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
             Text(
                 "Add at least two choices. People can vote after you publish the post.",
-                comment: "Poll editor guidance"
+                bundle: .module, comment: "Poll editor guidance"
             )
             .font(.subheadline)
             .foregroundStyle(.secondary)
@@ -26,9 +26,11 @@ extension ComposerView {
                                 guard model.pollOptions.indices.contains(index) else { return }
                                 model.pollOptions[index] = value
                             }),
-                        prompt: Text("Choice \(index + 1)", comment: "Poll option placeholder")
+                        prompt: Text(
+                            "Choice \(index + 1)", bundle: .module,
+                            comment: "Poll option placeholder")
                     ) {
-                        Text("Choice", comment: "Poll option label")
+                        Text("Choice", bundle: .module, comment: "Poll option label")
                     }
                     .textFieldStyle(.roundedBorder)
                     .frame(minHeight: 44)
@@ -44,7 +46,8 @@ extension ComposerView {
                     }
                     .buttonStyle(.borderless)
                     .disabled(model.pollOptions.count <= 2)
-                    .accessibilityLabel(Text("Remove choice", comment: "Poll editor action"))
+                    .accessibilityLabel(
+                        Text("Remove choice", bundle: .module, comment: "Poll editor action"))
                 }
             }
 
@@ -52,7 +55,7 @@ extension ComposerView {
                 Button {
                     model.addPollOption()
                 } label: {
-                    Text("Add choice", comment: "Poll action")
+                    Text("Add choice", bundle: .module, comment: "Poll action")
                 }
                 .disabled(model.pollOptions.count >= model.limits.maxPollOptions)
                 .buttonStyle(.bordered)
@@ -62,7 +65,7 @@ extension ComposerView {
                 // The server's own ceiling, said before the button greys out.
                 Text(
                     "Up to \(model.limits.maxPollOptions) choices",
-                    comment: "Poll editor: the server's maximum number of choices"
+                    bundle: .module, comment: "Poll editor: the server's maximum number of choices"
                 )
                 .foregroundStyle(.secondary)
             }
@@ -83,18 +86,18 @@ extension ComposerView {
                     Text(PollRules.label(for: seconds)).tag(seconds)
                 }
             } label: {
-                Text("Ends after", comment: "Poll duration picker")
+                Text("Ends after", bundle: .module, comment: "Poll duration picker")
             }
             Toggle(isOn: $model.pollMultiple) {
-                Text("Multiple choice", comment: "Poll option")
+                Text("Multiple choice", bundle: .module, comment: "Poll option")
             }
             .toggleStyle(.switch)
             Toggle(isOn: $model.pollHideTotals) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Hide results until it ends", comment: "Poll option")
+                    Text("Hide results until it ends", bundle: .module, comment: "Poll option")
                     Text(
                         "Voters see the counts only once the poll has closed.",
-                        comment: "Poll option detail"
+                        bundle: .module, comment: "Poll option detail"
                     )
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -126,7 +129,7 @@ extension ComposerView {
                 .accessibilityLabel(
                     Text(
                         "^[\(remaining) character](inflect: true) left",
-                        comment: "Poll option counter"))
+                        bundle: .module, comment: "Poll option counter"))
         }
     }
 }

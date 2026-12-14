@@ -168,11 +168,12 @@ public final class SendQueue {
                 String(
                     localized:
                         "Its attachments expired on your server before it could be sent. Open it to add them again.",
-                    comment: "Queued post refused because its uploads are gone"))
+                    bundle: .module, comment: "Queued post refused because its uploads are gone"))
         }
         return .refused(
             error.errorDescription
-                ?? String(localized: "Couldn't post that.", comment: "Post failed"))
+                ?? String(localized: "Couldn't post that.", bundle: .module, comment: "Post failed")
+        )
     }
 }
 

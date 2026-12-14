@@ -286,7 +286,7 @@ struct ShellAlerts: ViewModifier {
     func body(content: Content) -> some View {
         content
             .alert(
-                Text("Delete this post?", comment: "Delete confirmation title"),
+                Text("Delete this post?", bundle: .module, comment: "Delete confirmation title"),
                 isPresented: Binding(
                     get: { deleting != nil }, set: { if !$0 { deleting = nil } })
             ) {
@@ -298,15 +298,16 @@ struct ShellAlerts: ViewModifier {
                     }
                     deleting = nil
                 } label: {
-                    Text("Delete", comment: "Delete confirmation action")
+                    Text("Delete", bundle: .module, comment: "Delete confirmation action")
                 }
                 Button(role: .cancel) {
                     deleting = nil
                 } label: {
-                    Text("Cancel", comment: "Delete confirmation action")
+                    Text("Cancel", bundle: .module, comment: "Delete confirmation action")
                 }
             } message: {
-                Text("This can't be undone.", comment: "Delete confirmation detail")
+                Text(
+                    "This can't be undone.", bundle: .module, comment: "Delete confirmation detail")
             }
             .alert(
                 confirming.map { Text($0.title) } ?? Text(verbatim: ""),
@@ -321,25 +322,25 @@ struct ShellAlerts: ViewModifier {
                     }
                     confirming = nil
                 } label: {
-                    Text("Confirm", comment: "Moderation confirmation action")
+                    Text("Confirm", bundle: .module, comment: "Moderation confirmation action")
                 }
                 Button(role: .cancel) {
                     confirming = nil
                 } label: {
-                    Text("Cancel", comment: "Moderation confirmation action")
+                    Text("Cancel", bundle: .module, comment: "Moderation confirmation action")
                 }
             } message: {
                 if let request = confirming { Text(request.detail) }
             }
             .alert(
-                Text("That didn't work", comment: "Action failure title"),
+                Text("That didn't work", bundle: .module, comment: "Action failure title"),
                 isPresented: Binding(
                     get: { failure != nil }, set: { if !$0 { failure = nil } })
             ) {
                 Button(role: .cancel) {
                     failure = nil
                 } label: {
-                    Text("OK", comment: "Action failure dismiss")
+                    Text("OK", bundle: .module, comment: "Action failure dismiss")
                 }
             } message: {
                 if let failure { Text(failure) }

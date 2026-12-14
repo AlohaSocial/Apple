@@ -17,7 +17,9 @@ extension ComposerView {
     var editor: some View {
         TextEditor(text: $model.text, selection: $selection)
             .focused($isEditorFocused)
-            .accessibilityLabel(Text("What's happening?", comment: "Composer placeholder"))
+            .accessibilityLabel(
+                Text("What's happening?", bundle: .module, comment: "Composer placeholder")
+            )
             .scrollContentBackground(.hidden)
             #if os(iOS) || os(macOS) || os(visionOS)
                 // Proofread and rewrite in place, in the system's own panel.
@@ -31,7 +33,7 @@ extension ComposerView {
             // editor's label.
             .overlay(alignment: .topLeading) {
                 if model.text.isEmpty {
-                    Text("What's happening?", comment: "Composer placeholder")
+                    Text("What's happening?", bundle: .module, comment: "Composer placeholder")
                         .foregroundStyle(palette.tertiaryLabel)
                         .padding(.horizontal, AlohaMetrics.space4)
                         .padding(.vertical, AlohaMetrics.space3 + 2)

@@ -66,7 +66,7 @@ public struct ArchivedPostsView: View {
                 ProfileSectionNote(
                     text: Text(
                         "Archiving takes a post off your profile without deleting it. Find it here to bring it back.",
-                        comment: "Archived posts explanation"))
+                        bundle: .module, comment: "Archived posts explanation"))
             } else if statuses.isEmpty && isLoading {
                 SkeletonListRow(person: 2)
             }
@@ -87,7 +87,7 @@ public struct ArchivedPostsView: View {
             Task { await unarchive(status) }
         } label: {
             Label {
-                Text("Unarchive", comment: "Archived posts action")
+                Text("Unarchive", bundle: .module, comment: "Archived posts action")
             } icon: {
                 Image(systemName: "tray.and.arrow.up")
             }
@@ -107,7 +107,7 @@ public struct ArchivedPostsView: View {
             Button {
                 Task { await load() }
             } label: {
-                Text("Retry", comment: "Archived posts retry action")
+                Text("Retry", bundle: .module, comment: "Archived posts retry action")
             }
             .font(.footnote.weight(.semibold))
             .buttonStyle(.bordered)
@@ -136,7 +136,9 @@ public struct ArchivedPostsView: View {
             guard !Task.isCancelled, loadID == request else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Archived posts could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Archived posts could not be loaded. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -160,7 +162,9 @@ public struct ArchivedPostsView: View {
             guard !Task.isCancelled, loadID == request else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "More archived posts could not be loaded. Please try again.")
+                ?? String(
+                    localized: "More archived posts could not be loaded. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -191,7 +195,8 @@ public struct ArchivedPostsView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The post could not be restored. Please try again.")
+                ?? String(
+                    localized: "The post could not be restored. Please try again.", bundle: .module)
         }
     }
 }

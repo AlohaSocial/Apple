@@ -31,7 +31,7 @@ struct BackupSettingsRow: View {
                         if let backup { Text(summary(backup)) }
                     } label: {
                         Label {
-                            Text("Backup to Nextcloud", comment: "Settings item")
+                            Text("Backup to Nextcloud", bundle: .module, comment: "Settings item")
                         } icon: {
                             Image(systemName: "externaldrive.badge.icloud")
                         }
@@ -44,7 +44,8 @@ struct BackupSettingsRow: View {
 
     private func summary(_ backup: SocialBackup) -> String {
         guard backup.enabled else {
-            return String(localized: "Off", comment: "Backup state in the Settings row")
+            return String(
+                localized: "Off", bundle: .module, comment: "Backup state in the Settings row")
         }
         return BackupSettingsView.frequencyName(backup.frequency)
     }
@@ -113,7 +114,7 @@ struct BackupSettingsView: View {
                         Button {
                             Task { await load() }
                         } label: {
-                            Text("Try again", comment: "Backup settings retry")
+                            Text("Try again", bundle: .module, comment: "Backup settings retry")
                         }
                     }
                 }
@@ -121,7 +122,7 @@ struct BackupSettingsView: View {
         }
         .formStyle(.grouped)
         .alohaGround(palette)
-        .navigationTitle(Text("Backup to Nextcloud", comment: "Screen title"))
+        .navigationTitle(Text("Backup to Nextcloud", bundle: .module, comment: "Screen title"))
         .task { await load() }
         .alohaRefreshable { await load() }
         // While a backup is being written, the state is checked now and then
@@ -145,7 +146,7 @@ struct BackupSettingsView: View {
                     get: { backup.enabled },
                     set: { value in Task { await save(SocialBackupChange(enabled: value)) } })
             ) {
-                Text("Back up automatically", comment: "Backup settings switch")
+                Text("Back up automatically", bundle: .module, comment: "Backup settings switch")
             }
             .disabled(isSaving)
 
@@ -158,7 +159,7 @@ struct BackupSettingsView: View {
                     Text(Self.frequencyName(frequency)).tag(frequency)
                 }
             } label: {
-                Text("How often", comment: "Backup frequency picker")
+                Text("How often", bundle: .module, comment: "Backup frequency picker")
             }
             .disabled(isSaving || !backup.enabled)
 
@@ -166,11 +167,12 @@ struct BackupSettingsView: View {
                 Text(backup.folder)
                     .multilineTextAlignment(.trailing)
             } label: {
-                Text("Folder", comment: "Backup folder label")
+                Text("Folder", bundle: .module, comment: "Backup folder label")
             }
         } footer: {
             Text(
                 "Your server writes a copy of your posts, follows and settings into this folder of your own Nextcloud, and keeps the newest \(backup.keep).",
+                bundle: .module,
                 comment: "Backup settings explanation. The argument is how many backups are kept.")
         }
     }
@@ -181,25 +183,28 @@ struct BackupSettingsView: View {
                 if let last = backup.lastBackupAt {
                     Text(last, format: .dateTime.day().month().year().hour().minute())
                 } else {
-                    Text("Never", comment: "No backup has been made yet")
+                    Text("Never", bundle: .module, comment: "No backup has been made yet")
                 }
             } label: {
-                Text("Last backup", comment: "Backup status label")
+                Text("Last backup", bundle: .module, comment: "Backup status label")
             }
 
             if backup.enabled, let next = backup.nextBackupAt {
                 LabeledContent {
                     Text(next, format: .dateTime.day().month().year().hour().minute())
                 } label: {
-                    Text("Next backup", comment: "Backup status label")
+                    Text("Next backup", bundle: .module, comment: "Backup status label")
                 }
             }
 
             if let error = backup.lastError {
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("The last backup failed", comment: "Backup error heading")
-                            .font(.subheadline.weight(.semibold))
+                        Text(
+                            "The last backup failed", bundle: .module,
+                            comment: "Backup error heading"
+                        )
+                        .font(.subheadline.weight(.semibold))
                         Text(error)
                             .font(.footnote)
                     }
@@ -209,7 +214,7 @@ struct BackupSettingsView: View {
                 .foregroundStyle(palette.destructive)
             }
         } header: {
-            Text("Status", comment: "Backup settings section")
+            Text("Status", bundle: .module, comment: "Backup settings section")
         }
     }
 
@@ -221,9 +226,9 @@ struct BackupSettingsView: View {
                 HStack(spacing: AlohaMetrics.space2) {
                     if backup.running || isStarting {
                         ProgressView()
-                        Text("Backing up…", comment: "Backup in progress")
+                        Text("Backing up…", bundle: .module, comment: "Backup in progress")
                     } else {
-                        Text("Back up now", comment: "Backup action")
+                        Text("Back up now", bundle: .module, comment: "Backup action")
                     }
                 }
             }
@@ -233,8 +238,8 @@ struct BackupSettingsView: View {
 
     static func frequencyName(_ frequency: SocialBackup.Frequency) -> String {
         switch frequency {
-        case .daily: String(localized: "Daily", comment: "Backup frequency")
-        case .weekly: String(localized: "Weekly", comment: "Backup frequency")
+        case .daily: String(localized: "Daily", bundle: .module, comment: "Backup frequency")
+        case .weekly: String(localized: "Weekly", bundle: .module, comment: "Backup frequency")
         }
     }
 
@@ -254,7 +259,7 @@ struct BackupSettingsView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "The backup settings couldn't be loaded.",
-                    comment: "Backup settings load failure")
+                    bundle: .module, comment: "Backup settings load failure")
         }
     }
 
@@ -272,7 +277,7 @@ struct BackupSettingsView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "That change couldn't be saved.",
-                    comment: "Backup settings save failure")
+                    bundle: .module, comment: "Backup settings save failure")
         }
     }
 
@@ -288,7 +293,7 @@ struct BackupSettingsView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "The backup couldn't be started.",
-                    comment: "Backup start failure")
+                    bundle: .module, comment: "Backup start failure")
         }
     }
 }

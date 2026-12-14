@@ -58,25 +58,25 @@ public struct DeleteAccountView: View {
             Section {
                 Text(
                     "Everything you posted here is deleted, everyone you follow is unfollowed, and every server that knew this account is told to forget it.",
-                    comment: "Delete account explanation")
+                    bundle: .module, comment: "Delete account explanation")
                 Text(
                     "Your Nextcloud account is not touched. Your files, calendar and chat stay exactly as they are.",
-                    comment: "Delete account explanation")
-                Text("It cannot be undone.", comment: "Delete account warning")
+                    bundle: .module, comment: "Delete account explanation")
+                Text("It cannot be undone.", bundle: .module, comment: "Delete account warning")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(palette.destructive)
             } header: {
-                Text("What happens", comment: "Delete account section")
+                Text("What happens", bundle: .module, comment: "Delete account section")
             } footer: {
                 Text(
                     "The handle is held for a while so nobody else can take it the moment you let it go. A new account under a different handle can be made straight away.",
-                    comment: "Delete account handle retention")
+                    bundle: .module, comment: "Delete account handle retention")
             }
 
             if session.hasNextcloudConnection {
                 Section {
                     TextField(text: $typed, prompt: Text(verbatim: handle)) {
-                        Text("Your handle", comment: "Delete account field")
+                        Text("Your handle", bundle: .module, comment: "Delete account field")
                     }
                     #if os(iOS)
                         .textInputAutocapitalization(.never)
@@ -89,18 +89,22 @@ public struct DeleteAccountView: View {
                         if isDeleting {
                             ProgressView()
                         } else {
-                            Text("Delete this Social account", comment: "Delete account action")
+                            Text(
+                                "Delete this Social account", bundle: .module,
+                                comment: "Delete account action")
                         }
                     }
                     .disabled(!matches || isDeleting)
                 } header: {
-                    Text("Type your handle to confirm", comment: "Delete account section")
+                    Text(
+                        "Type your handle to confirm", bundle: .module,
+                        comment: "Delete account section")
                 }
             } else {
                 Section {
                     Text(
                         "Deleting is a Nextcloud action rather than a fediverse one, so it needs your Nextcloud connection. Connect it in Settings and come back.",
-                        comment: "Delete account needs Nextcloud"
+                        bundle: .module, comment: "Delete account needs Nextcloud"
                     )
                     .font(.footnote)
                     .foregroundStyle(palette.secondaryLabel)
@@ -108,20 +112,21 @@ public struct DeleteAccountView: View {
             }
         }
         .alohaGround(palette)
-        .navigationTitle(Text("Delete account", comment: "Screen title"))
+        .navigationTitle(Text("Delete account", bundle: .module, comment: "Screen title"))
         .confirmationDialog(
-            Text("Delete \(handle)?", comment: "Delete account confirmation title"),
+            Text(
+                "Delete \(handle)?", bundle: .module, comment: "Delete account confirmation title"),
             isPresented: $isConfirming, titleVisibility: .visible
         ) {
             Button(role: .destructive) {
                 Task { await delete() }
             } label: {
-                Text("Delete for good", comment: "Delete account action")
+                Text("Delete for good", bundle: .module, comment: "Delete account action")
             }
         } message: {
             Text(
                 "Your posts and follows go, and every server that knew you is told. This cannot be undone.",
-                comment: "Delete account confirmation detail")
+                bundle: .module, comment: "Delete account confirmation detail")
         }
     }
 
@@ -139,7 +144,7 @@ public struct DeleteAccountView: View {
             errorMessage = String(
                 localized:
                     "Your Nextcloud connection was refused. Reconnect it in Settings and try again.",
-                comment: "Delete account unauthorised")
+                bundle: .module, comment: "Delete account unauthorised")
         } catch APIError.unprocessable(let message) {
             // The server's message names the handle to type, which is the whole
             // of the help there is.
@@ -147,7 +152,7 @@ public struct DeleteAccountView: View {
                 message.isEmpty
                 ? String(
                     localized: "That is not the handle of this account.",
-                    comment: "Delete account wrong handle")
+                    bundle: .module, comment: "Delete account wrong handle")
                 : message
         } catch {
             await session.handle(error)

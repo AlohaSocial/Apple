@@ -55,7 +55,7 @@ public struct FollowRequestsView: View {
                     .accessibilityLabel(
                         Text(
                             "Profile of \(account.bestDisplayName)",
-                            comment: "Accessibility label for an avatar button"))
+                            bundle: .module, comment: "Accessibility label for an avatar button"))
 
                     Spacer(minLength: 0)
 
@@ -65,7 +65,7 @@ public struct FollowRequestsView: View {
                     Button {
                         Task { await decide(account, accept: true) }
                     } label: {
-                        Text("Accept", comment: "Follow request action")
+                        Text("Accept", bundle: .module, comment: "Follow request action")
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.regular)
@@ -73,7 +73,7 @@ public struct FollowRequestsView: View {
                     Button(role: .destructive) {
                         Task { await decide(account, accept: false) }
                     } label: {
-                        Text("Decline", comment: "Follow request action")
+                        Text("Decline", bundle: .module, comment: "Follow request action")
                     }
                     .buttonStyle(.bordered)
                     .controlSize(.regular)
@@ -85,10 +85,11 @@ public struct FollowRequestsView: View {
             if accounts.isEmpty && !isLoading && errorMessage == nil {
                 EmptyStateView(
                     symbol: "person.badge.clock",
-                    title: Text("No follow requests", comment: "Empty follow requests"),
+                    title: Text(
+                        "No follow requests", bundle: .module, comment: "Empty follow requests"),
                     message: Text(
                         "When your account is locked, people asking to follow you wait here.",
-                        comment: "Empty follow requests detail")
+                        bundle: .module, comment: "Empty follow requests detail")
                 )
                 .listRowBackground(palette.background)
                 .listRowSeparator(.hidden)
@@ -99,7 +100,7 @@ public struct FollowRequestsView: View {
         .overlay {
             if isLoading && accounts.isEmpty { ProgressView() }
         }
-        .navigationTitle(Text("Follow requests", comment: "Screen title"))
+        .navigationTitle(Text("Follow requests", bundle: .module, comment: "Screen title"))
         .alohaRefreshable { await load() }
         .task { await load() }
     }

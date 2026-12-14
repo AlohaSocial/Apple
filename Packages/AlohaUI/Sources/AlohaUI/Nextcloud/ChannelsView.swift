@@ -57,7 +57,7 @@ public struct ChannelsView: View {
                         if channel.videosCount > 0 {
                             Text(
                                 "^[\(channel.videosCount) video](inflect: true)",
-                                comment: "Channel video count"
+                                bundle: .module, comment: "Channel video count"
                             )
                             .font(AlohaType.meta)
                             .foregroundStyle(palette.tertiaryLabel)
@@ -66,28 +66,29 @@ public struct ChannelsView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint(Text("Edits the channel", comment: "Accessibility hint"))
+                .accessibilityHint(
+                    Text("Edits the channel", bundle: .module, comment: "Accessibility hint"))
             }
 
             if channels.isEmpty && !isLoading && errorMessage == nil {
                 ContentUnavailableView {
-                    Text("No channels yet", comment: "Empty channels")
+                    Text("No channels yet", bundle: .module, comment: "Empty channels")
                 } description: {
                     Text(
                         "Your first video makes one. Or make one now and post into it.",
-                        comment: "Empty channels detail")
+                        bundle: .module, comment: "Empty channels detail")
                 }
             }
         }
         .alohaGround(palette)
-        .navigationTitle(Text("Video channels", comment: "Screen title"))
+        .navigationTitle(Text("Video channels", bundle: .module, comment: "Screen title"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     editing = ChannelDraft()
                 } label: {
                     Label {
-                        Text("New channel", comment: "Channels action")
+                        Text("New channel", bundle: .module, comment: "Channels action")
                     } icon: {
                         Image(systemName: "plus")
                     }
@@ -117,7 +118,7 @@ public struct ChannelsView: View {
             Button {
                 Task { await load() }
             } label: {
-                Text("Retry", comment: "Channels retry action")
+                Text("Retry", bundle: .module, comment: "Channels retry action")
             }
             .font(.footnote.weight(.semibold))
         }
@@ -142,7 +143,9 @@ public struct ChannelsView: View {
             guard loadID == requestID else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Video channels could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Video channels could not be loaded. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -170,7 +173,9 @@ public struct ChannelsView: View {
         } catch {
             await session.handle(error)
             return (error as? APIError)?.errorDescription
-                ?? String(localized: "Couldn't save that.", comment: "Channel save failed")
+                ?? String(
+                    localized: "Couldn't save that.", bundle: .module,
+                    comment: "Channel save failed")
         }
     }
 }
@@ -224,38 +229,44 @@ struct ChannelEditor: View {
                 Section {
                     if isNew {
                         TextField(
-                            String(localized: "handle", comment: "Channel handle placeholder"),
+                            String(
+                                localized: "handle", bundle: .module,
+                                comment: "Channel handle placeholder"),
                             text: $draft.handle
                         )
                         #if os(iOS)
                             .textInputAutocapitalization(.never)
                         #endif
                         .autocorrectionDisabled()
-                        .accessibilityLabel(Text("Handle", comment: "Channel field"))
+                        .accessibilityLabel(
+                            Text("Handle", bundle: .module, comment: "Channel field"))
                     } else {
                         LabeledContent {
-                            Text("@\(draft.handle)")
+                            Text("@\(draft.handle)", bundle: .module)
                         } label: {
-                            Text("Handle", comment: "Channel field")
+                            Text("Handle", bundle: .module, comment: "Channel field")
                         }
                     }
                     TextField(
-                        String(localized: "Name", comment: "Channel name placeholder"),
+                        String(
+                            localized: "Name", bundle: .module, comment: "Channel name placeholder"),
                         text: $draft.name
                     )
-                    .accessibilityLabel(Text("Name", comment: "Channel field"))
+                    .accessibilityLabel(Text("Name", bundle: .module, comment: "Channel field"))
                     TextField(
                         String(
-                            localized: "Description", comment: "Channel description placeholder"),
+                            localized: "Description", bundle: .module,
+                            comment: "Channel description placeholder"),
                         text: $draft.description, axis: .vertical
                     )
                     .lineLimit(2...6)
-                    .accessibilityLabel(Text("Description", comment: "Channel field"))
+                    .accessibilityLabel(
+                        Text("Description", bundle: .module, comment: "Channel field"))
                 } footer: {
                     if isNew {
                         Text(
                             "The handle is the channel's address and cannot change later. Letters, numbers and underscores.",
-                            comment: "Channel handle explanation")
+                            bundle: .module, comment: "Channel handle explanation")
                     }
                 }
 
@@ -272,8 +283,8 @@ struct ChannelEditor: View {
             .disabled(isSaving)
             .navigationTitle(
                 isNew
-                    ? Text("New channel", comment: "Screen title")
-                    : Text("Edit channel", comment: "Screen title")
+                    ? Text("New channel", bundle: .module, comment: "Screen title")
+                    : Text("Edit channel", bundle: .module, comment: "Screen title")
             )
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -283,7 +294,7 @@ struct ChannelEditor: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                     .disabled(isSaving)
                 }
@@ -303,7 +314,7 @@ struct ChannelEditor: View {
                         if isSaving {
                             ProgressView()
                         } else {
-                            Text("Save", comment: "Sheet action")
+                            Text("Save", bundle: .module, comment: "Sheet action")
                         }
                     }
                     .disabled(!canSave || isSaving)

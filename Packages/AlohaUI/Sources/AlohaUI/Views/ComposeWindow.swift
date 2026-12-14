@@ -105,11 +105,13 @@ import SwiftUI
                     .id(session.id)
             } else {
                 ContentUnavailableView {
-                    Text("No account to post from", comment: "Compose window without an account")
+                    Text(
+                        "No account to post from", bundle: .module,
+                        comment: "Compose window without an account")
                 } description: {
                     Text(
                         "Sign in in the main window, then start a new post.",
-                        comment: "Compose window without an account, detail")
+                        bundle: .module, comment: "Compose window without an account, detail")
                 }
             }
         }

@@ -266,40 +266,56 @@ extension ThemedAppShell {
                     CommandPalette.Item(id: id, title: title, symbolName: symbol, route: route))
             }
             add(
-                "profile", String(localized: "My profile", comment: "Account menu item"),
+                "profile",
+                String(localized: "My profile", bundle: .module, comment: "Account menu item"),
                 "person.crop.circle", .profile(accountID: session.snapshot.serverAccountID))
             add(
-                "lists", String(localized: "Your lists", comment: "Account menu item"),
+                "lists",
+                String(localized: "Your lists", bundle: .module, comment: "Account menu item"),
                 AlohaSymbol.list, .lists)
             // Bookmarks, Favorites, Drafts, Scheduled posts and Statistics
             // open tabs of your own profile, as the web's palette does.
             add(
-                "bookmarks", String(localized: "Bookmarks", comment: "Profile Saved tab switch"),
+                "bookmarks",
+                String(
+                    localized: "Bookmarks", bundle: .module, comment: "Profile Saved tab switch"),
                 AlohaSymbol.bookmark, .bookmarks)
             add(
-                "liked", String(localized: "Favorites", comment: "Profile Saved tab switch"),
+                "liked",
+                String(
+                    localized: "Favorites", bundle: .module, comment: "Profile Saved tab switch"),
                 AlohaSymbol.favourite, .favourites)
             add(
-                "requests", String(localized: "Follow requests", comment: "Account menu item"),
+                "requests",
+                String(localized: "Follow requests", bundle: .module, comment: "Account menu item"),
                 "person.badge.clock", .followRequests)
             add(
-                "drafts", String(localized: "Drafts", comment: "Profile tab, own profile only"),
+                "drafts",
+                String(
+                    localized: "Drafts", bundle: .module, comment: "Profile tab, own profile only"),
                 "doc.text", .drafts)
             add(
                 "scheduled",
-                String(localized: "Scheduled posts", comment: "Profile drafts tab section"),
+                String(
+                    localized: "Scheduled posts", bundle: .module,
+                    comment: "Profile drafts tab section"),
                 "clock", .scheduledPosts)
             if session.capabilities.isNextcloudSocial {
                 add(
                     "statistics",
-                    String(localized: "Statistics", comment: "Profile tab, own profile only"),
+                    String(
+                        localized: "Statistics", bundle: .module,
+                        comment: "Profile tab, own profile only"),
                     "chart.bar.xaxis", .statistics)
             }
             add(
-                "filters", String(localized: "Filtered words", comment: "Settings item"),
+                "filters",
+                String(localized: "Filtered words", bundle: .module, comment: "Settings item"),
                 "line.3.horizontal.decrease", .filters)
             add(
-                "blocking", String(localized: "Blocked and muted", comment: "Account menu item"),
+                "blocking",
+                String(
+                    localized: "Blocked and muted", bundle: .module, comment: "Account menu item"),
                 "hand.raised", .safety)
             return items
         }

@@ -18,11 +18,11 @@ struct ReplyPolicyLabel: View {
 
     static func title(_ policy: ReplyPolicy) -> Text {
         switch policy {
-        case .everyone: Text("Everyone", comment: "Who can reply")
-        case .followers: Text("Your followers", comment: "Who can reply")
-        case .following: Text("People you follow", comment: "Who can reply")
-        case .mentioned: Text("Only people you mention", comment: "Who can reply")
-        case .nobody: Text("Nobody", comment: "Who can reply")
+        case .everyone: Text("Everyone", bundle: .module, comment: "Who can reply")
+        case .followers: Text("Your followers", bundle: .module, comment: "Who can reply")
+        case .following: Text("People you follow", bundle: .module, comment: "Who can reply")
+        case .mentioned: Text("Only people you mention", bundle: .module, comment: "Who can reply")
+        case .nobody: Text("Nobody", bundle: .module, comment: "Who can reply")
         }
     }
 

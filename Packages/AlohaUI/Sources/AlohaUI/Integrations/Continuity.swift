@@ -96,7 +96,8 @@ public enum Continuity {
     public static func configureComposing(
         _ activity: NSUserActivity, draft: String, account: AccountIdentity?
     ) {
-        activity.title = String(localized: "Writing a post", comment: "Handoff title")
+        activity.title = String(
+            localized: "Writing a post", bundle: .module, comment: "Handoff title")
         activity.isEligibleForHandoff = true
         var info: [String: Any] = ["draft": draft]
         if let account { info["account"] = account.handle }
@@ -136,12 +137,14 @@ public enum Continuity {
     /// A screen's Handoff title.
     static func title(for route: Route) -> String {
         switch route {
-        case .thread, .video: String(localized: "Reading a post", comment: "Handoff title")
+        case .thread, .video:
+            String(localized: "Reading a post", bundle: .module, comment: "Handoff title")
         case .profile, .handle:
-            String(localized: "Looking at a profile", comment: "Handoff title")
+            String(localized: "Looking at a profile", bundle: .module, comment: "Handoff title")
         case .hashtag(let name):
-            String(localized: "Reading #\(name)", comment: "Handoff title")
-        default: String(localized: "Reading Aloha Social", comment: "Handoff title")
+            String(localized: "Reading #\(name)", bundle: .module, comment: "Handoff title")
+        default:
+            String(localized: "Reading Aloha Social", bundle: .module, comment: "Handoff title")
         }
     }
 }

@@ -51,7 +51,10 @@ import UniformTypeIdentifiers
             let taken =
                 photo.date.map {
                     $0.formatted(.relative(presentation: .named))
-                } ?? String(localized: "recently", comment: "When a photo was taken, unknown")
+                }
+                ?? String(
+                    localized: "recently", bundle: .module,
+                    comment: "When a photo was taken, unknown")
 
             // Before anything leaves the device: which picture, which words,
             // which account. Nothing is uploaded on a "no".

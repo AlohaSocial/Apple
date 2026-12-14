@@ -47,24 +47,30 @@ import SwiftUI
                     }
                 }
                 Tab(
-                    "Activities", systemImage: AlohaSymbol.notifications,
+                    String(localized: "Activities", bundle: .module, comment: "Tab title"),
+                    systemImage: AlohaSymbol.notifications,
                     value: SidebarItem.route(.notifications)
                 ) {
                     visionTab(.route(.notifications), session: session)
                 }
                 .badge(unreadNotifications(session))
                 Tab(
-                    "Direct messages", systemImage: AlohaSymbol.directMessage,
+                    String(localized: "Direct messages", bundle: .module, comment: "Tab title"),
+                    systemImage: AlohaSymbol.directMessage,
                     value: SidebarItem.route(.conversations)
                 ) {
                     visionTab(.route(.conversations), session: session)
                 }
                 .badge(unreadConversations)
-                Tab("Discover", systemImage: "safari", value: SidebarItem.route(.explore)) {
+                Tab(
+                    String(localized: "Discover", bundle: .module, comment: "Tab title"),
+                    systemImage: "safari", value: SidebarItem.route(.explore)
+                ) {
                     visionTab(.route(.explore), session: session)
                 }
                 Tab(
-                    "Search", systemImage: AlohaSymbol.search,
+                    String(localized: "Search", bundle: .module, comment: "Tab title"),
+                    systemImage: AlohaSymbol.search,
                     value: SidebarItem.route(.search(query: nil)), role: .search
                 ) {
                     visionTab(.route(.search(query: nil)), session: session)

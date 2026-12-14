@@ -77,7 +77,7 @@ enum OpenLinkInput: Equatable {
                     signingOut.map {
                         Text(
                             "Sign out of \($0.snapshot.bestDisplayName)?",
-                            comment: "Sign-out confirmation title")
+                            bundle: .module, comment: "Sign-out confirmation title")
                     } ?? Text(verbatim: ""),
                     isPresented: Binding(
                         get: { signingOut != nil }, set: { if !$0 { signingOut = nil } })
@@ -88,17 +88,17 @@ enum OpenLinkInput: Equatable {
                         }
                         signingOut = nil
                     } label: {
-                        Text("Sign Out", comment: "Sign-out confirmation action")
+                        Text("Sign Out", bundle: .module, comment: "Sign-out confirmation action")
                     }
                     Button(role: .cancel) {
                         signingOut = nil
                     } label: {
-                        Text("Cancel", comment: "Sign-out confirmation action")
+                        Text("Cancel", bundle: .module, comment: "Sign-out confirmation action")
                     }
                 } message: {
                     Text(
                         "This removes the account from this Mac. Your posts stay on the server.",
-                        comment: "Sign-out explanation")
+                        bundle: .module, comment: "Sign-out explanation")
                 }
         }
     }
@@ -119,11 +119,11 @@ enum OpenLinkInput: Equatable {
 
         var body: some View {
             VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
-                Text("Open Link", comment: "Open Link sheet title")
+                Text("Open Link", bundle: .module, comment: "Open Link sheet title")
                     .font(.headline)
                 Text(
                     "Paste the address of a post or a profile on any server, or a handle such as @name@server.",
-                    comment: "Open Link sheet explanation"
+                    bundle: .module, comment: "Open Link sheet explanation"
                 )
                 .font(.callout)
                 .foregroundStyle(palette.secondaryLabel)
@@ -132,7 +132,7 @@ enum OpenLinkInput: Equatable {
                     text: $text,
                     prompt: Text(verbatim: "https://mastodon.social/@…")
                 ) {
-                    Text("Address", comment: "Open Link field label")
+                    Text("Address", bundle: .module, comment: "Open Link field label")
                 }
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { Task { await resolve() } }
@@ -147,13 +147,13 @@ enum OpenLinkInput: Equatable {
                     Button(role: .cancel) {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Open Link sheet action")
+                        Text("Cancel", bundle: .module, comment: "Open Link sheet action")
                     }
                     .keyboardShortcut(.cancelAction)
                     Button {
                         Task { await resolve() }
                     } label: {
-                        Text("Open", comment: "Open Link sheet action")
+                        Text("Open", bundle: .module, comment: "Open Link sheet action")
                     }
                     .keyboardShortcut(.defaultAction)
                     .disabled(OpenLinkInput(text) == .invalid || isResolving)
@@ -190,7 +190,7 @@ enum OpenLinkInput: Equatable {
                     failure = String(
                         localized:
                             "Your server could not find a post or a profile at that address.",
-                        comment: "Open Link failure")
+                        bundle: .module, comment: "Open Link failure")
                 }
             }
         }

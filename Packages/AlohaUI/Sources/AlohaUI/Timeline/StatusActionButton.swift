@@ -103,7 +103,9 @@ struct StatusActionButton: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(Text("\(label) \(Text(count, format: .number))"))
+                    .accessibilityLabel(
+                        Text("\(label) \(Text(count, format: .number))", bundle: .module)
+                    )
                     .accessibilityHint(countHint ?? Text(verbatim: ""))
                 }
             } else {

@@ -25,7 +25,7 @@ import SwiftUI
 
         var body: some View {
             VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
-                Text("App icon", comment: "Settings item")
+                Text("App icon", bundle: .module, comment: "Settings item")
                 ScrollView(.horizontal) {
                     HStack(spacing: AlohaMetrics.space3) {
                         ForEach(AlohaIconVariant.allCases) { choice in

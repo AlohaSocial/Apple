@@ -40,16 +40,19 @@ public struct DeliverySheet: View {
                             row(instance)
                         }
                         if report.instances.isEmpty && errorMessage == nil {
-                            Text("No servers to deliver to yet.", comment: "Delivery empty state")
-                                .font(.footnote)
-                                .foregroundStyle(palette.tertiaryLabel)
+                            Text(
+                                "No servers to deliver to yet.", bundle: .module,
+                                comment: "Delivery empty state"
+                            )
+                            .font(.footnote)
+                            .foregroundStyle(palette.tertiaryLabel)
                         }
                     } header: {
-                        Text("Servers", comment: "Delivery section")
+                        Text("Servers", bundle: .module, comment: "Delivery section")
                     } footer: {
                         Text(
                             "Rows are kept for \(Duration.seconds(report.retention), format: .units(allowed: [.days, .hours], width: .wide)).",
-                            comment: "Delivery retention footer")
+                            bundle: .module, comment: "Delivery retention footer")
                     }
                 } else if isLoading {
                     // The shape of the report arriving, not a spinner over
@@ -58,7 +61,7 @@ public struct DeliverySheet: View {
                 }
             }
             .alohaGround(palette)
-            .navigationTitle(Text("Delivery", comment: "Screen title"))
+            .navigationTitle(Text("Delivery", bundle: .module, comment: "Screen title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -67,7 +70,7 @@ public struct DeliverySheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Done", comment: "Sheet action")
+                        Text("Done", bundle: .module, comment: "Sheet action")
                     }
                 }
             }
@@ -84,7 +87,7 @@ public struct DeliverySheet: View {
             Button {
                 Task { await load() }
             } label: {
-                Text("Retry", comment: "Delivery retry action")
+                Text("Retry", bundle: .module, comment: "Delivery retry action")
             }
             .font(.footnote.weight(.semibold))
             .buttonStyle(.bordered)
@@ -99,7 +102,7 @@ public struct DeliverySheet: View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
             Text(
                 "Delivered to ^[\(report.delivered) server](inflect: true) of \(report.total).",
-                comment: "Delivery summary line"
+                bundle: .module, comment: "Delivery summary line"
             )
             .font(.subheadline.weight(.semibold))
 
@@ -146,7 +149,9 @@ public struct DeliverySheet: View {
                     label(instance.state)
                     if instance.tries > 1 {
                         Text(verbatim: "·")
-                        Text("^[\(instance.tries) try](inflect: true)", comment: "Delivery tries")
+                        Text(
+                            "^[\(instance.tries) try](inflect: true)", bundle: .module,
+                            comment: "Delivery tries")
                     }
                     if let last = instance.last {
                         Text(verbatim: "·")
@@ -163,11 +168,11 @@ public struct DeliverySheet: View {
     /// Colour and a word, never colour alone (docs/12 §3).
     private func label(_ state: DeliveryInstance.State) -> Text {
         switch state {
-        case .delivered: Text("Delivered", comment: "Delivery state")
-        case .sending: Text("Sending", comment: "Delivery state")
-        case .waiting: Text("Waiting", comment: "Delivery state")
-        case .failing: Text("Failing", comment: "Delivery state")
-        case .abandoned: Text("Given up", comment: "Delivery state")
+        case .delivered: Text("Delivered", bundle: .module, comment: "Delivery state")
+        case .sending: Text("Sending", bundle: .module, comment: "Delivery state")
+        case .waiting: Text("Waiting", bundle: .module, comment: "Delivery state")
+        case .failing: Text("Failing", bundle: .module, comment: "Delivery state")
+        case .abandoned: Text("Given up", bundle: .module, comment: "Delivery state")
         }
     }
 
@@ -206,7 +211,9 @@ public struct DeliverySheet: View {
             guard !Task.isCancelled, loadID == request else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Couldn't load delivery.", comment: "Delivery error")
+                ?? String(
+                    localized: "Couldn't load delivery.", bundle: .module, comment: "Delivery error"
+                )
         }
     }
 }
