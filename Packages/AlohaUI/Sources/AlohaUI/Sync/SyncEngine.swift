@@ -296,27 +296,43 @@ public final class SyncEngine {
         // token was revoked keeps a loop, which waits for a fresh sign-in.
         guard isLive(session.id) else { return }
 
-        if !session.needsReauthentication, let streamingURL = session.capabilities.streamingURL,
+        if !session.needsReauthentication, let announced = session.capabilities.streamingURL,
             let credentials = environment?.credentials,
             (try? credentials.token(for: session.id)) != nil
         {
-            let accountID = session.id
-            let connection = StreamingConnection(
-                url: streamingURL,
-                // Read on every connect, so a reconnect carries the token
-                // the account has now rather than the one it opened with.
-                token: { try? credentials.token(for: accountID) },
-                onEvent: { [weak self] event in
-                    Task { @MainActor in await self?.handle(event, session: session) }
-                })
-            Task { await connection.open() }
-            streams[session.id] = connection
+            startStreaming(session, announced: announced, credentials: credentials)
         }
 
         tickSessions[session.id] = session
         tickTasks[session.id] = Task { [weak self] in
             await self?.tickLoop(session)
         }
+    }
+
+    private func startStreaming(
+        _ session: AccountSession, announced: URL, credentials: CredentialStore
+    ) {
+        // The socket carries the token, and its address is the instance's
+        // say-so; it only goes to the account's own server.
+        guard
+            let streamingURL = ServerProbe.streamingSocket(
+                for: announced, apiBase: session.capabilities.apiBase,
+                accountHost: session.snapshot.instanceHost)
+        else {
+            logger.notice("streaming address is not on the account's server; polling only")
+            return
+        }
+        let accountID = session.id
+        let connection = StreamingConnection(
+            url: streamingURL,
+            // Read on every connect, so a reconnect carries the token
+            // the account has now rather than the one it opened with.
+            token: { try? credentials.token(for: accountID) },
+            onEvent: { [weak self] event in
+                Task { @MainActor in await self?.handle(event, session: session) }
+            })
+        Task { await connection.open() }
+        streams[session.id] = connection
     }
 
     private func tickLoop(_ session: AccountSession) async {

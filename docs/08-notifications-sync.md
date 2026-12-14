@@ -145,8 +145,14 @@ on the VAPID key alone meant no alerts at all on those servers.
 
 When `capabilities.streamingURL != nil`:
 
-- Open a `URLSessionWebSocketTask` to `{streaming}?access_token=…&stream=user`
-  while the app is foregrounded and the account is active.
+- Open a `URLSessionWebSocketTask` to `{streaming}?stream=user`, the token in
+  the `Authorization` header, while the app is foregrounded and the account is
+  active.
+- Only to the account's own server (`ServerProbe.streamingSocket`): over
+  `wss`, on the API's host or a subdomain of it, or on the handle domain or a
+  subdomain of it when the API host sits under that domain. The URL is the
+  instance answer's say-so and the socket carries the token; anywhere else,
+  the account only polls.
 - Handle `update`, `delete`, `notification`, `status.update`, `filters_changed`.
 - Reduce the poll interval for that account to 5 minutes as a safety net; do not
   stop it entirely, because a socket can be silently dead.

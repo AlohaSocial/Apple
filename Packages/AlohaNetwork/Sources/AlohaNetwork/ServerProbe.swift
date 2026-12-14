@@ -421,6 +421,57 @@ extension ServerProbe {
         else { return false }
         return !(stored.scheme?.lowercased() == "https" && found.scheme?.lowercased() != "https")
     }
+
+    /// The socket to open for the streaming URL an instance announced, or nil
+    /// when the account's token must not go there.
+    ///
+    /// The socket carries the bearer token, and the URL is whatever the
+    /// instance answer said. It may only reach the server the account signed
+    /// in at: the API's own host or one under it (`streaming.mastodon.social`
+    /// for `mastodon.social`), or the account's domain or one under it, when
+    /// that domain is the API host's own parent — the shape of a Mastodon
+    /// whose web interface lives on a subdomain of the handle domain. Always
+    /// over TLS, unless the API itself is plain http and the socket is on
+    /// the very same host. Anywhere else, nothing streams; polling goes on.
+    public static func streamingSocket(
+        for announced: URL, apiBase: URL, accountHost: String
+    ) -> URL? {
+        guard var components = URLComponents(url: announced, resolvingAgainstBaseURL: false),
+            let host = components.host?.lowercased(), !host.isEmpty,
+            let apiHost = apiBase.host()?.lowercased(), !apiHost.isEmpty
+        else { return nil }
+
+        switch components.scheme?.lowercased() {
+        case "wss", "https":
+            components.scheme = "wss"
+        case "ws", "http":
+            // Plain only where the API is plain already, and only to it.
+            guard apiBase.scheme?.lowercased() == "http", host == apiHost else { return nil }
+            components.scheme = "ws"
+        default:
+            return nil
+        }
+
+        let domain = accountHost.lowercased()
+        let domainIsParent =
+            domain.contains(".") && (domain == apiHost || isHost(apiHost, under: domain))
+        guard
+            host == apiHost || isHost(host, under: apiHost)
+                || (domainIsParent && (host == domain || isHost(host, under: domain)))
+        else { return nil }
+        return components.url
+    }
+
+    /// Whether `host` is a subdomain of `parent`. Never for an IP address,
+    /// which has no subdomains, only digits that happen to end the same.
+    public static func isHost(_ host: String, under parent: String) -> Bool {
+        guard !parent.isEmpty, !isIPAddress(parent) else { return false }
+        return host.hasSuffix("." + parent)
+    }
+
+    private static func isIPAddress(_ host: String) -> Bool {
+        host.contains(":") || host.allSatisfy { $0.isNumber || $0 == "." }
+    }
 }
 
 extension ServerProbe {

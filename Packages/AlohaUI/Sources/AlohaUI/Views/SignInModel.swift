@@ -190,14 +190,19 @@ public final class SignInModel {
         phase = .authorising
 
         let service = OAuthService(transport: environment.transport)
+        // The domain the server reports is only what handles are written
+        // with. Which registration is used and which account a sign-in renews
+        // go by the API address actually reached, `outcome.apiBase`: a server
+        // can claim any domain, another server's included.
         let host = outcome.instance.domain.isEmpty ? typedHost : outcome.instance.domain
 
         do {
-            // The registration is cached per host and reused for every account
-            // there — safe because Nextcloud Social moved authorisations to a
-            // table of their own, so one app row holds many tokens.
+            // The registration is cached per server and reused for every
+            // account there — safe because Nextcloud Social moved
+            // authorisations to a table of their own, so one app row holds
+            // many tokens.
             let registration: ClientRegistration
-            if let cached = try environment.credentials.registration(forHost: host) {
+            if let cached = environment.clientRegistration(for: outcome.apiBase) {
                 registration = cached
             } else {
                 let application = try await service.registerApplication(base: outcome.apiBase)
@@ -205,9 +210,8 @@ public final class SignInModel {
                     let clientSecret = application.clientSecret
                 else { throw APIError.invalidResponse }
 
-                registration = ClientRegistration(
-                    host: host, clientID: clientID, clientSecret: clientSecret)
-                try environment.credentials.setRegistration(registration)
+                registration = try environment.saveClientRegistration(
+                    clientID: clientID, clientSecret: clientSecret, for: outcome.apiBase)
             }
 
             let endpoints = await service.discoverEndpoints(base: outcome.apiBase)
