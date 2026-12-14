@@ -5,7 +5,7 @@ import Foundation
 import Observation
 
 /// The break reminder ("doomscrolling warning"): after a stretch of use the
-/// administrator chose, a calm screen suggests a break.
+/// person chose in Settings, a calm screen suggests a break.
 ///
 /// One per process, owned by `AppEnvironment`, because the count is the
 /// person's and not a window's. The windows tell it when they are in front
@@ -23,7 +23,7 @@ public final class BreakReminder {
     /// The window showing the reminder, or `nil`.
     public private(set) var presenter: UUID?
     /// The minutes the reminder on screen names: the limit it was reached at.
-    public private(set) var shownMinutes = ServerCapabilities.defaultBreakReminderMinutes
+    public private(set) var shownMinutes = BreakReminderMinutes.defaultValue
     /// Moves every time the reminder is due and not yet up: the windows'
     /// signal to look whether they can show it now. A composer or another
     /// sheet in the way makes a window wait for the next one.
@@ -96,12 +96,30 @@ public final class BreakReminder {
     }
 
     /// The limit of the account the front window shows, already resolved
-    /// (`ServerCapabilities.breakReminderLimit`): `nil` turns it off.
+    /// (`BreakReminderMinutes.limit`): `nil` turns it off.
+    ///
+    /// A change applies at once and the count keeps its time: a lower limit
+    /// already passed puts the reminder up, a higher one not yet reached
+    /// takes it down again and counts on, and Off takes it down and starts
+    /// afresh.
     public func setLimit(minutes: Int?) {
         let minutes = minutes.flatMap { $0 > 0 ? $0 : nil }
         guard minutes != limitMinutes else { return }
         limitMinutes = minutes
-        if minutes == nil { isDue = false }
+        let now = now()
+        if let minutes {
+            let stillDue = clock.isDue(limit: TimeInterval(minutes) * 60, at: now)
+            if presenter != nil {
+                if stillDue { shownMinutes = minutes } else { presenter = nil }
+            }
+            if !stillDue { isDue = false }
+        } else {
+            isDue = false
+            if presenter != nil {
+                presenter = nil
+                clock.restart(at: now)
+            }
+        }
         update()
     }
 
@@ -213,22 +231,23 @@ public final class BreakReminder {
 }
 
 extension BreakReminder {
-    /// The limit for a window showing an account on a server with these
-    /// capabilities.
+    /// The limit for a window showing an account whose chosen minutes are
+    /// `minutes` (`AccountSettings.breakReminderMinutes`), or `nil` for a
+    /// window with no account.
     ///
-    /// In DEBUG, `-AlohaBreakReminderMinutes <n>` replaces the server's
-    /// value, to see the screen without waiting half an hour, and the mock
-    /// server has no reminder unless that asks for one: a UI tour runs for
-    /// longer than thirty minutes.
-    static func limit(for capabilities: ServerCapabilities?) -> Int? {
+    /// In DEBUG, `-AlohaBreakReminderMinutes <n>` replaces the choice, to see
+    /// the screen without waiting half an hour, and the mock server has no
+    /// reminder unless that asks for one: a UI tour runs for longer than
+    /// thirty minutes.
+    static func limit(forChosenMinutes minutes: Int?) -> Int? {
+        guard let minutes else { return nil }
         #if DEBUG
             let override = "AlohaBreakReminderMinutes"
             if UserDefaults.standard.object(forKey: override) != nil {
-                return ServerCapabilities.breakReminderLimit(
-                    serverMinutes: UserDefaults.standard.integer(forKey: override))
+                return BreakReminderMinutes.limit(UserDefaults.standard.integer(forKey: override))
             }
             if MockMode.isEnabled { return nil }
         #endif
-        return capabilities?.breakReminderLimit
+        return BreakReminderMinutes.limit(minutes)
     }
 }

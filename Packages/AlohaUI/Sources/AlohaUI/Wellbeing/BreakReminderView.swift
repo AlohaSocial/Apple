@@ -208,7 +208,7 @@ struct BreakReminderHost: ViewModifier {
     }
 
     private var limit: Int? {
-        BreakReminder.limit(for: session?.capabilities)
+        BreakReminder.limit(forChosenMinutes: session?.settings.breakReminderMinutes)
     }
 
     private var isPresented: Binding<Bool> {

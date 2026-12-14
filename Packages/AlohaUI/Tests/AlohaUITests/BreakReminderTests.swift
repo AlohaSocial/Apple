@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import AlohaModels
+import AlohaStore
 import Foundation
 import Testing
 
@@ -148,7 +149,7 @@ struct BreakReminderTests {
     @Test("A limit of zero is off")
     func zeroIsOff() {
         let harness = Harness(now: start)
-        let reminder = make(harness, limit: ServerCapabilities.breakReminderLimit(serverMinutes: 0))
+        let reminder = make(harness, limit: BreakReminderMinutes.limit(0))
         reminder.scene(window, counts: true)
         harness.advance(minutes: 600)
         reminder.tick()
@@ -156,11 +157,12 @@ struct BreakReminderTests {
         #expect(reminder.show(in: window) == false)
     }
 
-    @Test("A server without the setting gets thirty minutes")
+    @Test("Nothing chosen anywhere is thirty minutes")
     func absentIsThirty() {
         let harness = Harness(now: start)
-        let mastodon = ServerCapabilities(apiBase: URL(string: "https://m.test/")!)
-        let reminder = make(harness, limit: mastodon.breakReminderLimit)
+        let reminder = make(
+            harness,
+            limit: BreakReminder.limit(forChosenMinutes: AccountSettings().breakReminderMinutes))
         reminder.scene(window, counts: true)
         harness.advance(minutes: 30)
         reminder.tick()
@@ -168,7 +170,7 @@ struct BreakReminderTests {
         #expect(reminder.isDue == true)
     }
 
-    @Test("Switching to an account on another server takes its limit")
+    @Test("Switching to another account takes its limit")
     func limitFollowsTheAccount() {
         let harness = Harness(now: start)
         let reminder = make(harness, limit: 30)
@@ -177,6 +179,55 @@ struct BreakReminderTests {
         reminder.setLimit(minutes: 15)
         #expect(reminder.isDue == true)
         reminder.setLimit(minutes: nil)
+        #expect(reminder.isDue == false)
+    }
+
+    @Test("A lower limit already passed shows the reminder at once")
+    func lowerLimitApplies() {
+        let harness = Harness(now: start)
+        let reminder = make(harness, limit: 60)
+        reminder.scene(window, counts: true)
+        harness.advance(minutes: 20)
+        reminder.tick()
+        #expect(reminder.isDue == false)
+        reminder.setLimit(minutes: 15)
+        #expect(reminder.isDue == true)
+        #expect(reminder.show(in: window) == true)
+        #expect(reminder.shownMinutes == 15)
+    }
+
+    @Test("A higher limit takes a showing reminder down, and the count carries on")
+    func higherLimitKeepsTheCount() {
+        let harness = Harness(now: start)
+        let reminder = make(harness, limit: 30)
+        reminder.scene(window, counts: true)
+        harness.advance(minutes: 30)
+        reminder.tick()
+        reminder.show(in: window)
+        reminder.setLimit(minutes: 45)
+        #expect(reminder.isShowing == false)
+        #expect(reminder.clock.isCounting == true)
+        harness.advance(minutes: 14)
+        reminder.tick()
+        #expect(reminder.isDue == false)
+        harness.advance(minutes: 1)
+        reminder.tick()
+        #expect(reminder.isDue == true)
+    }
+
+    @Test("Turning it off takes a showing reminder down")
+    func offHidesIt() {
+        let harness = Harness(now: start)
+        let reminder = make(harness, limit: 30)
+        reminder.scene(window, counts: true)
+        harness.advance(minutes: 30)
+        reminder.tick()
+        reminder.show(in: window)
+        reminder.setLimit(minutes: BreakReminderMinutes.limit(0))
+        #expect(reminder.isShowing == false)
+        #expect(reminder.isDue == false)
+        harness.advance(minutes: 300)
+        reminder.tick()
         #expect(reminder.isDue == false)
     }
 

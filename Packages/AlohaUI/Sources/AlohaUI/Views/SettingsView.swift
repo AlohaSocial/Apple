@@ -197,6 +197,10 @@ public struct SettingsView: View {
                         FilesCommentsRow(session: session)
                         BlueskySettingsRows(session: session)
                     }
+                    // Every server: kept on Aloha Social, on the device elsewhere.
+                    if let session = environment.activeSession {
+                        BreakReminderSettingsRow(session: session)
+                    }
                     if environment.activeSession?.capabilities.isNextcloudSocial == true {
                         NavigationLink(value: Route.memories) {
                             Label {

@@ -574,14 +574,24 @@ Maybe stretch, look away from the screen for a moment, or come back later." —
 and one button, **Keep scrolling**. The same feature, with the same rules and
 words, is in the server's web client, Android and the desktop app.
 
-- **The limit is the server's.** Aloha Social publishes
-  `configuration.wellbeing.break_reminder_minutes` in `/api/v1/instance` and
-  `/api/v2/instance`; the administrator sets it in the app's admin settings.
-  It is read with the rest of the instance into `ServerCapabilities`
-  (refreshed every 24 h, docs/02 §4), so each account follows its own server.
-  `0` or less turns the reminder off; a server without the key — Mastodon,
-  or an account stored before the setting existed — gets **30 minutes**.
-  There is no setting for it in the app.
+- **The length is the person's own choice.** Settings → Content → **Break
+  reminder** (the Content pane in the Mac's Settings window): Off, 15, 30, 45
+  minutes, 1 hour, 1.5 hours, 2 hours. A value set elsewhere that is none of
+  these shows as one more "N minutes" choice rather than being snapped. The
+  footer: "Suggest a break after this long without one. You can always
+  dismiss it and keep scrolling." It is per account
+  (`AccountSettings.breakReminderMinutes`, default **30**, `0` off).
+- **Where it is kept.** On Aloha Social it is the reader's preference on the
+  server (`wellbeing:break_reminder_minutes` in `/api/v1/preferences`, written
+  with `PATCH /api/v1/social/break_reminder`, docs/02 §2), read on every
+  `refreshServerState` — launch, account switch, the usual refresh — so it is
+  the same on every device. A change shows at once and is put back, with a
+  short line under the picker, if the server refuses. Anywhere else, or on an
+  Aloha Social from before the setting (404), it stays on the device.
+- **A change applies at once.** The count keeps its time: a lower limit
+  already passed puts the reminder up, a higher one not yet reached takes it
+  down and counts on, and Off takes it down. Switching account uses that
+  account's choice.
 - **What counts** is time with a window in front (iOS, iPadOS, visionOS:
   the scene active; macOS: the app active) and a signed-in account showing.
   Time in the background does not count, and **ten minutes or more away** in
@@ -607,6 +617,6 @@ words, is in the server's web client, Android and the desktop app.
   scrolling.
 - The timing is `BreakReminderClock` (pure, tested with a clock moved by
   hand) inside `BreakReminder`, one per process on `AppEnvironment`. In DEBUG,
-  `-AlohaBreakReminderMinutes <n>` overrides the server's value, and the mock
+  `-AlohaBreakReminderMinutes <n>` overrides the chosen value, and the mock
   server (`-AlohaMockServer`) has no reminder unless that asks for one, so the
   UI tours are not interrupted.

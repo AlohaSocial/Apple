@@ -46,6 +46,69 @@
         }
       }
     },
+    "%lld minutes" : {
+      "comment" : "Break reminder choice, in minutes",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Minuten"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minutes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "1.5 hours" : {
+      "comment" : "Break reminder choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "1,5 Stunden"
+          }
+        }
+      }
+    },
+    "2 hours" : {
+      "comment" : "Break reminder choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "2 Stunden"
+          }
+        }
+      }
+    },
     "A soft tick when you like something, a breath of air when a post goes out, and a two-note chime for a direct message. Off until you turn it on. A tap in the hand follows your Reduce Motion setting." : {
       "comment" : "Senses explanation",
       "localizations" : {
@@ -165,6 +228,17 @@
         }
       }
     },
+    "Break reminder" : {
+      "comment" : "Settings item",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pausenerinnerung"
+          }
+        }
+      }
+    },
     "By continuing you agree to the %@." : {
       "comment" : "Sign-in footnote; the argument is “community rules”, a link",
       "localizations" : {
@@ -209,6 +283,28 @@
         }
       }
     },
+    "content filter filters language translate translation mute block memories recap looking back on this day break reminder pause wellbeing scrolling" : {
+      "comment" : "Settings search keywords for the Content section, separated by spaces. Translate into the words people in your language would type.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "inhalt filter filtern sprache übersetzen übersetzung stummschalten blockieren entwürfe geplant zurückgehalten prüfung wartend moderation erinnerungen rückblick an diesem tag pause erinnerung pausenerinnerung wohlbefinden scrollen"
+          }
+        }
+      }
+    },
+    "Couldn't save the break reminder." : {
+      "comment" : "Break reminder setting: the server refused the change",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Pausenerinnerung konnte nicht gespeichert werden."
+          }
+        }
+      }
+    },
     "Community rules" : {
       "comment" : "Community rules sheet title",
       "localizations" : {
@@ -238,17 +334,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wird verbunden …"
-          }
-        }
-      }
-    },
-    "content filter filters language translate translation mute block memories recap looking back on this day" : {
-      "comment" : "Settings search keywords for the Content section, separated by spaces. Translate into the words people in your language would type.",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "inhalt filter filtern sprache übersetzen übersetzung stummschalten blockieren entwürfe geplant zurückgehalten prüfung wartend moderation erinnerungen rückblick an diesem tag"
           }
         }
       }
@@ -576,6 +661,17 @@
         }
       }
     },
+    "Off" : {
+      "comment" : "Break reminder choice: no reminder",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aus"
+          }
+        }
+      }
+    },
     "Open filtered activities" : {
       "comment" : "Policy action"
     },
@@ -710,6 +806,17 @@
     },
     "Shows who liked this post" : {
       "comment" : "Hint for the favourites number"
+    },
+    "Suggest a break after this long without one. You can always dismiss it and keep scrolling." : {
+      "comment" : "Break reminder setting explanation",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Schlägt nach so langer Zeit ohne Pause eine Pause vor. Du kannst sie jederzeit schließen und weiterscrollen."
+          }
+        }
+      }
     },
     "Sign in as %@ to continue. Your posts and drafts are still here." : {
       "comment" : "Sign-in again explanation; the argument is the account's handle",
@@ -2045,7 +2152,7 @@
       }
     },
     "1 hour" : {
-      "comment" : "Filter expiry",
+      "comment" : "Break reminder choice\nFilter expiry",
       "localizations" : {
         "de" : {
           "stringUnit" : {
