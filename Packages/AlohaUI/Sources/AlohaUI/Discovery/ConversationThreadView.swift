@@ -631,7 +631,8 @@ public struct ConversationThreadView: View {
     }
 
     private func plainText(_ status: Status) -> String {
-        StatusHTMLParser().plainText(status.content).trimmingCharacters(in: .whitespacesAndNewlines)
+        RichTextCache.shared.immediatePlainText(for: status)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool = true) {

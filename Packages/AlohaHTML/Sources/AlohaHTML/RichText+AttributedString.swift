@@ -39,11 +39,15 @@ extension RichText {
         if run.style.contains(.code) || kind == .codeBlock { intent.insert(.code) }
         if !intent.isEmpty { piece.inlinePresentationIntent = intent }
 
+        let url: URL?
         switch run.link {
-        case .web(let url): piece.link = url
-        case .mention(_, _, let url), .hashtag(_, let url): piece.link = url
-        case nil: break
+        case .web(let target): url = target
+        case .mention(_, _, let target), .hashtag(_, let target): url = target
+        case nil: url = nil
         }
+        // A `Text` hands its links straight to the system, with no chance to
+        // ask first, so only a web page stays tappable (`LinkSafety`).
+        if let url, LinkSafety.disposition(for: url) == .open { piece.link = url }
         return piece
     }
 }

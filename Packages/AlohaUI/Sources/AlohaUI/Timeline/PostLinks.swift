@@ -76,12 +76,16 @@ enum PostLinks {
         #endif
     }
 
+    /// The post's address and its links are the sending server's to
+    /// write, so they pass the same check as a tap (`LinkOpening`).
     @MainActor
     static func openInBrowser(_ url: URL) {
-        #if canImport(AppKit)
-            NSWorkspace.shared.open(url)
-        #elseif canImport(UIKit) && !os(watchOS)
-            UIApplication.shared.open(url)
-        #endif
+        LinkOpening.guarded(url) { url in
+            #if canImport(AppKit)
+                NSWorkspace.shared.open(url)
+            #elseif canImport(UIKit) && !os(watchOS)
+                UIApplication.shared.open(url)
+            #endif
+        }
     }
 }

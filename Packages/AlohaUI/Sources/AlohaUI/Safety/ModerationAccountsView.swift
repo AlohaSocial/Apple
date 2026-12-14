@@ -400,7 +400,7 @@ public struct ModerationTrendsView: View {
                     ForEach(statuses) { status in
                         row(
                             id: status.id,
-                            label: Text(StatusHTMLParser().plainText(status.displayed.content))
+                            label: Text(RichTextCache.shared.immediatePlainText(for: status))
                         ) {
                             onAction(.open(status))
                         }

@@ -49,7 +49,8 @@ public struct LinkTimelineView: View {
         SelectableList(selection: $selectedID) {
             Section {
                 Button {
-                    openURL(url)
+                    // A trending link is whatever the posts sharing it said.
+                    LinkOpening.open(url, with: openURL)
                 } label: {
                     Label {
                         VStack(alignment: .leading, spacing: 2) {

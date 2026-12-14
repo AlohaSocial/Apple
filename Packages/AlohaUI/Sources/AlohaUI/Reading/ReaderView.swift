@@ -242,7 +242,7 @@ struct ReaderView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 Button {
-                    openURL(url)
+                    LinkOpening.open(url, with: openURL)
                 } label: {
                     Text("Open in browser", comment: "Reader view: open the link in the browser")
                 }
@@ -259,7 +259,7 @@ struct ReaderView: View {
                 return
             }
         #endif
-        openURL(url)
+        LinkOpening.open(url, with: openURL)
     }
 
     private var preferencesMenu: some View {

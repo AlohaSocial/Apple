@@ -502,6 +502,17 @@
     "Open filtered activities" : {
       "comment" : "Policy action"
     },
+    "Open this link?" : {
+      "comment" : "Confirmation before a link opens another app",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Link öffnen?"
+          }
+        }
+      }
+    },
     "Photo or video" : {
       "comment" : "Story kind",
       "localizations" : {
@@ -762,6 +773,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Dieser Ordner enthält keine Bilder, Videos oder Audiodateien, die dein Server akzeptiert."
+          }
+        }
+      }
+    },
+    "This link opens another app:\n%@" : {
+      "comment" : "Confirmation before a link opens another app; the full address follows",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Link öffnet eine andere App:\n%@"
           }
         }
       }
@@ -3931,7 +3953,7 @@
       "comment" : "Story camera state"
     },
     "Cancel" : {
-      "comment" : "Account note action\nCollection action\nComposer action\nComposer schedule action\nDelete confirmation action\nInterests reset action\nModeration confirmation action\nNextcloud connect action\nRevoke app action\nSheet action\nSign-in\nStory delete action\nWithdraw confirmation action",
+      "comment" : "Account note action\nCollection action\nComposer action\nComposer schedule action\nConfirmation before a link opens another app\nDelete confirmation action\nInterests reset action\nModeration confirmation action\nNextcloud connect action\nRevoke app action\nSheet action\nSign-in\nStory delete action\nWithdraw confirmation action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -9806,7 +9828,7 @@
       }
     },
     "Open link" : {
-      "comment" : "Trending link action",
+      "comment" : "Confirmation before a link opens another app\nTrending link action",
       "localizations" : {
         "de" : {
           "stringUnit" : {

@@ -15,6 +15,7 @@ import SwiftUI
 public struct ProfileView: View {
     @Environment(\.alohaPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openURL) private var openURL
 
     private let accountID: String
     private let session: AccountSession
@@ -568,7 +569,11 @@ public struct ProfileView: View {
 
         return Group {
             if let url = bluesky.url {
-                Link(destination: url) {
+                // The profile's server writes this address, so it is checked
+                // like a link in a post (`LinkOpening`).
+                Button {
+                    LinkOpening.open(url, with: openURL)
+                } label: {
                     label
                         // A tap target, not a line of caption text: 44pt tall.
                         .frame(minHeight: 44, alignment: .leading)

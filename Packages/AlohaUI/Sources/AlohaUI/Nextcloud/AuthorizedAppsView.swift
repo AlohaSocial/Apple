@@ -8,6 +8,7 @@ import SwiftUI
 /// The applications holding a key to your account, and the door out.
 public struct AuthorizedAppsView: View {
     @Environment(\.alohaPalette) private var palette
+    @Environment(\.openURL) private var openURL
 
     private let session: AccountSession
 
@@ -106,11 +107,15 @@ public struct AuthorizedAppsView: View {
                 )
                 .font(AlohaType.name)
                 if let website = app.website {
-                    Link(destination: website) {
+                    // Whoever registered the app wrote this address.
+                    Button {
+                        LinkOpening.open(website, with: openURL)
+                    } label: {
                         Text(website.host() ?? website.absoluteString)
                             .font(AlohaType.meta)
                             .lineLimit(1)
                     }
+                    .buttonStyle(.borderless)
                 }
                 if let signedIn = app.signedIn ?? app.createdAt {
                     Text(
