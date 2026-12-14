@@ -37,6 +37,9 @@ public final class AppEnvironment {
     public let rateLimiter = RateLimiter()
     /// Posts written while the server was out of reach (docs/07 §7).
     public let sendQueue = SendQueue()
+    /// The shared one in the app; a test passes its own, so removing an
+    /// account there does not empty a real cache on disk.
+    let imageLoader: ImageLoader
 
     let accounts: AccountStore
     let timelines: TimelineStore
@@ -50,9 +53,11 @@ public final class AppEnvironment {
         container: ModelContainer,
         transport: any HTTPTransport = URLSessionTransport(),
         credentials: CredentialStore = .shared,
-        intelligence: any IntelligenceProviding = OnDeviceIntelligence()
+        intelligence: any IntelligenceProviding = OnDeviceIntelligence(),
+        imageLoader: ImageLoader = .shared
     ) {
         self.container = container
+        self.imageLoader = imageLoader
         self.transport = transport
         self.credentials = credentials
         self.intelligence = intelligence
@@ -345,6 +350,7 @@ public final class AppEnvironment {
 
         // The server and the push proxy, while the secrets they need exist.
         await unregisterNextcloudPush(session: session)
+        await revokeNextcloudAppPassword(for: session)
         await revokeToken(for: session)
 
         // The secrets.
@@ -366,6 +372,13 @@ public final class AppEnvironment {
         // Responses were cached under this account's token; they are not
         // keyed by account, so the cache goes as a whole.
         transport.removeCachedResponses()
+        // So do the pictures: a direct message's or a private post's are in
+        // the image cache like any other, which is not keyed by account
+        // either. Public media comes back on the next scroll.
+        await imageLoader.clear()
+        // Builds before this one fetched Nextcloud previews, with the app
+        // password, through the shared session, whose cache kept them.
+        URLCache.shared.removeAllCachedResponses()
 
         sessions.removeAll { $0.id == id }
         if activeAccountID == id {
@@ -377,6 +390,17 @@ public final class AppEnvironment {
             }
         }
         return true
+    }
+
+    /// The Nextcloud app password, which reaches Files, Talk and the rest of
+    /// the Nextcloud, not only Social: left alone it would stay valid long
+    /// after the account it was granted for was gone from here. Best effort,
+    /// like the token: the request has the transport's time limits, and a
+    /// failure does not block the removal.
+    private func revokeNextcloudAppPassword(for session: AccountSession) async {
+        guard let nextcloud = (try? credentials.nextcloudCredentials(for: session.id)) ?? nil
+        else { return }
+        await NextcloudLoginFlow(transport: transport).revoke(nextcloud)
     }
 
     /// A revocation failure does not block local sign-out.

@@ -4,6 +4,7 @@ import AlohaHTML
 import AlohaModels
 import AlohaNetwork
 import AlohaStore
+import CryptoKit
 import Foundation
 import OSLog
 import Observation
@@ -20,6 +21,11 @@ public final class AccountSession: Identifiable {
     public let id: UUID
     public private(set) var snapshot: AccountStore.Snapshot
     public let client: APIClient
+    /// A short digest of the token this session was built with, never the
+    /// token itself. A fresh sign-in keeps the account's id but builds a new
+    /// session with the new token, and this is how the watch, which is handed
+    /// the token, hears that it changed.
+    public let tokenFingerprint: String?
 
     private let timelines: TimelineStore
     private let support: SupportStore
@@ -40,6 +46,7 @@ public final class AccountSession: Identifiable {
         self.timelines = timelines
         self.support = support
         self.accounts = accounts
+        self.tokenFingerprint = token.map(Self.fingerprint)
         // The limiter is the environment's, one for every account: its
         // buckets are per host, and five accounts on one small instance
         // should spend one budget between them rather than five (docs/08 §3).
@@ -50,6 +57,14 @@ public final class AccountSession: Identifiable {
             transport: transport,
             rateLimiter: rateLimiter
         )
+    }
+
+    /// Eight bytes of SHA-256: enough to tell two tokens apart, too little
+    /// to stand in for either.
+    static func fingerprint(_ token: String) -> String {
+        SHA256.hash(data: Data(token.utf8)).prefix(8)
+            .map { String(format: "%02x", $0) }
+            .joined()
     }
 
     public var capabilities: ServerCapabilities { snapshot.capabilities }

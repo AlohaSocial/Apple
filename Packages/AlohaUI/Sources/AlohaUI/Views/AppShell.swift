@@ -300,11 +300,15 @@ struct ThemedAppShell: View {
                 LinkResolvingIndicator(resolver: linkResolver) { openURL($0) }
             }
             #if os(iOS)
-                // The watch follows the active account and its colour; both
-                // can change without the other, so both are the trigger.
+                // The watch follows the active account, its token and its
+                // colour; each can change without the others, so all three
+                // are the trigger. A fresh sign-in keeps the account's id,
+                // and without the token in here the watch kept the old one.
                 .onChange(
                     of: WatchTrigger(
-                        account: environment.activeSession?.id, accent: environment.serverAccent),
+                        account: environment.activeSession?.id,
+                        token: environment.activeSession?.tokenFingerprint,
+                        accent: environment.serverAccent),
                     initial: true
                 ) {
                     WatchBridge.shared.activate()
@@ -873,6 +877,8 @@ struct MediaPresentation: Identifiable, Hashable {
 #if os(iOS)
     private struct WatchTrigger: Equatable {
         var account: UUID?
+        /// `AccountSession.tokenFingerprint`, never the token.
+        var token: String?
         var accent: AlohaThemeModifier.ServerTheme?
     }
 #endif

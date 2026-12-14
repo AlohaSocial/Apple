@@ -273,6 +273,16 @@ struct AuthenticatedImage: View {
 
     @State private var image: CGImage?
 
+    /// Without a cache of its own: these are previews of private files,
+    /// fetched with the app password, and the shared session's cache is on
+    /// disk and outlives the account they were fetched for.
+    static let session: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: configuration)
+    }()
+
     var body: some View {
         ZStack {
             if let image {
@@ -290,7 +300,7 @@ struct AuthenticatedImage: View {
         var request = URLRequest(url: url)
         request.setValue(authorization, forHTTPHeaderField: "Authorization")
 
-        guard let (data, response) = try? await URLSession.shared.data(for: request),
+        guard let (data, response) = try? await Self.session.data(for: request),
             let http = response as? HTTPURLResponse,
             (200..<300).contains(http.statusCode),
             let source = CGImageSourceCreateWithData(data as CFData, nil),

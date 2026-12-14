@@ -258,6 +258,18 @@ extension URLSessionConfiguration {
         return configuration
     }
 
+    /// `aloha` without a disk cache, for a process that must not keep what
+    /// it fetched: the notification service extension, whose answers are a
+    /// person's notifications, direct messages among them. Its container is
+    /// its own, so nothing signing out clears from the app would reach a
+    /// cache kept there.
+    public static var alohaUncached: URLSessionConfiguration {
+        let configuration = URLSessionConfiguration.aloha
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return configuration
+    }
+
     /// For media. An upload may take as long as it keeps moving: an hour in
     /// all, and two minutes without a byte either way, which also covers a
     /// server that transcodes before it answers (`api/v1/media`). A stalled
