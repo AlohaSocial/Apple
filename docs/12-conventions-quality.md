@@ -173,6 +173,14 @@ Non-negotiable, on every screen, verified before a feature is called done.
 - **String Catalogs** (`.xcstrings`), one per package plus one for the app.
 - Every user-facing string goes through `String(localized:)` with a comment
   explaining context for translators. No string literals in views.
+- In a package, every lookup names the package's bundle: `Text("…", bundle:
+  .module, comment: …)`, `String(localized: "…", bundle: .module, comment: …)`.
+  A package's catalog ships as its own resource bundle inside the app, and a
+  lookup without `bundle:` searches the app's main bundle, which does not have
+  the package's strings, so they show in English in every language. Titles that
+  SwiftUI takes as a bare literal (`Button("…")`, `Tab("…")`, `.alert("…")`)
+  cannot name a bundle, so they get a `Text` or a `String(localized:)`.
+  App Intents metadata in a file that imports AppIntents is the exception.
 - English (`en`) complete and is the development language. No other language
   ships in 1.0, but the structure is complete so a translation is a pull request
   and nothing else.
@@ -210,7 +218,7 @@ GitHub Actions, on every push and pull request.
 | `test` | Every package with a `Tests` directory, on macOS. Discovered by walking `Packages/*/`, so a new package cannot be quietly left untested — a hand-written list had already lost `AlohaDesign` and `AlohaIntelligence`. |
 | `test-simulator` | The same suites on the iOS simulator, where the `#if os(iOS)` paths are the ones that run. |
 | `ui` | The screen tours and the accessibility audit on the iOS simulator, with the screenshots kept as an artefact. |
-| `localisation` + `design-tokens` | The accessibility gate, as two jobs so each names its own failure: every user-facing string has a translator comment, and the design-token suite (§5) passes. |
+| `localisation` + `design-tokens` | The accessibility gate, as two jobs so each names its own failure: every user-facing string has a translator comment (and, in a package, names the package's bundle), and the design-token suite (§5) passes. |
 | `lint` | `swift-format --strict` with `.swift-format` at the repository root. |
 | `licence` | Asserts the SPDX header on every source file and that no SPM dependency has been added. |
 | `live-contract` | Opt-in: the live-server contract suite (§2), when the `ALOHA_LIVE_SERVER_URL` and `ALOHA_LIVE_TOKEN` secrets are set. The one job allowed to skip without `ALLOW_SKIP`. |
