@@ -46,6 +46,11 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<!-- The same self-hosted servers on a private address need the local
+	     network permission too; without a purpose string the system asks
+	     with a bare prompt. Translated in AlohaSocial/InfoPlist.xcstrings. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Aloha Social connects to your server when it is on your local network.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSUserActivityTypes</key>

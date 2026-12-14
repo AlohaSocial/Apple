@@ -42,6 +42,10 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<!-- macOS asks for local network access as iOS does; this is what the
+	     prompt says. Translated in AlohaSocialMac/InfoPlist.xcstrings. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Aloha Social connects to your server when it is on your local network.</string>
 	<!-- Handoff: the Mac accepts only the activity types it declares, so
 	     without these a post being read on the iPhone could not continue
 	     here. The same list as Supporting/Info.plist. -->

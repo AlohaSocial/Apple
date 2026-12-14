@@ -122,7 +122,18 @@ any future addition of analytics requires changing this document first.
 | `NSMicrophoneUsageDescription` | "Aloha Social uses the microphone when you record a video to post." |
 | `NSPhotoLibraryUsageDescription` | "Aloha Social reads photos and videos you choose to attach to a post." |
 | `NSPhotoLibraryAddUsageDescription` | "Aloha Social saves images and videos to your photo library when you ask it to." |
+| `NSLocalNetworkUsageDescription` | "Aloha Social connects to your server when it is on your local network." (iOS and the Mac) |
 | `NSUserTrackingUsageDescription` | **Absent.** The app does not request tracking. |
+
+The app has no code of its own that writes to Photos, but the add-only key
+stays: the share sheet's Save Image, offered whenever the app shares a
+picture (a post as an image, an annual-report card), runs in the app's
+process and needs it. The Mac app carries no
+photo-library keys at all, so nothing on the Mac reads the library — the
+story composer's recent strip and "Post my last photo" are iPhone, iPad and
+Vision Pro only. The share extensions carry no usage descriptions either:
+their composer leaves out the camera, "Share what's playing" and the Mac's
+file picker (`ComposerHost.isAppExtension`).
 
 ### Network security
 

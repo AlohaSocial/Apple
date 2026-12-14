@@ -20,11 +20,18 @@ public struct ComposerHost {
     public var showsInlineActions: Bool
     /// Called instead of `dismiss` when the composer is done.
     public var finish: @MainActor (ComposerOutcome) -> Void
+    /// Hosted by an app extension. An extension's Info.plist carries none of
+    /// the app's usage descriptions or sandbox entitlements, so the actions
+    /// that need one — the camera (and its microphone), Apple Music, picking
+    /// a file on the Mac — are left out rather than failing or crashing.
+    public var isAppExtension: Bool
 
     public init(
-        showsInlineActions: Bool, finish: @escaping @MainActor (ComposerOutcome) -> Void
+        showsInlineActions: Bool, isAppExtension: Bool = false,
+        finish: @escaping @MainActor (ComposerOutcome) -> Void
     ) {
         self.showsInlineActions = showsInlineActions
+        self.isAppExtension = isAppExtension
         self.finish = finish
     }
 }
@@ -34,14 +41,17 @@ extension EnvironmentValues {
 }
 
 extension View {
-    /// Hosts a composer outside a sheet: `finish` replaces `dismiss`, and
-    /// `showsInlineActions` draws Cancel and Post inside the composer.
+    /// Hosts a composer outside a sheet: `finish` replaces `dismiss`,
+    /// `showsInlineActions` draws Cancel and Post inside the composer, and
+    /// `isAppExtension` hides what an extension has no permission for.
     public func composerHost(
-        showsInlineActions: Bool = false,
+        showsInlineActions: Bool = false, isAppExtension: Bool = false,
         finish: @escaping @MainActor (ComposerOutcome) -> Void
     ) -> some View {
         environment(
             \.composerHost,
-            ComposerHost(showsInlineActions: showsInlineActions, finish: finish))
+            ComposerHost(
+                showsInlineActions: showsInlineActions, isAppExtension: isAppExtension,
+                finish: finish))
     }
 }

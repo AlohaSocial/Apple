@@ -73,7 +73,7 @@ extension ComposerView {
         .help(Text("Add media", comment: "Composer action"))
 
         #if os(iOS)
-            if CameraCapture.isAvailable {
+            if CameraCapture.isAvailable, !isInAppExtension {
                 Button {
                     isShowingCamera = true
                 } label: {
@@ -99,15 +99,19 @@ extension ComposerView {
 
         #if os(macOS)
             // Photos is not where a Mac keeps most of its pictures: a file
-            // from the Finder, the way every Mac app attaches one.
-            Button {
-                isImportingFiles = true
-            } label: {
-                Image(systemName: "paperclip")
+            // from the Finder, the way every Mac app attaches one. Not in the
+            // share extension, whose sandbox has no user-selected-files
+            // entitlement for the open panel to work with.
+            if !isInAppExtension {
+                Button {
+                    isImportingFiles = true
+                } label: {
+                    Image(systemName: "paperclip")
+                }
+                .disabled(!model.canAddMedia)
+                .accessibilityLabel(Text("Attach Files…", comment: "Composer action"))
+                .help(Text("Attach Files…", comment: "Composer action"))
             }
-            .disabled(!model.canAddMedia)
-            .accessibilityLabel(Text("Attach Files…", comment: "Composer action"))
-            .help(Text("Attach Files…", comment: "Composer action"))
         #endif
 
         Button {
@@ -266,17 +270,21 @@ extension ComposerView {
             .help(Text("Add a custom emoji", comment: "Composer action"))
 
             #if os(iOS) || os(visionOS)
-                Button {
-                    Task { await insertNowPlaying() }
-                } label: {
-                    Label {
-                        Text("Share what's playing", comment: "Composer action")
-                    } icon: {
-                        Image(systemName: "music.note")
+                // Asks for Apple Music access, which the share extension has
+                // no usage description for.
+                if !isInAppExtension {
+                    Button {
+                        Task { await insertNowPlaying() }
+                    } label: {
+                        Label {
+                            Text("Share what's playing", comment: "Composer action")
+                        } icon: {
+                            Image(systemName: "music.note")
+                        }
                     }
+                    .accessibilityLabel(
+                        Text("Share the song playing in Apple Music", comment: "Composer action"))
                 }
-                .accessibilityLabel(
-                    Text("Share the song playing in Apple Music", comment: "Composer action"))
             #endif
 
             Menu {

@@ -174,23 +174,34 @@ public enum VideoChapters {
     public static func seconds(from clock: String) -> Double? {
         let parts = clock.split(separator: ":", omittingEmptySubsequences: false)
         guard (2...3).contains(parts.count) else { return nil }
-        var values: [Int] = []
+        var values: [Double] = []
         for (index, part) in parts.enumerated() {
-            guard !part.isEmpty, part.allSatisfy(\.isNumber), let value = Int(part) else {
-                return nil
-            }
+            // Descriptions and chapter starts come from remote servers, so the
+            // digit count is capped: an unbounded leading unit would overflow
+            // the multiplication below and trap. Six digits is still more
+            // hours than any video runs.
+            let maxDigits = index == 0 ? 6 : 2
+            guard (1...maxDigits).contains(part.count),
+                part.allSatisfy({ ("0"..."9").contains($0) }),
+                let value = Int(part)
+            else { return nil }
             // Only the leading unit may exceed 59.
             if index > 0, value > 59 { return nil }
-            values.append(value)
+            values.append(Double(value))
         }
-        if values.count == 2 { return Double(values[0] * 60 + values[1]) }
-        return Double(values[0] * 3600 + values[1] * 60 + values[2])
+        // Summed as Double, not Int: on watchOS (arm64_32) Int is 32 bits and
+        // 999999 hours in seconds would not fit.
+        if values.count == 2 { return values[0] * 60 + values[1] }
+        return values[0] * 3600 + values[1] * 60 + values[2]
     }
 
     /// Seconds as a clock, the way a chapter list writes it: `1:02`,
     /// `1:02:03`.
     public static func clock(_ seconds: Double) -> String {
-        let total = max(0, Int(seconds.rounded()))
+        // A server's chapter start is any JSON number; converting one beyond
+        // Int's range would trap, so it is clamped first (to ~31 years).
+        let clamped = seconds.isFinite ? min(max(0, seconds.rounded()), 999_999_999) : 0
+        let total = Int(clamped)
         let hours = total / 3600
         let minutes = (total % 3600) / 60
         let remainder = total % 60

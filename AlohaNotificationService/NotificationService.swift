@@ -5,6 +5,7 @@ import AlohaNetwork
 import AlohaStore
 import Foundation
 import UserNotifications
+import os
 
 /// Decrypts a push from Nextcloud's proxy.
 ///
@@ -14,24 +15,31 @@ import UserNotifications
 ///
 /// Follows the shape of `nextcloud/ios`'s own service extension: try each
 /// account's key until one decrypts, because a device may hold several.
-/// `@unchecked Sendable` with intent: the system creates one instance per push,
-/// calls `didReceive` once and `serviceExtensionTimeWillExpire` at most once
-/// after it, and tears the instance down. There is no concurrent access to
-/// guard — the API simply predates `Sendable`.
+/// `@unchecked Sendable` because of `lock`: the decrypting task finishes off
+/// the main thread while `serviceExtensionTimeWillExpire` arrives on one of
+/// the system's, so the two can race. Every read and write of the three
+/// properties below happens with `lock` held.
 final class NotificationService: UNNotificationServiceExtension, @unchecked Sendable {
+    private let lock = OSAllocatedUnfairLock()
     private var contentHandler: ((UNNotificationContent) -> Void)?
     private var bestAttempt: UNMutableNotificationContent?
+    /// Set once the content has been handed to the system. The handler must
+    /// be called exactly once, and the content not touched after it.
+    private var delivered = false
 
     override func didReceive(
         _ request: UNNotificationRequest,
         withContentHandler contentHandler: @escaping (UNNotificationContent) -> Void
     ) {
-        self.contentHandler = contentHandler
-        bestAttempt = request.content.mutableCopy() as? UNMutableNotificationContent
+        let copy = request.content.mutableCopy() as? UNMutableNotificationContent
+        lock.withLockUnchecked {
+            self.contentHandler = contentHandler
+            bestAttempt = copy
+        }
 
         // The copy is kept on `self` for `deliver()` to finish; this only has
         // to know whether making it worked.
-        guard bestAttempt != nil else {
+        guard copy != nil else {
             contentHandler(request.content)
             return
         }
@@ -50,7 +58,14 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
     }
 
     private func apply(_ resolved: Resolved?) {
-        guard let bestAttempt else { return }
+        // Held while the content is written, so the time-out cannot hand it
+        // over half-filled; once it has been handed over it is the system's
+        // and is left alone.
+        lock.lock()
+        guard !delivered, let bestAttempt else {
+            lock.unlock()
+            return
+        }
         if let resolved, resolved.isWithdrawal {
             // Nothing to show: an alert with no title and no body is not
             // presented.
@@ -107,6 +122,7 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
                 bestAttempt.userInfo[NotificationAlert.nextcloudNotificationIDKey] = nid
             }
         }
+        lock.unlock()
         deliver()
     }
 
@@ -137,10 +153,19 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
         deliver()
     }
 
+    /// Hands the content over at most once, whichever of the task and the
+    /// time-out gets here first. The handler is taken under the lock and
+    /// called outside it.
     private func deliver() {
-        guard let contentHandler, let bestAttempt else { return }
-        self.contentHandler = nil
-        contentHandler(bestAttempt)
+        let handover: ((UNNotificationContent) -> Void, UNNotificationContent)? =
+            lock.withLockUnchecked {
+                guard !delivered, let contentHandler, let bestAttempt else { return nil }
+                delivered = true
+                self.contentHandler = nil
+                return (contentHandler, bestAttempt)
+            }
+        guard let handover else { return }
+        handover.0(handover.1)
     }
 
     /// Tries each account's key in turn: a device may hold several, and only
