@@ -2,7 +2,7 @@
 
 ## One Mac app
 
-The Mac is `AlohaSocialMac` (`social.aloha.client.mac`) and nothing else. The
+The Mac is `AlohaSocialMac` (`social.aloha.client`) and nothing else. The
 `AlohaSocial` target builds for iPhone, iPad and Vision only: it used to list
 `macosx` too, which made it a second, native Mac app with its own bundle,
 store and Keychain and none of the Mac app's menu bar, window or notification
@@ -13,10 +13,13 @@ Mac app, not the iPad one, to Mac users.
 The UI tests follow: on macOS they drive `AlohaSocialMac`
 (`TEST_TARGET_NAME[sdk=macosx*]`), elsewhere `AlohaSocial`.
 
-Because the Mac app has its own bundle id, it is a separate App Store record.
-Universal purchase (one record, one purchase across iPhone and Mac) would need
-the Mac app to share `social.aloha.client`, and its widgets and share extension
-to move under that id — a decision for App Store Connect, not for this file.
+The Mac app has the same bundle id as the iOS app, `social.aloha.client`, and
+its widgets and share extension the same `.widgets` and `.share` ids as
+theirs: universal purchase, one App Store record and one TestFlight for
+iPhone, iPad and Mac, as on every other Apple platform. App Store Connect
+lists macOS as a platform of that record. A Mac then installs this app
+rather than the iPad one, and its sandbox container is
+`~/Library/Containers/social.aloha.client`.
 
 ## App group and Keychain sharing
 
@@ -60,11 +63,11 @@ hand. The setting drives two things, so they cannot disagree:
 | Target | Bundle id | Entitlements (`NO` / `YES`) | Sandbox |
 |---|---|---|---|
 | AlohaSocial (iPhone, iPad, Vision) | `social.aloha.client` | `AlohaSocial` / `AlohaSocial-Shared` | — |
-| AlohaWidgets (iOS and Mac) | `social.aloha.client.widgets`, `social.aloha.client.mac.widgets` | `AlohaWidgets` / `AlohaWidgets-Shared` | ✓ + network client (Mac) |
+| AlohaWidgets (iOS and Mac) | `social.aloha.client.widgets` | `AlohaWidgets` / `AlohaWidgets-Shared` | ✓ + network client (Mac) |
 | AlohaShareExtension (iOS) | `social.aloha.client.share` | `AlohaShareExtension` / `AlohaShareExtension-Shared` | — |
-| AlohaShareExtension (Mac) | `social.aloha.client.mac.share` | `AlohaShareExtensionMac` / `AlohaShareExtensionMac-Shared` | ✓ + network client |
+| AlohaShareExtension (Mac) | `social.aloha.client.share` | `AlohaShareExtensionMac` / `AlohaShareExtensionMac-Shared` | ✓ + network client |
 | AlohaNotificationService | `social.aloha.client.notificationservice` | `AlohaNotificationService` / `AlohaNotificationService-Shared` | — |
-| AlohaSocialMac | `social.aloha.client.mac` | `AlohaSocialMac` / `AlohaSocialMac-Shared` | ✓ + network client, user-selected files |
+| AlohaSocialMac | `social.aloha.client` | `AlohaSocialMac` / `AlohaSocialMac-Shared` | ✓ + network client, user-selected files |
 | AlohaSocialWatch | `social.aloha.client.watch` | `AlohaSocialWatch` / `AlohaSocialWatch-Shared` | — |
 | AlohaWatchWidgets (complications) | `social.aloha.client.watch.widgets` | `AlohaWatchWidgets` / `AlohaWatchWidgets-Shared` | — |
 
@@ -162,8 +165,8 @@ at runtime and degrades.
 - Looking a song up in the Apple Music catalog — a song card's artwork and
   30-second preview, and a link for a song from the person's own library —
   needs the **MusicKit** App Service on the App ID: Certificates,
-  Identifiers & Profiles → Identifiers → `social.aloha.client` and
-  `social.aloha.client.mac` → App Services → **MusicKit** ✓. MusicKit makes its
+  Identifiers & Profiles → Identifiers → `social.aloha.client` → App
+  Services → **MusicKit** ✓ (the iOS and Mac apps share the id). MusicKit makes its
   developer token from that; there is no key to keep in the repository.
   Until it is enabled every lookup fails, and song links stay ordinary link
   cards.
@@ -187,7 +190,7 @@ configurations:
   extensions are unaffected.
 
 To turn it on: Certificates, Identifiers & Profiles → Identifiers →
-`social.aloha.client` and `social.aloha.client.mac` → **Group Activities** ✓, then
+`social.aloha.client` (both apps) → **Group Activities** ✓, then
 `ALOHA_SHAREPLAY = YES` in `Supporting/Local.xcconfig` (or in
 `Aloha.xcconfig` once the capability is on for the team that ships). Keep
 each `-SharePlay` file in step with the file it extends.

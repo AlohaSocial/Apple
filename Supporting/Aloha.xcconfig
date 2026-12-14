@@ -42,7 +42,7 @@ ALOHA_ENTITLEMENTS_SUFFIX = $(ALOHA_ENTITLEMENTS_SUFFIX_$(ALOHA_SHARED_CONTAINER
 // entitlement needs that capability on the App ID, which only a team that
 // has enabled it can sign, so it is off unless switched on — in
 // Supporting/Local.xcconfig, or here once the capability is on for
-// social.aloha.client and social.aloha.client.mac:
+// social.aloha.client:
 //
 //     ALOHA_SHAREPLAY = YES
 //
@@ -65,7 +65,9 @@ ALOHA_SHAREPLAY_SUFFIX = $(ALOHA_SHAREPLAY_SUFFIX_$(TARGET_NAME)_$(ALOHA_SHAREPL
 //     ALOHA_APP_BUNDLE_IDENTIFIER = com.example.aloha   // only if social.aloha.client is not yours
 //
 // The targets append `.share`, `.widgets`, `.notificationservice`, `.watch`,
-// `.watch.widgets`, `.uitests`, `.mac`, `.mac.share` and `.mac.widgets`.
+// `.watch.widgets` and `.uitests`. The Mac app is `social.aloha.client` too,
+// with the same `.share` and `.widgets`: one App Store record for iPhone,
+// iPad and Mac (universal purchase, Supporting/README.md).
 ALOHA_APP_BUNDLE_IDENTIFIER = social.aloha.client
 DEVELOPMENT_TEAM =
 
