@@ -132,7 +132,11 @@ public struct SignInView: View {
             }
             .scrollIndicators(.hidden)
             .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
+            // Unavailable on visionOS, where there is no keyboard over the
+            // content to dismiss.
+            #if !os(visionOS)
+                .scrollDismissesKeyboard(.interactively)
+            #endif
         }
         .background(palette.background.ignoresSafeArea())
         .onChange(of: typed) { _, _ in
