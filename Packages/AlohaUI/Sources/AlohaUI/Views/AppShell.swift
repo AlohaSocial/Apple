@@ -335,6 +335,13 @@ struct ThemedAppShell: View {
             .onDisappear {
                 if isMainWindow { environment.shellRequests.noteGone(syncSceneID) }
             }
+            // The break reminder: counted while this window is in front with
+            // an account showing, and put up here when it is the front main
+            // window with nothing else open (`BreakReminderHost`).
+            .modifier(
+                BreakReminderHost(
+                    sceneID: syncSceneID, session: windowSession, isMainWindow: initialRoute == nil)
+            )
             #if os(macOS)
                 .onChange(of: appearsActive, initial: true) { _, isKey in noteFront(isKey) }
                 .modifier(

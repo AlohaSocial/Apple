@@ -40,6 +40,9 @@ public final class AppEnvironment {
     /// The shared one in the app; a test passes its own, so removing an
     /// account there does not empty a real cache on disk.
     let imageLoader: ImageLoader
+    /// The suggestion to take a break after a long stretch of use, counted
+    /// across every window (docs/05 §12).
+    public let breakReminder = BreakReminder()
 
     let accounts: AccountStore
     let timelines: TimelineStore

@@ -565,3 +565,48 @@ Rules the tour keeps:
   and the pages scroll rather than truncate; Reduce Motion turns the page
   transition into a cut; every control in a mockup is a labelled button or
   switch.
+
+## 12. Break reminder
+
+After a long stretch of use without a break, a calm full-screen notice
+suggests one: **Time for a break?** — "You have been scrolling for N minutes.
+Maybe stretch, look away from the screen for a moment, or come back later." —
+and one button, **Keep scrolling**. The same feature, with the same rules and
+words, is in the server's web client, Android and the desktop app.
+
+- **The limit is the server's.** Aloha Social publishes
+  `configuration.wellbeing.break_reminder_minutes` in `/api/v1/instance` and
+  `/api/v2/instance`; the administrator sets it in the app's admin settings.
+  It is read with the rest of the instance into `ServerCapabilities`
+  (refreshed every 24 h, docs/02 §4), so each account follows its own server.
+  `0` or less turns the reminder off; a server without the key — Mastodon,
+  or an account stored before the setting existed — gets **30 minutes**.
+  There is no setting for it in the app.
+- **What counts** is time with a window in front (iOS, iPadOS, visionOS:
+  the scene active; macOS: the app active) and a signed-in account showing.
+  Time in the background does not count, and **ten minutes or more away** in
+  one go is a break: the count starts again from zero. While the reminder
+  shows, the count is paused; **Keep scrolling** starts a fresh one. A break
+  taken with the reminder still up closes it.
+- **Survives relaunch.** The seconds counted and the last moment of use are
+  kept in the app's own `UserDefaults` (`aloha.breakReminder.seconds`,
+  `aloha.breakReminder.lastActive`), written every 30 s while counting, so
+  quitting and reopening within ten minutes carries on.
+- **Never in the way of work.** Only a main window in front puts it up
+  (`BreakReminderHost`), never during sign-in or the introduction, and never
+  over a sheet: with a composer, a sign-in or any other sheet open it waits
+  until that closes, so no draft is lost. On the Mac the composer is a
+  window of its own, and the reminder is a sheet on the main window when
+  that is the key window.
+- **Calm and accessible.** A leaf, no red, no warning sign, no sound, no
+  haptics and nothing while the app is in the background. On iPhone, iPad and
+  Vision it is a cover that fades in rather than sliding up. The title is a
+  heading; VoiceOver reads the title, the text, then the button; text scales
+  with Dynamic Type and scrolls at the largest sizes; Reduce Motion leaves
+  only the fade. Return, Escape and VoiceOver's escape gesture keep
+  scrolling.
+- The timing is `BreakReminderClock` (pure, tested with a clock moved by
+  hand) inside `BreakReminder`, one per process on `AppEnvironment`. In DEBUG,
+  `-AlohaBreakReminderMinutes <n>` overrides the server's value, and the mock
+  server (`-AlohaMockServer`) has no reminder unless that asks for one, so the
+  UI tours are not interrupted.

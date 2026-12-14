@@ -397,6 +397,17 @@
         }
       }
     },
+    "Keep scrolling" : {
+      "comment" : "Break reminder: its only button, which closes it",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Weiterscrollen"
+          }
+        }
+      }
+    },
     "Kind of short" : {
       "comment" : "Story composer picker",
       "localizations" : {
@@ -876,6 +887,17 @@
         }
       }
     },
+    "Time for a break?" : {
+      "comment" : "Break reminder title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zeit für eine Pause?"
+          }
+        }
+      }
+    },
     "Unlike" : {
       "comment" : "Accessibility action\nStatus menu item\nSwipe action on a post",
       "localizations" : {
@@ -931,6 +953,47 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Wenn du die Benachrichtigungen einer gefilterten Person sehen willst, steht sie hier, und ihre Benachrichtigungen erreichen dich immer."
+          }
+        }
+      }
+    },
+    "You have been scrolling for %lld minutes. Maybe stretch, look away from the screen for a moment, or come back later." : {
+      "comment" : "Break reminder text. The number is the minutes of use the server's administrator set before a break is suggested.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Du scrollst seit %lld Minute. Streck dich vielleicht, schau kurz vom Bildschirm weg oder komm später wieder."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Du scrollst seit %lld Minuten. Streck dich vielleicht, schau kurz vom Bildschirm weg oder komm später wieder."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You have been scrolling for %lld minute. Maybe stretch, look away from the screen for a moment, or come back later."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You have been scrolling for %lld minutes. Maybe stretch, look away from the screen for a moment, or come back later."
+                }
+              }
+            }
           }
         }
       }
