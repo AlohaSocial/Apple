@@ -299,7 +299,8 @@ public struct LinkCardView: View {
                 Button {
                     isRevealed = true
                 } label: {
-                    Text("Show", comment: "Reveal a sensitive link preview picture")
+                    Text(
+                        "Show", bundle: .module, comment: "Reveal a sensitive link preview picture")
                 }
             }
         }

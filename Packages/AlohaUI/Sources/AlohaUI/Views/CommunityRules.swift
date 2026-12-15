@@ -36,7 +36,7 @@ struct CommunityRulesView: View {
             VStack(alignment: .leading, spacing: AlohaMetrics.space4) {
                 Text(
                     "Aloha Social shows posts from servers across the fediverse. Those servers are run by other people, and this app does not control what they publish.",
-                    comment: "Terms gate explanation"
+                    bundle: .module, comment: "Terms gate explanation"
                 )
                 .font(.subheadline)
                 .foregroundStyle(palette.secondaryLabel)
@@ -45,33 +45,36 @@ struct CommunityRulesView: View {
                 VStack(spacing: AlohaMetrics.space2) {
                     rule(
                         symbol: "hand.raised.slash",
-                        title: Text("No abuse, ever", comment: "Terms rule title"),
+                        title: Text("No abuse, ever", bundle: .module, comment: "Terms rule title"),
                         text: Text(
                             "There is zero tolerance for objectionable content and abusive behavior.",
-                            comment: "Terms rule"))
+                            bundle: .module, comment: "Terms rule"))
                     rule(
                         symbol: AlohaSymbol.report,
-                        title: Text("You are in control", comment: "Terms rule title"),
+                        title: Text(
+                            "You are in control", bundle: .module, comment: "Terms rule title"),
                         text: Text(
                             "Report any post or account, and block or mute anyone, from anywhere in the app.",
-                            comment: "Terms rule"))
+                            bundle: .module, comment: "Terms rule"))
                     rule(
                         symbol: "checkmark.shield",
-                        title: Text("Moderators, not magic", comment: "Terms rule title"),
+                        title: Text(
+                            "Moderators, not magic", bundle: .module, comment: "Terms rule title"),
                         text: Text(
                             "Reports go to your server's moderators, and optionally to the poster's server too.",
-                            comment: "Terms rule"))
+                            bundle: .module, comment: "Terms rule"))
                     rule(
                         symbol: "person.crop.circle.badge.xmark",
-                        title: Text("Gone means gone", comment: "Terms rule title"),
+                        title: Text(
+                            "Gone means gone", bundle: .module, comment: "Terms rule title"),
                         text: Text(
                             "Accounts that abuse other people are removed from your view as soon as you block them.",
-                            comment: "Terms rule"))
+                            bundle: .module, comment: "Terms rule"))
                 }
 
                 Text(
                     "By continuing you agree to use Aloha Social without posting or promoting objectionable content, and to accept that other people's servers set their own rules.",
-                    comment: "Terms agreement"
+                    bundle: .module, comment: "Terms agreement"
                 )
                 .font(.footnote)
                 .foregroundStyle(palette.secondaryLabel)
@@ -83,7 +86,9 @@ struct CommunityRulesView: View {
         }
         .accessibilityIdentifier("community-rules")
         .background(palette.background.ignoresSafeArea())
-        .navigationTitle(Text("Community rules", comment: "Community rules sheet title"))
+        .navigationTitle(
+            Text("Community rules", bundle: .module, comment: "Community rules sheet title")
+        )
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif

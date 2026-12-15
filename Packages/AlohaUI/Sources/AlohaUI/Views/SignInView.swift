@@ -73,7 +73,7 @@ public struct SignInView: View {
                                 Button {
                                     dismiss()
                                 } label: {
-                                    Text("Cancel", comment: "Sign-in")
+                                    Text("Cancel", bundle: .module, comment: "Sign-in")
                                 }
                             }
                         }
@@ -95,7 +95,7 @@ public struct SignInView: View {
                             Button {
                                 isShowingRules = false
                             } label: {
-                                Text("Done", comment: "Sheet action")
+                                Text("Done", bundle: .module, comment: "Sheet action")
                             }
                         }
                     }
@@ -108,8 +108,10 @@ public struct SignInView: View {
 
     private var title: Text {
         reauthenticating == nil
-            ? Text("Add account", comment: "Sign-in screen title")
-            : Text("Sign in again", comment: "Sign-in screen title when renewing an account")
+            ? Text("Add account", bundle: .module, comment: "Sign-in screen title")
+            : Text(
+                "Sign in again", bundle: .module,
+                comment: "Sign-in screen title when renewing an account")
     }
 
     // MARK: - The screen
@@ -149,7 +151,7 @@ public struct SignInView: View {
     private var header: some View {
         VStack(spacing: AlohaMetrics.space3) {
             AlohaLogoMark(size: 64)
-            Text("A calmer client for the social web.", comment: "Sign-in tagline")
+            Text("A calmer client for the social web.", bundle: .module, comment: "Sign-in tagline")
                 .font(.title3.weight(.semibold))
                 .foregroundStyle(palette.label)
                 .multilineTextAlignment(.center)
@@ -160,6 +162,7 @@ public struct SignInView: View {
                 // not a surprise — and so it is clear nothing was lost.
                 Text(
                     "Sign in as \(reauthenticating.handle) to continue. Your posts and drafts are still here.",
+                    bundle: .module,
                     comment: "Sign-in again explanation; the argument is the account's handle"
                 )
                 .font(.subheadline)
@@ -184,7 +187,7 @@ public struct SignInView: View {
                 // stuck.
                 Text(
                     "If approval opened in your browser, finish there and you'll come straight back.",
-                    comment: "Sign-in browser fallback hint"
+                    bundle: .module, comment: "Sign-in browser fallback hint"
                 )
                 .font(.footnote)
                 .foregroundStyle(palette.secondaryLabel)
@@ -200,7 +203,7 @@ public struct SignInView: View {
             text: $typed,
             prompt: Text(verbatim: "cloud.example.com or @you@cloud.example.com")
         ) {
-            Text("Your server", comment: "Sign-in field label")
+            Text("Your server", bundle: .module, comment: "Sign-in field label")
         }
         .textFieldStyle(.plain)
         .textContentType(.URL)
@@ -237,9 +240,11 @@ public struct SignInView: View {
                     ProgressView()
                         .controlSize(.small)
                         .tint(palette.onAccent)
-                    Text("Connecting…", comment: "Sign-in action while finding the server")
+                    Text(
+                        "Connecting…", bundle: .module,
+                        comment: "Sign-in action while finding the server")
                 } else {
-                    Text("Continue", comment: "Sign-in action")
+                    Text("Continue", bundle: .module, comment: "Sign-in action")
                 }
             }
             .frame(maxWidth: .infinity)
@@ -266,7 +271,7 @@ public struct SignInView: View {
 
             if let setupURL = failure.setupURL {
                 Link(destination: setupURL) {
-                    Text("Open in browser", comment: "Account setup action")
+                    Text("Open in browser", bundle: .module, comment: "Account setup action")
                 }
                 .modifier(TertiaryAction())
             }
@@ -277,6 +282,7 @@ public struct SignInView: View {
                 } label: {
                     Text(
                         "Copy setup instructions for the admin",
+                        bundle: .module,
                         comment: "Sign-in failure action: copies the web-server rules")
                 }
                 .modifier(TertiaryAction())
@@ -288,7 +294,7 @@ public struct SignInView: View {
                         text: $model.manualBase,
                         prompt: Text(verbatim: "https://cloud.example.com/index.php/apps/social/")
                     ) {
-                        Text("API address", comment: "Advanced sign-in field")
+                        Text("API address", bundle: .module, comment: "Advanced sign-in field")
                     }
                     .textFieldStyle(.roundedBorder)
                     .autocorrectionDisabled()
@@ -299,14 +305,15 @@ public struct SignInView: View {
                     Button {
                         Task { await connectManually() }
                     } label: {
-                        Text("Use this address", comment: "Advanced sign-in action")
+                        Text(
+                            "Use this address", bundle: .module, comment: "Advanced sign-in action")
                     }
                     .modifier(TertiaryAction())
                     .disabled(model.manualBase.isEmpty)
                 }
                 .padding(.top, AlohaMetrics.space1)
             } label: {
-                Text("Advanced", comment: "Sign-in advanced section")
+                Text("Advanced", bundle: .module, comment: "Sign-in advanced section")
                     .font(.footnote)
                     .foregroundStyle(palette.secondaryLabel)
             }
@@ -316,7 +323,9 @@ public struct SignInView: View {
 
     private var footer: some View {
         VStack(spacing: AlohaMetrics.space2) {
-            Text("Works with Nextcloud and Mastodon servers.", comment: "Sign-in footnote")
+            Text(
+                "Works with Nextcloud and Mastodon servers.", bundle: .module,
+                comment: "Sign-in footnote")
             // The Guideline 1.2 agreement (docs/11 §1.5): Continue is the
             // agreement, and the rules are one tap away, read-only. The whole
             // line is the button — a link inside running text is too small a
@@ -326,6 +335,7 @@ public struct SignInView: View {
             } label: {
                 Text(
                     "By continuing you agree to the \(rulesLink).",
+                    bundle: .module,
                     comment: "Sign-in footnote; the argument is “community rules”, a link"
                 )
                 .foregroundStyle(palette.secondaryLabel)
@@ -339,7 +349,7 @@ public struct SignInView: View {
             Button {
                 isExplainingServers = true
             } label: {
-                Text("What's a server?", comment: "Sign-in help action")
+                Text("What's a server?", bundle: .module, comment: "Sign-in help action")
             }
             .modifier(TertiaryAction())
             .accessibilityIdentifier("sign-in-what-is-a-server")
@@ -356,8 +366,11 @@ public struct SignInView: View {
     }
 
     private var rulesLink: Text {
-        Text("community rules", comment: "Sign-in footnote link to the community rules")
-            .foregroundStyle(palette.accent)
+        Text(
+            "community rules", bundle: .module,
+            comment: "Sign-in footnote link to the community rules"
+        )
+        .foregroundStyle(palette.accent)
     }
 
     // MARK: - State
@@ -452,11 +465,13 @@ private struct ServerExplanation: View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
             Text(
                 "A server is where your account lives. It can be a Nextcloud with Social, a Mastodon instance, or any server that speaks the Mastodon API.",
-                comment: "Sign-in server explanation")
+                bundle: .module, comment: "Sign-in server explanation")
             Text(
                 "Accounts are created on the server, not in this app.",
+                bundle: .module, comment: "Sign-in server explanation")
+            Text(
+                "Aloha Social has no account of its own.", bundle: .module,
                 comment: "Sign-in server explanation")
-            Text("Aloha Social has no account of its own.", comment: "Sign-in server explanation")
         }
         .font(.footnote)
         .foregroundStyle(palette.secondaryLabel)

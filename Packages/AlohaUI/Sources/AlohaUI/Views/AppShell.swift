@@ -542,7 +542,7 @@ struct ThemedAppShell: View {
             // loads, which is the only thing it can honestly say yet.
             VStack(spacing: AlohaMetrics.space4) {
                 AnimatedAlohaLogoMark(size: 96)
-                Text("Aloha Social", comment: "App name")
+                Text("Aloha Social", bundle: .module, comment: "App name")
                     .font(AlohaType.wordmark.weight(.bold))
                     .fontDesign(.rounded)
             }
@@ -755,9 +755,13 @@ public struct ModerationRequest: Identifiable, Hashable, Sendable {
     var title: String {
         switch kind {
         case .block:
-            String(localized: "Block \(account.bestDisplayName)?", comment: "Block confirmation")
+            String(
+                localized: "Block \(account.bestDisplayName)?", bundle: .module,
+                comment: "Block confirmation")
         case .mute:
-            String(localized: "Mute \(account.bestDisplayName)?", comment: "Mute confirmation")
+            String(
+                localized: "Mute \(account.bestDisplayName)?", bundle: .module,
+                comment: "Mute confirmation")
         }
     }
 
@@ -767,11 +771,11 @@ public struct ModerationRequest: Identifiable, Hashable, Sendable {
             String(
                 localized:
                     "They won't be able to follow you or see your posts, and you won't see theirs.",
-                comment: "Block explanation")
+                bundle: .module, comment: "Block explanation")
         case .mute:
             String(
                 localized: "You won't see their posts. They won't be told.",
-                comment: "Mute explanation")
+                bundle: .module, comment: "Mute explanation")
         }
     }
 }

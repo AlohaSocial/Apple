@@ -93,7 +93,7 @@ public final class SignInModel {
                 Failure(
                     message: String(
                         localized: "That doesn't look like a server address.",
-                        comment: "Sign-in validation failure"),
+                        bundle: .module, comment: "Sign-in validation failure"),
                     attempted: [], offersServerSnippet: false))
             return
         }
@@ -118,7 +118,7 @@ public final class SignInModel {
                     Failure(
                         message: String(
                             localized: "No Nextcloud or Mastodon server answered at that address.",
-                            comment: "Sign-in discovery failure"),
+                            bundle: .module, comment: "Sign-in discovery failure"),
                         attempted: attempted,
                         offersServerSnippet: true))
             case .malformedAddress:
@@ -126,7 +126,7 @@ public final class SignInModel {
                     Failure(
                         message: String(
                             localized: "That address couldn't be understood.",
-                            comment: "Sign-in discovery failure"),
+                            bundle: .module, comment: "Sign-in discovery failure"),
                         attempted: [], offersServerSnippet: false))
             }
         } catch {
@@ -163,7 +163,7 @@ public final class SignInModel {
                 rank: 1, base: resolved.base,
                 explanation: String(
                     localized: "the address this account signed in at",
-                    comment: "Known candidate explanation")),
+                    bundle: .module, comment: "Known candidate explanation")),
             attempted: [])
         currentCandidate = nil
         outcome = known
@@ -188,7 +188,7 @@ public final class SignInModel {
                 Failure(
                     message: String(
                         localized: "Nothing answered at that address.",
-                        comment: "Manual API base failure"),
+                        bundle: .module, comment: "Manual API base failure"),
                     attempted: [], offersServerSnippet: false))
             return
         }
@@ -200,7 +200,8 @@ public final class SignInModel {
             winningCandidate: ServerProbe.Candidate(
                 rank: 6, base: url,
                 explanation: String(
-                    localized: "the address you entered", comment: "Manual candidate explanation")),
+                    localized: "the address you entered", bundle: .module,
+                    comment: "Manual candidate explanation")),
             attempted: [])
         outcome = manual
         phase = .found(manual)
@@ -282,11 +283,11 @@ public final class SignInModel {
                         ? String(
                             localized:
                                 "Your account isn't set up yet. Open Aloha Social in a web browser and choose your username.",
-                            comment: "HTTP 403, account not set up")
+                            bundle: .module, comment: "HTTP 403, account not set up")
                         : (apiError?.errorDescription
                             ?? String(
                                 localized: "Signing in didn't finish.",
-                                comment: "Sign-in authorisation failure")),
+                                bundle: .module, comment: "Sign-in authorisation failure")),
                     attempted: [], offersServerSnippet: false,
                     setupURL: missingActor
                         ? socialSetupURL(for: outcome)

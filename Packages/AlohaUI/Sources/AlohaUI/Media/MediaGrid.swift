@@ -125,7 +125,7 @@ public struct MediaGrid: View {
                 // An ALT badge appears only where a description genuinely
                 // exists — never a fake one (docs/06 §8).
                 if attachment.hasAltText {
-                    Text("ALT", comment: "Badge on media that carries alt text")
+                    Text("ALT", bundle: .module, comment: "Badge on media that carries alt text")
                         .font(AlohaType.micro.weight(.bold))
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
@@ -146,7 +146,8 @@ public struct MediaGrid: View {
         )
         .accessibilityLabel(
             attachment.description.map { Text($0) }
-                ?? Text("Media without a description", comment: "Accessibility label")
+                ?? Text(
+                    "Media without a description", bundle: .module, comment: "Accessibility label")
         )
         .accessibilityAddTraits(.isButton)
     }
@@ -161,8 +162,10 @@ public struct MediaGrid: View {
     private var hiddenNotice: some View {
         HStack(spacing: AlohaMetrics.space2) {
             Image(systemName: AlohaSymbol.sensitive)
-            Text("Media hidden by your settings", comment: "hide_all policy notice")
-                .font(.footnote)
+            Text(
+                "Media hidden by your settings", bundle: .module, comment: "hide_all policy notice"
+            )
+            .font(.footnote)
         }
         .foregroundStyle(palette.secondaryLabel)
         .padding(.vertical, AlohaMetrics.space2)
@@ -182,11 +185,14 @@ struct SensitiveCover: View {
             VStack(spacing: AlohaMetrics.space2) {
                 Image(systemName: AlohaSymbol.sensitive)
                     .font(.title2)
-                Text("Sensitive content", comment: "Cover over sensitive media")
+                Text("Sensitive content", bundle: .module, comment: "Cover over sensitive media")
                     .font(.subheadline.weight(.medium))
-                Text("Tap to show", comment: "Cover over sensitive media, action hint")
-                    .font(.caption)
-                    .foregroundStyle(palette.secondaryLabel)
+                Text(
+                    "Tap to show", bundle: .module,
+                    comment: "Cover over sensitive media, action hint"
+                )
+                .font(.caption)
+                .foregroundStyle(palette.secondaryLabel)
             }
         }
         .contentShape(Rectangle())
@@ -195,7 +201,8 @@ struct SensitiveCover: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
-            Text("Sensitive content. Double-tap to show.", comment: "Accessibility")
+            Text(
+                "Sensitive content. Double-tap to show.", bundle: .module, comment: "Accessibility")
         )
         .accessibilityAddTraits(.isButton)
     }
@@ -232,7 +239,9 @@ struct SensitiveThumbnail: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(
-                    Text("Sensitive content", comment: "Cover over sensitive media"))
+                    Text(
+                        "Sensitive content", bundle: .module, comment: "Cover over sensitive media")
+                )
             }
         }
     }

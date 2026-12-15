@@ -64,7 +64,7 @@ public struct PostEntity: AppEntity {
         guard target.spoilerText.isEmpty else {
             return String(
                 localized: "Content warning: \(target.spoilerText)",
-                comment: "Siri reads a post's content warning instead of the post")
+                bundle: .module, comment: "Siri reads a post's content warning instead of the post")
         }
         return IntentText.plain(target.content)
     }
