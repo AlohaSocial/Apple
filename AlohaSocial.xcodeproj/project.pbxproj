@@ -721,6 +721,9 @@
 		};
 		HHRX00000000000000HH /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
+			platformFilters = (
+				macos,
+			);
 			target = MACT00000000000000MA /* AlohaSocialMac */;
 			targetProxy = HHRY00000000000000HH /* PBXContainerItemProxy */;
 		};
