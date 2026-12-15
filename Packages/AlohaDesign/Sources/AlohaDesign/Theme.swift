@@ -240,7 +240,7 @@ public nonisolated enum AlohaTheme: String, CaseIterable, Sendable, Codable, Ide
     /// holds to 4.5:1. They are neutral greys in the system's grey family,
     /// moved just far enough.
     ///
-    /// watchOS has no semantic ground colours, so there System is
+    /// tvOS and watchOS have no semantic ground colours, so there System is
     /// what it always was: the warm palettes.
     static func systemPalette(for scheme: ColorScheme, increaseContrast: Bool) -> AlohaPalette {
         let isDark = scheme == .dark
@@ -542,8 +542,14 @@ extension View {
         if palette.usesSystemGrounds {
             self
         } else {
-            scrollContentBackground(.hidden)
-                .background(palette.background)
+            #if os(tvOS)
+                // tvOS has no `scrollContentBackground`: its lists draw no
+                // grouped ground of their own to hide.
+                background(palette.background)
+            #else
+                scrollContentBackground(.hidden)
+                    .background(palette.background)
+            #endif
         }
     }
 }
@@ -574,7 +580,7 @@ public nonisolated enum AlohaGlass: Sendable {
     /// A hairline of separation rather than a wall.
     case subtle
 
-    @available(iOS 17.0, macOS 14.0, watchOS 10.0, *)
+    @available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
     public var material: Material {
         switch self {
         case .regular: .regularMaterial
@@ -593,7 +599,7 @@ public nonisolated enum AlohaGlass: Sendable {
 extension View {
     /// A filled glass panel: the material, plus a hairline border that reads
     /// as the edge of a real layer of glass.
-    @available(iOS 17.0, macOS 14.0, watchOS 10.0, *)
+    @available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
     public func alohaGlass(
         _ style: AlohaGlass = AlohaGlass.regular,
         in shape: some InsettableShape = RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium)
@@ -604,7 +610,7 @@ extension View {
     }
 
     /// The material alone, for when something else draws the edge.
-    @available(iOS 17.0, macOS 14.0, watchOS 10.0, *)
+    @available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
 
     /// A fallback for older systems: a gradient over ultra-thin material rather
     /// than a plain colour, so a card still reads as a layer.
@@ -635,7 +641,7 @@ extension View {
         _ style: AlohaGlass = AlohaGlass.regular,
         in shape: some InsettableShape = RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium)
     ) -> some View {
-        if #available(iOS 17.0, macOS 14.0, watchOS 10.0, *) {
+        if #available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *) {
             return self.alohaGlass(style, in: shape)
         } else {
             return self.alohaGlassFallback(style, in: shape)

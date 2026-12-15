@@ -28,7 +28,7 @@ PACKAGE_ROOTS = [
     "Packages/AlohaUI/Sources",
 ]
 ROOTS = PACKAGE_ROOTS + [
-    "AlohaSocial", "AlohaSocialWatch", "AlohaWidgets", "AlohaShareExtension",
+    "AlohaSocial", "AlohaSocialWatch", "AlohaSocialTV", "AlohaWidgets", "AlohaShareExtension",
 ]
 
 CALL = re.compile(r'\bText\(\s*"')

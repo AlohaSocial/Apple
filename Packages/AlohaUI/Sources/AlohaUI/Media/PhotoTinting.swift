@@ -75,8 +75,12 @@ extension View {
     @ViewBuilder
     func photoTintGround(_ tint: PhotoTint?, palette: AlohaPalette) -> some View {
         if let tint {
-            scrollContentBackground(.hidden)
-                .background(PhotoTintGround(tint).ignoresSafeArea())
+            #if os(tvOS)
+                background(PhotoTintGround(tint).ignoresSafeArea())
+            #else
+                scrollContentBackground(.hidden)
+                    .background(PhotoTintGround(tint).ignoresSafeArea())
+            #endif
         } else {
             alohaGround(palette)
         }
