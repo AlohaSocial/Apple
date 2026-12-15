@@ -520,11 +520,11 @@ public struct AudioModeView: View {
 
             if statuses.isEmpty && model.hasSettledLoading {
                 ContentUnavailableView {
-                    Text("No audio yet", comment: "Empty Audio mode")
+                    Text("No audio yet", bundle: .module, comment: "Empty Audio mode")
                 } description: {
                     Text(
                         "Posts with audio attachments will show up here.",
-                        comment: "Empty Audio detail")
+                        bundle: .module, comment: "Empty Audio detail")
                 }
             }
         }
@@ -568,8 +568,8 @@ public struct AudioModeView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(
                 isCurrent && coordinator.isPlaying
-                    ? Text("Pause", comment: "Audio action")
-                    : Text("Play", comment: "Audio action"))
+                    ? Text("Pause", bundle: .module, comment: "Audio action")
+                    : Text("Play", bundle: .module, comment: "Audio action"))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(title(for: status)).font(.subheadline).lineLimit(2)
@@ -606,7 +606,8 @@ private func audioTitle(_ status: Status) -> String {
         .replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
         .trimmingCharacters(in: .whitespacesAndNewlines)
     return plain.isEmpty
-        ? String(localized: "Untitled audio", comment: "Audio with no text") : plain
+        ? String(localized: "Untitled audio", bundle: .module, comment: "Audio with no text")
+        : plain
 }
 
 /// What is playing, with play/pause and stop.
@@ -645,8 +646,8 @@ struct AudioMiniPlayer: View {
             .buttonStyle(.plain)
             .accessibilityLabel(
                 coordinator.isPlaying
-                    ? Text("Pause", comment: "Audio action")
-                    : Text("Play", comment: "Audio action"))
+                    ? Text("Pause", bundle: .module, comment: "Audio action")
+                    : Text("Play", bundle: .module, comment: "Audio action"))
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(coordinator.nowPlaying.map(audioTitle) ?? "")
@@ -671,7 +672,7 @@ struct AudioMiniPlayer: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Stop", comment: "Audio action"))
+                .accessibilityLabel(Text("Stop", bundle: .module, comment: "Audio action"))
             }
         }
         .padding(.horizontal, AlohaMetrics.space3)

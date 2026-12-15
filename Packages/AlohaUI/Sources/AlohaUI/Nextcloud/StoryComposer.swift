@@ -98,7 +98,7 @@ public struct StoryComposerSheet: View {
                 .padding(AlohaMetrics.space4)
             }
             .background(palette.background)
-            .navigationTitle(Text("New short", comment: "Story composer title"))
+            .navigationTitle(Text("New short", bundle: .module, comment: "Story composer title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -107,7 +107,7 @@ public struct StoryComposerSheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                     .disabled(isPosting)
                 }
@@ -118,7 +118,7 @@ public struct StoryComposerSheet: View {
                         if isPosting {
                             ProgressView()
                         } else {
-                            Text("Share", comment: "Story composer action")
+                            Text("Share", bundle: .module, comment: "Story composer action")
                         }
                     }
                     .disabled(!canPost || isPosting)
@@ -157,10 +157,10 @@ public struct StoryComposerSheet: View {
 
     private var kindPicker: some View {
         Picker(selection: $kind) {
-            Text("Photo or video", comment: "Story kind").tag(Kind.media)
-            Text("Text", comment: "Story kind").tag(Kind.text)
+            Text("Photo or video", bundle: .module, comment: "Story kind").tag(Kind.media)
+            Text("Text", bundle: .module, comment: "Story kind").tag(Kind.text)
         } label: {
-            Text("Kind of short", comment: "Story composer picker")
+            Text("Kind of short", bundle: .module, comment: "Story composer picker")
         }
         .pickerStyle(.segmented)
     }
@@ -180,7 +180,9 @@ public struct StoryComposerSheet: View {
             .clipShape(RoundedRectangle(cornerRadius: AlohaMetrics.cornerLarge, style: .continuous))
 
             TextField(
-                String(localized: "Say something…", comment: "Text story field prompt"),
+                String(
+                    localized: "Say something…", bundle: .module, comment: "Text story field prompt"
+                ),
                 text: $text, axis: .vertical
             )
             .lineLimit(2...6)
@@ -188,13 +190,17 @@ public struct StoryComposerSheet: View {
             .onChange(of: text) { _, new in
                 if new.count > Self.textLimit { text = String(new.prefix(Self.textLimit)) }
             }
-            .accessibilityLabel(Text("Text of the short", comment: "Text story field label"))
+            .accessibilityLabel(
+                Text("Text of the short", bundle: .module, comment: "Text story field label"))
 
             HStack {
-                Text("\(text.count)/\(Self.textLimit)", comment: "Text story counter")
-                    .font(AlohaType.meta)
-                    .foregroundStyle(palette.tertiaryLabel)
-                    .monospacedDigit()
+                Text(
+                    "\(text.count)/\(Self.textLimit)", bundle: .module,
+                    comment: "Text story counter"
+                )
+                .font(AlohaType.meta)
+                .foregroundStyle(palette.tertiaryLabel)
+                .monospacedDigit()
                 Spacer()
                 backgroundPicker
             }
@@ -235,7 +241,9 @@ public struct StoryComposerSheet: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(
-                    Text("Background \(index + 1)", comment: "Text story background")
+                    Text(
+                        "Background \(index + 1)", bundle: .module, comment: "Text story background"
+                    )
                 )
                 .accessibilityAddTraits(
                     index == backgroundIndex ? [.isButton, .isSelected] : .isButton)
@@ -275,10 +283,10 @@ public struct StoryComposerSheet: View {
             AlohaHint(
                 id: "story-canvas",
                 symbol: "wand.and.stars",
-                title: Text("Make it yours", comment: "Story composer hint title"),
+                title: Text("Make it yours", bundle: .module, comment: "Story composer hint title"),
                 message: Text(
                     "Use the shutter for a new photo, or tap the library button to pick one you already have. Drag stickers anywhere on the canvas.",
-                    comment: "Story composer hint")
+                    bundle: .module, comment: "Story composer hint")
             )
         }
         .task { await loadRecents() }
@@ -325,7 +333,8 @@ public struct StoryComposerSheet: View {
             isPresented: $isPickingLibrary, selection: $pickedItem,
             matching: .any(of: [.images, .videos])
         )
-        .accessibilityLabel(Text("Choose a photo or video", comment: "Story composer picker"))
+        .accessibilityLabel(
+            Text("Choose a photo or video", bundle: .module, comment: "Story composer picker"))
     }
 
     /// A story-shaped canvas rather than a grey box: what is chosen lands in
@@ -345,12 +354,15 @@ public struct StoryComposerSheet: View {
                     Image(systemName: "photo.stack.fill")
                         .font(.system(size: 42, weight: .light))
                         .foregroundStyle(palette.accent)
-                    Text("Your short", comment: "Story composer placeholder title")
+                    Text("Your short", bundle: .module, comment: "Story composer placeholder title")
                         .font(.headline.weight(.semibold))
                         .foregroundStyle(palette.label)
-                    Text("Tap to pick a photo or video", comment: "Story composer placeholder")
-                        .font(.caption)
-                        .foregroundStyle(palette.secondaryLabel)
+                    Text(
+                        "Tap to pick a photo or video", bundle: .module,
+                        comment: "Story composer placeholder"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(palette.secondaryLabel)
                 }
             }
             .padding(AlohaMetrics.space4)
@@ -359,7 +371,7 @@ public struct StoryComposerSheet: View {
                 Spacer()
                 HStack {
                     Image(systemName: "photo.on.rectangle")
-                    Text("Library", comment: "Story composer library chip")
+                    Text("Library", bundle: .module, comment: "Story composer library chip")
                     Spacer()
                     Image(systemName: "camera")
                 }
@@ -381,13 +393,13 @@ public struct StoryComposerSheet: View {
     private var recentStrip: some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
             HStack {
-                Text("Recent", comment: "Story composer section")
+                Text("Recent", bundle: .module, comment: "Story composer section")
                     .font(.subheadline.weight(.semibold))
                 Spacer()
                 Button {
                     isPickingLibrary = true
                 } label: {
-                    Text("See all", comment: "Story composer action")
+                    Text("See all", bundle: .module, comment: "Story composer action")
                         .font(.footnote.weight(.semibold))
                 }
                 .buttonStyle(.plain)
@@ -397,7 +409,7 @@ public struct StoryComposerSheet: View {
             if recentAccessDenied {
                 Text(
                     "Allow photo access in Settings to see your last photos here. You can still choose one from the library.",
-                    comment: "Story composer recent photos unavailable"
+                    bundle: .module, comment: "Story composer recent photos unavailable"
                 )
                 .font(.caption)
                 .foregroundStyle(palette.secondaryLabel)
@@ -437,7 +449,7 @@ public struct StoryComposerSheet: View {
                 guard let image = Self.decodeImage(data) else {
                     errorMessage = String(
                         localized: "That photo couldn't be read.",
-                        comment: "Story composer failure")
+                        bundle: .module, comment: "Story composer failure")
                     return
                 }
                 show(image)
@@ -464,14 +476,14 @@ public struct StoryComposerSheet: View {
             .clipShape(RoundedRectangle(cornerRadius: AlohaMetrics.cornerLarge, style: .continuous))
 
             HStack(spacing: AlohaMetrics.space2) {
-                Text("Stickers", comment: "Story composer section")
+                Text("Stickers", bundle: .module, comment: "Story composer section")
                     .font(AlohaType.section)
                 Spacer()
                 Button {
                     isAdjustingPicture = true
                 } label: {
                     Label {
-                        Text("Adjust", comment: "Story composer action")
+                        Text("Adjust", bundle: .module, comment: "Story composer action")
                     } icon: {
                         Image(systemName: "crop")
                     }
@@ -479,7 +491,7 @@ public struct StoryComposerSheet: View {
                 }
                 .buttonStyle(.bordered)
                 .accessibilityHint(
-                    Text("Crop and zoom the photo", comment: "Story adjust hint"))
+                    Text("Crop and zoom the photo", bundle: .module, comment: "Story adjust hint"))
                 Button {
                     self.picture = nil
                     pickedItem = nil
@@ -487,7 +499,7 @@ public struct StoryComposerSheet: View {
                     pictureZoom = 1
                     pictureOffset = .zero
                 } label: {
-                    Text("Change", comment: "Story composer action")
+                    Text("Change", bundle: .module, comment: "Story composer action")
                         .font(.footnote)
                 }
             }
@@ -503,7 +515,8 @@ public struct StoryComposerSheet: View {
                                 .frame(width: 44, height: 44)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(Text("Add \(emoji) sticker", comment: "Story sticker"))
+                        .accessibilityLabel(
+                            Text("Add \(emoji) sticker", bundle: .module, comment: "Story sticker"))
                     }
                 }
             }
@@ -511,7 +524,9 @@ public struct StoryComposerSheet: View {
 
             HStack(spacing: AlohaMetrics.space2) {
                 TextField(
-                    String(localized: "Text sticker", comment: "Story sticker field prompt"),
+                    String(
+                        localized: "Text sticker", bundle: .module,
+                        comment: "Story sticker field prompt"),
                     text: $stickerText
                 )
                 .textFieldStyle(.roundedBorder)
@@ -520,7 +535,8 @@ public struct StoryComposerSheet: View {
                         stickerText = String(new.prefix(Self.stickerTextLimit))
                     }
                 }
-                .accessibilityLabel(Text("Text sticker", comment: "Story sticker field label"))
+                .accessibilityLabel(
+                    Text("Text sticker", bundle: .module, comment: "Story sticker field label"))
                 Button {
                     let trimmed = stickerText.trimmingCharacters(in: .whitespaces)
                     guard !trimmed.isEmpty else { return }
@@ -533,7 +549,8 @@ public struct StoryComposerSheet: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(stickerText.trimmingCharacters(in: .whitespaces).isEmpty)
-                .accessibilityLabel(Text("Add text sticker", comment: "Story sticker action"))
+                .accessibilityLabel(
+                    Text("Add text sticker", bundle: .module, comment: "Story sticker action"))
             }
 
             if let selectedSticker, stickers.contains(where: { $0.id == selectedSticker }) {
@@ -542,7 +559,9 @@ public struct StoryComposerSheet: View {
                     self.selectedSticker = nil
                 } label: {
                     Label {
-                        Text("Remove selected sticker", comment: "Story sticker action")
+                        Text(
+                            "Remove selected sticker", bundle: .module,
+                            comment: "Story sticker action")
                     } icon: {
                         Image(systemName: AlohaSymbol.delete)
                     }
@@ -552,7 +571,7 @@ public struct StoryComposerSheet: View {
 
             Text(
                 "Drag a sticker to place it. Use Adjust to crop and zoom the photo. Both are drawn into the photo when you share.",
-                comment: "Story sticker hint"
+                bundle: .module, comment: "Story sticker hint"
             )
             .font(.caption)
             .foregroundStyle(palette.tertiaryLabel)
@@ -565,7 +584,7 @@ public struct StoryComposerSheet: View {
                 .font(.title2)
                 .foregroundStyle(palette.secondaryLabel)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Video", comment: "Story composer media kind")
+                Text("Video", bundle: .module, comment: "Story composer media kind")
                     .font(.subheadline.weight(.medium))
                 Text(
                     Duration.seconds(movieDuration), format: .time(pattern: .minuteSecond)
@@ -575,7 +594,7 @@ public struct StoryComposerSheet: View {
                 if movieDuration > 30 {
                     Text(
                         "Shorts stop at 30 seconds; the server keeps the start.",
-                        comment: "Story composer video length warning"
+                        bundle: .module, comment: "Story composer video length warning"
                     )
                     .font(.caption)
                     .foregroundStyle(palette.secondaryLabel)
@@ -586,7 +605,7 @@ public struct StoryComposerSheet: View {
                 movie = nil
                 pickedItem = nil
             } label: {
-                Text("Change", comment: "Story composer action")
+                Text("Change", bundle: .module, comment: "Story composer action")
                     .font(.footnote)
             }
         }
@@ -599,7 +618,9 @@ public struct StoryComposerSheet: View {
     private var captionField: some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
             TextField(
-                String(localized: "Caption (optional)", comment: "Story caption prompt"),
+                String(
+                    localized: "Caption (optional)", bundle: .module,
+                    comment: "Story caption prompt"),
                 text: $caption, axis: .vertical
             )
             .lineLimit(1...4)
@@ -607,21 +628,24 @@ public struct StoryComposerSheet: View {
             .onChange(of: caption) { _, new in
                 if new.count > Self.captionLimit { caption = String(new.prefix(Self.captionLimit)) }
             }
-            .accessibilityLabel(Text("Caption", comment: "Story caption label"))
-            Text("\(caption.count)/\(Self.captionLimit)", comment: "Story caption counter")
-                .font(AlohaType.meta)
-                .foregroundStyle(palette.tertiaryLabel)
-                .monospacedDigit()
+            .accessibilityLabel(Text("Caption", bundle: .module, comment: "Story caption label"))
+            Text(
+                "\(caption.count)/\(Self.captionLimit)", bundle: .module,
+                comment: "Story caption counter"
+            )
+            .font(AlohaType.meta)
+            .foregroundStyle(palette.tertiaryLabel)
+            .monospacedDigit()
         }
     }
 
     private var durationPicker: some View {
         Picker(selection: $duration) {
-            Text("5 s", comment: "Story duration").tag(5)
-            Text("10 s", comment: "Story duration").tag(10)
-            Text("15 s", comment: "Story duration").tag(15)
+            Text("5 s", bundle: .module, comment: "Story duration").tag(5)
+            Text("10 s", bundle: .module, comment: "Story duration").tag(10)
+            Text("15 s", bundle: .module, comment: "Story duration").tag(15)
         } label: {
-            Text("Shown for", comment: "Story duration picker")
+            Text("Shown for", bundle: .module, comment: "Story duration picker")
         }
         .pickerStyle(.segmented)
     }
@@ -654,7 +678,8 @@ public struct StoryComposerSheet: View {
         if type?.conforms(to: .movie) == true || type?.conforms(to: .video) == true {
             guard let picked = try? await item.loadTransferable(type: PickedMovie.self) else {
                 errorMessage = String(
-                    localized: "That video couldn't be read.", comment: "Story composer failure")
+                    localized: "That video couldn't be read.", bundle: .module,
+                    comment: "Story composer failure")
                 return
             }
             movie = picked.url
@@ -668,7 +693,8 @@ public struct StoryComposerSheet: View {
             let image = Self.decodeImage(data)
         else {
             errorMessage = String(
-                localized: "That photo couldn't be read.", comment: "Story composer failure")
+                localized: "That photo couldn't be read.", bundle: .module,
+                comment: "Story composer failure")
             return
         }
         show(image)
@@ -714,7 +740,8 @@ public struct StoryComposerSheet: View {
             let image = Self.decodeImage(data)
         else {
             errorMessage = String(
-                localized: "That photo couldn't be read.", comment: "Story composer failure")
+                localized: "That photo couldn't be read.", bundle: .module,
+                comment: "Story composer failure")
             return
         }
         show(image)
@@ -787,7 +814,8 @@ public struct StoryComposerSheet: View {
                 (error as? StoryComposerError)?.errorDescription
                 ?? (error as? APIError)?.errorDescription
                 ?? String(
-                    localized: "That short couldn't be shared.", comment: "Story composer failure")
+                    localized: "That short couldn't be shared.", bundle: .module,
+                    comment: "Story composer failure")
         }
     }
 
@@ -833,14 +861,14 @@ public struct StoryComposerSheet: View {
                         size: size, limit: limit, isVideo: true))
                     ?? String(
                         localized: "That short couldn't be shared.",
-                        comment: "Story composer failure"))
+                        bundle: .module, comment: "Story composer failure"))
 
         case .unsupported(let mimeType):
             throw StoryComposerError.message(
                 UploadPreflight.explanation(for: .unsupported(mimeType: mimeType))
                     ?? String(
                         localized: "That short couldn't be shared.",
-                        comment: "Story composer failure"))
+                        bundle: .module, comment: "Story composer failure"))
         }
     }
 
@@ -941,15 +969,50 @@ enum RecentPhotos {
             }
         }
     }
+
+    /// A tile's picture at `size` pixels, never the original: the library's
+    /// cached thumbnail at once, and a sharper one when it has it. Ten tiles
+    /// of full photographs were tens of megabytes for a strip of stamps.
+    /// Ending the iteration — the tile scrolled away — cancels the request.
+    nonisolated static func thumbnails(for asset: PHAsset, size: CGSize) -> AsyncStream<CGImage> {
+        AsyncStream { continuation in
+            let options = PHImageRequestOptions()
+            options.isNetworkAccessAllowed = true
+            options.version = .current
+            options.deliveryMode = .opportunistic
+            options.resizeMode = .fast
+            let request = PHImageManager.default().requestImage(
+                for: asset, targetSize: size, contentMode: .aspectFill, options: options
+            ) { image, info in
+                #if canImport(UIKit)
+                    let picture = image?.cgImage
+                #else
+                    let picture = image?.cgImage(forProposedRect: nil, context: nil, hints: nil)
+                #endif
+                if let picture { continuation.yield(picture) }
+                // The degraded picture comes first; the stream ends with the
+                // final one, or with a failure or a cancellation.
+                if (info?[PHImageResultIsDegradedKey] as? Bool) != true {
+                    continuation.finish()
+                }
+            }
+            continuation.onTermination = { _ in
+                PHImageManager.default().cancelImageRequest(request)
+            }
+        }
+    }
 }
 
 /// One picture in the recent strip.
 private struct RecentPhotoTile: View {
     @Environment(\.alohaPalette) private var palette
+    @Environment(\.displayScale) private var displayScale
 
     let asset: PHAsset
     let action: () -> Void
     @State private var image: CGImage?
+
+    private static let size = CGSize(width: 84, height: 104)
 
     var body: some View {
         Button(action: action) {
@@ -962,16 +1025,21 @@ private struct RecentPhotoTile: View {
                         .scaledToFill()
                 }
             }
-            .frame(width: 84, height: 104)
+            .frame(width: Self.size.width, height: Self.size.height)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("Recent photo", comment: "Story composer recent photo"))
+        .accessibilityLabel(
+            Text("Recent photo", bundle: .module, comment: "Story composer recent photo")
+        )
         .task(id: asset.localIdentifier) {
-            guard let data = await RecentPhotos.data(for: asset),
-                let decoded = StoryComposerSheet.decodeImage(data)
-            else { return }
-            image = decoded
+            // The tile's own size in pixels; the picture itself is loaded
+            // only when the tile is tapped.
+            let pixels = CGSize(
+                width: Self.size.width * displayScale, height: Self.size.height * displayScale)
+            for await thumbnail in RecentPhotos.thumbnails(for: asset, size: pixels) {
+                image = thumbnail
+            }
         }
     }
 }
@@ -1027,7 +1095,9 @@ struct TextStoryCard: View {
             LinearGradient(colors: gradient, startPoint: .topLeading, endPoint: .bottomTrailing)
             Text(
                 text.isEmpty
-                    ? String(localized: "Your words here", comment: "Text story placeholder") : text
+                    ? String(
+                        localized: "Your words here", bundle: .module,
+                        comment: "Text story placeholder") : text
             )
             .font(.system(size: pointSize, weight: .bold, design: .rounded))
             .foregroundStyle(.white.opacity(text.isEmpty ? 0.6 : 1))
@@ -1036,7 +1106,8 @@ struct TextStoryCard: View {
             .padding(96 * scale)
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("Text short: \(text)", comment: "Text story preview label"))
+        .accessibilityLabel(
+            Text("Text short: \(text)", bundle: .module, comment: "Text story preview label"))
     }
 }
 
@@ -1108,7 +1179,9 @@ struct StoryPictureCanvas: View {
         .frame(minWidth: isInteractive ? 44 : 0, minHeight: isInteractive ? 44 : 0)
         .contentShape(Rectangle())
         .gesture(isInteractive ? drag(sticker) : nil)
-        .accessibilityLabel(Text("Sticker \(sticker.label)", comment: "Story sticker label"))
+        .accessibilityLabel(
+            Text("Sticker \(sticker.label)", bundle: .module, comment: "Story sticker label")
+        )
         .accessibilityAddTraits(isInteractive ? .isButton : [])
     }
 
@@ -1146,7 +1219,7 @@ private struct StoryCropSheet: View {
                 Button {
                     reset()
                 } label: {
-                    Text("Reset", comment: "Story crop action")
+                    Text("Reset", bundle: .module, comment: "Story crop action")
                         .font(.subheadline.weight(.medium))
                 }
                 .buttonStyle(.plain)
@@ -1154,7 +1227,7 @@ private struct StoryCropSheet: View {
 
                 Spacer()
 
-                Text("Adjust photo", comment: "Story crop title")
+                Text("Adjust photo", bundle: .module, comment: "Story crop title")
                     .font(.headline)
 
                 Spacer()
@@ -1162,7 +1235,7 @@ private struct StoryCropSheet: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text("Done", comment: "Story crop action")
+                    Text("Done", bundle: .module, comment: "Story crop action")
                         .font(.subheadline.weight(.semibold))
                 }
                 .buttonStyle(.plain)
@@ -1204,7 +1277,7 @@ private struct StoryCropSheet: View {
             VStack(spacing: 2) {
                 Text(
                     "Pinch to zoom. Drag to choose the part of the photo that fills the short.",
-                    comment: "Story crop hint"
+                    bundle: .module, comment: "Story crop hint"
                 )
                 .font(.caption)
                 .foregroundStyle(palette.secondaryLabel)
@@ -1330,8 +1403,8 @@ struct StoryComposerTile: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(
                     ownStories.isEmpty
-                        ? Text("Add a short", comment: "Story rail action")
-                        : Text("Your short", comment: "Story rail tile"))
+                        ? Text("Add a short", bundle: .module, comment: "Story rail action")
+                        : Text("Your short", bundle: .module, comment: "Story rail tile"))
 
                 Button {
                     isComposing = true
@@ -1347,7 +1420,8 @@ struct StoryComposerTile: View {
                 }
                 .buttonStyle(.plain)
                 .offset(x: 6, y: 6)
-                .accessibilityLabel(Text("Add a short", comment: "Story rail action"))
+                .accessibilityLabel(
+                    Text("Add a short", bundle: .module, comment: "Story rail action"))
             }
 
             if let views = ownStories.compactMap(\.viewCount).max(), !ownStories.isEmpty {
@@ -1360,9 +1434,11 @@ struct StoryComposerTile: View {
                 .lineLimit(1)
                 .frame(maxWidth: 66)
                 .accessibilityLabel(
-                    Text("^[\(views) view](inflect: true)", comment: "Story view count"))
+                    Text(
+                        "^[\(views) view](inflect: true)", bundle: .module,
+                        comment: "Story view count"))
             } else {
-                Text("Your short", comment: "Story rail tile")
+                Text("Your short", bundle: .module, comment: "Story rail tile")
                     .font(.caption2)
                     .lineLimit(1)
                     .frame(maxWidth: 66)

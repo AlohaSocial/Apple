@@ -56,13 +56,15 @@ public struct NextcloudConnectView: View {
             }
             .formStyle(.grouped)
             .alohaGround(palette)
-            .navigationTitle(Text("Connect your Nextcloud", comment: "Screen title"))
+            .navigationTitle(
+                Text("Connect your Nextcloud", bundle: .module, comment: "Screen title")
+            )
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Close", comment: "Sheet action")
+                        Text("Close", bundle: .module, comment: "Sheet action")
                     }
                     .disabled(isDisconnecting)
                 }
@@ -88,21 +90,25 @@ public struct NextcloudConnectView: View {
         Group {
             Section {
                 Label {
-                    Text("Attach files already on your Nextcloud", comment: "Nextcloud benefit")
+                    Text(
+                        "Attach files already on your Nextcloud", bundle: .module,
+                        comment: "Nextcloud benefit")
                 } icon: {
                     Image(systemName: "folder")
                 }
                 Label {
-                    Text("Get notifications pushed instead of polled", comment: "Nextcloud benefit")
+                    Text(
+                        "Get notifications pushed instead of polled", bundle: .module,
+                        comment: "Nextcloud benefit")
                 } icon: {
                     Image(systemName: AlohaSymbol.notificationsFilled)
                 }
             } header: {
-                Text("What this adds", comment: "Nextcloud connect section")
+                Text("What this adds", bundle: .module, comment: "Nextcloud connect section")
             } footer: {
                 Text(
                     "Signing in to Social gives this app a Social token, which can't read your files or register for push. Connecting your Nextcloud grants an app password that can — you approve it in your own browser, and this app never sees your password.",
-                    comment: "Nextcloud connect explanation")
+                    bundle: .module, comment: "Nextcloud connect explanation")
             }
 
             Section {
@@ -114,7 +120,7 @@ public struct NextcloudConnectView: View {
                     } else {
                         Text(
                             "Connect \(session.snapshot.instanceHost)",
-                            comment: "Nextcloud connect action")
+                            bundle: .module, comment: "Nextcloud connect action")
                     }
                 }
                 .buttonStyle(.borderedProminent)
@@ -127,26 +133,31 @@ public struct NextcloudConnectView: View {
         Section {
             HStack(spacing: AlohaMetrics.space3) {
                 ProgressView()
-                Text("Waiting for you to approve it…", comment: "Nextcloud connect waiting")
-                    .font(.subheadline)
+                Text(
+                    "Waiting for you to approve it…", bundle: .module,
+                    comment: "Nextcloud connect waiting"
+                )
+                .font(.subheadline)
             }
 
             Button {
                 openURL(start.loginURL)
             } label: {
-                Text("Open the approval page again", comment: "Nextcloud connect action")
+                Text(
+                    "Open the approval page again", bundle: .module,
+                    comment: "Nextcloud connect action")
             }
             .buttonStyle(.bordered)
 
             Button(role: .cancel) {
                 cancelConnection()
             } label: {
-                Text("Cancel", comment: "Nextcloud connect action")
+                Text("Cancel", bundle: .module, comment: "Nextcloud connect action")
             }
         } footer: {
             Text(
                 "Approve the connection in your browser, then come back here.",
-                comment: "Nextcloud connect instruction")
+                bundle: .module, comment: "Nextcloud connect instruction")
         }
     }
 
@@ -156,17 +167,17 @@ public struct NextcloudConnectView: View {
                 LabeledContent {
                     Text(credentials.loginName)
                 } label: {
-                    Text("Connected as", comment: "Nextcloud connect state")
+                    Text("Connected as", bundle: .module, comment: "Nextcloud connect state")
                 }
                 LabeledContent {
                     Text(credentials.server.host() ?? "")
                 } label: {
-                    Text("Server", comment: "Nextcloud connect state")
+                    Text("Server", bundle: .module, comment: "Nextcloud connect state")
                 }
             } footer: {
                 Text(
                     "Files browsing and push notifications are available for this account.",
-                    comment: "Nextcloud connected explanation")
+                    bundle: .module, comment: "Nextcloud connected explanation")
             }
 
             Section {
@@ -176,7 +187,7 @@ public struct NextcloudConnectView: View {
                     if isDisconnecting {
                         ProgressView()
                     } else {
-                        Text("Disconnect", comment: "Nextcloud connect action")
+                        Text("Disconnect", bundle: .module, comment: "Nextcloud connect action")
                     }
                 }
                 .buttonStyle(.bordered)
@@ -184,7 +195,7 @@ public struct NextcloudConnectView: View {
             } footer: {
                 Text(
                     "This revokes the app password on your Nextcloud too.",
-                    comment: "Nextcloud disconnect explanation")
+                    bundle: .module, comment: "Nextcloud disconnect explanation")
             }
         }
     }
@@ -217,7 +228,7 @@ public struct NextcloudConnectView: View {
         errorMessage = nil
         let flow = NextcloudLoginFlow(transport: environment.transport)
         guard let server = URL(string: session.capabilities.apiBase.originString) else {
-            errorMessage = String(localized: "The server address is invalid.")
+            errorMessage = String(localized: "The server address is invalid.", bundle: .module)
             return
         }
 
@@ -242,19 +253,19 @@ public struct NextcloudConnectView: View {
             errorMessage = String(
                 localized:
                     "\(session.snapshot.instanceHost) isn't a Nextcloud, so there's nothing to connect.",
-                comment: "Nextcloud connect unsupported")
+                bundle: .module, comment: "Nextcloud connect unsupported")
             phase = .idle
         } catch NextcloudLoginFlow.FlowError.timedOut {
             guard !Task.isCancelled, connectionID == request else { return }
             errorMessage = String(
                 localized: "That took too long. Try again when you're ready.",
-                comment: "Nextcloud connect timeout")
+                bundle: .module, comment: "Nextcloud connect timeout")
             phase = .idle
         } catch {
             guard !Task.isCancelled, connectionID == request else { return }
             errorMessage = String(
                 localized: "Couldn't connect to your Nextcloud.",
-                comment: "Nextcloud connect failure")
+                bundle: .module, comment: "Nextcloud connect failure")
             phase = .idle
         }
     }

@@ -34,7 +34,7 @@ public struct TagPeopleSheet: View {
                     TextField(
                         String(
                             localized: "alice@cloud.example, bob",
-                            comment: "Tag people field placeholder"),
+                            bundle: .module, comment: "Tag people field placeholder"),
                         text: $handles, axis: .vertical
                     )
                     .lineLimit(1...4)
@@ -45,13 +45,14 @@ public struct TagPeopleSheet: View {
                         .keyboardType(.emailAddress)
                     #endif
                     .autocorrectionDisabled()
-                    .accessibilityLabel(Text("People in this photo", comment: "Tag people field"))
+                    .accessibilityLabel(
+                        Text("People in this photo", bundle: .module, comment: "Tag people field"))
                 } header: {
-                    Text("Who is in this photo?", comment: "Tag people section")
+                    Text("Who is in this photo?", bundle: .module, comment: "Tag people section")
                 } footer: {
                     Text(
                         "Handles, separated by commas — for example alice@cloud.example. Everyone named is told, and the photo appears under Tagged on their profile.",
-                        comment: "Tag people explanation")
+                        bundle: .module, comment: "Tag people explanation")
                 }
 
                 if let errorMessage {
@@ -64,9 +65,13 @@ public struct TagPeopleSheet: View {
                         .font(.footnote)
                         .foregroundStyle(palette.destructive)
                         if !hasLoaded {
-                            Button("Try again") { Task { await loadExisting() } }
-                                .buttonStyle(.bordered)
-                                .disabled(isLoading)
+                            Button(
+                                String(
+                                    localized: "Try again", bundle: .module, comment: "Retry action"
+                                )
+                            ) { Task { await loadExisting() } }
+                            .buttonStyle(.bordered)
+                            .disabled(isLoading)
                         }
                     }
                 }
@@ -91,7 +96,7 @@ public struct TagPeopleSheet: View {
             .overlay {
                 if isLoading { ProgressView() }
             }
-            .navigationTitle(Text("Tag people", comment: "Screen title"))
+            .navigationTitle(Text("Tag people", bundle: .module, comment: "Screen title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -100,7 +105,7 @@ public struct TagPeopleSheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                     .disabled(isSaving)
                 }
@@ -111,7 +116,7 @@ public struct TagPeopleSheet: View {
                         if isSaving {
                             ProgressView()
                         } else {
-                            Text("Save", comment: "Sheet action")
+                            Text("Save", bundle: .module, comment: "Sheet action")
                         }
                     }
                     .disabled(isSaving || isLoading || !hasLoaded)
@@ -143,7 +148,9 @@ public struct TagPeopleSheet: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Tagged people could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Tagged people could not be loaded. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -168,7 +175,8 @@ public struct TagPeopleSheet: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Couldn't tag them.", comment: "Tag people failed")
+                ?? String(
+                    localized: "Couldn't tag them.", bundle: .module, comment: "Tag people failed")
         }
     }
 }

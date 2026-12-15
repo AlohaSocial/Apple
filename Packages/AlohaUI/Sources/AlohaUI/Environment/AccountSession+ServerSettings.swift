@@ -76,6 +76,69 @@ extension AccountSession {
         }
     }
 
+    /// Where the break reminder's minutes come from. Preferences that carry
+    /// `wellbeing:break_reminder_minutes` have already been adopted into the
+    /// settings; an Aloha Social whose preferences did not say is asked on its
+    /// own route. A 404 there, or any other server, keeps the choice on this
+    /// device (docs/05 §12).
+    func refreshBreakReminder(preferences: Preferences?) async {
+        if preferences?.breakReminderMinutes != nil {
+            breakReminderIsOnServer = true
+            return
+        }
+        guard capabilities.isNextcloudSocial else {
+            breakReminderIsOnServer = false
+            return
+        }
+        do {
+            let answer = try await client.decode(
+                BreakReminderSetting.self, from: .readerSettings.breakReminder)
+            breakReminderIsOnServer = true
+            let minutes = max(0, answer.minutes)
+            if settings.breakReminderMinutes != minutes {
+                await updateSettings { $0.breakReminderMinutes = minutes }
+            }
+        } catch let error as APIError {
+            if case .notFound = error { breakReminderIsOnServer = false }
+        } catch {}
+    }
+
+    /// The break reminder, here and — where it lives there — on the server.
+    /// Changed here first, so the picker and the running reminder answer at
+    /// once; put back if the server refuses, which the caller says in a
+    /// line. Returns whether the choice stands.
+    @discardableResult
+    public func setBreakReminderMinutes(_ minutes: Int) async -> Bool {
+        let minutes = min(max(0, minutes), BreakReminderMinutes.maximum)
+        let previous = settings.breakReminderMinutes
+        guard minutes != previous else { return true }
+        await updateSettings { $0.breakReminderMinutes = minutes }
+        guard capabilities.isNextcloudSocial, breakReminderIsOnServer != false else {
+            return true
+        }
+        do {
+            let answer = try await client.decode(
+                BreakReminderSetting.self, from: .readerSettings.setBreakReminder(minutes: minutes))
+            breakReminderIsOnServer = true
+            let stored = max(0, answer.minutes)
+            if stored != settings.breakReminderMinutes {
+                await updateSettings { $0.breakReminderMinutes = stored }
+            }
+            return true
+        } catch {
+            if breakReminderIsOnServer == nil, let apiError = error as? APIError,
+                case .notFound = apiError
+            {
+                // An Aloha Social from before the setting: it stays here.
+                breakReminderIsOnServer = false
+                return true
+            }
+            await updateSettings { $0.breakReminderMinutes = previous }
+            await handle(error)
+            return false
+        }
+    }
+
     /// Sends this account's digest times, delivery mode and quiet hours to the
     /// server, which applies them to the Nextcloud notifications it delivers.
     /// What this app does not edit — the passthrough switches — goes back as

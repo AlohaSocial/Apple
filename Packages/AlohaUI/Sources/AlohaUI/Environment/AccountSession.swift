@@ -132,6 +132,12 @@ public final class AccountSession: Identifiable {
     /// were rather than as defaults.
     var serverNotificationDelivery: NotificationDeliverySettings?
 
+    /// Where this account's break reminder is kept: `true` once the server
+    /// has shown it has the preference (Aloha Social), `false` once it has
+    /// said it has not (a 404, or any other server), `nil` before either.
+    /// Only where it is `false` does the choice live on this device alone.
+    public internal(set) var breakReminderIsOnServer: Bool?
+
     public var visibleModes: [FeedMode] {
         settings.visibleModes(capabilities: capabilities)
     }
@@ -244,6 +250,7 @@ public final class AccountSession: Identifiable {
                 await adoptServerReaderSettings()
                 await refreshReadingLearning(preferences: preferences)
             }
+            await refreshBreakReminder(preferences: preferences)
             if capabilities.filtersV2 {
                 let filters = try await client.decode(
                     LossyArray<Filter>.self, from: Endpoint.filters.all)

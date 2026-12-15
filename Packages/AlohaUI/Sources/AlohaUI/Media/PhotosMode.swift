@@ -123,7 +123,7 @@ public struct PhotosModeView: View {
                         .tag(option)
                 }
             } label: {
-                Text("Layout", comment: "Photos layout picker")
+                Text("Layout", bundle: .module, comment: "Photos layout picker")
             }
             .pickerStyle(.inline)
 
@@ -136,7 +136,7 @@ public struct PhotosModeView: View {
                 }
             } label: {
                 Label {
-                    Text("Refresh", comment: "Photos menu action")
+                    Text("Refresh", bundle: .module, comment: "Photos menu action")
                 } icon: {
                     Image(systemName: AlohaSymbol.refresh)
                 }
@@ -144,7 +144,7 @@ public struct PhotosModeView: View {
 
             Toggle(isOn: showsNumbers) {
                 Label {
-                    Text("Show the numbers", comment: "Photos menu setting")
+                    Text("Show the numbers", bundle: .module, comment: "Photos menu setting")
                 } icon: {
                     Image(systemName: "number")
                 }
@@ -152,15 +152,15 @@ public struct PhotosModeView: View {
         } label: {
             Image(systemName: symbolName(for: layout))
         }
-        .accessibilityLabel(Text("Photo layout", comment: "Photos layout menu"))
-        .help(Text("Photo layout", comment: "Photos layout menu"))
+        .accessibilityLabel(Text("Photo layout", bundle: .module, comment: "Photos layout menu"))
+        .help(Text("Photo layout", bundle: .module, comment: "Photos layout menu"))
         .accessibilityValue(Text(title(for: layout)))
     }
 
     private func title(for layout: PhotosModeView.Layout) -> String {
         switch layout {
-        case .feed: String(localized: "Feed", comment: "Photos layout")
-        case .grid: String(localized: "Grid", comment: "Photos layout")
+        case .feed: String(localized: "Feed", bundle: .module, comment: "Photos layout")
+        case .grid: String(localized: "Grid", bundle: .module, comment: "Photos layout")
         }
     }
 
@@ -380,7 +380,7 @@ public struct PhotosModeView: View {
                         .accessibilityLabel(
                             Text(
                                 "^[\(attachments.count) photo](inflect: true)",
-                                comment: "Multi-image badge"))
+                                bundle: .module, comment: "Multi-image badge"))
                 } else if first?.type.isPlayable == true {
                     Image(systemName: AlohaSymbol.play)
                         .font(.caption)
@@ -447,10 +447,10 @@ public struct PhotosModeView: View {
                         story.seen
                             ? Text(
                                 "Short from \(story.account.bestDisplayName)",
-                                comment: "Story rail tile")
+                                bundle: .module, comment: "Story rail tile")
                             : Text(
                                 "New short from \(story.account.bestDisplayName)",
-                                comment: "Story rail tile"))
+                                bundle: .module, comment: "Story rail tile"))
                 }
             }
             .padding(.horizontal, AlohaMetrics.space3)
@@ -492,7 +492,7 @@ public struct PhotosModeView: View {
     private var loadingIndicator: some View {
         if statuses.isEmpty && (!model.hasCompletedFirstLoad || model.isRefreshing) {
             ProgressView {
-                Text("Loading photos", comment: "Photos loading state")
+                Text("Loading photos", bundle: .module, comment: "Photos loading state")
             }
             .frame(maxWidth: .infinity)
             .padding(AlohaMetrics.space4)
@@ -505,14 +505,16 @@ public struct PhotosModeView: View {
 
     private var emptyState: some View {
         ContentUnavailableView {
-            Text("No photos yet", comment: "Empty Photos mode")
+            Text("No photos yet", bundle: .module, comment: "Empty Photos mode")
         } description: {
             if !session.capabilities.onlyMediaFilter {
                 Text(
                     "This server can't filter by media type, so results may be sparse.",
-                    comment: "Empty mode explanation")
+                    bundle: .module, comment: "Empty mode explanation")
             } else {
-                Text("Follow some people who post photos.", comment: "Empty Photos detail")
+                Text(
+                    "Follow some people who post photos.", bundle: .module,
+                    comment: "Empty Photos detail")
             }
         }
         .padding(.top, AlohaMetrics.space6)
@@ -610,8 +612,10 @@ public struct PhotoPostCard: View {
                     .frame(width: 44, height: 44)
             }
             .disabled(page == 0)
-            .accessibilityLabel(Text("Previous photo", comment: "Photo carousel action"))
-            .help(Text("Previous photo", comment: "Photo carousel action"))
+            .accessibilityLabel(
+                Text("Previous photo", bundle: .module, comment: "Photo carousel action")
+            )
+            .help(Text("Previous photo", bundle: .module, comment: "Photo carousel action"))
             Spacer()
             Button {
                 page = min(attachments.count - 1, page + 1)
@@ -620,8 +624,10 @@ public struct PhotoPostCard: View {
                     .frame(width: 44, height: 44)
             }
             .disabled(page >= attachments.count - 1)
-            .accessibilityLabel(Text("Next photo", comment: "Photo carousel action"))
-            .help(Text("Next photo", comment: "Photo carousel action"))
+            .accessibilityLabel(
+                Text("Next photo", bundle: .module, comment: "Photo carousel action")
+            )
+            .help(Text("Next photo", bundle: .module, comment: "Photo carousel action"))
         }
         .alohaGlassButtonStyle()
         .padding(AlohaMetrics.space2)
@@ -653,7 +659,7 @@ public struct PhotoPostCard: View {
             .accessibilityLabel(
                 Text(
                     "Profile of \(displayed.account.bestDisplayName)",
-                    comment: "Accessibility label for an avatar button"))
+                    bundle: .module, comment: "Accessibility label for an avatar button"))
 
             Spacer(minLength: AlohaMetrics.space2)
 
@@ -677,8 +683,8 @@ public struct PhotoPostCard: View {
                     .contentShape(Rectangle())
             }
             .menuStyle(.borderlessButton)
-            .accessibilityLabel(Text("More actions", comment: "Status action"))
-            .help(Text("More actions", comment: "Status action"))
+            .accessibilityLabel(Text("More actions", bundle: .module, comment: "Status action"))
+            .help(Text("More actions", bundle: .module, comment: "Status action"))
         }
         .padding(.leading, AlohaMetrics.space3)
         .padding(.trailing, AlohaMetrics.space1)
@@ -765,14 +771,14 @@ public struct PhotoPostCard: View {
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(
             isCovered
-                ? Text("Tap to show", comment: "Covered media hint")
-                : Text("Opens the media viewer", comment: "Accessibility hint")
+                ? Text("Tap to show", bundle: .module, comment: "Covered media hint")
+                : Text("Opens the media viewer", bundle: .module, comment: "Accessibility hint")
         )
         .accessibilityAction(
             named: Text(
                 displayed.favourited
-                    ? String(localized: "Unlike", comment: "Accessibility action")
-                    : String(localized: "Like", comment: "Accessibility action"))
+                    ? String(localized: "Unlike", bundle: .module, comment: "Accessibility action")
+                    : String(localized: "Like", bundle: .module, comment: "Accessibility action"))
         ) { heart() }
         .mediaTransitionSource(
             id: attachments.indices.contains(page) ? attachments[page].id : displayed.id,
@@ -809,9 +815,9 @@ public struct PhotoPostCard: View {
             Rectangle().fill(.ultraThinMaterial)
             VStack(spacing: AlohaMetrics.space2) {
                 Image(systemName: AlohaSymbol.sensitive).font(.title2)
-                Text("Sensitive content", comment: "Covered media title")
+                Text("Sensitive content", bundle: .module, comment: "Covered media title")
                     .font(.subheadline.weight(.semibold))
-                Text("Tap to show", comment: "Covered media hint")
+                Text("Tap to show", bundle: .module, comment: "Covered media hint")
                     .font(.caption)
             }
             .foregroundStyle(palette.label)
@@ -885,7 +891,7 @@ public struct PhotoPostCard: View {
                         Button {
                             withAnimation(.easeOut(duration: 0.2)) { isCaptionExpanded = true }
                         } label: {
-                            Text("more", comment: "Expand a truncated caption")
+                            Text("more", bundle: .module, comment: "Expand a truncated caption")
                                 .font(.subheadline)
                                 .foregroundStyle(palette.tertiaryLabel)
                         }
@@ -1028,22 +1034,22 @@ public struct StoryPlayer: View {
             }
         }
         .alert(
-            Text("Delete this short?", comment: "Story delete confirmation"),
+            Text("Delete this short?", bundle: .module, comment: "Story delete confirmation"),
             isPresented: $isConfirmingDelete
         ) {
             Button(role: .destructive) {
                 Task { await deleteCurrent() }
             } label: {
-                Text("Delete", comment: "Story delete action")
+                Text("Delete", bundle: .module, comment: "Story delete action")
             }
             Button(role: .cancel) {
             } label: {
-                Text("Cancel", comment: "Story delete action")
+                Text("Cancel", bundle: .module, comment: "Story delete action")
             }
         } message: {
             Text(
                 "It goes away for everybody, now rather than tomorrow.",
-                comment: "Story delete detail")
+                bundle: .module, comment: "Story delete detail")
         }
     }
 
@@ -1092,7 +1098,9 @@ public struct StoryPlayer: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(
                     isOwn(story)
-                        ? String(localized: "Your short", comment: "Story player own title")
+                        ? String(
+                            localized: "Your short", bundle: .module,
+                            comment: "Story player own title")
                         : story.account.bestDisplayName
                 )
                 .font(.footnote.weight(.semibold))
@@ -1110,7 +1118,7 @@ public struct StoryPlayer: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Close", comment: "Story action"))
+            .accessibilityLabel(Text("Close", bundle: .module, comment: "Story action"))
         }
         .foregroundStyle(.white)
         .shadow(color: .black.opacity(0.5), radius: 2)
@@ -1135,7 +1143,8 @@ public struct StoryPlayer: View {
                         }
                         .buttonStyle(.plain)
                         .disabled(isSending)
-                        .accessibilityLabel(Text("React with \(emoji)", comment: "Story reaction"))
+                        .accessibilityLabel(
+                            Text("React with \(emoji)", bundle: .module, comment: "Story reaction"))
                     }
                 }
                 .padding(.horizontal, AlohaMetrics.space2)
@@ -1144,7 +1153,7 @@ public struct StoryPlayer: View {
 
             HStack(spacing: AlohaMetrics.space2) {
                 TextField(
-                    String(localized: "Reply…", comment: "Story reply prompt"),
+                    String(localized: "Reply…", bundle: .module, comment: "Story reply prompt"),
                     text: $reply
                 )
                 .textFieldStyle(.plain)
@@ -1156,7 +1165,8 @@ public struct StoryPlayer: View {
                 .background(.white.opacity(0.18), in: Capsule())
                 .overlay(Capsule().strokeBorder(.white.opacity(0.5), lineWidth: 1))
                 .onSubmit { Task { await sendReply(to: story) } }
-                .accessibilityLabel(Text("Reply to short", comment: "Story reply label"))
+                .accessibilityLabel(
+                    Text("Reply to short", bundle: .module, comment: "Story reply label"))
 
                 Button {
                     Task { await sendReply(to: story) }
@@ -1168,7 +1178,8 @@ public struct StoryPlayer: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!canSendReply)
-                .accessibilityLabel(Text("Send reply", comment: "Story reply action"))
+                .accessibilityLabel(
+                    Text("Send reply", bundle: .module, comment: "Story reply action"))
             }
             .padding(.horizontal, AlohaMetrics.space3)
         }
@@ -1186,7 +1197,9 @@ public struct StoryPlayer: View {
         } catch {
             await session.handle(error)
             await show(
-                String(localized: "That reaction didn't send.", comment: "Story reaction failure"))
+                String(
+                    localized: "That reaction didn't send.", bundle: .module,
+                    comment: "Story reaction failure"))
         }
         try? await Task.sleep(for: .milliseconds(700))
         withAnimation(.easeOut(duration: 0.25)) { floatingReaction = nil }
@@ -1201,10 +1214,15 @@ public struct StoryPlayer: View {
             _ = try await session.client.send(Endpoint.storyExtras.comment(story.id, caption: text))
             reply = ""
             isReplying = false
-            await show(String(localized: "Sent as a message", comment: "Story reply sent"))
+            await show(
+                String(localized: "Sent as a message", bundle: .module, comment: "Story reply sent")
+            )
         } catch {
             await session.handle(error)
-            await show(String(localized: "That reply didn't send.", comment: "Story reply failure"))
+            await show(
+                String(
+                    localized: "That reply didn't send.", bundle: .module,
+                    comment: "Story reply failure"))
         }
     }
 
@@ -1217,9 +1235,9 @@ public struct StoryPlayer: View {
             } label: {
                 Label {
                     if let views = story.viewCount, session.settings.showPopularityCounts {
-                        Text("Seen by \(views)", comment: "Story viewers button")
+                        Text("Seen by \(views)", bundle: .module, comment: "Story viewers button")
                     } else {
-                        Text("Seen by", comment: "Story viewers button")
+                        Text("Seen by", bundle: .module, comment: "Story viewers button")
                     }
                 } icon: {
                     Image(systemName: AlohaSymbol.reveal)
@@ -1234,7 +1252,7 @@ public struct StoryPlayer: View {
                 listSheet = .reactions(story)
             } label: {
                 Label {
-                    Text("Reactions", comment: "Story reactions button")
+                    Text("Reactions", bundle: .module, comment: "Story reactions button")
                 } icon: {
                     Image(systemName: "face.smiling")
                 }
@@ -1254,7 +1272,7 @@ public struct StoryPlayer: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Delete short", comment: "Story action"))
+            .accessibilityLabel(Text("Delete short", bundle: .module, comment: "Story action"))
         }
         .font(.footnote.weight(.semibold))
         .foregroundStyle(.white)
@@ -1285,7 +1303,8 @@ public struct StoryPlayer: View {
             await session.handle(error)
             await show(
                 String(
-                    localized: "That short couldn't be deleted.", comment: "Story delete failure"))
+                    localized: "That short couldn't be deleted.", bundle: .module,
+                    comment: "Story delete failure"))
         }
     }
 
@@ -1386,9 +1405,9 @@ struct StoryVideoSurface: View {
 private enum PhotosHintText {
     static var title: Text {
         #if os(macOS)
-            Text("Double-click to like", comment: "Photos hint title on the Mac")
+            Text("Double-click to like", bundle: .module, comment: "Photos hint title on the Mac")
         #else
-            Text("Double-tap to like", comment: "Photos hint title")
+            Text("Double-tap to like", bundle: .module, comment: "Photos hint title")
         #endif
     }
 
@@ -1396,11 +1415,11 @@ private enum PhotosHintText {
         #if os(macOS)
             Text(
                 "Double-click a photo to like or unlike it. Click it once to open it full size.",
-                comment: "Photos hint on the Mac")
+                bundle: .module, comment: "Photos hint on the Mac")
         #else
             Text(
                 "Double-tap a photo to like or unlike it. Tap it once to open it full size.",
-                comment: "Photos hint")
+                bundle: .module, comment: "Photos hint")
         #endif
     }
 }

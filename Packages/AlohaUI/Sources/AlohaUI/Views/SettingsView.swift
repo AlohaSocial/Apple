@@ -136,7 +136,7 @@ public struct SettingsView: View {
                     LabeledContent {
                         Text(cacheSize.formatted(.byteCount(style: .file)))
                     } label: {
-                        Text("Cached media", comment: "Settings item")
+                        Text("Cached media", bundle: .module, comment: "Settings item")
                     }
 
                     Button(role: .destructive) {
@@ -145,10 +145,10 @@ public struct SettingsView: View {
                             cacheSize = await ImageLoader.shared.currentDiskSize()
                         }
                     } label: {
-                        Text("Clear cache", comment: "Settings action")
+                        Text("Clear cache", bundle: .module, comment: "Settings action")
                     }
                 } header: {
-                    Text("Storage", comment: "Settings section")
+                    Text("Storage", bundle: .module, comment: "Settings section")
                 }
             }
 
@@ -156,21 +156,21 @@ public struct SettingsView: View {
                 Section {
                     NavigationLink(value: Route.filters) {
                         Label {
-                            Text("Filtered words", comment: "Settings item")
+                            Text("Filtered words", bundle: .module, comment: "Settings item")
                         } icon: {
                             Image(systemName: "line.3.horizontal.decrease")
                         }
                     }
                     NavigationLink(value: Route.safety) {
                         Label {
-                            Text("Blocked and muted", comment: "Settings item")
+                            Text("Blocked and muted", bundle: .module, comment: "Settings item")
                         } icon: {
                             Image(systemName: AlohaSymbol.block)
                         }
                     }
                     NavigationLink(value: Route.notificationRequests) {
                         Label {
-                            Text("Filtered activities", comment: "Settings item")
+                            Text("Filtered activities", bundle: .module, comment: "Settings item")
                         } icon: {
                             Image(systemName: "line.3.horizontal.decrease.circle")
                         }
@@ -182,7 +182,7 @@ public struct SettingsView: View {
                     {
                         NavigationLink(value: Route.notificationPolicy) {
                             Label {
-                                Text("Activity policy", comment: "Settings item")
+                                Text("Activity policy", bundle: .module, comment: "Settings item")
                             } icon: {
                                 Image(systemName: "lock.shield")
                             }
@@ -197,17 +197,21 @@ public struct SettingsView: View {
                         FilesCommentsRow(session: session)
                         BlueskySettingsRows(session: session)
                     }
+                    // Every server: kept on Aloha Social, on the device elsewhere.
+                    if let session = environment.activeSession {
+                        BreakReminderSettingsRow(session: session)
+                    }
                     if environment.activeSession?.capabilities.isNextcloudSocial == true {
                         NavigationLink(value: Route.memories) {
                             Label {
-                                Text("Looking back", comment: "Settings item")
+                                Text("Looking back", bundle: .module, comment: "Settings item")
                             } icon: {
                                 Image(systemName: "calendar.badge.clock")
                             }
                         }
                     }
                 } header: {
-                    Text("Content", comment: "Settings section")
+                    Text("Content", bundle: .module, comment: "Settings section")
                 }
             }
 
@@ -232,23 +236,28 @@ public struct SettingsView: View {
                         // reader never has to ask an administrator — which
                         // means explaining to a colleague why.
                         NavigationLink(value: Route.deleteAccount) {
-                            Text("Delete my Social account", comment: "Settings action")
-                                .foregroundStyle(palette.destructive)
+                            Text(
+                                "Delete my Social account", bundle: .module,
+                                comment: "Settings action"
+                            )
+                            .foregroundStyle(palette.destructive)
                         }
                     } else if let serverURL = serverDestination(session) {
                         Link(destination: serverURL) {
-                            Text("Delete my account on this server", comment: "Settings action")
+                            Text(
+                                "Delete my account on this server", bundle: .module,
+                                comment: "Settings action")
                         }
                     }
                 } footer: {
                     if session.capabilities.isNextcloudSocial {
                         Text(
                             "Your posts and follows go, every server that knew you is told, and your Nextcloud account is untouched.",
-                            comment: "Account deletion explanation")
+                            bundle: .module, comment: "Account deletion explanation")
                     } else {
                         Text(
                             "Signing out removes everything from this device. Deleting the account itself happens on \(session.snapshot.instanceHost), because that is where it lives.",
-                            comment: "Account deletion explanation")
+                            bundle: .module, comment: "Account deletion explanation")
                     }
                 }
             }
@@ -258,20 +267,20 @@ public struct SettingsView: View {
                     LabeledContent {
                         Text(verbatim: "1.0")
                     } label: {
-                        Text("Version", comment: "Settings item")
+                        Text("Version", bundle: .module, comment: "Settings item")
                     }
                     Link(destination: URL(string: "https://github.com/AlohaSocial/Apple")!) {
-                        Text("Source code", comment: "Settings item")
+                        Text("Source code", bundle: .module, comment: "Settings item")
                     }
                     Link(
                         destination: URL(string: "https://github.com/AlohaSocial/Apple/issues")!
                     ) {
-                        Text("Contact the developer", comment: "Settings item")
+                        Text("Contact the developer", bundle: .module, comment: "Settings item")
                     }
                     if environment.activeSession != nil {
                         NavigationLink(value: Route.serverInfo) {
                             Label {
-                                Text("About this server", comment: "Settings item")
+                                Text("About this server", bundle: .module, comment: "Settings item")
                             } icon: {
                                 Image(systemName: "server.rack")
                             }
@@ -281,7 +290,7 @@ public struct SettingsView: View {
                         isShowingIntroduction = true
                     } label: {
                         Label {
-                            Text("Show the introduction", comment: "Settings item")
+                            Text("Show the introduction", bundle: .module, comment: "Settings item")
                         } icon: {
                             Image(systemName: "sparkles")
                         }
@@ -291,30 +300,29 @@ public struct SettingsView: View {
                         isShowingShortcuts = true
                     } label: {
                         Label {
-                            Text("Keyboard shortcuts", comment: "Settings item")
+                            Text("Keyboard shortcuts", bundle: .module, comment: "Settings item")
                         } icon: {
                             Image(systemName: "keyboard")
                         }
                     }
                 } header: {
-                    Text("About", comment: "Settings section")
+                    Text("About", bundle: .module, comment: "Settings section")
                 } footer: {
                     Text(
                         "Aloha Social is open source under the MIT license.",
-                        comment: "Settings footer")
+                        bundle: .module, comment: "Settings footer")
                 }
             }
         }
         .formStyle(.grouped)
         .alohaGround(palette)
         .modifier(SettingsSearchField(query: $settingsQuery, isShown: onlySection == nil))
-        .navigationTitle(Text("Settings", comment: "Screen title"))
+        .navigationTitle(Text("Settings", bundle: .module, comment: "Screen title"))
         .sheet(isPresented: $isShowingShortcuts) { ShortcutHelpView() }
         .sheet(isPresented: $isShowingIntroduction) {
-            // The same introduction a first launch sees, as a tour: adding an
-            // account is its own row below, so this does not become a second
-            // sign-in path.
-            WelcomeView(showsConnectionStep: false)
+            // The introduction, as a tour of what the app is: adding an
+            // account is its own row below, so this is not a sign-in path.
+            WelcomeView()
                 .alohaTheme(environment.theme, metrics: environment.metrics)
         }
         .sheet(isPresented: whenSignedIn($isShowingNextcloudConnect)) {
@@ -323,13 +331,16 @@ public struct SettingsView: View {
             }
         }
         .confirmationDialog(
-            Text("Sign out?", comment: "Sign-out confirmation"),
+            Text("Sign out?", bundle: .module, comment: "Sign-out confirmation"),
             isPresented: Binding(
                 get: { signOutSession != nil },
                 set: { if !$0 { signOutSession = nil } }),
             presenting: signOutSession
         ) { session in
-            Button("Sign out", role: .destructive) {
+            Button(
+                String(localized: "Sign out", bundle: .module, comment: "Settings action"),
+                role: .destructive
+            ) {
                 Task { await environment.removeAccount(session.id) }
             }
         } message: { session in
@@ -344,14 +355,14 @@ public struct SettingsView: View {
         Section {
             NavigationLink(value: Route.editProfile) {
                 Label {
-                    Text("Edit profile", comment: "Settings item")
+                    Text("Edit profile", bundle: .module, comment: "Settings item")
                 } icon: {
                     Image(systemName: AlohaSymbol.profile)
                 }
             }
             NavigationLink(value: Route.featuredTags) {
                 Label {
-                    Text("Featured hashtags", comment: "Settings item")
+                    Text("Featured hashtags", bundle: .module, comment: "Settings item")
                 } icon: {
                     Image(systemName: AlohaSymbol.hashtag)
                 }
@@ -359,35 +370,35 @@ public struct SettingsView: View {
             if session.capabilities.isNextcloudSocial {
                 NavigationLink(value: Route.channels) {
                     Label {
-                        Text("Video channels", comment: "Settings item")
+                        Text("Video channels", bundle: .module, comment: "Settings item")
                     } icon: {
                         Image(systemName: "tv")
                     }
                 }
                 NavigationLink(value: Route.migration) {
                     Label {
-                        Text("Moving your account", comment: "Settings item")
+                        Text("Moving your account", bundle: .module, comment: "Settings item")
                     } icon: {
                         Image(systemName: "shippingbox")
                     }
                 }
                 NavigationLink(value: Route.authorizedApps) {
                     Label {
-                        Text("Authorized apps", comment: "Settings item")
+                        Text("Authorized apps", bundle: .module, comment: "Settings item")
                     } icon: {
                         Image(systemName: "key")
                     }
                 }
                 NavigationLink(value: Route.annualReport) {
                     Label {
-                        Text("Your year", comment: "Settings item")
+                        Text("Your year", bundle: .module, comment: "Settings item")
                     } icon: {
                         Image(systemName: "calendar")
                     }
                 }
             }
         } header: {
-            Text("Your account", comment: "Settings section")
+            Text("Your account", bundle: .module, comment: "Settings section")
         }
     }
 
@@ -400,7 +411,7 @@ public struct SettingsView: View {
                     get: { Senses.shared.soundsEnabled },
                     set: { Senses.shared.soundsEnabled = $0 })
             ) {
-                Text("Play sounds", comment: "Settings item")
+                Text("Play sounds", bundle: .module, comment: "Settings item")
             }
 
             // Its own row rather than a neighbour inside the switch's: in the
@@ -412,7 +423,7 @@ public struct SettingsView: View {
                     Senses.shared.play(.like)
                 } label: {
                     Label {
-                        Text("Listen", comment: "Settings action")
+                        Text("Listen", bundle: .module, comment: "Settings action")
                     } icon: {
                         Image(systemName: AlohaSymbol.play)
                     }
@@ -425,14 +436,14 @@ public struct SettingsView: View {
                     get: { Senses.shared.hapticsEnabled },
                     set: { Senses.shared.hapticsEnabled = $0 })
             ) {
-                Text("Vibrate", comment: "Settings item")
+                Text("Vibrate", bundle: .module, comment: "Settings item")
             }
         } header: {
-            Text("Sound & touch", comment: "Settings section")
+            Text("Sound & touch", bundle: .module, comment: "Settings section")
         } footer: {
             Text(
                 "A soft tick when you like something, a breath of air when a post goes out, and a two-note chime for a direct message. Off until you turn it on. A tap in the hand follows your Reduce Motion setting.",
-                comment: "Senses explanation")
+                bundle: .module, comment: "Senses explanation")
         }
     }
 
@@ -442,17 +453,17 @@ public struct SettingsView: View {
         Section {
             NavigationLink(value: Route.moderation) {
                 Label {
-                    Text("Moderation", comment: "Settings item")
+                    Text("Moderation", bundle: .module, comment: "Settings item")
                 } icon: {
                     Image(systemName: "shield.lefthalf.filled")
                 }
             }
         } header: {
-            Text("Moderation", comment: "Settings section")
+            Text("Moderation", bundle: .module, comment: "Settings section")
         } footer: {
             Text(
                 "Only an administrator of this Nextcloud can act on reports and accounts. Everything else about running the instance stays in its administration page.",
-                comment: "Moderation section explanation")
+                bundle: .module, comment: "Moderation section explanation")
         }
     }
 
@@ -463,15 +474,18 @@ public struct SettingsView: View {
             } label: {
                 HStack {
                     Label {
-                        Text("Your Nextcloud", comment: "Settings item")
+                        Text("Your Nextcloud", bundle: .module, comment: "Settings item")
                     } icon: {
                         Image(systemName: "cloud")
                     }
                     Spacer()
                     Text(
                         session.hasNextcloudConnection
-                            ? String(localized: "Connected", comment: "Nextcloud state")
-                            : String(localized: "Not connected", comment: "Nextcloud state")
+                            ? String(
+                                localized: "Connected", bundle: .module, comment: "Nextcloud state")
+                            : String(
+                                localized: "Not connected", bundle: .module,
+                                comment: "Nextcloud state")
                     )
                     .font(.caption)
                     .foregroundStyle(palette.secondaryLabel)
@@ -481,7 +495,7 @@ public struct SettingsView: View {
 
             if session.isPushActive {
                 Label {
-                    Text("Notifications are pushed", comment: "Push state")
+                    Text("Notifications are pushed", bundle: .module, comment: "Push state")
                 } icon: {
                     Image(systemName: "checkmark.circle.fill")
                 }
@@ -496,11 +510,11 @@ public struct SettingsView: View {
             // Draws nothing where the server has no backups (a 404).
             BackupSettingsRow(session: session)
         } header: {
-            Text("Nextcloud", comment: "Settings section")
+            Text("Nextcloud", bundle: .module, comment: "Settings section")
         } footer: {
             Text(
                 "Connecting your Nextcloud lets you attach files already on it, and lets notifications be pushed instead of polled.",
-                comment: "Nextcloud settings explanation")
+                bundle: .module, comment: "Nextcloud settings explanation")
         }
     }
 
@@ -518,7 +532,7 @@ public struct SettingsView: View {
             if session.capabilities.isNextcloudSocial {
                 NavigationLink(value: Route.interests) {
                     Label {
-                        Text("For you", comment: "Settings item")
+                        Text("For you", bundle: .module, comment: "Settings item")
                     } icon: {
                         Image(systemName: "sparkles")
                     }
@@ -532,7 +546,7 @@ public struct SettingsView: View {
                         Task { await session.updateSettings { $0.showBoosts = value } }
                     })
             ) {
-                Text("Show boosts", comment: "Settings item")
+                Text("Show boosts", bundle: .module, comment: "Settings item")
             }
 
             Toggle(
@@ -542,7 +556,7 @@ public struct SettingsView: View {
                         Task { await session.updateSettings { $0.showReplies = value } }
                     })
             ) {
-                Text("Show replies", comment: "Settings item")
+                Text("Show replies", bundle: .module, comment: "Settings item")
             }
 
             // "Show numbers" lives in Appearance, where docs/05 §9 puts it:
@@ -556,7 +570,7 @@ public struct SettingsView: View {
                         Task { await session.updateSettings { $0.showNewPostsPill = value } }
                     })
             ) {
-                Text("New posts pill", comment: "Settings item")
+                Text("New posts pill", bundle: .module, comment: "Settings item")
             }
 
             Toggle(
@@ -566,13 +580,14 @@ public struct SettingsView: View {
                         Task { await session.updateSettings { $0.restoreTimelinePosition = value } }
                     })
             ) {
-                Text("Return to where I was", comment: "Settings item")
+                Text("Return to where I was", bundle: .module, comment: "Settings item")
             }
 
             #if !os(macOS)
                 Toggle(isOn: $opensLinksExternally) {
                     Text(
                         "Open links in the browser",
+                        bundle: .module,
                         comment: "Settings item: links leave the app instead of opening over it")
                 }
             #endif
@@ -580,6 +595,7 @@ public struct SettingsView: View {
             swipePicker(
                 Text(
                     "Swipe right",
+                    bundle: .module,
                     comment: "Settings item: the action a swipe from the leading edge performs"),
                 selection: session.settings.leadingSwipeAction
             ) { value in
@@ -588,17 +604,18 @@ public struct SettingsView: View {
             swipePicker(
                 Text(
                     "Swipe left",
+                    bundle: .module,
                     comment: "Settings item: the action a swipe from the trailing edge performs"),
                 selection: session.settings.trailingSwipeAction
             ) { value in
                 Task { await session.updateSettings { $0.trailingSwipeAction = value } }
             }
         } header: {
-            Text("My Feed", comment: "Settings section")
+            Text("My Feed", bundle: .module, comment: "Settings section")
         } footer: {
             Text(
                 "Off, the new-posts pill disappears and every refresh scrolls to the top instead of holding your place.",
-                comment: "Home feed section explanation")
+                bundle: .module, comment: "Home feed section explanation")
         }
     }
 
@@ -620,11 +637,12 @@ public struct SettingsView: View {
 
     private func swipeActionTitle(_ action: AccountSettings.SwipeAction) -> Text {
         switch action {
-        case .none: Text("Nothing", comment: "Swipe action setting: the edge does nothing")
-        case .reply: Text("Reply", comment: "Swipe action setting")
-        case .favourite: Text("Like", comment: "Swipe action setting")
-        case .boost: Text("Boost", comment: "Swipe action setting")
-        case .bookmark: Text("Bookmark", comment: "Swipe action setting")
+        case .none:
+            Text("Nothing", bundle: .module, comment: "Swipe action setting: the edge does nothing")
+        case .reply: Text("Reply", bundle: .module, comment: "Swipe action setting")
+        case .favourite: Text("Like", bundle: .module, comment: "Swipe action setting")
+        case .boost: Text("Boost", bundle: .module, comment: "Swipe action setting")
+        case .bookmark: Text("Bookmark", bundle: .module, comment: "Swipe action setting")
         }
     }
 
@@ -637,7 +655,7 @@ public struct SettingsView: View {
                         Task { await session.updateSettings { $0.autoplayVideo = value } }
                     })
             ) {
-                Text("Autoplay video", comment: "Settings item")
+                Text("Autoplay video", bundle: .module, comment: "Settings item")
             }
 
             Toggle(
@@ -646,7 +664,7 @@ public struct SettingsView: View {
                     set: { value in Task { await session.updateSettings { $0.startMuted = value } }
                     })
             ) {
-                Text("Start muted", comment: "Settings item")
+                Text("Start muted", bundle: .module, comment: "Settings item")
             }
 
             Picker(
@@ -656,20 +674,22 @@ public struct SettingsView: View {
                         Task { await session.updateSettings { $0.sensitiveMediaPolicy = value } }
                     })
             ) {
-                Text("Always show", comment: "Sensitive media policy").tag(
+                Text("Always show", bundle: .module, comment: "Sensitive media policy").tag(
                     SensitiveMediaPolicy.showAll)
-                Text("Blur until tapped", comment: "Sensitive media policy").tag(
+                Text("Blur until tapped", bundle: .module, comment: "Sensitive media policy").tag(
                     SensitiveMediaPolicy.blur)
-                Text("Don't show at all", comment: "Sensitive media policy").tag(
+                Text("Don't show at all", bundle: .module, comment: "Sensitive media policy").tag(
                     SensitiveMediaPolicy.hideAll)
             } label: {
-                Text("Sensitive media", comment: "Settings item")
+                Text("Sensitive media", bundle: .module, comment: "Settings item")
             }
         } header: {
-            Text("Media", comment: "Settings section")
+            Text("Media", bundle: .module, comment: "Settings section")
         } footer: {
             // The cost is stated in one line rather than hidden.
-            Text("Videos play automatically, including on cellular.", comment: "Autoplay footnote")
+            Text(
+                "Videos play automatically, including on cellular.", bundle: .module,
+                comment: "Autoplay footnote")
         }
     }
 
@@ -682,12 +702,12 @@ public struct SettingsView: View {
                         updateDelivery(session) { $0.notificationDeliveryMode = value }
                     })
             ) {
-                Text("As they arrive", comment: "Notification delivery mode")
+                Text("As they arrive", bundle: .module, comment: "Notification delivery mode")
                     .tag(AccountSettings.NotificationDeliveryMode.immediate)
-                Text("In a digest", comment: "Notification delivery mode")
+                Text("In a digest", bundle: .module, comment: "Notification delivery mode")
                     .tag(AccountSettings.NotificationDeliveryMode.digest)
             } label: {
-                Text("Delivery", comment: "Notification delivery mode")
+                Text("Delivery", bundle: .module, comment: "Notification delivery mode")
             }
 
             if session.settings.notificationDeliveryMode == .digest {
@@ -710,7 +730,7 @@ public struct SettingsView: View {
                         ) {
                             Text(
                                 "Digest \(idx + 1): \(session.settings.digestTimes[idx]):00",
-                                comment: "Digest schedule accessibility label")
+                                bundle: .module, comment: "Digest schedule accessibility label")
                         }
                     }
 
@@ -723,7 +743,7 @@ public struct SettingsView: View {
                         }
                     } label: {
                         Label {
-                            Text("Add digest time", comment: "Settings action")
+                            Text("Add digest time", bundle: .module, comment: "Settings action")
                         } icon: {
                             Image(systemName: "plus")
                         }
@@ -739,25 +759,27 @@ public struct SettingsView: View {
                             }
                         } label: {
                             Label {
-                                Text("Remove last digest time", comment: "Settings action")
+                                Text(
+                                    "Remove last digest time", bundle: .module,
+                                    comment: "Settings action")
                             } icon: {
                                 Image(systemName: "minus")
                             }
                         }
                     }
                 } header: {
-                    Text("Digest times", comment: "Settings section")
+                    Text("Digest times", bundle: .module, comment: "Settings section")
                 } footer: {
                     Text(
                         "Notifications are grouped and delivered at these hours (local time). Direct messages and mentions from accounts you follow always come through immediately. Quiet hours override digest times.",
-                        comment: "Digest times explanation")
+                        bundle: .module, comment: "Digest times explanation")
                 }
             }
 
             // Quiet hours (existing fields, now exposed)
             Section {
                 HStack {
-                    Text("Quiet hours start", comment: "Settings item")
+                    Text("Quiet hours start", bundle: .module, comment: "Settings item")
                     Spacer()
                     Picker(
                         "",
@@ -779,7 +801,7 @@ public struct SettingsView: View {
                     .pickerStyle(.menu)
                 }
                 HStack {
-                    Text("Quiet hours end", comment: "Settings item")
+                    Text("Quiet hours end", bundle: .module, comment: "Settings item")
                     Spacer()
                     Picker(
                         "",
@@ -801,11 +823,11 @@ public struct SettingsView: View {
                     .pickerStyle(.menu)
                 }
             } header: {
-                Text("Quiet hours", comment: "Settings section")
+                Text("Quiet hours", bundle: .module, comment: "Settings section")
             } footer: {
                 Text(
                     "During quiet hours no notifications are delivered. Digest times that fall within quiet hours are skipped; the badge updates at the next digest time.",
-                    comment: "Quiet hours explanation")
+                    bundle: .module, comment: "Quiet hours explanation")
             }
 
             // Hourly bundles: the server's own setting, shown only where the
@@ -819,13 +841,14 @@ public struct SettingsView: View {
                     ) {
                         Text(
                             "Bundle likes, boosts and follows into one notification an hour",
+                            bundle: .module,
                             comment: "Settings switch for the server's hourly notification bundles"
                         )
                     }
                 } footer: {
                     Text(
                         "Your server holds back pushes for likes, boosts, follows, poll results and quotes, and sends one summary each hour. Mentions, direct messages and follow requests still arrive at once.",
-                        comment: "Hourly notification bundles explanation")
+                        bundle: .module, comment: "Hourly notification bundles explanation")
                 }
             }
 
@@ -833,11 +856,11 @@ public struct SettingsView: View {
                 LiveActivitySettingsSection()
             #endif
         } header: {
-            Text("When to tell you", comment: "Settings section")
+            Text("When to tell you", bundle: .module, comment: "Settings section")
         } footer: {
             Text(
                 "\"As they arrive\" is the default. \"In a digest\" batches notifications at your chosen hours; DMs and mentions from people you follow always break through.",
-                comment: "Notifications section explanation")
+                bundle: .module, comment: "Notifications section explanation")
         }
         .task { await session.loadNotificationDeliveryIfNeeded() }
     }
@@ -866,15 +889,16 @@ public struct SettingsView: View {
                         Task { await session.updateSettings { $0.pollFrequency = value } }
                     })
             ) {
-                Text("Often", comment: "Sync frequency").tag(AccountSettings.PollFrequency.frequent)
-                Text("Normally", comment: "Sync frequency").tag(
+                Text("Often", bundle: .module, comment: "Sync frequency").tag(
+                    AccountSettings.PollFrequency.frequent)
+                Text("Normally", bundle: .module, comment: "Sync frequency").tag(
                     AccountSettings.PollFrequency.normal)
-                Text("To save battery", comment: "Sync frequency")
+                Text("To save battery", bundle: .module, comment: "Sync frequency")
                     .tag(AccountSettings.PollFrequency.batterySaver)
-                Text("Only when I refresh", comment: "Sync frequency")
+                Text("Only when I refresh", bundle: .module, comment: "Sync frequency")
                     .tag(AccountSettings.PollFrequency.manual)
             } label: {
-                Text("Check for new activity", comment: "Settings item")
+                Text("Check for new activity", bundle: .module, comment: "Settings item")
             }
 
             Toggle(
@@ -884,14 +908,14 @@ public struct SettingsView: View {
                         Task { await session.updateSettings { $0.syncOverWiFiOnly = value } }
                     })
             ) {
-                Text("Only on Wi-Fi", comment: "Settings item")
+                Text("Only on Wi-Fi", bundle: .module, comment: "Settings item")
             }
         } header: {
-            Text("Checking for new activity", comment: "Settings section")
+            Text("Checking for new activity", bundle: .module, comment: "Settings section")
         } footer: {
             Text(
                 "Less often saves battery and data. On mobile data with \"Only on Wi-Fi\" on, notifications and the badge still update; timelines wait for Wi-Fi.",
-                comment: "Sync settings explanation")
+                bundle: .module, comment: "Sync settings explanation")
         }
     }
 
@@ -904,11 +928,11 @@ public struct SettingsView: View {
                         Task { await session.updateSettings { $0.defaultVisibility = value } }
                     })
             ) {
-                Text("Public", comment: "Visibility").tag(Visibility.public)
-                Text("Unlisted", comment: "Visibility").tag(Visibility.unlisted)
-                Text("Followers", comment: "Visibility").tag(Visibility.private)
+                Text("Public", bundle: .module, comment: "Visibility").tag(Visibility.public)
+                Text("Unlisted", bundle: .module, comment: "Visibility").tag(Visibility.unlisted)
+                Text("Followers", bundle: .module, comment: "Visibility").tag(Visibility.private)
             } label: {
-                Text("Who sees new posts", comment: "Settings item")
+                Text("Who sees new posts", bundle: .module, comment: "Settings item")
             }
 
             Toggle(
@@ -919,17 +943,19 @@ public struct SettingsView: View {
                     })
             ) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Warn about missing descriptions", comment: "Settings item")
+                    Text(
+                        "Warn about missing descriptions", bundle: .module, comment: "Settings item"
+                    )
                     Text(
                         "Before posting a photo without a description, ask once whether to add one.",
-                        comment: "Settings explanation"
+                        bundle: .module, comment: "Settings explanation"
                     )
                     .font(.footnote)
                     .foregroundStyle(palette.secondaryLabel)
                 }
             }
         } header: {
-            Text("Posting", comment: "Settings section")
+            Text("Posting", bundle: .module, comment: "Settings section")
         }
     }
 
@@ -943,21 +969,25 @@ public struct SettingsView: View {
                 LabeledContent {
                     Text(
                         availability.isAvailable
-                            ? String(localized: "On this device", comment: "Intelligence state")
-                            : String(localized: "Unavailable", comment: "Intelligence state"))
+                            ? String(
+                                localized: "On this device", bundle: .module,
+                                comment: "Intelligence state")
+                            : String(
+                                localized: "Unavailable", bundle: .module,
+                                comment: "Intelligence state"))
                 } label: {
-                    Text("Writing help", comment: "Settings item")
+                    Text("Writing help", bundle: .module, comment: "Settings item")
                 }
                 .disabled(!availability.isAvailable)
             } header: {
-                Text("Intelligence", comment: "Settings section")
+                Text("Intelligence", bundle: .module, comment: "Settings section")
             } footer: {
                 if let explanation = availability.explanation {
                     Text(explanation)
                 } else {
                     Text(
                         "These run entirely on this device. Nothing you write is sent to Aloha Social or anyone else.",
-                        comment: "Intelligence privacy footnote")
+                        bundle: .module, comment: "Intelligence privacy footnote")
                 }
             }
         }
@@ -983,16 +1013,19 @@ extension SettingsView {
                         Text(theme.displayName).tag(theme)
                     }
                 } label: {
-                    Text("Theme", comment: "Settings item")
+                    Text("Theme", bundle: .module, comment: "Settings item")
                 }
             }
 
             Picker(selection: $environment.metrics.density) {
-                Text("Compact", comment: "Density").tag(AlohaMetrics.Density.compact)
-                Text("Comfortable", comment: "Density").tag(AlohaMetrics.Density.comfortable)
-                Text("Spacious", comment: "Density").tag(AlohaMetrics.Density.spacious)
+                Text("Compact", bundle: .module, comment: "Density").tag(
+                    AlohaMetrics.Density.compact)
+                Text("Comfortable", bundle: .module, comment: "Density").tag(
+                    AlohaMetrics.Density.comfortable)
+                Text("Spacious", bundle: .module, comment: "Density").tag(
+                    AlohaMetrics.Density.spacious)
             } label: {
-                Text("Density", comment: "Settings item")
+                Text("Density", bundle: .module, comment: "Settings item")
             }
 
             if let session = environment.activeSession {
@@ -1006,10 +1039,10 @@ extension SettingsView {
                         })
                 ) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Show the numbers", comment: "Settings item")
+                        Text("Show the numbers", bundle: .module, comment: "Settings item")
                         Text(
                             "Reply, boost and like counts, follower and post counts, and view counts.",
-                            comment: "Settings explanation"
+                            bundle: .module, comment: "Settings explanation"
                         )
                         .font(.footnote)
                         .foregroundStyle(palette.secondaryLabel)
@@ -1018,26 +1051,25 @@ extension SettingsView {
             }
 
             Toggle(isOn: $environment.metrics.useSerifBody) {
-                Text("Serif body text", comment: "Settings item")
+                Text("Serif body text", bundle: .module, comment: "Settings item")
             }
 
             #if os(iOS)
                 AppIconPicker()
             #endif
         } header: {
-            Text("Appearance", comment: "Settings section")
+            Text("Appearance", bundle: .module, comment: "Settings section")
         } footer: {
             if environment.serverAccent != nil {
                 Text(
                     "The accent color comes from your Nextcloud, so the app looks like the server it is signed in to.",
-                    comment: "Where the accent colour comes from")
+                    bundle: .module, comment: "Where the accent colour comes from")
             }
         }
     }
 
-    /// Which feeds get a screen, changeable while signed in. The choice used to
-    /// happen exactly once — after the first sign-in — and was unreachable
-    /// afterwards, so whoever skipped News or Audio could never get them back.
+    /// Which feeds get a screen. Every feed the server supports starts on —
+    /// signing in no longer asks (docs/03 §8) — and this is where to change it.
     ///
     /// Extracted from the body because the compiler refuses to type-check a
     /// builder this large ("unable to type-check in reasonable time"), which is
@@ -1057,11 +1089,11 @@ extension SettingsView {
                 .disabled(session.settings.enabledModes == [mode])
             }
         } header: {
-            Text("Feeds", comment: "Settings section")
+            Text("Feeds", bundle: .module, comment: "Settings section")
         } footer: {
             Text(
                 "Each feed is its own screen. Only what this server can source is offered.",
-                comment: "Feeds section explanation")
+                bundle: .module, comment: "Feeds section explanation")
         }
     }
 
@@ -1088,12 +1120,12 @@ extension SettingsView {
 
     private func feedTitle(_ mode: FeedMode) -> String {
         switch mode {
-        case .home: String(localized: "My Feed", comment: "Feed mode")
-        case .photos: String(localized: "Photos", comment: "Feed mode")
-        case .video: String(localized: "Videos", comment: "Feed mode")
-        case .shorts: String(localized: "Shorts", comment: "Feed mode")
-        case .news: String(localized: "News", comment: "Feed mode")
-        case .audio: String(localized: "Audio", comment: "Feed mode")
+        case .home: String(localized: "My Feed", bundle: .module, comment: "Feed mode")
+        case .photos: String(localized: "Photos", bundle: .module, comment: "Feed mode")
+        case .video: String(localized: "Videos", bundle: .module, comment: "Feed mode")
+        case .shorts: String(localized: "Shorts", bundle: .module, comment: "Feed mode")
+        case .news: String(localized: "News", bundle: .module, comment: "Feed mode")
+        case .audio: String(localized: "Audio", bundle: .module, comment: "Feed mode")
         }
     }
 
@@ -1101,7 +1133,7 @@ extension SettingsView {
         String(
             localized:
                 "This removes \(session.snapshot.bestDisplayName) from this device. Your posts stay on the server.",
-            comment: "Sign-out explanation")
+            bundle: .module, comment: "Sign-out explanation")
     }
 
     /// The accounts section: one row per account, the way in, and the explicit
@@ -1116,13 +1148,13 @@ extension SettingsView {
                         Button(role: .destructive) {
                             Task { await environment.removeAccount(session.id) }
                         } label: {
-                            Text("Remove", comment: "Account action")
+                            Text("Remove", bundle: .module, comment: "Account action")
                         }
                     }
             }
 
             Button(action: onAddAccount) {
-                Text("Add account…", comment: "Settings action")
+                Text("Add account…", bundle: .module, comment: "Settings action")
             }
 
             // The explicit way out. Removing used to hide inside a swipe
@@ -1133,16 +1165,16 @@ extension SettingsView {
                 Button(role: .destructive) {
                     signOutSession = active
                 } label: {
-                    Text("Sign out", comment: "Settings action")
+                    Text("Sign out", bundle: .module, comment: "Settings action")
                 }
             }
         } header: {
-            Text("Accounts", comment: "Settings section")
+            Text("Accounts", bundle: .module, comment: "Settings section")
         } footer: {
             if environment.activeSession != nil {
                 Text(
                     "Signing out removes the account from this device. Your posts stay on the server.",
-                    comment: "Sign-out explanation")
+                    bundle: .module, comment: "Sign-out explanation")
             }
         }
     }
@@ -1180,7 +1212,7 @@ extension SettingsView {
                 Spacer()
                 if session.needsReauthentication {
                     Label {
-                        Text("Sign in again", comment: "Account state")
+                        Text("Sign in again", bundle: .module, comment: "Account state")
                     } icon: {
                         Image(systemName: "arrow.clockwise")
                     }
@@ -1201,14 +1233,16 @@ extension SettingsView {
         .accessibilityLabel(accountLabel(session))
         .accessibilityValue(
             session.needsReauthentication
-                ? Text("Sign-in expired", comment: "Accessibility value for an expired account")
+                ? Text(
+                    "Sign-in expired", bundle: .module,
+                    comment: "Accessibility value for an expired account")
                 : Text(verbatim: "")
         )
         .accessibilityHint(
             session.needsReauthentication
                 ? Text(
                     "Opens your server's sign-in page",
-                    comment: "Accessibility hint for an expired account row")
+                    bundle: .module, comment: "Accessibility hint for an expired account row")
                 : Text(verbatim: "")
         )
         .accessibilityAddTraits(
@@ -1223,7 +1257,7 @@ extension SettingsView {
             .replacingOccurrences(of: "@", with: " at ")
         return Text(
             "\(session.snapshot.bestDisplayName), \(handle)",
-            comment: "Accessibility label for an account row")
+            bundle: .module, comment: "Accessibility label for an account row")
     }
 }
 
@@ -1238,7 +1272,7 @@ private struct SettingsSearchField: ViewModifier {
             content.searchable(
                 text: $query,
                 placement: .automatic,
-                prompt: Text("Search settings", comment: "Settings search field")
+                prompt: Text("Search settings", bundle: .module, comment: "Settings search field")
             )
         } else {
             content

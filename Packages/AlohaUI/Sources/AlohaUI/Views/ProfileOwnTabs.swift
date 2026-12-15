@@ -87,10 +87,13 @@ struct ProfileDraftsTab: View {
 
     private func title(_ section: ProfileView.DraftSection) -> Text {
         switch section {
-        case .drafts: Text("Drafts", comment: "Profile drafts tab section")
-        case .scheduled: Text("Scheduled posts", comment: "Profile drafts tab section")
-        case .waitingForReview: Text("Waiting for review", comment: "Profile drafts tab section")
-        case .archived: Text("Archived posts", comment: "Profile drafts tab section")
+        case .drafts: Text("Drafts", bundle: .module, comment: "Profile drafts tab section")
+        case .scheduled:
+            Text("Scheduled posts", bundle: .module, comment: "Profile drafts tab section")
+        case .waitingForReview:
+            Text("Waiting for review", bundle: .module, comment: "Profile drafts tab section")
+        case .archived:
+            Text("Archived posts", bundle: .module, comment: "Profile drafts tab section")
         }
     }
 

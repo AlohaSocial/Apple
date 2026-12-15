@@ -59,14 +59,17 @@ enum LinkOpening {
     private static func confirm(_ url: URL, then open: @escaping @MainActor () -> Void) {
         let title = String(
             localized: "Open this link?",
-            comment: "Confirmation before a link opens another app")
+            bundle: .module, comment: "Confirmation before a link opens another app")
         let message = String(
             localized: "This link opens another app:\n\(url.absoluteString)",
+            bundle: .module,
             comment: "Confirmation before a link opens another app; the full address follows")
         let confirm = String(
-            localized: "Open link", comment: "Confirmation before a link opens another app")
+            localized: "Open link", bundle: .module,
+            comment: "Confirmation before a link opens another app")
         let cancel = String(
-            localized: "Cancel", comment: "Confirmation before a link opens another app")
+            localized: "Cancel", bundle: .module,
+            comment: "Confirmation before a link opens another app")
 
         #if canImport(UIKit) && !os(watchOS)
             guard

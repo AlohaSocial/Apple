@@ -1,5 +1,17 @@
 {
   "sourceLanguage" : "en",
-  "strings" : {},
+  "strings" : {
+    "Filtered: %@" : {
+      "comment" : "In place of a post a keyword filter matched; the value is the filter's name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefiltert: %@"
+          }
+        }
+      }
+    }
+  },
   "version" : "1.0"
 }

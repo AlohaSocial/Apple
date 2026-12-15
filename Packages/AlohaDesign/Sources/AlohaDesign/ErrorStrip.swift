@@ -20,13 +20,17 @@ public struct AlohaErrorStrip: View {
     /// lie.
     private let retry: (() -> Void)?
 
+    /// `retryLabel` defaults to "Retry" from this package's catalog. The
+    /// default is filled in here, not in the signature, because a public
+    /// default argument cannot use `Bundle.module`, which is internal.
     public init(
         message: String,
-        retryLabel: String = String(localized: "Retry", comment: "Error strip action"),
+        retryLabel: String? = nil,
         retry: (() -> Void)? = nil
     ) {
         self.message = message
-        self.retryLabel = retryLabel
+        self.retryLabel =
+            retryLabel ?? String(localized: "Retry", bundle: .module, comment: "Error strip action")
         self.retry = retry
     }
 

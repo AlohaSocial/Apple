@@ -66,7 +66,8 @@ public struct LinkTimelineView: View {
                         Image(systemName: "safari")
                     }
                 }
-                .accessibilityHint(Text("Opens the link", comment: "Link timeline header hint"))
+                .accessibilityHint(
+                    Text("Opens the link", bundle: .module, comment: "Link timeline header hint"))
             }
             .listRowBackground(palette.surfaceRaised)
 
@@ -98,11 +99,13 @@ public struct LinkTimelineView: View {
 
             if statuses.isEmpty && !isLoading && errorMessage == nil {
                 ContentUnavailableView {
-                    Text("Nobody here has shared it", comment: "Empty link timeline")
+                    Text(
+                        "Nobody here has shared it", bundle: .module, comment: "Empty link timeline"
+                    )
                 } description: {
                     Text(
                         "Posts sharing this link will appear here.",
-                        comment: "Empty link timeline detail")
+                        bundle: .module, comment: "Empty link timeline detail")
                 }
                 .listRowBackground(palette.background)
                 .listRowSeparator(.hidden)
@@ -119,7 +122,7 @@ public struct LinkTimelineView: View {
         .onStatusesRemoved(for: session) { removal in
             statuses.removeAll { removal.removes($0) }
         }
-        .navigationTitle(Text("Shared link", comment: "Screen title"))
+        .navigationTitle(Text("Shared link", bundle: .module, comment: "Screen title"))
         .overlay {
             if isLoading && statuses.isEmpty { SkeletonListRow(person: 4) }
         }

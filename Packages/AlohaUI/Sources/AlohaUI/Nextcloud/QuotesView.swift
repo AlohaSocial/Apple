@@ -75,9 +75,11 @@ public struct QuotesView: View {
 
             if quotes.isEmpty && !isLoading && errorMessage == nil {
                 ContentUnavailableView {
-                    Text("No quotes yet", comment: "Empty quotes")
+                    Text("No quotes yet", bundle: .module, comment: "Empty quotes")
                 } description: {
-                    Text("Posts that quote this one appear here.", comment: "Quotes empty detail")
+                    Text(
+                        "Posts that quote this one appear here.", bundle: .module,
+                        comment: "Quotes empty detail")
                 }
                 .listRowSeparator(.hidden)
                 .listRowBackground(palette.background)
@@ -103,7 +105,7 @@ public struct QuotesView: View {
                     .listRowSeparator(.hidden)
             }
         }
-        .navigationTitle(Text("Quotes", comment: "Screen title"))
+        .navigationTitle(Text("Quotes", bundle: .module, comment: "Screen title"))
         .task { await load() }
         .alohaRefreshable { await load() }
     }
@@ -118,7 +120,7 @@ public struct QuotesView: View {
                     if retryOlder { await loadMore() } else { await load() }
                 }
             } label: {
-                Text("Retry", comment: "Quotes retry action")
+                Text("Retry", bundle: .module, comment: "Quotes retry action")
             }
             .font(.footnote.weight(.semibold))
             .buttonStyle(.bordered)
@@ -149,7 +151,8 @@ public struct QuotesView: View {
             guard !Task.isCancelled, loadID == request else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Quotes could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Quotes could not be loaded. Please try again.", bundle: .module)
         }
     }
 
@@ -176,7 +179,9 @@ public struct QuotesView: View {
             retryOlder = true
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "More quotes could not be loaded. Please try again.")
+                ?? String(
+                    localized: "More quotes could not be loaded. Please try again.", bundle: .module
+                )
         }
     }
 }

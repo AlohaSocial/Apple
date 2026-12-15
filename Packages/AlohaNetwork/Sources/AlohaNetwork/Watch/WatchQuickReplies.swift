@@ -31,12 +31,14 @@ public enum WatchQuickReplies {
     /// posts as often as to direct messages.
     public static var builtIn: [String] {
         [
-            String(localized: "Thank you!", comment: "Watch quick reply"),
-            String(localized: "Yes!", comment: "Watch quick reply"),
-            String(localized: "No, sorry.", comment: "Watch quick reply"),
-            String(localized: "Sounds good.", comment: "Watch quick reply"),
-            String(localized: "Love this!", comment: "Watch quick reply"),
-            String(localized: "I'll reply properly later.", comment: "Watch quick reply"),
+            String(localized: "Thank you!", bundle: .module, comment: "Watch quick reply"),
+            String(localized: "Yes!", bundle: .module, comment: "Watch quick reply"),
+            String(localized: "No, sorry.", bundle: .module, comment: "Watch quick reply"),
+            String(localized: "Sounds good.", bundle: .module, comment: "Watch quick reply"),
+            String(localized: "Love this!", bundle: .module, comment: "Watch quick reply"),
+            String(
+                localized: "I'll reply properly later.", bundle: .module,
+                comment: "Watch quick reply"),
         ]
     }
 

@@ -59,7 +59,7 @@ extension ThemedAppShell {
                     }
                 } label: {
                     Label {
-                        Text("Search", comment: "Tab title")
+                        Text("Search", bundle: .module, comment: "Tab title")
                     } icon: {
                         Image(systemName: AlohaSymbol.search)
                     }
@@ -96,10 +96,12 @@ extension ThemedAppShell {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Picker(selection: $searchTabScope) {
-                        Text("Search", comment: "Search tab scope").tag(SearchTabScope.search)
-                        Text("Discover", comment: "Search tab scope").tag(SearchTabScope.discover)
+                        Text("Search", bundle: .module, comment: "Search tab scope").tag(
+                            SearchTabScope.search)
+                        Text("Discover", bundle: .module, comment: "Search tab scope").tag(
+                            SearchTabScope.discover)
                     } label: {
-                        Text("Show", comment: "Search tab scope picker")
+                        Text("Show", bundle: .module, comment: "Search tab scope picker")
                     }
                     .pickerStyle(.segmented)
                     .fixedSize()
@@ -109,15 +111,14 @@ extension ThemedAppShell {
     #endif
 
     #if os(iOS)
-        /// The iPad's tab bar and sidebar, as one customisable set.
+        /// The iPad's tab bar and sidebar, as one set.
         ///
         /// Activities is a tab of its own with its unread count — it used to
         /// be a collapsed row in "Account", which vanished entirely whenever
         /// the iPad showed the tab bar instead of the sidebar. The library and
         /// account places are no longer sidebar-only: they sit in the
         /// sidebar's "More" section, closed until opened, and stay out of the
-        /// tab bar by default; the tab bar's own edit mode lets a person pin
-        /// the ones they use (`TabViewCustomization`, kept per device).
+        /// tab bar.
         ///
         /// In a wide window a thread or a profile opens in a detail column
         /// beside the list it came from, rather than pushed over it, with a
@@ -146,7 +147,8 @@ extension ThemedAppShell {
                     .customizationID("aloha.tab.mode.\(mode.rawValue)")
                 }
                 Tab(
-                    "Activities", systemImage: AlohaSymbol.notifications,
+                    String(localized: "Activities", bundle: .module, comment: "Tab title"),
+                    systemImage: AlohaSymbol.notifications,
                     value: SidebarItem.route(.notifications)
                 ) {
                     LazyShellContent(isSelected: sidebarItem == .route(.notifications)) {
@@ -156,7 +158,8 @@ extension ThemedAppShell {
                 .badge(unreadNotifications(session))
                 .customizationID("aloha.tab.notifications")
                 Tab(
-                    "Direct messages", systemImage: AlohaSymbol.directMessage,
+                    String(localized: "Direct messages", bundle: .module, comment: "Tab title"),
+                    systemImage: AlohaSymbol.directMessage,
                     value: SidebarItem.route(.conversations)
                 ) {
                     LazyShellContent(isSelected: sidebarItem == .route(.conversations)) {
@@ -165,7 +168,10 @@ extension ThemedAppShell {
                 }
                 .badge(unreadConversations)
                 .customizationID("aloha.tab.conversations")
-                Tab("Discover", systemImage: "safari", value: SidebarItem.route(.explore)) {
+                Tab(
+                    String(localized: "Discover", bundle: .module, comment: "Tab title"),
+                    systemImage: "safari", value: SidebarItem.route(.explore)
+                ) {
                     LazyShellContent(isSelected: sidebarItem == .route(.explore)) {
                         iPadDestination(.route(.explore), session: session)
                     }
@@ -201,12 +207,15 @@ extension ThemedAppShell {
                         "Settings", symbol: AlohaSymbol.settings, route: .settings,
                         session: session)
                 } header: {
-                    Text("More", comment: "iPad sidebar section holding the less used places")
+                    Text(
+                        "More", bundle: .module,
+                        comment: "iPad sidebar section holding the less used places")
                 }
                 .customizationID("aloha.section.more")
                 .defaultSectionExpansion(.collapsed)
                 Tab(
-                    "Search", systemImage: "magnifyingglass",
+                    String(localized: "Search", bundle: .module, comment: "Tab title"),
+                    systemImage: "magnifyingglass",
                     value: SidebarItem.route(.search(query: nil)), role: .search
                 ) {
                     LazyShellContent(
@@ -218,7 +227,10 @@ extension ThemedAppShell {
                 .customizationID("aloha.tab.search")
             }
             .tabViewStyle(.sidebarAdaptable)
-            .tabViewCustomization($tabCustomization)
+            // No `tabViewCustomization`: it put an Edit button at the top of
+            // the sidebar, a second place to decide what the app shows.
+            // Which feeds there are is chosen in Settings ▸ Feeds; the places
+            // stay where they are.
             // The window's width, not the column's: whether the sidebar is
             // showing should not make an open thread jump between a column
             // and a push.
@@ -241,9 +253,12 @@ extension ThemedAppShell {
         /// A Library or Account place: in the sidebar, out of the tab bar
         /// until a person pins it there.
         private func sidebarTab(
-            _ title: LocalizedStringKey, symbol: String, route: Route, session: AccountSession
+            _ title: String.LocalizationValue, symbol: String, route: Route, session: AccountSession
         ) -> some TabContent<SidebarItem> {
-            Tab(title, systemImage: symbol, value: SidebarItem.route(route)) {
+            Tab(
+                String(localized: title, bundle: .module, comment: "Sidebar item"),
+                systemImage: symbol, value: SidebarItem.route(route)
+            ) {
                 LazyShellContent(isSelected: sidebarItem == .route(route)) {
                     iPadDestination(.route(route), session: session)
                 }
@@ -313,12 +328,12 @@ extension ThemedAppShell {
                                 closeDetailColumn(item)
                             } label: {
                                 Label {
-                                    Text("Close", comment: "Detail column action")
+                                    Text("Close", bundle: .module, comment: "Detail column action")
                                 } icon: {
                                     Image(systemName: "xmark")
                                 }
                             }
-                            .help(Text("Close", comment: "Detail column action"))
+                            .help(Text("Close", bundle: .module, comment: "Detail column action"))
                         }
                     }
             }
@@ -474,14 +489,13 @@ extension ThemedAppShell {
         // "Direct messages" and "Waiting to be looked at" are two-line labels at the
         // default, and this is the navigation for a reading app on a big
         // screen.
-        #if os(iOS)
-            .navigationSplitViewStyle(.balanced)
-        #elseif os(macOS)
-            // The Mac's own convention: the content leads and the sidebar is
-            // the affordance beside it. On iPad the balanced split is the one
-            // Apple uses, and it is the default there.
-            .navigationSplitViewStyle(.prominentDetail)
-        #endif
+        //
+        // Balanced on the Mac too, as Mail, Notes and Finder are: the sidebar
+        // button and ⌃⌘S move the content aside to make room for the sidebar
+        // and give it back when it closes. The prominent-detail style slid
+        // the sidebar in over the timeline instead, covering the start of
+        // every post until it was dismissed again.
+        .navigationSplitViewStyle(.balanced)
         .onChange(of: sidebarItem) { _, item in
             if case .mode(let mode) = item { selectedMode = mode }
         }
@@ -508,7 +522,7 @@ extension ThemedAppShell {
                         } label: {
                             Image(systemName: "chevron.left")
                         }
-                        .help(Text("Back", comment: "Menu item"))
+                        .help(Text("Back", bundle: .module, comment: "Menu item"))
                     }
                     Spacer()
                     Button {
@@ -516,7 +530,7 @@ extension ThemedAppShell {
                     } label: {
                         Image(systemName: "xmark")
                     }
-                    .help(Text("Close", comment: "Detail column action"))
+                    .help(Text("Close", bundle: .module, comment: "Detail column action"))
                     .keyboardShortcut(.cancelAction)
                 }
                 .buttonStyle(.borderless)
@@ -607,9 +621,9 @@ extension ThemedAppShell {
                         } label: {
                             Label {
                                 if showsContextColumn {
-                                    Text("Hide Trends", comment: "Toolbar action")
+                                    Text("Hide Trends", bundle: .module, comment: "Toolbar action")
                                 } else {
-                                    Text("Show Trends", comment: "Toolbar action")
+                                    Text("Show Trends", bundle: .module, comment: "Toolbar action")
                                 }
                             } icon: {
                                 Image(systemName: "sidebar.trailing")
@@ -618,7 +632,7 @@ extension ThemedAppShell {
                         .help(
                             Text(
                                 "Show or hide trends, suggestions and your lists",
-                                comment: "Toolbar action help"))
+                                bundle: .module, comment: "Toolbar action help"))
                     }
                 }
             #endif
@@ -630,7 +644,7 @@ extension ThemedAppShell {
             composing = ComposerPresentation(fromComposeButton: true)
         } label: {
             Label {
-                Text("New post", comment: "Toolbar action")
+                Text("New post", bundle: .module, comment: "Toolbar action")
             } icon: {
                 #if os(macOS)
                     // The pencil, not a plus: a Mac toolbar holds a screen's
@@ -648,7 +662,7 @@ extension ThemedAppShell {
         #endif
         // On the Mac ⌘N is File ▸ New Post's, which composes for the window
         // in front; the button claiming it too made the two fight over it.
-        .help(Text("New post", comment: "Toolbar action"))
+        .help(Text("New post", bundle: .module, comment: "Toolbar action"))
     }
 
     private var composeToolbarPlacement: ToolbarItemPlacement {
@@ -797,7 +811,7 @@ extension ThemedAppShell {
                             // can be acted on. Zero draws no badge.
                             .badge(unreadNotifications(session))
                             .accessibilityLabel(activitiesLabel(session))
-                            .help(Text("Activities", comment: "Toolbar button"))
+                            .help(Text("Activities", bundle: .module, comment: "Toolbar button"))
                         }
                         ToolbarItem(placement: .topBarTrailing) {
                             NavigationLink(value: Route.conversations) {
@@ -805,7 +819,8 @@ extension ThemedAppShell {
                             }
                             .badge(unreadConversations)
                             .accessibilityLabel(directMessagesLabel)
-                            .help(Text("Direct messages", comment: "Toolbar button"))
+                            .help(
+                                Text("Direct messages", bundle: .module, comment: "Toolbar button"))
                         }
                         // Reading what came in and writing are different kinds
                         // of action; the gap keeps them in separate glass
@@ -819,8 +834,10 @@ extension ThemedAppShell {
                                 Image(systemName: AlohaSymbol.compose)
                             }
                             .keyboardShortcut("n", modifiers: .command)
-                            .accessibilityLabel(Text("New post", comment: "Toolbar action"))
-                            .help(Text("New post", comment: "Toolbar action"))
+                            .accessibilityLabel(
+                                Text("New post", bundle: .module, comment: "Toolbar action")
+                            )
+                            .help(Text("New post", bundle: .module, comment: "Toolbar action"))
                         }
                         .matchedTransitionSource(
                             id: ComposeTransition.sourceID, in: composeTransition)
@@ -832,16 +849,18 @@ extension ThemedAppShell {
     private func activitiesLabel(_ session: AccountSession) -> Text {
         let unread = unreadNotifications(session)
         return unread > 0
-            ? Text("Activities, \(unread) unread", comment: "Toolbar button with badge")
-            : Text("Activities", comment: "Toolbar button")
+            ? Text(
+                "Activities, \(unread) unread", bundle: .module,
+                comment: "Toolbar button with badge")
+            : Text("Activities", bundle: .module, comment: "Toolbar button")
     }
 
     private var directMessagesLabel: Text {
         unreadConversations > 0
             ? Text(
                 "Direct messages, \(unreadConversations) unread",
-                comment: "Toolbar button with badge")
-            : Text("Direct messages", comment: "Toolbar button")
+                bundle: .module, comment: "Toolbar button with badge")
+            : Text("Direct messages", bundle: .module, comment: "Toolbar button")
     }
 }
 
@@ -871,7 +890,7 @@ enum SearchTabScope: Hashable {
                 content
                     .searchable(
                         text: $text, placement: .toolbar,
-                        prompt: Text("Search", comment: "Toolbar search field")
+                        prompt: Text("Search", bundle: .module, comment: "Toolbar search field")
                     )
                     .searchFocused(isFocused)
                     .onSubmit(of: .search) {

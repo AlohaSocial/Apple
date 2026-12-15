@@ -89,9 +89,14 @@ import SwiftUI
                         }
                         .buttonStyle(.borderless)
                         .accessibilityLabel(
-                            Text("Open in the composer", comment: "Quick reply action")
+                            Text(
+                                "Open in the composer", bundle: .module,
+                                comment: "Quick reply action")
                         )
-                        .help(Text("Open in the composer", comment: "Quick reply action"))
+                        .help(
+                            Text(
+                                "Open in the composer", bundle: .module,
+                                comment: "Quick reply action"))
                     }
                     Button {
                         Task { await send() }
@@ -108,8 +113,10 @@ import SwiftUI
                     }
                     .buttonStyle(.borderless)
                     .disabled(!rules.canSend(text) || isSending)
-                    .accessibilityLabel(Text("Send", comment: "Quick reply action"))
-                    .help(Text("Send", comment: "Quick reply action"))
+                    .accessibilityLabel(
+                        Text("Send", bundle: .module, comment: "Quick reply action")
+                    )
+                    .help(Text("Send", bundle: .module, comment: "Quick reply action"))
                     .accessibilityIdentifier("quickReply.send")
                 }
                 .padding(.horizontal, AlohaMetrics.space3)
@@ -139,6 +146,7 @@ import SwiftUI
                 .accessibilityLabel(
                     Text(
                         "^[\(remaining) character](inflect: true) left",
+                        bundle: .module,
                         comment: "Quick reply: characters left before the server's limit"))
         }
 
@@ -180,9 +188,9 @@ import SwiftUI
             if let replyTo {
                 Text(
                     "Reply to \(replyTo.displayed.account.bestDisplayName)…",
-                    comment: "Quick reply field prompt")
+                    bundle: .module, comment: "Quick reply field prompt")
             } else {
-                Text("What's happening?", comment: "Composer placeholder")
+                Text("What's happening?", bundle: .module, comment: "Composer placeholder")
             }
         }
 
@@ -212,7 +220,7 @@ import SwiftUI
                     (error as? APIError)?.errorDescription
                     ?? String(
                         localized: "Your post could not be sent. Your text has been kept.",
-                        comment: "Quick reply failure")
+                        bundle: .module, comment: "Quick reply failure")
             }
         }
     }

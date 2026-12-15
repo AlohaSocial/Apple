@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+import AlohaHTML
 import AlohaModels
 import Foundation
 import Testing

@@ -82,15 +82,16 @@ public struct ListMembershipSheet: View {
                         HStack {
                             TextField(
                                 text: $newListTitle,
-                                prompt: Text("List name", comment: "New list placeholder")
+                                prompt: Text(
+                                    "List name", bundle: .module, comment: "New list placeholder")
                             ) {
-                                Text("List name", comment: "New list label")
+                                Text("List name", bundle: .module, comment: "New list label")
                             }
                             .onSubmit { Task { await create() } }
                             Button {
                                 Task { await create() }
                             } label: {
-                                Text("Add", comment: "New list action")
+                                Text("Add", bundle: .module, comment: "New list action")
                             }
                             .buttonStyle(.bordered)
                             .disabled(
@@ -104,7 +105,7 @@ public struct ListMembershipSheet: View {
                             isCreating = true
                         } label: {
                             Label {
-                                Text("New list", comment: "Lists action")
+                                Text("New list", bundle: .module, comment: "Lists action")
                             } icon: {
                                 Image(systemName: "plus")
                             }
@@ -120,21 +121,21 @@ public struct ListMembershipSheet: View {
                     } else if lists.isEmpty && errorMessage == nil {
                         Text(
                             "You have no lists yet. Make one to put \(account.bestDisplayName) on it.",
-                            comment: "Empty lists in membership sheet"
+                            bundle: .module, comment: "Empty lists in membership sheet"
                         )
                         .font(.footnote)
                         .foregroundStyle(palette.secondaryLabel)
                     }
                 } header: {
-                    Text("Lists", comment: "List membership section")
+                    Text("Lists", bundle: .module, comment: "List membership section")
                 } footer: {
                     Text(
                         "A list shows only its members' posts. Somebody can be on a list without being followed on a server that allows it; on most, follow them first.",
-                        comment: "List membership explanation")
+                        bundle: .module, comment: "List membership explanation")
                 }
             }
             .alohaGround(palette)
-            .navigationTitle(Text("Add to list", comment: "Screen title"))
+            .navigationTitle(Text("Add to list", bundle: .module, comment: "Screen title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -143,7 +144,7 @@ public struct ListMembershipSheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Done", comment: "Sheet action")
+                        Text("Done", bundle: .module, comment: "Sheet action")
                     }
                 }
             }
@@ -195,7 +196,9 @@ public struct ListMembershipSheet: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "List membership could not be updated. Please try again.")
+                ?? String(
+                    localized: "List membership could not be updated. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -220,7 +223,8 @@ public struct ListMembershipSheet: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized:
-                        "The list could not be created. Your text has been kept; please try again.")
+                        "The list could not be created. Your text has been kept; please try again.",
+                    bundle: .module)
         }
     }
 }

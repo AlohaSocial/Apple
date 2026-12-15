@@ -66,7 +66,6 @@ enum ReadingMeasure {
 private struct ReaderColumn: ViewModifier {
     @Environment(\.alohaPalette) private var palette
     #if os(macOS)
-        @Environment(\.alohaTranslucentWindow) private var isTranslucent
         /// The measure the reader chose, or zero for the default.
         @AppStorage(MacOptions.columnWidthKey) private var chosenWidth: Double = 0
         @State private var widthAtDragStart: Double?
@@ -80,45 +79,9 @@ private struct ReaderColumn: ViewModifier {
         if isCompact {
             content
         } else {
-            #if os(macOS)
-                if isTranslucent {
-                    // Over the blurred desktop the column is a sheet of its
-                    // own: rounded, lifted off the ground by a shadow, and
-                    // clear of the window's edges — rather than a slab the
-                    // height of the window with the desktop either side.
-                    content
-                        .frame(maxWidth: columnWidth)
-                        .background(palette.background)
-                        .clipShape(panel)
-                        .overlay(alignment: .trailing) { resizeHandle }
-                        .overlay(
-                            panel.strokeBorder(palette.separator.opacity(0.35), lineWidth: 0.5)
-                        )
-                        // Under the panel, from its shape, rather than on the
-                        // column: a shadow on scrolling content is computed
-                        // again from its alpha on every frame of a scroll.
-                        .background {
-                            panel.fill(palette.background)
-                                .shadow(color: .black.opacity(0.32), radius: 22, y: 8)
-                        }
-                        .padding(.top, AlohaMetrics.space1)
-                        .padding(.bottom, AlohaMetrics.space3)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .alohaWindowGround(palette)
-                } else {
-                    plainColumn(content)
-                }
-            #else
-                plainColumn(content)
-            #endif
+            plainColumn(content)
         }
     }
-
-    #if os(macOS)
-        private var panel: RoundedRectangle {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-        }
-    #endif
 
     private func plainColumn(_ content: Content) -> some View {
         content
@@ -158,7 +121,8 @@ private struct ReaderColumn: ViewModifier {
                 )
                 .help(
                     Text(
-                        "Drag to change the column's width", comment: "Reading column resize handle"
+                        "Drag to change the column's width", bundle: .module,
+                        comment: "Reading column resize handle"
                     ))
         }
     #endif

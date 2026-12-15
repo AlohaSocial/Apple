@@ -44,10 +44,10 @@ public struct ShortsView: View {
         }
         var title: Text {
             switch self {
-            case .home: Text("My Feed", comment: "Shorts feed")
-            case .interests: Text("For you", comment: "Shorts feed")
-            case .local: Text("Local", comment: "Shorts feed")
-            case .federated: Text("Global", comment: "Shorts feed")
+            case .home: Text("My Feed", bundle: .module, comment: "Shorts feed")
+            case .interests: Text("For you", bundle: .module, comment: "Shorts feed")
+            case .local: Text("Local", bundle: .module, comment: "Shorts feed")
+            case .federated: Text("Global", bundle: .module, comment: "Shorts feed")
             }
         }
 
@@ -302,8 +302,8 @@ public struct ShortsView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(
                     isMuted
-                        ? Text("Unmute", comment: "Shorts action")
-                        : Text("Mute", comment: "Shorts action"))
+                        ? Text("Unmute", bundle: .module, comment: "Shorts action")
+                        : Text("Mute", bundle: .module, comment: "Shorts action"))
 
                 Spacer()
 
@@ -316,7 +316,7 @@ public struct ShortsView: View {
                         .shadow(color: .black.opacity(0.4), radius: 3)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Search", comment: "Toolbar button"))
+                .accessibilityLabel(Text("Search", bundle: .module, comment: "Toolbar button"))
             }
         }
         .padding(.horizontal, AlohaMetrics.space2)
@@ -330,7 +330,7 @@ public struct ShortsView: View {
                     step(by: -1)
                 } label: {
                     Label {
-                        Text("Previous short", comment: "Shorts action")
+                        Text("Previous short", bundle: .module, comment: "Shorts action")
                     } icon: {
                         Image(systemName: "chevron.up")
                     }
@@ -342,8 +342,8 @@ public struct ShortsView: View {
                 } label: {
                     Label {
                         isPaused
-                            ? Text("Play", comment: "Shorts action")
-                            : Text("Pause", comment: "Shorts action")
+                            ? Text("Play", bundle: .module, comment: "Shorts action")
+                            : Text("Pause", bundle: .module, comment: "Shorts action")
                     } icon: {
                         Image(systemName: isPaused ? AlohaSymbol.play : "pause.fill")
                     }
@@ -354,8 +354,8 @@ public struct ShortsView: View {
                 } label: {
                     Label {
                         isMuted
-                            ? Text("Unmute", comment: "Shorts action")
-                            : Text("Mute", comment: "Shorts action")
+                            ? Text("Unmute", bundle: .module, comment: "Shorts action")
+                            : Text("Mute", bundle: .module, comment: "Shorts action")
                     } icon: {
                         Image(systemName: isMuted ? AlohaSymbol.mute : AlohaSymbol.unmute)
                     }
@@ -365,7 +365,7 @@ public struct ShortsView: View {
                     step(by: 1)
                 } label: {
                     Label {
-                        Text("Next short", comment: "Shorts action")
+                        Text("Next short", bundle: .module, comment: "Shorts action")
                     } icon: {
                         Image(systemName: "chevron.down")
                     }
@@ -557,7 +557,7 @@ public struct ShortsView: View {
         .accessibilityLabel(
             Text(
                 "\(displayed.account.bestDisplayName): \(plainText(displayed))",
-                comment: "Accessibility label for a short"))
+                bundle: .module, comment: "Accessibility label for a short"))
     }
 
     private func caption(_ status: Status) -> some View {
@@ -580,8 +580,8 @@ public struct ShortsView: View {
             // make them; every short has a handle, so this is always here.
             .accessibilityAction(
                 named: isPaused
-                    ? Text("Play", comment: "Shorts action")
-                    : Text("Pause", comment: "Shorts action")
+                    ? Text("Play", bundle: .module, comment: "Shorts action")
+                    : Text("Pause", bundle: .module, comment: "Shorts action")
             ) { togglePlayback() }
 
             if !text.isEmpty {
@@ -599,7 +599,8 @@ public struct ShortsView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityHint(Text("Expands the caption", comment: "Accessibility hint"))
+                .accessibilityHint(
+                    Text("Expands the caption", bundle: .module, comment: "Accessibility hint"))
             }
 
             HStack(spacing: AlohaMetrics.space1) {
@@ -607,7 +608,7 @@ public struct ShortsView: View {
                     .font(.caption2)
                 Text(
                     "Original audio · \(displayed.account.bestDisplayName)",
-                    comment: "Shorts sound line"
+                    bundle: .module, comment: "Shorts sound line"
                 )
                 .font(.caption)
                 .lineLimit(1)
@@ -643,41 +644,42 @@ public struct ShortsView: View {
             .accessibilityLabel(
                 Text(
                     "Profile of \(displayed.account.bestDisplayName)",
-                    comment: "Accessibility label for an avatar button"))
+                    bundle: .module, comment: "Accessibility label for an avatar button"))
 
             railButton(
                 symbol: displayed.favourited ? AlohaSymbol.favouriteFilled : AlohaSymbol.favourite,
                 tint: displayed.favourited ? palette.favourite : .white,
                 count: session.settings.showPopularityCounts ? displayed.favouritesCount : nil,
-                label: Text("Like", comment: "Shorts action")
+                label: Text("Like", bundle: .module, comment: "Shorts action")
             ) { onAction(.favourite(status)) }
 
             railButton(
                 symbol: AlohaSymbol.boost, tint: displayed.reblogged ? palette.boost : .white,
                 count: session.settings.showPopularityCounts ? displayed.reblogsCount : nil,
-                label: Text("Boost", comment: "Shorts action")
+                label: Text("Boost", bundle: .module, comment: "Shorts action")
             ) { onAction(.boost(status)) }
 
             railButton(
                 symbol: AlohaSymbol.reply, tint: .white,
                 count: session.settings.showPopularityCounts ? displayed.repliesCount : nil,
-                label: Text("Reply", comment: "Shorts action")
+                label: Text("Reply", bundle: .module, comment: "Shorts action")
             ) { onAction(.open(status)) }
 
             railButton(
                 symbol: displayed.bookmarked ? AlohaSymbol.bookmarkFilled : AlohaSymbol.bookmark,
                 tint: displayed.bookmarked ? palette.bookmark : .white,
                 count: nil,
-                label: Text("Bookmark", comment: "Shorts action")
+                label: Text("Bookmark", bundle: .module, comment: "Shorts action")
             ) { onAction(.bookmark(status)) }
 
             StatusShareLink(status: status) {
                 railLabel(symbol: AlohaSymbol.share, tint: .white, count: nil)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Share", comment: "Shorts action"))
+            .accessibilityLabel(Text("Share", bundle: .module, comment: "Shorts action"))
             .alohaLargeContentViewer(
-                symbol: AlohaSymbol.share, label: Text("Share", comment: "Shorts action"))
+                symbol: AlohaSymbol.share,
+                label: Text("Share", bundle: .module, comment: "Shorts action"))
 
             if let activity = watchTogether(from: status) {
                 WatchTogetherButton(activity: activity) {
@@ -685,7 +687,8 @@ public struct ShortsView: View {
                 }
                 .buttonStyle(.plain)
                 .alohaLargeContentViewer(
-                    symbol: "shareplay", label: Text("Watch together", comment: "SharePlay action"))
+                    symbol: "shareplay",
+                    label: Text("Watch together", bundle: .module, comment: "SharePlay action"))
             }
 
             Menu {
@@ -699,13 +702,16 @@ public struct ShortsView: View {
                     .shadow(color: .black.opacity(0.4), radius: 3)
             }
             .menuStyle(.borderlessButton)
-            .accessibilityLabel(Text("More actions", comment: "Shorts action"))
+            .accessibilityLabel(Text("More actions", bundle: .module, comment: "Shorts action"))
             .accessibilityInputLabels([
-                Text("More actions", comment: "Shorts action"),
-                Text("More", comment: "Voice Control name for the post's More actions menu"),
+                Text("More actions", bundle: .module, comment: "Shorts action"),
+                Text(
+                    "More", bundle: .module,
+                    comment: "Voice Control name for the post's More actions menu"),
             ])
             .alohaLargeContentViewer(
-                symbol: AlohaSymbol.more, label: Text("More actions", comment: "Shorts action"))
+                symbol: AlohaSymbol.more,
+                label: Text("More actions", bundle: .module, comment: "Shorts action"))
         }
         .animation(.spring(response: 0.32, dampingFraction: 0.55), value: displayed.favourited)
     }
@@ -714,9 +720,14 @@ public struct ShortsView: View {
     /// this person's feed holds, so everybody sees the same next one.
     private func watchTogether(from status: Status) -> WatchTogetherActivity? {
         guard let start = shorts.firstIndex(where: { $0.id == status.id }) else { return nil }
-        let videos = shorts[start...].prefix(25).compactMap { SharedVideo($0) }
-        guard !videos.isEmpty else { return nil }
-        return WatchTogetherActivity(kind: .shorts, videos: Array(videos), startIndex: 0)
+        let apiBase = session.capabilities.apiBase
+        let videos = shorts[start...].prefix(25).compactMap { SharedVideo($0, apiBase: apiBase) }
+        // The others accept a run served from one host only
+        // (`WatchTogetherActivity.isAcceptableFromPeer`), so it is cut to
+        // the videos on the same host as this one.
+        guard let host = videos.first?.mediaURL.host()?.lowercased() else { return nil }
+        let run = videos.filter { $0.mediaURL.host()?.lowercased() == host }
+        return WatchTogetherActivity(kind: .shorts, videos: run, startIndex: 0)
     }
 
     private func railButton(
@@ -768,26 +779,26 @@ public struct ShortsView: View {
                 Spacer()
             }
         }
-        .accessibilityLabel(Text("Loading shorts", comment: "Shorts loading"))
+        .accessibilityLabel(Text("Loading shorts", bundle: .module, comment: "Shorts loading"))
     }
 
     private var emptyState: some View {
         VStack(spacing: AlohaMetrics.space3) {
             Image(systemName: FeedMode.shorts.symbolName)
                 .font(.largeTitle)
-            Text("No shorts yet", comment: "Empty Shorts mode")
+            Text("No shorts yet", bundle: .module, comment: "Empty Shorts mode")
                 .font(.headline)
             if feed == .home {
                 Text(
                     "Nobody you follow has posted a short. Try Global.",
-                    comment: "Shorts empty state on the following feed"
+                    bundle: .module, comment: "Shorts empty state on the following feed"
                 )
                 .font(.footnote)
                 .multilineTextAlignment(.center)
             } else if !session.capabilities.onlyVideoFilter {
                 Text(
                     "This server can't filter by media type, so this may take a moment to fill.",
-                    comment: "Shorts empty state on a server without only_video"
+                    bundle: .module, comment: "Shorts empty state on a server without only_video"
                 )
                 .font(.footnote)
                 .multilineTextAlignment(.center)
@@ -864,7 +875,7 @@ struct ShortPlayer: View {
                 .overlay {
                     VStack(spacing: AlohaMetrics.space2) {
                         Image(systemName: AlohaSymbol.sensitive).font(.title)
-                        Text("Sensitive content", comment: "Shorts cover")
+                        Text("Sensitive content", bundle: .module, comment: "Shorts cover")
                     }
                     .foregroundStyle(.white)
                 }
@@ -881,10 +892,13 @@ struct ShortPlayer: View {
                 if playbackFailed {
                     VStack(spacing: AlohaMetrics.space2) {
                         Text(
-                            "This video could not be played.", comment: "Short video playback error"
+                            "This video could not be played.", bundle: .module,
+                            comment: "Short video playback error"
                         )
                         .font(.callout)
-                        Button("Try again") {
+                        Button(
+                            String(localized: "Try again", bundle: .module, comment: "Retry action")
+                        ) {
                             sourceIndex = 0
                             retryCount += 1
                         }

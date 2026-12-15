@@ -104,8 +104,8 @@ public enum ComposerCommands {
                 let heads = random() < 0.5
                 let face =
                     heads
-                    ? String(localized: "heads", comment: "Coin flip result")
-                    : String(localized: "tails", comment: "Coin flip result")
+                    ? String(localized: "heads", bundle: .module, comment: "Coin flip result")
+                    : String(localized: "tails", bundle: .module, comment: "Coin flip result")
                 results.append(.init(kind: .flip, result: face))
                 output += "\(lead)🪙 \(face)"
             } else {
@@ -122,6 +122,7 @@ public enum ComposerCommands {
                     lead + "🎯 "
                     + String(
                         localized: "\(choice) (out of \(joined))",
+                        bundle: .module,
                         comment:
                             "Pick command result: the choice, then the options it was made from")
             }

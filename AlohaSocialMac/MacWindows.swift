@@ -48,6 +48,13 @@ enum MacWindows {
         }
     }
 
+    /// A new main window, for an app-wide request made with every main
+    /// window closed (`ShellRequests`): it takes the request as it appears.
+    static func openMainWindow() {
+        activate()
+        openWindow?(id: AlohaWindow.main)
+    }
+
     /// Whatever asked, from the Dock or the menu bar, the app may be behind
     /// forty other windows: it comes forward first, so the result is seen.
     static func activate() {
@@ -73,9 +80,6 @@ private struct WindowOpenerProvider: ViewModifier {
 /// How the Mac's windows are drawn and laid out, as their own pane in the
 /// Settings window. Every switch here is an option the app works without.
 struct MacWindowSettings: View {
-    static let isTranslucentKey = MacOptions.translucentWindowKey
-
-    @AppStorage(MacOptions.translucentWindowKey) private var isTranslucent = true
     @AppStorage(MacOptions.columnWidthKey) private var columnWidth: Double = 0
     @AppStorage(MacOptions.contextColumnKey) private var showsContextColumn = false
     @AppStorage(MacOptions.deckKey) private var showsDeck = false
@@ -84,12 +88,6 @@ struct MacWindowSettings: View {
     var body: some View {
         Form {
             Section {
-                Toggle(isOn: $isTranslucent) {
-                    Text("Translucent window", comment: "Mac setting")
-                    Text(
-                        "The desktop shows through around what you are reading. Posts stay on a solid ground.",
-                        comment: "Mac setting detail")
-                }
                 Picker(selection: columnChoice) {
                     Text("Narrow", comment: "Reading column width").tag(MacOptions.narrowColumn)
                     Text("Medium", comment: "Reading column width").tag(MacOptions.mediumColumn)
@@ -269,5 +267,40 @@ struct MacStartupSettings: View {
                 comment: "Mac setting: open at login failed")
         }
         status = SMAppService.mainApp.status
+    }
+}
+
+/// ⌘= as Bigger, beside the menu's ⌘+ (`MacTextSize.isBiggerAlias`).
+///
+/// Watched for here, before the menu sees the key: SwiftUI has no menu item
+/// that stays hidden and still answers a key, and a second visible "Bigger"
+/// would be a menu item for a keyboard quirk.
+@MainActor
+enum MacTextSizeKeys {
+    private static var monitor: Any?
+
+    static func install() {
+        guard monitor == nil else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard
+                MacTextSize.isBiggerAlias(
+                    charactersIgnoringModifiers: event.charactersIgnoringModifiers,
+                    modifiers: modifiers(of: event))
+            else { return event }
+            let defaults = UserDefaults.standard
+            let step = defaults.integer(forKey: MacOptions.textSizeKey)
+            defaults.set(MacTextSize.bigger(than: step), forKey: MacOptions.textSizeKey)
+            return nil
+        }
+    }
+
+    private static func modifiers(of event: NSEvent) -> EventModifiers {
+        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        var modifiers: EventModifiers = []
+        if flags.contains(.command) { modifiers.insert(.command) }
+        if flags.contains(.shift) { modifiers.insert(.shift) }
+        if flags.contains(.option) { modifiers.insert(.option) }
+        if flags.contains(.control) { modifiers.insert(.control) }
+        return modifiers
     }
 }

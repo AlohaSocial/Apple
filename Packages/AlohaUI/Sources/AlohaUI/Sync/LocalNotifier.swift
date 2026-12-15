@@ -26,9 +26,11 @@ public struct LocalNotifier: Sendable {
         // alert offers dictation, Scribble and emoji for it — and sent from
         // here by `NotificationResponder`, under the alert's account.
         let reply = UNTextInputNotificationAction(
-            identifier: "reply", title: String(localized: "Reply", comment: "Notification action"),
+            identifier: "reply",
+            title: String(localized: "Reply", bundle: .module, comment: "Notification action"),
             options: [],
-            textInputButtonTitle: String(localized: "Send", comment: "Notification action"),
+            textInputButtonTitle: String(
+                localized: "Send", bundle: .module, comment: "Notification action"),
             textInputPlaceholder: "")
         // Acting as the account from the Lock Screen asks for the device to
         // be unlocked first, so whoever picks the phone up cannot boost or
@@ -36,16 +38,17 @@ public struct LocalNotifier: Sendable {
         // messaging does.
         let favourite = UNNotificationAction(
             identifier: "favourite",
-            title: String(localized: "Like", comment: "Notification action"),
+            title: String(localized: "Like", bundle: .module, comment: "Notification action"),
             options: [.authenticationRequired])
         let boost = UNNotificationAction(
             identifier: "boost",
-            title: String(localized: "Boost", comment: "Notification action"),
+            title: String(localized: "Boost", bundle: .module, comment: "Notification action"),
             options: [.authenticationRequired])
         // "Mute conversation" on mention/reply notifications (Issue #3).
         let muteConversation = UNNotificationAction(
             identifier: "muteConversation",
-            title: String(localized: "Mute conversation", comment: "Notification action"),
+            title: String(
+                localized: "Mute conversation", bundle: .module, comment: "Notification action"),
             options: [.destructive, .authenticationRequired])
 
         // One category, because a reply is a mention: Mastodon's API has no
@@ -85,8 +88,14 @@ public struct LocalNotifier: Sendable {
         // reported as handled, so it never waits in the queue a poll offers
         // again (SupportStore.pendingAnnouncements), crowding out what is
         // only held back by quiet hours or a Focus.
-        let switchedOff = notifications.filter { !enabled.contains($0.kind.rawValue) }
-            .map(\.serverID)
+        //
+        // So is a notification about a post a hide filter covers: the list
+        // leaves it out, and an alert must not read it out instead.
+        let switchedOff = notifications.filter {
+            !enabled.contains($0.kind.rawValue)
+                || NotificationPayload.decode($0.payload)?.isHiddenByFilter == true
+        }
+        .map(\.serverID)
         // What the Focus filters out is held, as quiet hours hold it: not
         // reported as announced, so it comes through once the Focus ends.
         let focus = FocusFilterState.current
@@ -96,7 +105,7 @@ public struct LocalNotifier: Sendable {
         let alreadyPushed = notifications.filter { pushed.contains($0.serverID) }.map(\.serverID)
         let eligible = notifications.filter {
             enabled.contains($0.kind.rawValue) && focus.allows(kind: $0.kind, accountID: session.id)
-                && !pushed.contains($0.serverID)
+                && !pushed.contains($0.serverID) && !switchedOff.contains($0.serverID)
         }
         let authorization = await center.notificationSettings().authorizationStatus
         guard authorization == .authorized || authorization == .provisional else {
@@ -208,10 +217,10 @@ public struct LocalNotifier: Sendable {
         let total = totals.values.reduce(0, +)
         content.title =
             total == 1
-            ? String(localized: "1 notification", comment: "Digest summary title")
+            ? String(localized: "1 notification", bundle: .module, comment: "Digest summary title")
             : String(
                 localized: "\(total) notifications",
-                comment: "Digest summary title")
+                bundle: .module, comment: "Digest summary title")
         content.body =
             totals
             .sorted { $0.key < $1.key }
@@ -260,25 +269,34 @@ public struct LocalNotifier: Sendable {
     /// A notification kind as it reads in a summary line: "5 favourites".
     private func kindName(_ kind: NotificationKind) -> String {
         switch kind {
-        case .mention: String(localized: "mention", comment: "Digest summary kind")
-        case .reblog: String(localized: "boost", comment: "Digest summary kind")
-        case .favourite: String(localized: "like", comment: "Digest summary kind")
-        case .follow: String(localized: "follow", comment: "Digest summary kind")
-        case .followRequest: String(localized: "request", comment: "Digest summary kind")
-        case .poll: String(localized: "poll", comment: "Digest summary kind")
-        case .status: String(localized: "reply", comment: "Digest summary kind")
-        case .update: String(localized: "update", comment: "Digest summary kind")
-        case .adminSignUp: String(localized: "sign-up", comment: "Digest summary kind")
-        case .adminReport: String(localized: "report", comment: "Digest summary kind")
-        case .moderationWarning: String(localized: "warning", comment: "Digest summary kind")
-        case .severedRelationships: String(localized: "separation", comment: "Digest summary kind")
-        case .annualReport: String(localized: "report", comment: "Digest summary kind")
-        case .storyReaction: String(localized: "reaction", comment: "Digest summary kind")
-        case .storyComment: String(localized: "short reply", comment: "Digest summary kind")
-        case .tagged: String(localized: "photo tag", comment: "Digest summary kind")
+        case .mention: String(localized: "mention", bundle: .module, comment: "Digest summary kind")
+        case .reblog: String(localized: "boost", bundle: .module, comment: "Digest summary kind")
+        case .favourite: String(localized: "like", bundle: .module, comment: "Digest summary kind")
+        case .follow: String(localized: "follow", bundle: .module, comment: "Digest summary kind")
+        case .followRequest:
+            String(localized: "request", bundle: .module, comment: "Digest summary kind")
+        case .poll: String(localized: "poll", bundle: .module, comment: "Digest summary kind")
+        case .status: String(localized: "reply", bundle: .module, comment: "Digest summary kind")
+        case .update: String(localized: "update", bundle: .module, comment: "Digest summary kind")
+        case .adminSignUp:
+            String(localized: "sign-up", bundle: .module, comment: "Digest summary kind")
+        case .adminReport:
+            String(localized: "report", bundle: .module, comment: "Digest summary kind")
+        case .moderationWarning:
+            String(localized: "warning", bundle: .module, comment: "Digest summary kind")
+        case .severedRelationships:
+            String(localized: "separation", bundle: .module, comment: "Digest summary kind")
+        case .annualReport:
+            String(localized: "report", bundle: .module, comment: "Digest summary kind")
+        case .storyReaction:
+            String(localized: "reaction", bundle: .module, comment: "Digest summary kind")
+        case .storyComment:
+            String(localized: "short reply", bundle: .module, comment: "Digest summary kind")
+        case .tagged:
+            String(localized: "photo tag", bundle: .module, comment: "Digest summary kind")
         case .blueskyRepostLiked, .blueskyRepostReposted, .blueskyVerified,
             .blueskyUnverified, .blueskyStarterPackJoined:
-            String(localized: "Bluesky update", comment: "Digest summary kind")
+            String(localized: "Bluesky update", bundle: .module, comment: "Digest summary kind")
         default:
             // Everything this app has no name for — the kinds a newer server
             // can add — reads as the server's own raw value rather than being
@@ -394,60 +412,88 @@ public struct LocalNotifier: Sendable {
     private func title(
         for notification: StoredNotification, payload: NotificationPayload?
     ) -> String {
-        let who = payload?.title ?? String(localized: "Someone", comment: "Unknown account")
+        let who =
+            payload?.title
+            ?? String(localized: "Someone", bundle: .module, comment: "Unknown account")
         let others = max(0, notification.groupCount - 1)
         let subject =
             others == 0
             ? who
-            : String(localized: "\(who) and \(others) others", comment: "Grouped notification")
+            : String(
+                localized: "\(who) and \(others) others", bundle: .module,
+                comment: "Grouped notification")
 
         switch notification.kind {
         case .mention:
-            return String(localized: "\(subject) mentioned you", comment: "Notification title")
+            return String(
+                localized: "\(subject) mentioned you", bundle: .module,
+                comment: "Notification title")
         case .favourite:
             return String(
-                localized: "\(subject) liked your post", comment: "Notification title")
+                localized: "\(subject) liked your post", bundle: .module,
+                comment: "Notification title")
         case .reblog:
-            return String(localized: "\(subject) boosted your post", comment: "Notification title")
+            return String(
+                localized: "\(subject) boosted your post", bundle: .module,
+                comment: "Notification title")
         case .follow:
-            return String(localized: "\(subject) followed you", comment: "Notification title")
+            return String(
+                localized: "\(subject) followed you", bundle: .module, comment: "Notification title"
+            )
         case .followRequest:
             return String(
-                localized: "\(subject) asked to follow you", comment: "Notification title")
-        case .poll: return String(localized: "A poll has ended", comment: "Notification title")
+                localized: "\(subject) asked to follow you", bundle: .module,
+                comment: "Notification title")
+        case .poll:
+            return String(
+                localized: "A poll has ended", bundle: .module, comment: "Notification title")
         case .update:
-            return String(localized: "\(subject) edited a post", comment: "Notification title")
-        case .status: return String(localized: "\(subject) posted", comment: "Notification title")
+            return String(
+                localized: "\(subject) edited a post", bundle: .module,
+                comment: "Notification title")
+        case .status:
+            return String(
+                localized: "\(subject) posted", bundle: .module, comment: "Notification title")
         case .moderationWarning:
             return String(
-                localized: "A moderator acted on your account", comment: "Notification title")
+                localized: "A moderator acted on your account", bundle: .module,
+                comment: "Notification title")
         case .severedRelationships:
-            return String(localized: "Some of your follows were cut", comment: "Notification title")
+            return String(
+                localized: "Some of your follows were cut", bundle: .module,
+                comment: "Notification title")
         case .storyReaction:
             return String(
-                localized: "\(subject) reacted to your short", comment: "Notification title")
+                localized: "\(subject) reacted to your short", bundle: .module,
+                comment: "Notification title")
         case .storyComment:
             return String(
-                localized: "\(subject) replied to your short", comment: "Notification title")
+                localized: "\(subject) replied to your short", bundle: .module,
+                comment: "Notification title")
         case .tagged:
             return String(
-                localized: "\(subject) tagged you in a photo", comment: "Notification title")
+                localized: "\(subject) tagged you in a photo", bundle: .module,
+                comment: "Notification title")
         case .blueskyRepostLiked:
             return String(
-                localized: "\(subject) liked your repost on Bluesky", comment: "Notification title")
+                localized: "\(subject) liked your repost on Bluesky", bundle: .module,
+                comment: "Notification title")
         case .blueskyRepostReposted:
             return String(
                 localized: "\(subject) reposted your repost on Bluesky",
-                comment: "Notification title")
+                bundle: .module, comment: "Notification title")
         case .blueskyVerified:
-            return String(localized: "Bluesky verified your account", comment: "Notification title")
+            return String(
+                localized: "Bluesky verified your account", bundle: .module,
+                comment: "Notification title")
         case .blueskyUnverified:
             return String(
-                localized: "Bluesky no longer verifies your account", comment: "Notification title")
+                localized: "Bluesky no longer verifies your account", bundle: .module,
+                comment: "Notification title")
         case .blueskyStarterPackJoined:
             return String(
                 localized: "\(subject) joined Bluesky with your starter pack",
-                comment: "Notification title")
+                bundle: .module, comment: "Notification title")
         default: return subject
         }
     }

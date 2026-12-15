@@ -68,7 +68,7 @@ struct PhotoFilterSheet: View {
 
                 Text(
                     "An adjustment is baked into the copy that is posted; the original stays on your device.",
-                    comment: "Photo filter explanation"
+                    bundle: .module, comment: "Photo filter explanation"
                 )
                 .font(AlohaType.meta)
                 .foregroundStyle(palette.secondaryLabel)
@@ -78,7 +78,7 @@ struct PhotoFilterSheet: View {
                 Spacer(minLength: 0)
             }
             .padding(.top, AlohaMetrics.space4)
-            .navigationTitle(Text("Adjust", comment: "Screen title"))
+            .navigationTitle(Text("Adjust", bundle: .module, comment: "Screen title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -87,7 +87,7 @@ struct PhotoFilterSheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -102,7 +102,7 @@ struct PhotoFilterSheet: View {
                         if isSaving {
                             ProgressView()
                         } else {
-                            Text("Save", comment: "Sheet action")
+                            Text("Save", bundle: .module, comment: "Sheet action")
                         }
                     }
                     .disabled(isSaving)

@@ -112,7 +112,8 @@ public struct RemoteImage<Placeholder: View>: View {
     private var accessibilityLabel: Text {
         if let accessibilityText, !accessibilityText.isEmpty { return Text(accessibilityText) }
         return Text(
-            "Image without a description", comment: "Accessibility label for undescribed media")
+            "Image without a description", bundle: .module,
+            comment: "Accessibility label for undescribed media")
     }
 
     private func load() async {

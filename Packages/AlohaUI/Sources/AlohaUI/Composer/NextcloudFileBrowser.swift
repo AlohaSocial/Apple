@@ -62,11 +62,13 @@ public struct NextcloudFileBrowser: View {
 
                 if visibleEntries.isEmpty && !isLoading && errorMessage == nil {
                     ContentUnavailableView {
-                        Text("Nothing to attach here", comment: "Empty Nextcloud folder")
+                        Text(
+                            "Nothing to attach here", bundle: .module,
+                            comment: "Empty Nextcloud folder")
                     } description: {
                         Text(
                             "This folder has no photos, video or audio your server accepts.",
-                            comment: "Empty Nextcloud folder detail")
+                            bundle: .module, comment: "Empty Nextcloud folder detail")
                     }
                 }
             }
@@ -87,7 +89,7 @@ public struct NextcloudFileBrowser: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                 }
             }
@@ -98,7 +100,8 @@ public struct NextcloudFileBrowser: View {
 
     private var title: String {
         path.isEmpty
-            ? String(localized: "Your files", comment: "Nextcloud browser root title")
+            ? String(
+                localized: "Your files", bundle: .module, comment: "Nextcloud browser root title")
             : (path.split(separator: "/").last.map(String.init) ?? path)
     }
 
@@ -120,7 +123,7 @@ public struct NextcloudFileBrowser: View {
             path = components.joined(separator: "/")
         } label: {
             Label {
-                Text("Back", comment: "Nextcloud browser action")
+                Text("Back", bundle: .module, comment: "Nextcloud browser action")
             } icon: {
                 Image(systemName: "chevron.backward")
             }
@@ -157,6 +160,7 @@ public struct NextcloudFileBrowser: View {
                         if let limit = sizeLimit(for: entry), entry.size > limit {
                             Text(
                                 "Larger than your server takes (\(limit.formatted(.byteCount(style: .file))))",
+                                bundle: .module,
                                 comment:
                                     "Nextcloud browser: file over the server's size limit. The argument is the limit."
                             )
@@ -231,7 +235,7 @@ public struct NextcloudFileBrowser: View {
         } catch WebDAVClient.WebDAVError.unauthorised {
             errorMessage = String(
                 localized: "Your Nextcloud connection has expired. Reconnect it in Settings.",
-                comment: "WebDAV auth failure")
+                bundle: .module, comment: "WebDAV auth failure")
         } catch WebDAVClient.WebDAVError.notFound {
             // The folder remembered from last time, since moved or deleted:
             // start from the top instead of at a dead end.
@@ -241,10 +245,11 @@ public struct NextcloudFileBrowser: View {
                 return
             }
             errorMessage = String(
-                localized: "That folder isn't there any more.", comment: "WebDAV 404")
+                localized: "That folder isn't there any more.", bundle: .module,
+                comment: "WebDAV 404")
         } catch {
             errorMessage = String(
-                localized: "Couldn't read your files.", comment: "WebDAV failure")
+                localized: "Couldn't read your files.", bundle: .module, comment: "WebDAV failure")
         }
     }
 }

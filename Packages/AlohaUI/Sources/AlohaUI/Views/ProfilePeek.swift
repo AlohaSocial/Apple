@@ -109,14 +109,20 @@ extension View {
                     }
 
                     HStack(spacing: AlohaMetrics.space4) {
-                        count(account.statusesCount, Text("Posts", comment: "Profile count"))
-                        count(account.followingCount, Text("Following", comment: "Profile count"))
-                        count(account.followersCount, Text("Followers", comment: "Profile count"))
+                        count(
+                            account.statusesCount,
+                            Text("Posts", bundle: .module, comment: "Profile count"))
+                        count(
+                            account.followingCount,
+                            Text("Following", bundle: .module, comment: "Profile count"))
+                        count(
+                            account.followersCount,
+                            Text("Followers", bundle: .module, comment: "Profile count"))
                     }
                     .font(.caption)
 
                     Button(action: onOpen) {
-                        Text("Open profile", comment: "Profile hover card action")
+                        Text("Open profile", bundle: .module, comment: "Profile hover card action")
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)

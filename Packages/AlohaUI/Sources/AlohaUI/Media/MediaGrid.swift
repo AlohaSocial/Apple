@@ -125,7 +125,7 @@ public struct MediaGrid: View {
                 // An ALT badge appears only where a description genuinely
                 // exists — never a fake one (docs/06 §8).
                 if attachment.hasAltText {
-                    Text("ALT", comment: "Badge on media that carries alt text")
+                    Text("ALT", bundle: .module, comment: "Badge on media that carries alt text")
                         .font(AlohaType.micro.weight(.bold))
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
@@ -146,44 +146,65 @@ public struct MediaGrid: View {
         )
         .accessibilityLabel(
             attachment.description.map { Text($0) }
-                ?? Text("Media without a description", comment: "Accessibility label")
+                ?? Text(
+                    "Media without a description", bundle: .module, comment: "Accessibility label")
         )
         .accessibilityAddTraits(.isButton)
     }
 
     private var cover: some View {
-        ZStack {
-            Rectangle().fill(.ultraThinMaterial)
-            VStack(spacing: AlohaMetrics.space2) {
-                Image(systemName: AlohaSymbol.sensitive)
-                    .font(.title2)
-                Text("Sensitive content", comment: "Cover over sensitive media")
-                    .font(.subheadline.weight(.medium))
-                Text("Tap to show", comment: "Cover over sensitive media, action hint")
-                    .font(.caption)
-                    .foregroundStyle(palette.secondaryLabel)
-            }
-        }
-        .contentShape(Rectangle())
-        .onTapGesture {
-            withAnimation(.easeOut(duration: 0.2)) { isRevealed = true }
+        SensitiveCover {
+            isRevealed = true
             RevealedContent.shared.revealMedia(attachments.map(\.id))
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(
-            Text("Sensitive content. Double-tap to show.", comment: "Accessibility")
-        )
-        .accessibilityAddTraits(.isButton)
     }
 
     private var hiddenNotice: some View {
         HStack(spacing: AlohaMetrics.space2) {
             Image(systemName: AlohaSymbol.sensitive)
-            Text("Media hidden by your settings", comment: "hide_all policy notice")
-                .font(.footnote)
+            Text(
+                "Media hidden by your settings", bundle: .module, comment: "hide_all policy notice"
+            )
+            .font(.footnote)
         }
         .foregroundStyle(palette.secondaryLabel)
         .padding(.vertical, AlohaMetrics.space2)
+    }
+}
+
+/// The cover over a sensitive post's pictures, one tap from showing them:
+/// the media grid's, and a link card's preview image's (`LinkCardView`).
+struct SensitiveCover: View {
+    @Environment(\.alohaPalette) private var palette
+
+    let onReveal: () -> Void
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.ultraThinMaterial)
+            VStack(spacing: AlohaMetrics.space2) {
+                Image(systemName: AlohaSymbol.sensitive)
+                    .font(.title2)
+                Text("Sensitive content", bundle: .module, comment: "Cover over sensitive media")
+                    .font(.subheadline.weight(.medium))
+                Text(
+                    "Tap to show", bundle: .module,
+                    comment: "Cover over sensitive media, action hint"
+                )
+                .font(.caption)
+                .foregroundStyle(palette.secondaryLabel)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            withAnimation(.easeOut(duration: 0.2)) { onReveal() }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            Text(
+                "Sensitive content. Double-tap to show.", bundle: .module, comment: "Accessibility")
+        )
+        .accessibilityAddTraits(.isButton)
     }
 }
 
@@ -218,7 +239,9 @@ struct SensitiveThumbnail: View {
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(
-                    Text("Sensitive content", comment: "Cover over sensitive media"))
+                    Text(
+                        "Sensitive content", bundle: .module, comment: "Cover over sensitive media")
+                )
             }
         }
     }

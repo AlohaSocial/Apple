@@ -16,6 +16,7 @@
         /// that turned them off would change every picture they take.
         var hideCounts = false
         var directMessagesFrom = "all"
+        var breakReminderMinutes = 30
         var delivery: [String: Any] = [
             "mode": "instant", "times": ["08:00"],
             "passthrough": ["direct": true, "mentions_from_followed": true],
@@ -40,6 +41,9 @@
             get { socialSettingsStorage }
             set { socialSettingsStorage = newValue }
         }
+
+        /// What `/api/v1/preferences` reports as the reader's break reminder.
+        var mockBreakReminderMinutes: Int { socialSettings.breakReminderMinutes }
 
         private var servesAlohaSocial: Bool {
             configuration == .nextcloudSocialWithRewrite
@@ -71,6 +75,22 @@
             case "api/v1/social/counts":
                 if method == "PATCH", let hide = fields["hide"] { socialSettings.hideCounts = hide }
                 return respond(url: url, status: 200, json: ["hide": socialSettings.hideCounts])
+
+            case "api/v1/social/break_reminder":
+                if method == "PATCH" {
+                    guard let body,
+                        let object = try? JSONSerialization.jsonObject(with: body)
+                            as? [String: Any],
+                        let minutes = object["minutes"] as? Int, (0...1440).contains(minutes)
+                    else {
+                        return respond(
+                            url: url, status: 422,
+                            body: #"{"error":"minutes must be a whole number from 0 to 1440"}"#)
+                    }
+                    socialSettings.breakReminderMinutes = minutes
+                }
+                return respond(
+                    url: url, status: 200, json: ["minutes": socialSettings.breakReminderMinutes])
 
             case "api/v1/social/direct_messages":
                 if method == "PATCH", let from = formFields(body)["from"] {

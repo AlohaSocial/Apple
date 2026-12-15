@@ -182,7 +182,7 @@ public struct ThreadView: View {
                             onAction(.read(focused))
                         } label: {
                             Label {
-                                Text("Reader view", comment: "Thread action")
+                                Text("Reader view", bundle: .module, comment: "Thread action")
                             } icon: {
                                 Image(systemName: "doc.plaintext")
                             }
@@ -195,7 +195,7 @@ public struct ThreadView: View {
                             isShowingSummary = true
                         } label: {
                             Label {
-                                Text("Summarize thread", comment: "Thread action")
+                                Text("Summarize thread", bundle: .module, comment: "Thread action")
                             } icon: {
                                 Image(systemName: AlohaSymbol.sparkles)
                             }
@@ -342,21 +342,26 @@ public struct ThreadView: View {
         HStack(spacing: AlohaMetrics.space3) {
             Image(systemName: "eye.slash")
                 .foregroundStyle(palette.tertiaryLabel)
-            Text("Reply hidden by the author", comment: "Collapsed hidden reply in a thread")
-                .font(.footnote)
-                .foregroundStyle(palette.secondaryLabel)
+            Text(
+                "Reply hidden by the author", bundle: .module,
+                comment: "Collapsed hidden reply in a thread"
+            )
+            .font(.footnote)
+            .foregroundStyle(palette.secondaryLabel)
             Spacer(minLength: 0)
             Button {
                 withAnimation { _ = revealedHidden.insert(status.id) }
             } label: {
-                Text("Show", comment: "Reveal a hidden reply")
+                Text("Show", bundle: .module, comment: "Reveal a hidden reply")
             }
             .font(.footnote)
             if status.canHide == true {
                 Button {
                     onAction(.hideReply(status))
                 } label: {
-                    Text("Unhide", comment: "Show a hidden reply to everybody again")
+                    Text(
+                        "Unhide", bundle: .module, comment: "Show a hidden reply to everybody again"
+                    )
                 }
                 .font(.footnote)
             }
@@ -447,7 +452,7 @@ public struct ThreadView: View {
         if titlesWindowByAuthor, let focused {
             return Text(verbatim: focused.displayed.account.bestDisplayName)
         }
-        return Text("Post", comment: "Thread screen title")
+        return Text("Post", bundle: .module, comment: "Thread screen title")
     }
 
     private var windowSubtitle: Text {
@@ -486,7 +491,7 @@ public struct ThreadView: View {
             Label {
                 Text(
                     "Read all \(selfThreadLength) posts as an article",
-                    comment: "Thread screen: unroll the author's own thread")
+                    bundle: .module, comment: "Thread screen: unroll the author's own thread")
             } icon: {
                 Image(systemName: "doc.plaintext")
             }
@@ -524,8 +529,9 @@ public struct ThreadView: View {
                 // way to tell an answer to the post from an aside under one.
                 .accessibilityValue(
                     depth > 1
-                        ? Text("Reply, level \(depth)", comment: "Thread reply depth")
-                        : Text("Reply", comment: "Thread reply depth"))
+                        ? Text(
+                            "Reply, level \(depth)", bundle: .module, comment: "Thread reply depth")
+                        : Text("Reply", bundle: .module, comment: "Thread reply depth"))
             }
         case .more(let anchorID, let count, let indent):
             Button {
@@ -534,6 +540,7 @@ public struct ThreadView: View {
                 Label {
                     Text(
                         "Show ^[\(count) more reply](inflect: true)",
+                        bundle: .module,
                         comment: "Thread fold row: replies collapsed in a deep or long branch")
                 } icon: {
                     Image(systemName: "arrow.turn.down.right")

@@ -35,17 +35,21 @@ Native SwiftUI on AppKit. **Not Catalyst.**
   ⌃⌘1–9) leaves every other window where it is. The active account is only
   the default a new window starts on, and what the widgets, Dock menu and
   menu bar extra use. A request from outside a window — the Dock menu, a
-  notification, a link, a Focus — is taken up by the window last in front.
+  notification, a link, a Focus, Add Account in the Settings window — is
+  taken up by the main window last in front, and only by it; a thread
+  window and the Mini Timeline never take one. With every main window
+  closed, one opens to take it (`ShellRequests`).
   A thread or profile window carries its account in its value, so a restored
   thread is looked up on the server it came from (`WindowAccount`).
 - **The menu bar.**
   - File: New Post `⌘N`, New Window `⌥⌘N`, Open Link… `⌘L` (a post's or a
     profile's address, or `@name@server`, resolved through the window's
     account).
-  - View: Show Columns `⌃⌘D` (the Deck), Show Trends `⌃⌘T`, Refresh `⌘R` (every
-    list that can be pulled to refresh), Actual Size `⌘0`, Bigger `⌘+`,
-    Smaller `⌘−` (Dynamic Type steps, `MacTextSize`), then the system's
-    sidebar and toolbar items.
+  - View: Show Columns `⌃⌘C` (the Deck; not `⌃⌘D`, the system's Look Up),
+    Show Trends `⌃⌘T`, Refresh `⌘R` (every list that can be pulled to
+    refresh), Actual Size `⌘0`, Bigger `⌘+` (and `⌘=`, where "+" needs
+    Shift), Smaller `⌘−` (Dynamic Type steps, `MacTextSize`), then the
+    system's sidebar and toolbar items.
   - Go: Go to… `⌘K`, Back `⌘[`, Home `⇧⌘H`, the sidebar's places `⌘1–⌘9`,
     Search `⌘F` (focuses the toolbar's search field).
   - Post, acting on the selected post: Open `⌘O`, Quick Look `⌘Y`, Reply
@@ -237,9 +241,9 @@ Target: `AlohaShareExtension`, available on iOS, iPadOS and macOS.
   and tells the person so.
 - Memory budget is tight: the extension must not build the full model container
   with every relationship warm. It uses a dedicated lightweight fetch path.
-- One target builds for both: on the Mac it is `social.aloha.client.mac.share`
-  (an embedded extension's id must start with its app's), embedded in
-  `AlohaSocialMac`, sandboxed with outgoing network, the app group and the
+- One target builds for both. On the Mac it keeps its iOS id,
+  `social.aloha.client.share` (the Mac app shares the iOS app's id), and is
+  embedded in `AlohaSocialMac`, sandboxed with outgoing network, the app group and the
   Keychain group (`AlohaShareExtensionMac.entitlements`). Only the hosting
   controller differs; the Mac's share sheet owns its window's toolbar, so the
   composer draws Cancel and Post itself there (`composerHost`).
@@ -352,8 +356,8 @@ Search (§7).
 - Lock Screen and StandBy variants use the accessory families with the
   vibrant rendering mode handled explicitly.
 - macOS widgets in Notification Centre and on the desktop: the same extension
-  target builds for the Mac (bundle id `social.aloha.client.mac.widgets`, under
-  the Mac app's) and is embedded in `AlohaSocialMac`. The Lock Screen
+  target builds for the Mac (bundle id `social.aloha.client.widgets`, the same
+  as on iOS) and is embedded in `AlohaSocialMac`. The Lock Screen
   accessory families are iPhone-only and left out there.
 
 ## 9. Live Activities

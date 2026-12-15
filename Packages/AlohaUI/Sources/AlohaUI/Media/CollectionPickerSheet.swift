@@ -39,7 +39,7 @@ public struct CollectionPickerSheet: View {
                         TextField(
                             String(
                                 localized: "New collection",
-                                comment: "Collection picker placeholder"),
+                                bundle: .module, comment: "Collection picker placeholder"),
                             text: $newTitle
                         )
                         .textFieldStyle(.plain)
@@ -55,12 +55,14 @@ public struct CollectionPickerSheet: View {
                         .foregroundStyle(canCreate ? palette.accent : palette.tertiaryLabel)
                         .disabled(!canCreate)
                         .accessibilityLabel(
-                            Text("Create collection", comment: "Collection picker action"))
+                            Text(
+                                "Create collection", bundle: .module,
+                                comment: "Collection picker action"))
                     }
                 } header: {
                     Text(
                         "Start a new collection with this post",
-                        comment: "Collection picker section")
+                        bundle: .module, comment: "Collection picker section")
                 }
 
                 Section {
@@ -73,15 +75,18 @@ public struct CollectionPickerSheet: View {
                         row(collection)
                     }
                     if collections.isEmpty && !isLoading {
-                        Text("No collections yet.", comment: "Collection picker empty state")
-                            .font(.footnote)
-                            .foregroundStyle(palette.tertiaryLabel)
+                        Text(
+                            "No collections yet.", bundle: .module,
+                            comment: "Collection picker empty state"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(palette.tertiaryLabel)
                     }
                 } header: {
-                    Text("Your collections", comment: "Collection picker section")
+                    Text("Your collections", bundle: .module, comment: "Collection picker section")
                 }
             }
-            .navigationTitle(Text("Add to collection", comment: "Screen title"))
+            .navigationTitle(Text("Add to collection", bundle: .module, comment: "Screen title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -90,7 +95,7 @@ public struct CollectionPickerSheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Done", comment: "Sheet action")
+                        Text("Done", bundle: .module, comment: "Sheet action")
                     }
                 }
             }
@@ -122,7 +127,7 @@ public struct CollectionPickerSheet: View {
                         .lineLimit(1)
                     Text(
                         "^[\(collection.postCount) post](inflect: true)",
-                        comment: "Collection post count"
+                        bundle: .module, comment: "Collection post count"
                     )
                     .font(AlohaType.meta)
                     .foregroundStyle(palette.secondaryLabel)

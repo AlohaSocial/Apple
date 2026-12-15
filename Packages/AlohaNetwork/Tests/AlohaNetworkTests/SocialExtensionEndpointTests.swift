@@ -75,6 +75,19 @@ struct ReaderSettingsEndpointTests {
         #expect(try jsonObject(counts)["hide"] as? Bool == false)
     }
 
+    @Test("The break reminder is read and PATCHed as a JSON number of minutes")
+    func breakReminder() throws {
+        #expect(Endpoint.readerSettings.breakReminder.method == .get)
+        #expect(Endpoint.readerSettings.breakReminder.path == "api/v1/social/break_reminder")
+
+        let set = Endpoint.readerSettings.setBreakReminder(minutes: 45)
+        #expect(set.method == .patch)
+        #expect(set.path == "api/v1/social/break_reminder")
+        let body = try jsonObject(set)
+        #expect(body["minutes"] as? Int == 45)
+        #expect(body.count == 1)
+    }
+
     @Test("Who may message sends `from`")
     func directMessages() throws {
         let endpoint = Endpoint.readerSettings.setDirectMessages(from: .following)
@@ -262,6 +275,36 @@ struct SocialMockTests {
         let mastodon = client(.mastodon43)
         await mastodon.updateNextcloudAuthorization("Basic eDp5")
         #expect(await BlueskyAvailability.probe(mastodon) == .off)
+    }
+
+    @Test("The break reminder round-trips on Aloha Social and 404s elsewhere")
+    func breakReminderRoundTrip() async throws {
+        let api = client(.nextcloudSocialWithRewrite)
+        let read = try await api.decode(
+            BreakReminderSetting.self, from: .readerSettings.breakReminder)
+        #expect(read.minutes == 30)
+        let preferences = try await api.decode(
+            Preferences.self, from: Endpoint.instance.preferences)
+        #expect(preferences.breakReminderMinutes == 30)
+
+        let changed = try await api.decode(
+            BreakReminderSetting.self, from: .readerSettings.setBreakReminder(minutes: 90))
+        #expect(changed.minutes == 90)
+        await #expect(throws: APIError.self) {
+            try await api.decode(
+                BreakReminderSetting.self, from: .readerSettings.setBreakReminder(minutes: 5000))
+        }
+        _ = try await api.decode(
+            BreakReminderSetting.self, from: .readerSettings.setBreakReminder(minutes: 30))
+
+        let mastodon = client(.mastodon43)
+        await #expect(throws: APIError.self) {
+            try await mastodon.decode(
+                BreakReminderSetting.self, from: .readerSettings.breakReminder)
+        }
+        let mastodonPreferences = try await mastodon.decode(
+            Preferences.self, from: Endpoint.instance.preferences)
+        #expect(mastodonPreferences.breakReminderMinutes == nil)
     }
 
     @Test("A switch round-trips through the server")

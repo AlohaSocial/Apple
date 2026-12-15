@@ -140,14 +140,21 @@ private struct MacRecentNotifications: View {
         _records = Query(descriptor)
     }
 
+    /// What the notifications list would show of them: one about a post a
+    /// hide filter covers is left out there, and here too.
+    private var visible: [NotificationRecord] {
+        records.filter { NotificationPayload.decode($0.payload)?.isHiddenByFilter != true }
+    }
+
     var body: some View {
-        if records.isEmpty {
+        let visible = visible
+        if visible.isEmpty {
             Text("Nothing new.", comment: "Menu bar panel, no notifications")
                 .font(.callout)
                 .foregroundStyle(.secondary)
         } else {
             VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
-                ForEach(records) { record in
+                ForEach(visible) { record in
                     MacNotificationRow(record: record)
                 }
             }

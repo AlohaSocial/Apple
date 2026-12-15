@@ -24,10 +24,12 @@ extension ComposerView {
                                 guard model.threadSegments.indices.contains(index) else { return }
                                 model.threadSegments[index] = value
                             }),
-                        prompt: Text("Continue the thread…", comment: "Thread segment placeholder"),
+                        prompt: Text(
+                            "Continue the thread…", bundle: .module,
+                            comment: "Thread segment placeholder"),
                         axis: .vertical
                     ) {
-                        Text("Thread segment", comment: "Thread segment label")
+                        Text("Thread segment", bundle: .module, comment: "Thread segment label")
                     }
                     .textFieldStyle(.plain)
                     Button {
@@ -37,7 +39,8 @@ extension ComposerView {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(palette.tertiaryLabel)
-                    .accessibilityLabel(Text("Remove segment", comment: "Thread action"))
+                    .accessibilityLabel(
+                        Text("Remove segment", bundle: .module, comment: "Thread action"))
                 }
             }
         }

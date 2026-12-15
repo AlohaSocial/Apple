@@ -113,12 +113,13 @@ public struct ImageDescriber: Sendable {
         var parts: [String] = []
 
         if observations.peopleCount == 1 {
-            parts.append(String(localized: "One person", comment: "Alt text fragment"))
+            parts.append(
+                String(localized: "One person", bundle: .module, comment: "Alt text fragment"))
         } else if observations.peopleCount > 1 {
             parts.append(
                 String(
                     localized: "\(observations.peopleCount) people",
-                    comment: "Alt text fragment"))
+                    bundle: .module, comment: "Alt text fragment"))
         }
 
         if !observations.subjects.isEmpty {
@@ -126,12 +127,13 @@ public struct ImageDescriber: Sendable {
             parts.append(
                 parts.isEmpty
                     ? list.localizedCapitalized
-                    : String(localized: "with \(list)", comment: "Alt text fragment"))
+                    : String(
+                        localized: "with \(list)", bundle: .module, comment: "Alt text fragment"))
         }
 
         var sentence = parts.joined(separator: " ")
         if sentence.isEmpty {
-            sentence = String(localized: "A photo", comment: "Alt text fallback")
+            sentence = String(localized: "A photo", bundle: .module, comment: "Alt text fallback")
         }
         if !sentence.hasSuffix(".") { sentence += "." }
 
@@ -139,7 +141,8 @@ public struct ImageDescriber: Sendable {
             let quoted = observations.recognisedText.prefix(3).joined(separator: " ")
             sentence += " "
             sentence += String(
-                localized: "Text reads: \(quoted).", comment: "Alt text fragment for text in image")
+                localized: "Text reads: \(quoted).", bundle: .module,
+                comment: "Alt text fragment for text in image")
         }
 
         return String(sentence.prefix(AltTextGuidance.maximumCharacters))

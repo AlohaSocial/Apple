@@ -72,6 +72,13 @@ public enum TimelineMerge {
         direction: Direction,
         pageWasFull: Bool
     ) -> Plan {
+        // A server can list a post twice in one page — offset paging that
+        // shifted under a new post, a boost and its original folded to one
+        // id — and every rule below would then place it twice. Two rows with
+        // one id are two list rows with one identity, which the list cannot
+        // tell apart: rows jump, or vanish. The first listing wins; it is the
+        // one the server put higher.
+        let page = uniqued(page)
         guard !page.isEmpty else {
             // An empty page while filling a gap proves there is nothing between
             // the two ranges, so the gap closes.
@@ -336,6 +343,12 @@ public enum TimelineMerge {
     }
 
     // MARK: - Helpers
+
+    /// `ids` with every repeat after the first left out, in order.
+    public static func uniqued(_ ids: [String]) -> [String] {
+        var seen = Set<String>()
+        return ids.filter { seen.insert($0).inserted }
+    }
 
     private static func numbered(
         _ ids: [String], from start: Int64, descending: Bool = true

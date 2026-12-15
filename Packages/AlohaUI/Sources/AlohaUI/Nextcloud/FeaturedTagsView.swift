@@ -42,8 +42,9 @@ public struct FeaturedTagsView: View {
                     }
                     .font(.footnote)
                     .foregroundStyle(palette.destructive)
-                    Button("Try again") { Task { await load() } }
-                        .buttonStyle(.bordered)
+                    Button(String(localized: "Try again", bundle: .module, comment: "Retry action"))
+                    { Task { await load() } }
+                    .buttonStyle(.bordered)
                 }
             }
 
@@ -57,7 +58,7 @@ public struct FeaturedTagsView: View {
                                 .lineLimit(1)
                             Text(
                                 "^[\(tag.statusesCount) post](inflect: true)",
-                                comment: "Featured tag use count"
+                                bundle: .module, comment: "Featured tag use count"
                             )
                             .font(.caption)
                             .foregroundStyle(palette.secondaryLabel)
@@ -74,21 +75,23 @@ public struct FeaturedTagsView: View {
                         .buttonBorderShape(.circle)
                         .disabled(removingIDs.contains(tag.id))
                         .accessibilityLabel(
-                            Text("Stop featuring #\(tag.name)", comment: "Featured tag action"))
+                            Text(
+                                "Stop featuring #\(tag.name)", bundle: .module,
+                                comment: "Featured tag action"))
                     }
                 }
                 if featured.isEmpty && !isLoading && errorMessage == nil {
                     Text(
                         "Featured hashtags appear at the top of your profile, so people see what you post about before they scroll.",
-                        comment: "Featured tags empty state"
+                        bundle: .module, comment: "Featured tags empty state"
                     )
                     .font(.footnote)
                     .foregroundStyle(palette.secondaryLabel)
                 }
             } header: {
-                Text("Featured", comment: "Featured tags section")
+                Text("Featured", bundle: .module, comment: "Featured tags section")
             } footer: {
-                Text("Up to \(Self.limit).", comment: "Featured tags limit")
+                Text("Up to \(Self.limit).", bundle: .module, comment: "Featured tags limit")
             }
 
             if featured.count < Self.limit {
@@ -97,7 +100,9 @@ public struct FeaturedTagsView: View {
                         Text(verbatim: "#")
                             .foregroundStyle(palette.tertiaryLabel)
                         TextField(
-                            String(localized: "hashtag", comment: "Featured tag field placeholder"),
+                            String(
+                                localized: "hashtag", bundle: .module,
+                                comment: "Featured tag field placeholder"),
                             text: $draft
                         )
                         #if os(iOS)
@@ -117,15 +122,20 @@ public struct FeaturedTagsView: View {
                         .buttonStyle(.borderedProminent)
                         .disabled(!isValid(draft) || isSaving)
                         .accessibilityLabel(
-                            Text("Feature this hashtag", comment: "Featured tag action"))
+                            Text(
+                                "Feature this hashtag", bundle: .module,
+                                comment: "Featured tag action"))
                     }
                     if !draft.isEmpty && !isValid(draft) {
-                        Text("That isn't a hashtag.", comment: "Featured tag validation")
-                            .font(.caption)
-                            .foregroundStyle(palette.destructive)
+                        Text(
+                            "That isn't a hashtag.", bundle: .module,
+                            comment: "Featured tag validation"
+                        )
+                        .font(.caption)
+                        .foregroundStyle(palette.destructive)
                     }
                 } header: {
-                    Text("Add one", comment: "Featured tags section")
+                    Text("Add one", bundle: .module, comment: "Featured tags section")
                 }
             }
 
@@ -147,12 +157,13 @@ public struct FeaturedTagsView: View {
                         .disabled(isSaving)
                     }
                 } header: {
-                    Text("Hashtags you post with", comment: "Featured tags section")
+                    Text(
+                        "Hashtags you post with", bundle: .module, comment: "Featured tags section")
                 }
             }
         }
         .alohaGround(palette)
-        .navigationTitle(Text("Featured hashtags", comment: "Screen title"))
+        .navigationTitle(Text("Featured hashtags", bundle: .module, comment: "Screen title"))
         .overlay {
             if isLoading && featured.isEmpty {
                 SkeletonListRow(text: 4)
@@ -200,7 +211,9 @@ public struct FeaturedTagsView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Featured hashtags could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Featured hashtags could not be loaded. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -222,7 +235,9 @@ public struct FeaturedTagsView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The hashtag could not be featured. Please try again.")
+                ?? String(
+                    localized: "The hashtag could not be featured. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -251,7 +266,9 @@ public struct FeaturedTagsView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The featured hashtag could not be removed. Please try again.")
+                ?? String(
+                    localized: "The featured hashtag could not be removed. Please try again.",
+                    bundle: .module)
         }
     }
 }

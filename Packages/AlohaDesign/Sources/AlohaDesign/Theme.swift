@@ -80,13 +80,15 @@ public nonisolated enum AlohaTheme: String, CaseIterable, Sendable, Codable, Ide
 
     public var displayName: String {
         switch self {
-        case .system: String(localized: "System", comment: "Theme name")
-        case .warmLight: String(localized: "Warm Light", comment: "Theme name")
-        case .warmDark: String(localized: "Warm Dark", comment: "Theme name")
-        case .highContrastLight: String(localized: "High Contrast Light", comment: "Theme name")
-        case .highContrastDark: String(localized: "High Contrast Dark", comment: "Theme name")
-        case .dim: String(localized: "Dim", comment: "Theme name")
-        case .black: String(localized: "Black", comment: "Theme name")
+        case .system: String(localized: "System", bundle: .module, comment: "Theme name")
+        case .warmLight: String(localized: "Warm Light", bundle: .module, comment: "Theme name")
+        case .warmDark: String(localized: "Warm Dark", bundle: .module, comment: "Theme name")
+        case .highContrastLight:
+            String(localized: "High Contrast Light", bundle: .module, comment: "Theme name")
+        case .highContrastDark:
+            String(localized: "High Contrast Dark", bundle: .module, comment: "Theme name")
+        case .dim: String(localized: "Dim", bundle: .module, comment: "Theme name")
+        case .black: String(localized: "Black", bundle: .module, comment: "Theme name")
         }
     }
 
@@ -516,11 +518,6 @@ extension View {
     /// margins are the window's cool white; the System theme leaves the
     /// window's own, so a grouped list is not framed in a colour it does not
     /// have.
-    ///
-    /// On a Mac with the translucent window switched on
-    /// (`alohaTranslucentWindow`) it is neither: the ground is the desktop
-    /// behind the window, blurred, and whatever is read sits on it in a
-    /// column that paints its own solid ground.
     public func alohaWindowGround(_ palette: AlohaPalette) -> some View {
         modifier(WindowGround(palette: palette))
     }
@@ -552,23 +549,9 @@ extension View {
 }
 
 private struct WindowGround: ViewModifier {
-    @Environment(\.alohaTranslucentWindow) private var isTranslucent
     let palette: AlohaPalette
 
     func body(content: Content) -> some View {
-        #if os(macOS)
-            if isTranslucent {
-                content.background(WindowBlur().ignoresSafeArea())
-            } else {
-                opaque(content)
-            }
-        #else
-            opaque(content)
-        #endif
-    }
-
-    @ViewBuilder
-    private func opaque(_ content: Content) -> some View {
         if palette.usesSystemGrounds {
             content
         } else {
@@ -576,33 +559,6 @@ private struct WindowGround: ViewModifier {
         }
     }
 }
-
-extension EnvironmentValues {
-    /// Whether the window's ground is the blurred desktop rather than the
-    /// theme's colour. Only the Mac sets it; everywhere else it is `false`.
-    @Entry public var alohaTranslucentWindow = false
-}
-
-#if os(macOS)
-    /// The desktop behind the window, blurred: what a Mac sidebar is made
-    /// of, used for the whole ground. The system turns it solid by itself
-    /// under Reduce Transparency. It stays active when the window is not in
-    /// front: the inactive material is a flat light grey, lighter than the
-    /// posts beside it, which read as two slabs bolted to the column.
-    public struct WindowBlur: NSViewRepresentable {
-        public init() {}
-
-        public func makeNSView(context: Context) -> NSVisualEffectView {
-            let view = NSVisualEffectView()
-            view.material = .sidebar
-            view.blendingMode = .behindWindow
-            view.state = .active
-            return view
-        }
-
-        public func updateNSView(_ view: NSVisualEffectView, context: Context) {}
-    }
-#endif
 
 /// Modern glass material intensities for native UI layering.
 ///

@@ -29,7 +29,8 @@ struct LinkResolvingIndicator: View {
         .onChange(of: resolver.pending) { _, url in
             guard url != nil else { return }
             AccessibilityNotification.Announcement(
-                String(localized: "Opening link", comment: "Link lookup announcement")
+                String(
+                    localized: "Opening link", bundle: .module, comment: "Link lookup announcement")
             ).post()
         }
     }
@@ -39,7 +40,7 @@ struct LinkResolvingIndicator: View {
             ProgressView()
                 .controlSize(.small)
                 .accessibilityHidden(true)
-            Text("Opening in Aloha Social…", comment: "Link lookup progress")
+            Text("Opening in Aloha Social…", bundle: .module, comment: "Link lookup progress")
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(palette.label)
                 .fixedSize(horizontal: false, vertical: true)
@@ -47,7 +48,7 @@ struct LinkResolvingIndicator: View {
                 resolver.cancel()
                 openInBrowser(url)
             } label: {
-                Text("Open in browser", comment: "Link lookup action")
+                Text("Open in browser", bundle: .module, comment: "Link lookup action")
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(palette.accent)
             }

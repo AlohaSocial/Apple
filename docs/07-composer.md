@@ -258,7 +258,8 @@ is turned off in Settings, the card stays the ordinary link card.
   failed segment — it must never post a duplicate. Optional auto-numbering
   ("1/5") appended at post time, off by default.
 - **Drafts**: `DraftRecord` in SwiftData, autosaved every 2 s of inactivity and
-  on dismissal. A dismissed non-empty composer offers Save Draft / Discard /
+  on dismissal; on the Mac, ⌘Q waits (two seconds at most) for every open
+  composer to save first (`OpenComposers`). A dismissed non-empty composer offers Save Draft / Discard /
   Keep Editing. Drafts list is reachable from the composer and from Settings.
   Drafts carry their media as **local file references plus any already-uploaded
   `media_id`s** — re-opening a draft does not re-upload what is already on the

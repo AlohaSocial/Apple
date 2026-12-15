@@ -113,7 +113,7 @@ import SwiftUI
                 .listStyle(.sidebar)
                 .searchable(
                     text: $query, placement: .sidebar,
-                    prompt: Text("Search", comment: "Settings search field")
+                    prompt: Text("Search", bundle: .module, comment: "Settings search field")
                 )
                 .navigationSplitViewColumnWidth(min: 190, ideal: 215, max: 260)
                 .toolbar(removing: .sidebarToggle)

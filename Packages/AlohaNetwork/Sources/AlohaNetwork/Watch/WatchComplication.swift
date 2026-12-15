@@ -213,18 +213,32 @@ public enum WatchComplicationRefresher {
             LossyArray<MastodonNotification>.self,
             from: Endpoint.notifications.flat(limit: 10, types: ["mention"]))
         // Filtered here as well: a server that ignores `types` still answers
-        // with every kind, and a favourite is not a mention.
+        // with every kind, and a favourite is not a mention. A mention a hide
+        // filter covers is left out of the phone's list, and off the face.
         return page.elements
-            .filter { $0.type == .mention }
+            .filter { $0.type == .mention && verdict(of: $0) != .hide }
             .prefix(WatchComplicationSnapshot.mentionLimit)
             .map { mention(from: $0, plainText: plainText) }
+    }
+
+    /// The server's own filter verdict (`status.filtered`): the watch keeps
+    /// no copy of the filters the phone synced, and the server sends the
+    /// ones that match with each post.
+    static func verdict(of notification: MastodonNotification) -> FilterEvaluator.Decision {
+        notification.status.map {
+            FilterEvaluator.serverDecision(for: $0, context: .notifications)
+        } ?? .show
     }
 
     static func mention(
         from notification: MastodonNotification, plainText: (String) -> String
     ) -> WatchComplicationSnapshot.Mention {
         let status = notification.status
-        let warning = status?.spoilerText.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        var warning = status?.spoilerText.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        // A warn filter's name stands in for the post, as on the phone.
+        if case .warn(let title) = verdict(of: notification) {
+            warning = FilterEvaluator.filteredLabel(title)
+        }
         let text = warning.isEmpty ? (status.map { plainText($0.content) } ?? "") : warning
         return WatchComplicationSnapshot.Mention(
             id: notification.id, author: notification.account.bestDisplayName,

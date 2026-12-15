@@ -95,7 +95,7 @@ public struct FollowConstellationView: View {
         .accessibilityLabel(
             Text(
                 "^[\(stars.count) person](inflect: true) the people you follow also follow",
-                comment: "Constellation accessibility label")
+                bundle: .module, comment: "Constellation accessibility label")
         )
         .overlay(alignment: .topTrailing) {
             if offset != .zero {
@@ -107,7 +107,8 @@ public struct FollowConstellationView: View {
                 }
                 .buttonStyle(.bordered)
                 .padding(AlohaMetrics.space3)
-                .accessibilityLabel(Text("Center again", comment: "Constellation action"))
+                .accessibilityLabel(
+                    Text("Center again", bundle: .module, comment: "Constellation action"))
             }
         }
         .sheet(item: $selected) { suggestion in
@@ -120,7 +121,7 @@ public struct FollowConstellationView: View {
     private var you: some View {
         AvatarView(account: session.snapshot.asAccount, size: 56)
             .overlay { Circle().strokeBorder(palette.accent, lineWidth: 3) }
-            .accessibilityLabel(Text("You", comment: "Constellation centre"))
+            .accessibilityLabel(Text("You", bundle: .module, comment: "Constellation centre"))
     }
 
     private func star(_ suggestion: FollowGraphSuggestion) -> some View {
@@ -146,7 +147,7 @@ public struct FollowConstellationView: View {
         .accessibilityLabel(
             Text(
                 "\(suggestion.account.bestDisplayName), followed by ^[\(suggestion.count) person](inflect: true) you follow",
-                comment: "Constellation star accessibility label"))
+                bundle: .module, comment: "Constellation star accessibility label"))
     }
 
     /// How many of your follows follow them, as size — the only encoding the
@@ -182,7 +183,7 @@ public struct FollowConstellationView: View {
                     if suggestion.count > 0 {
                         Text(
                             "^[\(suggestion.count) person](inflect: true) you follow follows them.",
-                            comment: "Constellation star detail"
+                            bundle: .module, comment: "Constellation star detail"
                         )
                         .font(.footnote)
                         .foregroundStyle(palette.secondaryLabel)
@@ -197,7 +198,7 @@ public struct FollowConstellationView: View {
                                 .listRowBackground(palette.background)
                         }
                     } header: {
-                        Text("Through", comment: "Constellation star section")
+                        Text("Through", bundle: .module, comment: "Constellation star section")
                     }
                 }
 
@@ -206,9 +207,9 @@ public struct FollowConstellationView: View {
                         Task { await follow(suggestion) }
                     } label: {
                         if following.contains(suggestion.account.id) {
-                            Text("Following", comment: "Follow button state")
+                            Text("Following", bundle: .module, comment: "Follow button state")
                         } else {
-                            Text("Follow", comment: "Follow button action")
+                            Text("Follow", bundle: .module, comment: "Follow button action")
                         }
                     }
                     .disabled(following.contains(suggestion.account.id))
@@ -218,7 +219,7 @@ public struct FollowConstellationView: View {
                         selected = nil
                         onAction(.openProfile(suggestion.account))
                     } label: {
-                        Text("Open profile", comment: "Constellation action")
+                        Text("Open profile", bundle: .module, comment: "Constellation action")
                     }
                     .listRowBackground(palette.background)
                 }

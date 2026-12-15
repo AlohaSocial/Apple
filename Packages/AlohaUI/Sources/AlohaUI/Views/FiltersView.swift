@@ -51,7 +51,7 @@ public struct FiltersView: View {
                             Task { await delete(filter) }
                         } label: {
                             Label {
-                                Text("Delete", comment: "Filter action")
+                                Text("Delete", bundle: .module, comment: "Filter action")
                             } icon: {
                                 Image(systemName: AlohaSymbol.delete)
                             }
@@ -60,7 +60,7 @@ public struct FiltersView: View {
                 }
 
                 if filters.isEmpty && !isLoading && errorMessage == nil {
-                    Text("Nothing filtered yet.", comment: "Empty filters")
+                    Text("Nothing filtered yet.", bundle: .module, comment: "Empty filters")
                         .font(.footnote)
                         .foregroundStyle(palette.secondaryLabel)
                 }
@@ -69,17 +69,17 @@ public struct FiltersView: View {
                     editing = FilterDraft()
                 } label: {
                     Label {
-                        Text("New filter", comment: "Filters action")
+                        Text("New filter", bundle: .module, comment: "Filters action")
                     } icon: {
                         Image(systemName: "plus")
                     }
                 }
             } header: {
-                Text("Filters", comment: "Filters section")
+                Text("Filters", bundle: .module, comment: "Filters section")
             } footer: {
                 Text(
                     "A filter matches the words you give it. Warn folds the post away behind its title; hide takes it out of the timeline altogether.",
-                    comment: "Filters explanation")
+                    bundle: .module, comment: "Filters explanation")
             }
         }
         .alohaGround(palette)
@@ -89,7 +89,7 @@ public struct FiltersView: View {
                 SkeletonListRow(text: 4)
             }
         }
-        .navigationTitle(Text("Filtered words", comment: "Screen title"))
+        .navigationTitle(Text("Filtered words", bundle: .module, comment: "Screen title"))
         .alohaRefreshable { await load() }
         .task { await load() }
         .sheet(item: $editing) { draft in
@@ -134,7 +134,9 @@ public struct FiltersView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The filter could not be deleted. Please try again.")
+                ?? String(
+                    localized: "The filter could not be deleted. Please try again.", bundle: .module
+                )
         }
     }
 }
@@ -151,7 +153,8 @@ private struct FilterRow: View {
             HStack(spacing: AlohaMetrics.space2) {
                 Text(
                     filter.title.isEmpty
-                        ? String(localized: "Untitled", comment: "Filter with no title")
+                        ? String(
+                            localized: "Untitled", bundle: .module, comment: "Filter with no title")
                         : filter.title
                 )
                 .font(AlohaType.name)
@@ -178,11 +181,13 @@ private struct FilterRow: View {
                 if let expiresAt = filter.expiresAt {
                     Text(
                         filter.isExpired()
-                            ? String(localized: "Expired", comment: "Filter expiry badge")
+                            ? String(
+                                localized: "Expired", bundle: .module,
+                                comment: "Filter expiry badge")
                             : String(
                                 localized:
                                     "Until \(expiresAt.formatted(date: .abbreviated, time: .shortened))",
-                                comment: "Filter expiry badge")
+                                bundle: .module, comment: "Filter expiry badge")
                     )
                     .font(AlohaType.micro)
                     .foregroundStyle(
@@ -196,9 +201,9 @@ private struct FilterRow: View {
 
     private var actionName: String {
         switch filter.filterAction {
-        case .hide: String(localized: "Hide", comment: "Filter action name")
-        case .blur: String(localized: "Blur", comment: "Filter action name")
-        default: String(localized: "Warn", comment: "Filter action name")
+        case .hide: String(localized: "Hide", bundle: .module, comment: "Filter action name")
+        case .blur: String(localized: "Blur", bundle: .module, comment: "Filter action name")
+        default: String(localized: "Warn", bundle: .module, comment: "Filter action name")
         }
     }
 
@@ -210,12 +215,15 @@ private struct FilterRow: View {
 enum FilterContextName {
     static func of(_ context: FilterContext) -> String {
         switch context {
-        case .home: String(localized: "My Feed", comment: "Filter context")
-        case .notifications: String(localized: "Activities", comment: "Filter context")
+        case .home: String(localized: "My Feed", bundle: .module, comment: "Filter context")
+        case .notifications:
+            String(localized: "Activities", bundle: .module, comment: "Filter context")
         case .public:
-            String(localized: "Local, Global and hashtag timelines", comment: "Filter context")
-        case .thread: String(localized: "Conversations", comment: "Filter context")
-        case .account: String(localized: "Profiles", comment: "Filter context")
+            String(
+                localized: "Local, Global and hashtag timelines", bundle: .module,
+                comment: "Filter context")
+        case .thread: String(localized: "Conversations", bundle: .module, comment: "Filter context")
+        case .account: String(localized: "Profiles", bundle: .module, comment: "Filter context")
         case .unknownCase: ""
         }
     }
@@ -318,16 +326,17 @@ enum FilterExpiry: Hashable, CaseIterable, Identifiable {
 
     var name: String {
         switch self {
-        case .never: String(localized: "Never", comment: "Filter expiry")
-        case .thirtyMinutes: String(localized: "30 minutes", comment: "Filter expiry")
-        case .oneHour: String(localized: "1 hour", comment: "Filter expiry")
-        case .sixHours: String(localized: "6 hours", comment: "Filter expiry")
-        case .oneDay: String(localized: "1 day", comment: "Filter expiry")
-        case .oneWeek: String(localized: "1 week", comment: "Filter expiry")
+        case .never: String(localized: "Never", bundle: .module, comment: "Filter expiry")
+        case .thirtyMinutes:
+            String(localized: "30 minutes", bundle: .module, comment: "Filter expiry")
+        case .oneHour: String(localized: "1 hour", bundle: .module, comment: "Filter expiry")
+        case .sixHours: String(localized: "6 hours", bundle: .module, comment: "Filter expiry")
+        case .oneDay: String(localized: "1 day", bundle: .module, comment: "Filter expiry")
+        case .oneWeek: String(localized: "1 week", bundle: .module, comment: "Filter expiry")
         case .keep(let date):
             String(
                 localized: "Until \(date.formatted(date: .abbreviated, time: .shortened))",
-                comment: "Filter expiry")
+                bundle: .module, comment: "Filter expiry")
         }
     }
 }
@@ -382,14 +391,16 @@ struct FilterEditorView: View {
                 Section {
                     TextField(
                         text: $draft.title,
-                        prompt: Text("What this filter is for", comment: "Filter title prompt")
+                        prompt: Text(
+                            "What this filter is for", bundle: .module,
+                            comment: "Filter title prompt")
                     ) {
-                        Text("Title", comment: "Filter field")
+                        Text("Title", bundle: .module, comment: "Filter field")
                     }
                 } footer: {
                     Text(
                         "The title is what you see where a post was folded away, so make it something you will recognize.",
-                        comment: "Filter title explanation")
+                        bundle: .module, comment: "Filter title explanation")
                 }
 
                 Section {
@@ -397,9 +408,11 @@ struct FilterEditorView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             TextField(
                                 text: binding(for: keyword).text,
-                                prompt: Text("Word or phrase", comment: "Filter keyword prompt")
+                                prompt: Text(
+                                    "Word or phrase", bundle: .module,
+                                    comment: "Filter keyword prompt")
                             ) {
-                                Text("Word", comment: "Filter field")
+                                Text("Word", bundle: .module, comment: "Filter field")
                             }
                             #if os(iOS)
                                 .textInputAutocapitalization(.never)
@@ -407,8 +420,11 @@ struct FilterEditorView: View {
                             .autocorrectionDisabled()
 
                             Toggle(isOn: binding(for: keyword).wholeWord) {
-                                Text("Whole word only", comment: "Filter keyword option")
-                                    .font(.footnote)
+                                Text(
+                                    "Whole word only", bundle: .module,
+                                    comment: "Filter keyword option"
+                                )
+                                .font(.footnote)
                             }
                         }
                         .swipeActions(edge: .trailing) {
@@ -416,7 +432,8 @@ struct FilterEditorView: View {
                                 remove(keyword)
                             } label: {
                                 Label {
-                                    Text("Remove", comment: "Filter keyword action")
+                                    Text(
+                                        "Remove", bundle: .module, comment: "Filter keyword action")
                                 } icon: {
                                     Image(systemName: AlohaSymbol.delete)
                                 }
@@ -428,17 +445,17 @@ struct FilterEditorView: View {
                         draft.keywords.append(.init(serverID: nil, text: "", wholeWord: false))
                     } label: {
                         Label {
-                            Text("Add a word", comment: "Filter action")
+                            Text("Add a word", bundle: .module, comment: "Filter action")
                         } icon: {
                             Image(systemName: "plus")
                         }
                     }
                 } header: {
-                    Text("Words", comment: "Filter section")
+                    Text("Words", bundle: .module, comment: "Filter section")
                 } footer: {
                     Text(
                         "Whole word only stops “art” matching “start”. Leave it off for a phrase.",
-                        comment: "Filter whole word explanation")
+                        bundle: .module, comment: "Filter whole word explanation")
                 }
 
                 Section {
@@ -448,24 +465,30 @@ struct FilterEditorView: View {
                         }
                     }
                 } header: {
-                    Text("Where it applies", comment: "Filter section")
+                    Text("Where it applies", bundle: .module, comment: "Filter section")
                 } footer: {
                     if draft.contexts.isEmpty {
-                        Text("Pick at least one.", comment: "Filter context validation")
-                            .foregroundStyle(palette.destructive)
+                        Text(
+                            "Pick at least one.", bundle: .module,
+                            comment: "Filter context validation"
+                        )
+                        .foregroundStyle(palette.destructive)
                     }
                 }
 
                 Section {
                     Picker(selection: $draft.action) {
-                        Text("Fold it away", comment: "Filter action choice").tag(FilterAction.warn)
-                        Text("Hide it completely", comment: "Filter action choice").tag(
-                            FilterAction.hide)
+                        Text("Fold it away", bundle: .module, comment: "Filter action choice").tag(
+                            FilterAction.warn)
+                        Text("Hide it completely", bundle: .module, comment: "Filter action choice")
+                            .tag(
+                                FilterAction.hide)
                         if draft.action == .blur {
-                            Text("Blur", comment: "Filter action name").tag(FilterAction.blur)
+                            Text("Blur", bundle: .module, comment: "Filter action name").tag(
+                                FilterAction.blur)
                         }
                     } label: {
-                        Text("When it matches", comment: "Filter field")
+                        Text("When it matches", bundle: .module, comment: "Filter field")
                     }
 
                     Picker(selection: $draft.expiry) {
@@ -473,20 +496,20 @@ struct FilterEditorView: View {
                             Text(choice.name).tag(choice)
                         }
                     } label: {
-                        Text("Expires after", comment: "Filter field")
+                        Text("Expires after", bundle: .module, comment: "Filter field")
                     }
                 } footer: {
                     Text(
                         "A hidden post leaves no trace in the timeline — you will not know it was there. A folded one shows its title and opens when you ask.",
-                        comment: "Filter action explanation")
+                        bundle: .module, comment: "Filter action explanation")
                 }
             }
             .alohaGround(palette)
             .disabled(isSaving)
             .navigationTitle(
                 isNew
-                    ? Text("New filter", comment: "Screen title")
-                    : Text("Edit filter", comment: "Screen title")
+                    ? Text("New filter", bundle: .module, comment: "Screen title")
+                    : Text("Edit filter", bundle: .module, comment: "Screen title")
             )
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
@@ -496,7 +519,7 @@ struct FilterEditorView: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                     .disabled(isSaving)
                 }
@@ -507,7 +530,7 @@ struct FilterEditorView: View {
                         if isSaving {
                             ProgressView()
                         } else {
-                            Text("Save", comment: "Sheet action")
+                            Text("Save", bundle: .module, comment: "Sheet action")
                         }
                     }
                     .disabled(!canSave || isSaving)

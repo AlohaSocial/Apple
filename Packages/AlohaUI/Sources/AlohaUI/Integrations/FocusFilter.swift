@@ -84,7 +84,8 @@ public struct AlohaFocusFilter: SetFocusFilterIntent {
         if let account { parts.append(account.handle) }
         if mentionsOnly {
             parts.append(
-                String(localized: "Mentions only", comment: "Focus filter summary"))
+                String(localized: "Mentions only", bundle: .module, comment: "Focus filter summary")
+            )
         }
         let title = LocalizedStringResource("Aloha Social", comment: "App name")
         return parts.isEmpty

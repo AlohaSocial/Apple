@@ -50,23 +50,23 @@ public enum TextCard {
                     hue: (accountHue + 40).truncatingRemainder(dividingBy: 360) / 360,
                     saturation: 0.65, brightness: 0.32),
                 ink: .white,
-                name: String(localized: "Your color", comment: "Card background")),
+                name: String(localized: "Your color", bundle: .module, comment: "Card background")),
             Background(
                 id: "sunset", from: Color(hex: 0xFF7A59), to: Color(hex: 0xE8367F), ink: .white,
-                name: String(localized: "Sunset", comment: "Card background")),
+                name: String(localized: "Sunset", bundle: .module, comment: "Card background")),
             Background(
                 id: "ocean", from: Color(hex: 0x1C92D2), to: Color(hex: 0x0B3C8C), ink: .white,
-                name: String(localized: "Ocean", comment: "Card background")),
+                name: String(localized: "Ocean", bundle: .module, comment: "Card background")),
             Background(
                 id: "forest", from: Color(hex: 0x2BB673), to: Color(hex: 0x0D5C46), ink: .white,
-                name: String(localized: "Forest", comment: "Card background")),
+                name: String(localized: "Forest", bundle: .module, comment: "Card background")),
             Background(
                 id: "night", from: Color(hex: 0x3B3F7A), to: Color(hex: 0x111228), ink: .white,
-                name: String(localized: "Night", comment: "Card background")),
+                name: String(localized: "Night", bundle: .module, comment: "Card background")),
             Background(
                 id: "lemon", from: Color(hex: 0xFFE36E), to: Color(hex: 0xFFA24C),
                 ink: Color(hex: 0x3A2600),
-                name: String(localized: "Lemon", comment: "Card background")),
+                name: String(localized: "Lemon", bundle: .module, comment: "Card background")),
         ]
     }
 

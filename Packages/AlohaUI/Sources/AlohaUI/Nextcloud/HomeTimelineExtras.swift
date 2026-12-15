@@ -55,9 +55,9 @@ struct HomeTimelineExtras: View {
             HStack {
                 Label {
                     if announcements.count == 1 {
-                        Text("Announcement", comment: "Announcements card title")
+                        Text("Announcement", bundle: .module, comment: "Announcements card title")
                     } else {
-                        Text("Announcements", comment: "Announcements card title")
+                        Text("Announcements", bundle: .module, comment: "Announcements card title")
                     }
                 } icon: {
                     Image(systemName: "megaphone")
@@ -69,8 +69,10 @@ struct HomeTimelineExtras: View {
                         withAnimation { isShowingRead.toggle() }
                     } label: {
                         (isShowingRead
-                            ? Text("Hide read", comment: "Announcements card action")
-                            : Text("Show read", comment: "Announcements card action"))
+                            ? Text(
+                                "Hide read", bundle: .module, comment: "Announcements card action")
+                            : Text(
+                                "Show read", bundle: .module, comment: "Announcements card action"))
                             .font(.footnote)
                             .frame(minHeight: 44)
                     }
@@ -103,11 +105,11 @@ struct HomeTimelineExtras: View {
                     Text(verbatim: "·")
                     Text(
                         "Until \(ends.formatted(.dateTime.day().month()))",
-                        comment: "Announcement end date")
+                        bundle: .module, comment: "Announcement end date")
                 }
                 if announcement.read {
                     Text(verbatim: "·")
-                    Text("Read", comment: "Announcement read state")
+                    Text("Read", bundle: .module, comment: "Announcement read state")
                 }
             }
             .font(AlohaType.meta)
@@ -127,7 +129,7 @@ struct HomeTimelineExtras: View {
                     Button {
                         Task { await dismiss(announcement) }
                     } label: {
-                        Text("Got it", comment: "Announcement dismiss action")
+                        Text("Got it", bundle: .module, comment: "Announcement dismiss action")
                             .font(.footnote.weight(.semibold))
                             .padding(.horizontal, AlohaMetrics.space3)
                             .frame(minHeight: 36)
@@ -174,9 +176,12 @@ struct HomeTimelineExtras: View {
         .accessibilityLabel(
             reaction.me
                 ? Text(
-                    "Remove your \(reaction.name) reaction", comment: "Announcement reaction action"
+                    "Remove your \(reaction.name) reaction", bundle: .module,
+                    comment: "Announcement reaction action"
                 )
-                : Text("React with \(reaction.name)", comment: "Announcement reaction action"))
+                : Text(
+                    "React with \(reaction.name)", bundle: .module,
+                    comment: "Announcement reaction action"))
     }
 
     // MARK: - On this day
@@ -185,13 +190,15 @@ struct HomeTimelineExtras: View {
         card {
             HStack {
                 Label {
-                    Text("On this day", comment: "Memories card title")
+                    Text("On this day", bundle: .module, comment: "Memories card title")
                 } icon: {
                     Image(systemName: "calendar.badge.clock")
                 }
                 .font(AlohaType.section)
                 Spacer()
-                closeButton(label: Text("Hide for today", comment: "Memories card action")) {
+                closeButton(
+                    label: Text("Hide for today", bundle: .module, comment: "Memories card action")
+                ) {
                     HomeExtrasDismissals.memoriesDay = HomeExtrasDismissals.today
                     withAnimation { dismissedMemoriesDay = HomeExtrasDismissals.today }
                 }
@@ -209,7 +216,9 @@ struct HomeTimelineExtras: View {
             HStack(alignment: .top) {
                 WeeklyRecapSummary(recap: recap)
                 Spacer()
-                closeButton(label: Text("Hide for this week", comment: "Recap card action")) {
+                closeButton(
+                    label: Text("Hide for this week", bundle: .module, comment: "Recap card action")
+                ) {
                     HomeExtrasDismissals.recapWeek = HomeExtrasDismissals.thisWeek
                     withAnimation { dismissedRecapWeek = HomeExtrasDismissals.thisWeek }
                 }

@@ -96,7 +96,9 @@ it differs. No other timeline is polled; they refresh on appear.
 - It does **not** fetch timelines — a background refresh exists to tell somebody
   something happened, not to warm a cache.
 - A `BGProcessingTaskRequest` (`…​.maintenance`) runs cache sweeping and image
-  cache eviction, requiring external power and no network.
+  cache eviction, requiring external power and no network. Because iOS may run
+  it seldom and the Mac has none, the app also runs the same pass by itself once
+  a day while it is open (docs/04 §4).
 
 ## 5. Local notifications
 

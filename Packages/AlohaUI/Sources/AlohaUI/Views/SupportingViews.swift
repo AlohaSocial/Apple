@@ -6,54 +6,23 @@ import AlohaModels
 import AlohaNetwork
 import SwiftUI
 
-/// What the introduction hands to sign-in: where to go, and what the probe
-/// already found there, so the sign-in sheet does not ask for the address (or
-/// probe the server) a second time.
-public struct WelcomeSignInRequest {
-    public var address: String
-    public var outcome: ServerProbe.Outcome
-
-    public init(address: String, outcome: ServerProbe.Outcome) {
-        self.address = address
-        self.outcome = outcome
-    }
-}
-
-/// The introduction: two pages that say what is different about the app, then
-/// the server.
+/// The introduction tour Settings opens: two pages that say what is
+/// different about the app, each with a mockup that can be played with.
 ///
-/// It used to be eight pages before the server field, and some of them were
-/// not true — six feeds where four are offered, numbers "only when you ask"
-/// where they show by default, stories on servers that have none. Each page
-/// now says one true thing that holds on any server, shows it with a mockup
-/// that can be played with, and Skip reaches the server field in one tap.
-/// Anything that depends on what the server can do is left until the server
-/// is known.
+/// It is not part of signing in any more — the first screen is the sign-in
+/// screen itself (docs/03 §8) — so this is only ever a tour, closing at the
+/// end. Each page says one true thing that holds on any server; anything that
+/// depends on what a server can do stays out.
 public struct WelcomeView: View {
     @Environment(\.alohaPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
 
-    private let onAddAccount: (WelcomeSignInRequest?) -> Void
-    private let showsConnectionStep: Bool
-
     @State private var page = 0
-    @State private var serverAddress = ""
 
-    /// The pages before the server step.
-    private static let introPageCount = 2
+    private static let pageCount = 2
 
-    private var pageCount: Int { Self.introPageCount + (showsConnectionStep ? 1 : 0) }
-
-    /// `showsConnectionStep: false` is the tour Settings opens: the same
-    /// pages, without the server, closing at the end.
-    public init(
-        showsConnectionStep: Bool = true,
-        onAddAccount: @escaping (WelcomeSignInRequest?) -> Void = { _ in }
-    ) {
-        self.showsConnectionStep = showsConnectionStep
-        self.onAddAccount = onAddAccount
-    }
+    public init() {}
 
     public var body: some View {
         ZStack {
@@ -65,8 +34,7 @@ public struct WelcomeView: View {
                 Group {
                     switch page {
                     case 0: feedsPage
-                    case 1: calmPage
-                    default: serverPage
+                    default: calmPage
                     }
                 }
                 .id(page)
@@ -83,7 +51,7 @@ public struct WelcomeView: View {
 
     // MARK: - Chrome
 
-    private var isLastPage: Bool { page == pageCount - 1 }
+    private var isLastPage: Bool { page == Self.pageCount - 1 }
 
     private var header: some View {
         ZStack {
@@ -92,7 +60,7 @@ public struct WelcomeView: View {
                     Image(systemName: "bubble.left.and.text.bubble.right.fill")
                         .font(.caption)
                         .foregroundStyle(palette.accent)
-                    Text("Aloha Social", comment: "App name")
+                    Text("Aloha Social", bundle: .module, comment: "App name")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(palette.secondaryLabel)
                 }
@@ -102,16 +70,11 @@ public struct WelcomeView: View {
             HStack {
                 Spacer()
 
-                if !showsConnectionStep {
-                    // The tour from Settings: nothing to skip to, only out.
-                    headerButton(String(localized: "Done", comment: "Onboarding action")) {
-                        dismiss()
-                    }
-                } else if !isLastPage {
-                    // One tap to the server field from any page.
-                    headerButton(String(localized: "Skip", comment: "Onboarding action")) {
-                        go(to: pageCount - 1)
-                    }
+                // Nothing to skip to, only out.
+                headerButton(
+                    String(localized: "Done", bundle: .module, comment: "Onboarding action")
+                ) {
+                    dismiss()
                 }
             }
         }
@@ -133,7 +96,7 @@ public struct WelcomeView: View {
     private var footer: some View {
         VStack(spacing: 14) {
             HStack(spacing: 5) {
-                ForEach(0..<pageCount, id: \.self) { index in
+                ForEach(0..<Self.pageCount, id: \.self) { index in
                     Capsule()
                         .fill(index == page ? palette.accent : palette.separator.opacity(0.55))
                         .frame(width: index == page ? 18 : 5, height: 5)
@@ -149,7 +112,7 @@ public struct WelcomeView: View {
                     } label: {
                         HStack(spacing: 4) {
                             Image(systemName: "chevron.left")
-                            Text("Back", comment: "Onboarding action")
+                            Text("Back", bundle: .module, comment: "Onboarding action")
                         }
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(palette.secondaryLabel)
@@ -167,13 +130,15 @@ public struct WelcomeView: View {
 
                 if !isLastPage {
                     IntroContinueButton(
-                        title: String(localized: "Continue", comment: "Onboarding action")
+                        title: String(
+                            localized: "Continue", bundle: .module, comment: "Onboarding action")
                     ) {
                         go(to: page + 1)
                     }
-                } else if !showsConnectionStep {
+                } else {
                     IntroContinueButton(
-                        title: String(localized: "Done", comment: "Onboarding action")
+                        title: String(
+                            localized: "Done", bundle: .module, comment: "Onboarding action")
                     ) {
                         dismiss()
                     }
@@ -194,11 +159,12 @@ public struct WelcomeView: View {
     private var feedsPage: some View {
         IntroPage(
             title: String(
-                localized: "A calmer client for the social web.", comment: "Onboarding title"),
+                localized: "A calmer client for the social web.", bundle: .module,
+                comment: "Onboarding title"),
             detail: String(
                 localized:
                     "Posts, photos and videos from the people you follow, each in a feed made for it. Tap along the bar to look.",
-                comment: "Onboarding detail")
+                bundle: .module, comment: "Onboarding detail")
         ) {
             VStack(spacing: 24) {
                 AlohaLogo()
@@ -213,21 +179,16 @@ public struct WelcomeView: View {
     /// nothing (docs/11 §3, the privacy manifest).
     private var calmPage: some View {
         IntroPage(
-            title: String(localized: "Calm and private by design.", comment: "Onboarding title"),
+            title: String(
+                localized: "Calm and private by design.", bundle: .module,
+                comment: "Onboarding title"),
             detail: String(
                 localized:
                     "Sensitive media stays covered until you tap it, and the counts can go. No ads, no tracking: Aloha Social collects nothing about you.",
-                comment: "Onboarding detail")
+                bundle: .module, comment: "Onboarding detail")
         ) {
             QuietMockup()
         }
-    }
-
-    private var serverPage: some View {
-        WelcomeServerStep(
-            address: $serverAddress,
-            onContinue: { onAddAccount($0) },
-            onLater: { onAddAccount(nil) })
     }
 
     // MARK: - Actions
@@ -248,7 +209,7 @@ public struct WelcomeView: View {
     }
 
     private func go(to newPage: Int) {
-        let target = min(max(newPage, 0), pageCount - 1)
+        let target = min(max(newPage, 0), Self.pageCount - 1)
         guard target != page else { return }
         if reduceMotion {
             page = target
@@ -380,7 +341,7 @@ private struct FeedsMockup: View {
                     Text(modeTitle(selected))
                         .font(.caption.weight(.semibold))
                     Spacer()
-                    Text("Following", comment: "Onboarding mockup")
+                    Text("Following", bundle: .module, comment: "Onboarding mockup")
                         .font(.caption2)
                         .foregroundStyle(palette.tertiaryLabel)
                 }
@@ -442,12 +403,12 @@ private struct FeedsMockup: View {
     /// The tab bar's own names, so the mockup reads as the app will.
     private func modeTitle(_ mode: FeedMode) -> String {
         switch mode {
-        case .home: String(localized: "My Feed", comment: "Mode title")
-        case .photos: String(localized: "Photos", comment: "Mode title")
-        case .video: String(localized: "Videos", comment: "Mode title")
-        case .shorts: String(localized: "Shorts", comment: "Mode title")
-        case .news: String(localized: "News", comment: "Mode title")
-        case .audio: String(localized: "Audio", comment: "Mode title")
+        case .home: String(localized: "My Feed", bundle: .module, comment: "Mode title")
+        case .photos: String(localized: "Photos", bundle: .module, comment: "Mode title")
+        case .video: String(localized: "Videos", bundle: .module, comment: "Mode title")
+        case .shorts: String(localized: "Shorts", bundle: .module, comment: "Mode title")
+        case .news: String(localized: "News", bundle: .module, comment: "Mode title")
+        case .audio: String(localized: "Audio", bundle: .module, comment: "Mode title")
         }
     }
 
@@ -508,8 +469,11 @@ private struct QuietMockup: View {
 
                 VStack(spacing: 0) {
                     Toggle(isOn: $blurred) {
-                        Text("Blur sensitive media", comment: "Onboarding demo toggle")
-                            .font(.caption)
+                        Text(
+                            "Blur sensitive media", bundle: .module,
+                            comment: "Onboarding demo toggle"
+                        )
+                        .font(.caption)
                     }
                     .tint(palette.accent)
                     .frame(minHeight: 38)
@@ -517,7 +481,7 @@ private struct QuietMockup: View {
                     Divider()
 
                     Toggle(isOn: $numbers) {
-                        Text("Show the numbers", comment: "Onboarding demo toggle")
+                        Text("Show the numbers", bundle: .module, comment: "Onboarding demo toggle")
                             .font(.caption)
                     }
                     .tint(palette.accent)
@@ -667,6 +631,7 @@ extension View {
 
 public struct SidebarView: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.shellRequest) private var shellRequest
     @Environment(\.alohaPalette) private var palette
 
     private let session: AccountSession
@@ -726,7 +691,7 @@ public struct SidebarView: View {
                     // them: how many, and for messages who and what, so the
                     // sidebar is worth a glance without opening either.
                     LiveSidebarRow(
-                        title: Text("Activities", comment: "Sidebar item"),
+                        title: Text("Activities", bundle: .module, comment: "Sidebar item"),
                         symbolName: selectedRoute == .notifications
                             ? AlohaSymbol.notificationsFilled : AlohaSymbol.notifications,
                         isSelected: selectedRoute == .notifications,
@@ -734,7 +699,7 @@ public struct SidebarView: View {
                         detail: unreadActivities > 0
                             ? Text(
                                 "^[\(unreadActivities) new activity](inflect: true)",
-                                comment: "Sidebar row detail: unread activities")
+                                bundle: .module, comment: "Sidebar row detail: unread activities")
                             : nil
                     )
                     .tag(SidebarItem.route(.notifications))
@@ -742,11 +707,11 @@ public struct SidebarView: View {
                         unreadActivities > 0
                             ? Text(
                                 "Activities, \(unreadActivities) unread",
-                                comment: "Sidebar item with badge")
-                            : Text("Activities", comment: "Sidebar item"))
+                                bundle: .module, comment: "Sidebar item with badge")
+                            : Text("Activities", bundle: .module, comment: "Sidebar item"))
 
                     LiveSidebarRow(
-                        title: Text("Direct messages", comment: "Sidebar item"),
+                        title: Text("Direct messages", bundle: .module, comment: "Sidebar item"),
                         symbolName: selectedRoute == .conversations
                             ? AlohaSymbol.directMessageFilled : AlohaSymbol.directMessage,
                         isSelected: selectedRoute == .conversations,
@@ -759,11 +724,11 @@ public struct SidebarView: View {
                         unreadConversations > 0
                             ? Text(
                                 "Direct messages, \(unreadConversations) unread",
-                                comment: "Sidebar item with badge")
-                            : Text("Direct messages", comment: "Sidebar item"))
+                                bundle: .module, comment: "Sidebar item with badge")
+                            : Text("Direct messages", bundle: .module, comment: "Sidebar item"))
                 #else
                     Label {
-                        Text("Activities", comment: "Sidebar item")
+                        Text("Activities", bundle: .module, comment: "Sidebar item")
                     } icon: {
                         Image(
                             systemName: selectedRoute == .notifications
@@ -776,11 +741,11 @@ public struct SidebarView: View {
                         unreadActivities > 0
                             ? Text(
                                 "Activities, \(unreadActivities) unread",
-                                comment: "Sidebar item with badge")
-                            : Text("Activities", comment: "Sidebar item"))
+                                bundle: .module, comment: "Sidebar item with badge")
+                            : Text("Activities", bundle: .module, comment: "Sidebar item"))
 
                     Label {
-                        Text("Direct messages", comment: "Sidebar item")
+                        Text("Direct messages", bundle: .module, comment: "Sidebar item")
                     } icon: {
                         Image(
                             systemName: selectedRoute == .conversations
@@ -799,8 +764,8 @@ public struct SidebarView: View {
                         unreadConversations > 0
                             ? Text(
                                 "Direct messages, \(unreadConversations) unread",
-                                comment: "Sidebar item with badge")
-                            : Text("Direct messages", comment: "Sidebar item"))
+                                bundle: .module, comment: "Sidebar item with badge")
+                            : Text("Direct messages", bundle: .module, comment: "Sidebar item"))
                 #endif
                 row(
                     "Discover", symbol: selectedRoute == .explore ? "safari.fill" : "safari",
@@ -825,7 +790,7 @@ public struct SidebarView: View {
                 // top group, and this section is lists and collections —
                 // the things a person gathers, not where they stumble on new
                 // ones.
-                Text("Library", comment: "Sidebar section")
+                Text("Library", bundle: .module, comment: "Sidebar section")
             }
 
             #if os(macOS)
@@ -846,7 +811,7 @@ public struct SidebarView: View {
                             .tag(SidebarItem.route(route))
                         }
                     } header: {
-                        Text("Lists", comment: "Lists section")
+                        Text("Lists", bundle: .module, comment: "Lists section")
                     }
                 }
                 if !pinnedTags.isEmpty {
@@ -861,7 +826,7 @@ public struct SidebarView: View {
                             .tag(SidebarItem.route(.hashtag(tag.name)))
                         }
                     } header: {
-                        Text("Followed hashtags", comment: "Lists section")
+                        Text("Followed hashtags", bundle: .module, comment: "Lists section")
                     }
                 }
             #endif
@@ -872,11 +837,11 @@ public struct SidebarView: View {
         #if !os(macOS)
             .searchable(
                 text: $searchText, placement: .sidebar,
-                prompt: Text("Search", comment: "Sidebar search field")
+                prompt: Text("Search", bundle: .module, comment: "Sidebar search field")
             )
             .onSubmit(of: .search, submitSearch)
         #endif
-        .navigationTitle(Text("Aloha Social", comment: "App name"))
+        .navigationTitle(Text("Aloha Social", bundle: .module, comment: "App name"))
         #if os(macOS)
             .task(id: session.id) {
                 async let lists = try? session.client.decode(
@@ -902,19 +867,6 @@ public struct SidebarView: View {
                     return words.isEmpty ? nil : status.account.bestDisplayName + ": " + words
                 }
             }
-            // The server's colour, as light from the top of the sidebar: the
-            // one place the window says whose Nextcloud this is before a
-            // word of it is read.
-            .overlay(alignment: .top) {
-                LinearGradient(
-                    colors: [palette.accent.opacity(0.20), palette.accent.opacity(0)],
-                    startPoint: .top, endPoint: .bottom
-                )
-                .frame(height: 200)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-                .accessibilityHidden(true)
-            }
             // At the sidebar's foot, with the name beside the face, as on
             // iPad. In the window's toolbar the system drew it as one more
             // glass capsule beside the sidebar toggle, holding a pair of
@@ -929,19 +881,16 @@ public struct SidebarView: View {
                 .padding(.horizontal, AlohaMetrics.space3)
                 .padding(.vertical, AlohaMetrics.space2)
                 // A link or a passage dragged onto your own face starts a
-                // post with it.
+                // post with it, from this window — a drop need not make it
+                // the key window.
                 .dropDestination(for: String.self) { items, _ in
                     guard let dropped = items.first, !dropped.isEmpty else { return false }
-                    NotificationCenter.default.post(
-                        name: RouteResolver.composeRequested, object: nil,
-                        userInfo: ["draft": dropped])
+                    shellRequest(.compose(draft: dropped))
                     return true
                 }
                 .dropDestination(for: URL.self) { items, _ in
                     guard let dropped = items.first else { return false }
-                    NotificationCenter.default.post(
-                        name: RouteResolver.composeRequested, object: nil,
-                        userInfo: ["draft": dropped.absoluteString])
+                    shellRequest(.compose(draft: dropped.absoluteString))
                     return true
                 }
             }
@@ -1032,7 +981,7 @@ public struct SidebarView: View {
         _ title: String.LocalizationValue, symbol: String, route: Route, comment: StaticString
     ) -> some View {
         Label {
-            Text(String(localized: title, comment: comment))
+            Text(String(localized: title, bundle: .module, comment: comment))
         } icon: {
             #if os(macOS)
                 SidebarGlyph(symbol)
@@ -1059,12 +1008,12 @@ public struct SidebarView: View {
 
     private func title(for mode: FeedMode) -> String {
         switch mode {
-        case .home: String(localized: "My Feed", comment: "Mode title")
-        case .photos: String(localized: "Photos", comment: "Mode title")
-        case .video: String(localized: "Videos", comment: "Mode title")
-        case .shorts: String(localized: "Shorts", comment: "Mode title")
-        case .news: String(localized: "News", comment: "Mode title")
-        case .audio: String(localized: "Audio", comment: "Mode title")
+        case .home: String(localized: "My Feed", bundle: .module, comment: "Mode title")
+        case .photos: String(localized: "Photos", bundle: .module, comment: "Mode title")
+        case .video: String(localized: "Videos", bundle: .module, comment: "Mode title")
+        case .shorts: String(localized: "Shorts", bundle: .module, comment: "Mode title")
+        case .news: String(localized: "News", bundle: .module, comment: "Mode title")
+        case .audio: String(localized: "Audio", bundle: .module, comment: "Mode title")
         }
     }
 }

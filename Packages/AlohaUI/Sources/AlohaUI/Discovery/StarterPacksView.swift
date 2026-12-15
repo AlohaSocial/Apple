@@ -63,17 +63,17 @@ public struct StarterPacksView: View {
                     .padding(AlohaMetrics.space3)
             } else if packs.isEmpty && errorMessage == nil {
                 ContentUnavailableView {
-                    Text("No starter packs", comment: "Empty starter packs")
+                    Text("No starter packs", bundle: .module, comment: "Empty starter packs")
                 } description: {
                     Text(
                         "Your administrator hasn't put any together yet.",
-                        comment: "Empty starter packs detail")
+                        bundle: .module, comment: "Empty starter packs detail")
                 }
                 .padding(.top, AlohaMetrics.space6)
             }
         }
         .background(palette.background)
-        .navigationTitle(Text("Starter packs", comment: "Screen title"))
+        .navigationTitle(Text("Starter packs", bundle: .module, comment: "Screen title"))
         .task { await load() }
         .alohaRefreshable { await load() }
     }
@@ -120,7 +120,9 @@ public struct StarterPacksView: View {
                     .lineLimit(1)
             }
             HStack(spacing: AlohaMetrics.space1) {
-                Text("^[\(pack.size) account](inflect: true)", comment: "Starter pack size")
+                Text(
+                    "^[\(pack.size) account](inflect: true)", bundle: .module,
+                    comment: "Starter pack size")
                 if let topic = pack.topic {
                     Text(verbatim: "· #\(topic)")
                 }
@@ -146,12 +148,13 @@ public struct StarterPacksView: View {
         switch pack.source {
         case .bluesky:
             if let curator = pack.curator {
-                return Text("From Bluesky, by \(curator)", comment: "Starter pack origin")
+                return Text(
+                    "From Bluesky, by \(curator)", bundle: .module, comment: "Starter pack origin")
             }
-            return Text("From Bluesky", comment: "Starter pack origin")
+            return Text("From Bluesky", bundle: .module, comment: "Starter pack origin")
         case .fediverse, .other:
             if let curator = pack.curator {
-                return Text("By \(curator)", comment: "Starter pack origin")
+                return Text("By \(curator)", bundle: .module, comment: "Starter pack origin")
             }
             return nil
         case nil:

@@ -131,20 +131,20 @@ public enum UploadPreflight {
         case .needsTranscode:
             return String(
                 localized: "This will be converted before it's posted.",
-                comment: "Upload pre-flight notice")
+                bundle: .module, comment: "Upload pre-flight notice")
         case .tooLarge(_, let limit, let isVideo):
             let formatted = limit.formatted(.byteCount(style: .file))
             return isVideo
                 ? String(
                     localized: "Videos on your server have to be under \(formatted).",
-                    comment: "Upload too large")
+                    bundle: .module, comment: "Upload too large")
                 : String(
                     localized: "Images on your server have to be under \(formatted).",
-                    comment: "Upload too large")
+                    bundle: .module, comment: "Upload too large")
         case .unsupported:
             return String(
                 localized: "Your server doesn't accept this kind of file.",
-                comment: "Upload unsupported type")
+                bundle: .module, comment: "Upload unsupported type")
         }
     }
 
@@ -155,6 +155,7 @@ public enum UploadPreflight {
         return String(
             localized:
                 "This spatial photo is over your server's limit of \(formatted). Making it smaller would lose its depth, so it wasn't added.",
+            bundle: .module,
             comment: "Upload refused: a spatial (3D) photo larger than the server allows")
     }
 }
@@ -164,7 +165,45 @@ public enum UploadPreflight {
 public struct MediaPreparer: Sendable {
     private let logger = Logger(subsystem: "social.aloha.app", category: "media")
 
-    public init() {}
+    /// The longest side a picture is ever decoded at, or nil for no ceiling.
+    ///
+    /// A share extension may hold about 120 MB, and a 48-megapixel photo
+    /// decodes to nearly 200: converting one at full size for a server
+    /// without HEIC ended the extension and lost the share. There the
+    /// picture is drawn no larger than `extensionDecodeCeiling`, which keeps
+    /// a 12-megapixel photo whole. The app itself has room for the original.
+    public let decodeCeiling: CGFloat?
+
+    /// 4096 px: a 12-megapixel photo's own size, about 50 MB decoded.
+    public static let extensionDecodeCeiling: CGFloat = 4096
+
+    /// The ceiling for this process: `extensionDecodeCeiling` inside an app
+    /// extension, none in the app.
+    public static var defaultDecodeCeiling: CGFloat? {
+        Bundle.main.bundleURL.pathExtension == "appex" ? extensionDecodeCeiling : nil
+    }
+
+    public init(decodeCeiling: CGFloat? = MediaPreparer.defaultDecodeCeiling) {
+        self.decodeCeiling = decodeCeiling
+    }
+
+    /// The longest side to draw a picture at: what `quality` asks for, the
+    /// picture's own size for "original", and never above `ceiling`. Nil
+    /// when nothing is known and nothing bounds it.
+    static func decodeSize(
+        quality: Quality, longestSide: Int, ceiling: CGFloat?
+    ) -> CGFloat? {
+        let wanted = quality.maximumPixelSize ?? (longestSide > 0 ? CGFloat(longestSide) : nil)
+        guard let ceiling else { return wanted }
+        return min(wanted ?? ceiling, ceiling)
+    }
+
+    /// Whether a picture may be decoded whole, as it is stored: only when
+    /// its size is known to be within `ceiling`, or there is no ceiling.
+    static func allowsFullDecode(longestSide: Int, ceiling: CGFloat?) -> Bool {
+        guard let ceiling else { return true }
+        return longestSide > 0 && CGFloat(longestSide) <= ceiling
+    }
 
     public struct Prepared: Sendable {
         public var data: Data
@@ -219,24 +258,27 @@ public struct MediaPreparer: Sendable {
         // Always through the thumbnail call, which is the one that applies the
         // EXIF orientation: the new file carries no metadata to say which way
         // up it is, so a picture drawn as stored would arrive on its side.
-        // "Original" asks for the picture's own longest side.
-        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
-        let longestSide = max(
-            properties?[kCGImagePropertyPixelWidth] as? Int ?? 0,
-            properties?[kCGImagePropertyPixelHeight] as? Int ?? 0)
+        // "Original" asks for the picture's own longest side, up to the
+        // decode ceiling.
+        let longestSide = Self.longestSide(of: source)
         var options: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
             kCGImageSourceShouldCacheImmediately: true,
         ]
-        if let maximum = quality.maximumPixelSize ?? (longestSide > 0 ? CGFloat(longestSide) : nil)
+        if let maximum = Self.decodeSize(
+            quality: quality, longestSide: longestSide, ceiling: decodeCeiling)
         {
             options[kCGImageSourceThumbnailMaxPixelSize] = maximum
         }
 
+        // The whole picture as stored only where that fits under the ceiling:
+        // falling back to it is how an extension would decode 48 megapixels
+        // after all.
         let image =
             CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
-            ?? CGImageSourceCreateImageAtIndex(source, 0, nil)
+            ?? (Self.allowsFullDecode(longestSide: longestSide, ceiling: decodeCeiling)
+                ? CGImageSourceCreateImageAtIndex(source, 0, nil) : nil)
 
         guard let image, let output = Self.encode(image, as: format, quality: compression)
         else { return nil }
@@ -244,6 +286,14 @@ public struct MediaPreparer: Sendable {
         let base = (filename as NSString).deletingPathExtension
         return Prepared(
             data: output, filename: "\(base).\(format.fileExtension)", mimeType: format.mimeType)
+    }
+
+    /// The first picture's longest side in pixels, as stored; 0 when unknown.
+    static func longestSide(of source: CGImageSource) -> Int {
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        return max(
+            properties?[kCGImagePropertyPixelWidth] as? Int ?? 0,
+            properties?[kCGImagePropertyPixelHeight] as? Int ?? 0)
     }
 
     /// One picture as `format`, with no metadata. Nil where the device has
@@ -338,7 +388,9 @@ public struct MediaPreparer: Sendable {
     }
 
     static var couldNotPrepare: String {
-        String(localized: "That image couldn't be converted.", comment: "Upload failure")
+        String(
+            localized: "That image couldn't be converted.", bundle: .module,
+            comment: "Upload failure")
     }
 
     /// Trims and re-encodes a video. A file that cannot be brought under the
@@ -485,7 +537,13 @@ public struct MediaPreparer: Sendable {
             return Prepared(data: copy, filename: filename, mimeType: mimeType)
         }
         guard !SpatialPhoto.isSpatial(source) else { return nil }
-        if let redrawn = Self.redrawWithoutMetadata(source, type: type),
+        // A redraw decodes every frame at full size; over the ceiling a still
+        // picture is drawn smaller through `prepareImage` instead.
+        let redraws =
+            CGImageSourceGetCount(source) > 1
+            || Self.allowsFullDecode(
+                longestSide: Self.longestSide(of: source), ceiling: decodeCeiling)
+        if redraws, let redrawn = Self.redrawWithoutMetadata(source, type: type),
             !Self.carriesPersonalMetadata(redrawn)
         {
             return Prepared(data: redrawn, filename: filename, mimeType: mimeType)

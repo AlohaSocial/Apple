@@ -167,7 +167,7 @@ public final class DraftSync {
                 outcome.failures > 0
                 ? String(
                     localized: "Some drafts couldn't be synced. They'll be tried again.",
-                    comment: "Draft sync partly failed")
+                    bundle: .module, comment: "Draft sync partly failed")
                 : nil
             if outcome.changedLocally { state.revision += 1 }
             if outcome.conflicts > 0 {
@@ -177,7 +177,7 @@ public final class DraftSync {
         } catch WebDAVClient.WebDAVError.unauthorised {
             state.lastError = String(
                 localized: "Your Nextcloud connection has expired. Reconnect it in Settings.",
-                comment: "WebDAV auth failure")
+                bundle: .module, comment: "WebDAV auth failure")
         } catch is CancellationError {
             // Out of time in the background; the next sync carries on.
         } catch APIError.cancelled {
@@ -186,7 +186,7 @@ public final class DraftSync {
             logger.error("draft sync failed: \(String(describing: error), privacy: .private)")
             state.lastError = String(
                 localized: "Drafts couldn't be synced with your Nextcloud. They'll be tried again.",
-                comment: "Draft sync failed")
+                bundle: .module, comment: "Draft sync failed")
         }
         state.isSyncing = false
         states[id] = state

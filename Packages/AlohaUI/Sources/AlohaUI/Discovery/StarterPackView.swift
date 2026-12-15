@@ -57,14 +57,18 @@ public struct StarterPackView: View {
                         // and where it lives.
                         if let curator = pack.curator {
                             HStack(spacing: AlohaMetrics.space1) {
-                                Text("Put together by \(curator)", comment: "Starter pack curator")
+                                Text(
+                                    "Put together by \(curator)", bundle: .module,
+                                    comment: "Starter pack curator")
                                 if let url = pack.url {
                                     // Another server's address, checked like
                                     // a link in a post (`LinkOpening`).
                                     Button {
                                         LinkOpening.open(url, with: openURL)
                                     } label: {
-                                        Text("See it there", comment: "Starter pack origin link")
+                                        Text(
+                                            "See it there", bundle: .module,
+                                            comment: "Starter pack origin link")
                                     }
                                     .buttonStyle(.borderless)
                                 }
@@ -95,7 +99,7 @@ public struct StarterPackView: View {
                 } header: {
                     Text(
                         "^[\(pack.accounts.count) account](inflect: true)",
-                        comment: "Starter pack section")
+                        bundle: .module, comment: "Starter pack section")
                 }
 
                 if !unresolved.isEmpty {
@@ -109,15 +113,15 @@ public struct StarterPackView: View {
                         Button {
                             Task { await load() }
                         } label: {
-                            Text("Try again", comment: "Starter pack retry action")
+                            Text("Try again", bundle: .module, comment: "Starter pack retry action")
                         }
                         .listRowBackground(palette.background)
                     } header: {
-                        Text("Not here yet", comment: "Starter pack section")
+                        Text("Not here yet", bundle: .module, comment: "Starter pack section")
                     } footer: {
                         Text(
                             "Your server is fetching these accounts in the background; they'll be here next time. One whose server doesn't answer stays listed.",
-                            comment: "Starter pack unresolved footer")
+                            bundle: .module, comment: "Starter pack unresolved footer")
                     }
                 }
             } else if isLoading {
@@ -134,7 +138,8 @@ public struct StarterPackView: View {
         .listStyle(.plain)
         .alohaGround(palette)
         .navigationTitle(
-            pack.map { Text($0.name) } ?? Text("Starter pack", comment: "Screen title")
+            pack.map { Text($0.name) }
+                ?? Text("Starter pack", bundle: .module, comment: "Screen title")
         )
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
@@ -166,15 +171,17 @@ public struct StarterPackView: View {
             HStack(spacing: AlohaMetrics.space2) {
                 if isFollowing {
                     ProgressView().controlSize(.small)
-                    Text("Following everyone…", comment: "Starter pack action in progress")
+                    Text(
+                        "Following everyone…", bundle: .module,
+                        comment: "Starter pack action in progress")
                 } else if let followedCount {
                     Image(systemName: "checkmark")
                     Text(
                         "Now following ^[\(followedCount) account](inflect: true)",
-                        comment: "Starter pack action done")
+                        bundle: .module, comment: "Starter pack action done")
                 } else {
                     Image(systemName: "person.badge.plus")
-                    Text("Follow everyone", comment: "Starter pack action")
+                    Text("Follow everyone", bundle: .module, comment: "Starter pack action")
                 }
             }
             .font(.subheadline.weight(.semibold))

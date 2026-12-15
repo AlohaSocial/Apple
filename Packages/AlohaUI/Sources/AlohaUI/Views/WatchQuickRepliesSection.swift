@@ -30,7 +30,9 @@ import SwiftUI
                 Section {
                     ForEach($phrases) { $phrase in
                         TextField(text: $phrase.text) {
-                            Text("Quick reply", comment: "Placeholder for a watch quick reply")
+                            Text(
+                                "Quick reply", bundle: .module,
+                                comment: "Placeholder for a watch quick reply")
                         }
                     }
                     .onDelete { phrases.remove(atOffsets: $0) }
@@ -40,7 +42,9 @@ import SwiftUI
                             phrases.append(Phrase(text: ""))
                         } label: {
                             Label {
-                                Text("Add a quick reply", comment: "Settings button")
+                                Text(
+                                    "Add a quick reply", bundle: .module, comment: "Settings button"
+                                )
                             } icon: {
                                 Image(systemName: "plus")
                             }
@@ -50,15 +54,17 @@ import SwiftUI
                         Button {
                             restoreSuggestions()
                         } label: {
-                            Text("Use the suggested replies", comment: "Settings button")
+                            Text(
+                                "Use the suggested replies", bundle: .module,
+                                comment: "Settings button")
                         }
                     }
                 } header: {
-                    Text("Apple Watch quick replies", comment: "Settings section")
+                    Text("Apple Watch quick replies", bundle: .module, comment: "Settings section")
                 } footer: {
                     Text(
                         "Up to \(WatchQuickReplies.limit) short replies, shown above the reply field on your Apple Watch. Tapping one puts it in the reply; it is sent when you tap Send.",
-                        comment: "Explanation of the watch quick replies setting")
+                        bundle: .module, comment: "Explanation of the watch quick replies setting")
                 }
                 // Typing changes the list a letter at a time; the watch gets
                 // it once the typing pauses, not at every keystroke.

@@ -30,7 +30,6 @@ public struct ComposerView: View {
     #if os(macOS)
         /// Whether the post is shown as it will read, under the editor.
         @State var isShowingPreview = false
-        @Environment(\.alohaTranslucentWindow) var isOnGlass
     #endif
     @State var pickedItems: [PhotosPickerItem] = []
     @State var isShowingSchedule = false
@@ -56,6 +55,8 @@ public struct ComposerView: View {
     /// the draft saved — so the disappearance that follows is not mistaken
     /// for one that would lose the words.
     @State private var didFinish = false
+    /// The save waiting for the typing to pause (`scheduleAutosave`).
+    @State private var autosave: Task<Void, Never>?
     @State var selection: TextSelection?
     @State var isShowingImagePlayground = false
     /// Why "Share what's playing" inserted nothing, until it is tried again.
@@ -187,7 +188,7 @@ public struct ComposerView: View {
                         isShowingPollEditor = true
                     } label: {
                         Label {
-                            Text("Edit poll", comment: "Composer action")
+                            Text("Edit poll", bundle: .module, comment: "Composer action")
                         } icon: {
                             // Post is greyed out by a poll the server would
                             // refuse; this says where to look.
@@ -203,14 +204,7 @@ public struct ComposerView: View {
                 toolbar
                 if host?.showsInlineActions == true { inlineActions }
             }
-            #if os(macOS)
-                // On the Mac the composer is a sheet of glass where the
-                // window is translucent: the ground thins so what is behind
-                // the window comes through it.
-                .background(palette.background.opacity(isOnGlass ? 0.5 : 1))
-            #else
-                .background(palette.background)
-            #endif
+            .background(palette.background)
             .sensoryFeedback(.success, trigger: didSend)
             #if !os(watchOS)
                 // A picture or a video dragged in from Photos, Files or
@@ -243,7 +237,9 @@ public struct ComposerView: View {
                 }
             }
             .alert(
-                Text("Some media has no description", comment: "Alt text warning title"),
+                Text(
+                    "Some media has no description", bundle: .module,
+                    comment: "Alt text warning title"),
                 isPresented: $model.isShowingAltTextWarning
             ) {
                 altTextCoachActions
@@ -253,10 +249,11 @@ public struct ComposerView: View {
                 if model.attachmentsAwaitingReview.isEmpty {
                     Text(
                         "Descriptions let people using a screen reader know what you posted. You can switch this reminder off in Settings.",
-                        comment: "Alt text warning detail")
+                        bundle: .module, comment: "Alt text warning detail")
                 } else {
                     Text(
                         "Suggested descriptions are added only once you accept them. Check each one says what matters in the photo.",
+                        bundle: .module,
                         comment: "Alt text warning detail when suggestions wait for review")
                 }
             }
@@ -273,13 +270,15 @@ public struct ComposerView: View {
             .sheet(isPresented: $isShowingPollEditor) {
                 NavigationStack {
                     ScrollView { pollEditor }
-                        .navigationTitle(Text("Poll", comment: "Poll editor title"))
+                        .navigationTitle(
+                            Text("Poll", bundle: .module, comment: "Poll editor title")
+                        )
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button {
                                     isShowingPollEditor = false
                                 } label: {
-                                    Text("Done", comment: "Sheet action")
+                                    Text("Done", bundle: .module, comment: "Sheet action")
                                 }
                             }
                             ToolbarItem(placement: .cancellationAction) {
@@ -287,7 +286,9 @@ public struct ComposerView: View {
                                     model.pollOptions = []
                                     isShowingPollEditor = false
                                 } label: {
-                                    Text("Remove poll", comment: "Poll editor action")
+                                    Text(
+                                        "Remove poll", bundle: .module,
+                                        comment: "Poll editor action")
                                 }
                             }
                         }
@@ -307,7 +308,7 @@ public struct ComposerView: View {
                             Button {
                                 isShowingDrafts = false
                             } label: {
-                                Text("Cancel", comment: "Sheet action")
+                                Text("Cancel", bundle: .module, comment: "Sheet action")
                             }
                         }
                     }
@@ -327,30 +328,30 @@ public struct ComposerView: View {
             // looked at it, and the person should hear that rather than watch
             // it vanish (the server's own rule for its review queue).
             .alert(
-                Text("Waiting for review", comment: "Held for review title"),
+                Text("Waiting for review", bundle: .module, comment: "Held for review title"),
                 isPresented: $isShowingHeldNotice
             ) {
                 Button {
                     finish(.posted)
                 } label: {
-                    Text("OK", comment: "Held for review action")
+                    Text("OK", bundle: .module, comment: "Held for review action")
                 }
             } message: {
                 Text(
                     "Your post is with a moderator and will appear once it has been looked at. Until then it is on your profile, under Drafts.",
-                    comment: "Held for review detail")
+                    bundle: .module, comment: "Held for review detail")
             }
             // A scheduled post is a success with nothing to show for it yet,
             // so the composer says when it will go out and where to find it
             // rather than vanishing as if the post were already up.
             .alert(
-                Text("Scheduled", comment: "Scheduled post confirmation title"),
+                Text("Scheduled", bundle: .module, comment: "Scheduled post confirmation title"),
                 isPresented: $isShowingScheduledNotice
             ) {
                 Button {
                     finish(.posted)
                 } label: {
-                    Text("OK", comment: "Scheduled post confirmation action")
+                    Text("OK", bundle: .module, comment: "Scheduled post confirmation action")
                 }
             } message: {
                 if let date = model.scheduledFor {
@@ -360,6 +361,7 @@ public struct ComposerView: View {
                         \(date.formatted(.dateTime.weekday().day().month().hour().minute())). \
                         You can change or cancel it on your profile, under Drafts.
                         """,
+                        bundle: .module,
                         comment: "Scheduled post confirmation. The argument is a date and time.")
                 }
             }
@@ -483,21 +485,50 @@ public struct ComposerView: View {
         // iOS can end an app it has put in the background without another
         // word, and then `onDisappear` never comes. What was written is saved
         // on the way out instead — already at inactive, which leaves time for
-        // the store to write — and closing normally later replaces that save.
+        // the store to write, and with the system asked for the time to
+        // finish — and closing normally later replaces that save.
         .onChange(of: scenePhase) { _, phase in
             guard phase != .active, !didFinish else { return }
-            Task { await model.preserveDraft() }
+            let model = model
+            ExpiringActivity.run("Saving the draft") { await model.preserveDraft() }
+        }
+        .onChange(of: model.draftSnapshot) { before, after in
+            // Another id is another draft put in the composer, not an edit:
+            // it is saved already, as it was left.
+            guard before.id == after.id else { return }
+            scheduleAutosave()
         }
         // Every way out that is not Post or Cancel — the shell replacing the
         // sheet, the account changing underneath it, a window closing — still
         // keeps what was written.
         .onDisappear {
+            autosave?.cancel()
+            OpenComposers.forget(model)
             guard !didFinish else { return }
             UploadActivityController.shared.cancel()
             Task {
                 await model.saveDraftIfNeeded()
                 await model.saveDraftWhenUploadsSettle()
             }
+        }
+    }
+
+    /// How long the typing has to pause before what was written is saved.
+    static let autosaveDelay = Duration.seconds(2)
+
+    /// Saves the draft a moment after the last change, so that what was
+    /// written survives a crash, the process being ended, or a quit that
+    /// does not wait for the save on closing. By the composer's own draft
+    /// id, so each save replaces the last rather than adding a draft, and
+    /// none once the post is out (`ComposerModel.preserveDraft`).
+    private func scheduleAutosave() {
+        autosave?.cancel()
+        guard !didFinish else { return }
+        let model = model
+        autosave = Task {
+            try? await Task.sleep(for: Self.autosaveDelay)
+            guard !Task.isCancelled, !didFinish else { return }
+            await model.preserveDraft()
         }
     }
 
@@ -516,6 +547,8 @@ public struct ComposerView: View {
     private func open(_ draft: DraftSnapshot) async {
         isShowingDrafts = false
         let previous = model
+        autosave?.cancel()
+        OpenComposers.forget(previous)
         await previous.saveDraftIfNeeded()
         let next = ComposerModel(session: previous.session, draft: draft)
         // A selection is a range in the old text, meaningless in the new.
@@ -542,13 +575,13 @@ public struct ComposerView: View {
             Button {
                 model.reviewSuggestions()
             } label: {
-                Text("Review suggestions", comment: "Alt text warning action")
+                Text("Review suggestions", bundle: .module, comment: "Alt text warning action")
             }
         } else if let attachment = model.firstUndescribedAttachment {
             Button {
                 model.editDescription(of: attachment)
             } label: {
-                Text("Add a description", comment: "Alt text warning action")
+                Text("Add a description", bundle: .module, comment: "Alt text warning action")
             }
         }
         // Suggestions, not descriptions: nothing is sent from here. What the
@@ -561,17 +594,17 @@ public struct ComposerView: View {
             Button {
                 Task { await model.describeAllImages(environment: environment) }
             } label: {
-                Text("Describe on this device", comment: "Alt text warning action")
+                Text("Describe on this device", bundle: .module, comment: "Alt text warning action")
             }
         }
         Button {
             Task { await send(skippingAltTextCheck: true) }
         } label: {
-            Text("Post anyway", comment: "Alt text warning action")
+            Text("Post anyway", bundle: .module, comment: "Alt text warning action")
         }
         Button(role: .cancel) {
         } label: {
-            Text("Not now", comment: "Alt text warning action")
+            Text("Not now", bundle: .module, comment: "Alt text warning action")
         }
     }
 
@@ -592,6 +625,8 @@ public struct ComposerView: View {
     /// (a share extension), otherwise the sheet's.
     private func finish(_ outcome: ComposerOutcome) {
         didFinish = true
+        autosave?.cancel()
+        OpenComposers.forget(model)
         if let host {
             host.finish(outcome)
         } else {
@@ -605,7 +640,7 @@ public struct ComposerView: View {
         Button {
             close()
         } label: {
-            Text("Cancel", comment: "Composer action")
+            Text("Cancel", bundle: .module, comment: "Composer action")
                 .foregroundStyle(palette.label)
         }
         .keyboardShortcut(.cancelAction)
@@ -618,7 +653,7 @@ public struct ComposerView: View {
             if model.isPosting {
                 ProgressView()
             } else {
-                Text("Post", comment: "Composer action")
+                Text("Post", bundle: .module, comment: "Composer action")
                     .font(.subheadline.weight(.semibold))
             }
         }

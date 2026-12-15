@@ -46,7 +46,12 @@ public struct ReadMessagesIntent: AppIntent {
         let conversations = try await context.client.decode(
             LossyArray<Conversation>.self, from: Endpoint.timelines.conversations(limit: 20)
         ).elements
-        let unread = SpokenMessages.unread(conversations)
+        // A message a hide filter covers is not read out; direct messages
+        // are read in the thread context, which Mastodon calls
+        // "Conversations".
+        let unread = SpokenMessages.unread(conversations).filter { conversation in
+            conversation.lastStatus.map { context.decision(for: $0, in: .thread) } != .hide
+        }
         guard !unread.isEmpty else {
             return .result(
                 value: [],
@@ -56,9 +61,11 @@ public struct ReadMessagesIntent: AppIntent {
                         comment: "Siri answer when no direct message is unread")))
         }
         let read = Array(unread.prefix(min(max(count, 1), SpokenMessages.maximumCount)))
-        let spoken = SpokenMessages.summary(of: read)
+        let spoken = SpokenMessages.summary(of: read) {
+            context.filterWarning(for: $0, in: .thread)
+        }
         return .result(
-            value: read.compactMap { $0.lastStatus.map(PostEntity.init) },
+            value: read.compactMap { $0.lastStatus.flatMap { context.entity($0, in: .thread) } },
             dialog: IntentDialog(
                 full: LocalizedStringResource(
                     "^[\(unread.count) unread conversation](inflect: true). \(spoken)",
@@ -86,10 +93,15 @@ nonisolated enum SpokenMessages {
             }
     }
 
-    static func summary(of conversations: [Conversation]) -> String {
+    /// - Parameter filterWarning: the name of the warn filter that matched
+    ///   a message, said in its place.
+    static func summary(
+        of conversations: [Conversation], filterWarning: (Status) -> String? = { _ in nil }
+    ) -> String {
         conversations.compactMap { conversation in
             conversation.lastStatus.map { status in
-                "\(status.account.bestDisplayName): \(SpokenPosts.text(of: status))"
+                let text = SpokenPosts.text(of: status, filterWarning: filterWarning(status))
+                return "\(status.account.bestDisplayName): \(text)"
             }
         }.joined(separator: " … ")
     }

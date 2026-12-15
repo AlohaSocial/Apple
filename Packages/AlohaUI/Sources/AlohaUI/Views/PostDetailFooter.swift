@@ -89,7 +89,7 @@ struct PostDetailFooter: View {
                 if let editedAt = displayed.editedAt {
                     Text(
                         "Edited \(PostAge.absolute(editedAt))",
-                        comment: "When the focused post was last edited")
+                        bundle: .module, comment: "When the focused post was last edited")
                 }
 
                 if showsCounts {
@@ -119,11 +119,15 @@ struct PostDetailFooter: View {
                 // The sender's app names its own website, and so its scheme.
                 LinkOpening.open(website, with: openURL)
             } label: {
-                Text("via \(application.name)", comment: "The app a post was written with")
+                Text(
+                    "via \(application.name)", bundle: .module,
+                    comment: "The app a post was written with")
             }
             .buttonStyle(.borderless)
         } else {
-            Text("via \(application.name)", comment: "The app a post was written with")
+            Text(
+                "via \(application.name)", bundle: .module,
+                comment: "The app a post was written with")
         }
     }
 
@@ -135,12 +139,14 @@ struct PostDetailFooter: View {
                 "quote.bubble",
                 text: Text(
                     "^[\(count) quote](inflect: true)",
-                    comment: "Quote count on an opened post"))
+                    bundle: .module, comment: "Quote count on an opened post"))
         }
         .buttonStyle(.plain)
         .foregroundStyle(palette.tertiaryLabel)
         .accessibilityHint(
-            Text("Shows the posts quoting this one", comment: "Hint for the quotes number"))
+            Text(
+                "Shows the posts quoting this one", bundle: .module,
+                comment: "Hint for the quotes number"))
     }
 
     /// A federated video's thumbs-down, which nothing can cast from here.
@@ -154,7 +160,7 @@ struct PostDetailFooter: View {
             "hand.thumbsdown",
             text: Text(
                 "^[\(count) dislike](inflect: true) elsewhere",
-                comment: "Read-only dislike count on a federated video"))
+                bundle: .module, comment: "Read-only dislike count on a federated video"))
     }
 
     /// Who read it: only the author's own posts carry a value.
@@ -163,7 +169,7 @@ struct PostDetailFooter: View {
             "eye",
             text: Text(
                 "^[\(count) view](inflect: true)",
-                comment: "View count on your own post"))
+                bundle: .module, comment: "View count on your own post"))
     }
 
     private func statisticLabel(_ symbol: String, text: Text) -> some View {
@@ -190,10 +196,12 @@ struct PostDetailFooter: View {
                 .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
-        .accessibilityLabel(Text("More actions", comment: "Status action"))
+        .accessibilityLabel(Text("More actions", bundle: .module, comment: "Status action"))
         .accessibilityInputLabels([
-            Text("More actions", comment: "Status action"),
-            Text("More", comment: "Voice Control name for the post's More actions menu"),
+            Text("More actions", bundle: .module, comment: "Status action"),
+            Text(
+                "More", bundle: .module,
+                comment: "Voice Control name for the post's More actions menu"),
         ])
     }
 }

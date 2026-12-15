@@ -28,8 +28,8 @@ app, not one timeline that renders all four badly.**
 - Nextcloud-specific extensions are allowed and encouraged, but every one of
   them must be behind a capability flag, and the app must be fully usable with
   every flag off.
-- Onboarding names Nextcloud first and explains what it is. Other
-  servers are equally reachable, one field away.
+- The sign-in screen names Nextcloud first and explains what a server is.
+  Other servers are equally reachable, in the same field.
 
 ## 3. Platforms
 
@@ -93,7 +93,7 @@ Full treatment in [06-media-modes.md](06-media-modes.md).
 
 - **No account creation.** Nextcloud's client API cannot create an
   account (`registrations: false` always) and Mastodon sign-up flows differ per
-  server. Onboarding links out to the server's own sign-up page.
+  server. The sign-in screen says accounts are created on the server.
 - **No instance administration console.** Nextcloud serves a full admin
   API; its *moderation* half — the reports queue, silencing and suspending an
   account, and what may trend — is in scope and described in

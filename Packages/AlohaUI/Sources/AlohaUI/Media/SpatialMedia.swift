@@ -55,6 +55,7 @@
                         if isMakingScene {
                             Text(
                                 "Making a spatial scene…",
+                                bundle: .module,
                                 comment: "Shown while a flat photo is turned into a 3D scene"
                             )
                             .font(.callout)
@@ -68,7 +69,8 @@
             .accessibilityLabel(
                 accessibilityText.map { Text(verbatim: $0) }
                     ?? Text(
-                        "Photo", comment: "Accessibility label for a picture without a description")
+                        "Photo", bundle: .module,
+                        comment: "Accessibility label for a picture without a description")
             )
             .accessibilityAddTraits(.isImage)
             .task(id: TaskKey(file: file, depth: depth)) { await present() }

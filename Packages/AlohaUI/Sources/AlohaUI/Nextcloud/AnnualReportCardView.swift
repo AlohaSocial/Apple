@@ -66,7 +66,7 @@ struct AnnualReportCardView: View {
     private var opening: some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space4) {
             Spacer(minLength: 0)
-            Text("Your year", comment: "Annual report opening card title")
+            Text("Your year", bundle: .module, comment: "Annual report opening card title")
                 .font(.system(.title3, design: .rounded, weight: .semibold))
                 .foregroundStyle(palette.secondaryLabel)
             Text(verbatim: String(report.year))
@@ -88,16 +88,22 @@ struct AnnualReportCardView: View {
             Spacer(minLength: 0)
             bigFigure(
                 Text(report.data.totalStatuses, format: .number),
-                Text("posts written", comment: "Annual report figure, under a big number"))
+                Text(
+                    "posts written", bundle: .module,
+                    comment: "Annual report figure, under a big number"))
             if showsCounts, report.data.totalFollowers > 0 {
                 bigFigure(
                     Text(report.data.totalFollowers, format: .number),
-                    Text("new followers", comment: "Annual report figure, under a big number"))
+                    Text(
+                        "new followers", bundle: .module,
+                        comment: "Annual report figure, under a big number"))
             }
             if let busiest = report.data.busiestMonth {
                 bigFigure(
                     Text(AnnualReportView.monthName(busiest.month, short: false)),
-                    Text("was your busiest month", comment: "Annual report figure, under a month"))
+                    Text(
+                        "was your busiest month", bundle: .module,
+                        comment: "Annual report figure, under a month"))
             }
             Spacer(minLength: 0)
         }
@@ -121,17 +127,18 @@ struct AnnualReportCardView: View {
     private var months: some View {
         let series = report.data.timeSeries.sorted { $0.month < $1.month }
         return VStack(alignment: .leading, spacing: AlohaMetrics.space4) {
-            Text("Month by month", comment: "Annual report section")
+            Text("Month by month", bundle: .module, comment: "Annual report section")
                 .font(.system(.title2, design: .rounded, weight: .bold))
                 .foregroundStyle(palette.label)
             Chart {
                 ForEach(series) { month in
                     BarMark(
                         x: .value(
-                            String(localized: "Month", comment: "Chart axis"),
+                            String(localized: "Month", bundle: .module, comment: "Chart axis"),
                             AnnualReportView.monthName(month.month)),
                         y: .value(
-                            String(localized: "Posts", comment: "Chart axis"), month.statuses)
+                            String(localized: "Posts", bundle: .module, comment: "Chart axis"),
+                            month.statuses)
                     )
                     .foregroundStyle(palette.accent)
                     .cornerRadius(3)
@@ -139,10 +146,12 @@ struct AnnualReportCardView: View {
             }
             .chartYAxis { AxisMarks(position: .leading) }
             .frame(minHeight: 180, maxHeight: 320)
-            .accessibilityLabel(Text("Posts per month", comment: "Annual report chart"))
+            .accessibilityLabel(
+                Text("Posts per month", bundle: .module, comment: "Annual report chart"))
             if let busiest = report.data.busiestMonth {
                 Text(
                     "Most of it in \(AnnualReportView.monthName(busiest.month, short: false)).",
+                    bundle: .module,
                     comment: "Annual report chart caption; the argument is a month name"
                 )
                 .font(.system(.body, design: .rounded))
@@ -154,7 +163,7 @@ struct AnnualReportCardView: View {
 
     private func hashtagList(_ hashtags: [AnnualHashtag]) -> some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
-            Text("What you wrote about", comment: "Annual report section")
+            Text("What you wrote about", bundle: .module, comment: "Annual report section")
                 .font(.system(.title2, design: .rounded, weight: .bold))
                 .foregroundStyle(palette.label)
             ForEach(hashtags) { hashtag in
@@ -174,7 +183,7 @@ struct AnnualReportCardView: View {
             Spacer(minLength: AlohaMetrics.space2)
             Text(
                 "^[\(hashtag.count) post](inflect: true)",
-                comment: "Annual report: how many posts used a hashtag"
+                bundle: .module, comment: "Annual report: how many posts used a hashtag"
             )
             .font(AlohaType.meta)
             .monospacedDigit()
@@ -190,7 +199,7 @@ struct AnnualReportCardView: View {
 
     private func bestPosts(_ posts: [AnnualReportStory.BestPost]) -> some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space4) {
-            Text("How far they went", comment: "Annual report section")
+            Text("How far they went", bundle: .module, comment: "Annual report section")
                 .font(.system(.title2, design: .rounded, weight: .bold))
                 .foregroundStyle(palette.label)
             ForEach(posts, id: \.status.id) { post in
@@ -233,13 +242,13 @@ struct AnnualReportCardView: View {
             Spacer(minLength: 0)
             Text(
                 "That was \(String(report.year)).",
-                comment: "Annual report closing card; the argument is a year"
+                bundle: .module, comment: "Annual report closing card; the argument is a year"
             )
             .font(.system(.largeTitle, design: .rounded, weight: .heavy))
             .foregroundStyle(palette.label)
             Text(
                 "Thank you for writing, reading and passing things on.",
-                comment: "Annual report closing card detail"
+                bundle: .module, comment: "Annual report closing card detail"
             )
             .font(.system(.title3, design: .rounded))
             .foregroundStyle(palette.secondaryLabel)
@@ -250,9 +259,9 @@ struct AnnualReportCardView: View {
 
     static func kindTitle(_ kind: AnnualReportStory.BestPost.Kind) -> Text {
         switch kind {
-        case .boosted: Text("Boosted most", comment: "Annual report best post")
-        case .replied: Text("Most replied to", comment: "Annual report best post")
-        case .favourited: Text("Liked most", comment: "Annual report best post")
+        case .boosted: Text("Boosted most", bundle: .module, comment: "Annual report best post")
+        case .replied: Text("Most replied to", bundle: .module, comment: "Annual report best post")
+        case .favourited: Text("Liked most", bundle: .module, comment: "Annual report best post")
         }
     }
 }

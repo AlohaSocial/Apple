@@ -50,7 +50,7 @@ import SwiftUI
                     Button {
                         openWindow(id: AlohaWindow.settings)
                     } label: {
-                        Text("Settings…", comment: "Menu item")
+                        Text("Settings…", bundle: .module, comment: "Menu item")
                     }
                     .keyboardShortcut(",", modifiers: .command)
                 }
@@ -68,14 +68,14 @@ import SwiftUI
                 Button {
                     compose()
                 } label: {
-                    Text("New Post", comment: "Menu item")
+                    Text("New Post", bundle: .module, comment: "Menu item")
                 }
                 .keyboardShortcut("n", modifiers: .command)
 
                 Button {
                     openWindow(id: AlohaWindow.main)
                 } label: {
-                    Text("New Window", comment: "Menu item")
+                    Text("New Window", bundle: .module, comment: "Menu item")
                 }
                 .keyboardShortcut("n", modifiers: [.command, .option])
 
@@ -87,6 +87,7 @@ import SwiftUI
                     } label: {
                         Text(
                             "Open Link…",
+                            bundle: .module,
                             comment: "Menu item: open a post or a profile by its address")
                     }
                     .keyboardShortcut("l", modifiers: .command)
@@ -101,19 +102,23 @@ import SwiftUI
                     Button {
                         openWindow(id: AlohaWindow.mini)
                     } label: {
-                        Text("Mini Timeline", comment: "Menu item: a small floating timeline")
+                        Text(
+                            "Mini Timeline", bundle: .module,
+                            comment: "Menu item: a small floating timeline")
                     }
                     // Not ⌥⌘M, which is the system's Minimize All.
                     .keyboardShortcut("m", modifiers: [.command, .shift])
                 }
             #endif
 
-            CommandMenu(Text("Go", comment: "Menu title")) {
+            CommandMenu(Text("Go", bundle: .module, comment: "Menu title")) {
                 #if os(macOS)
                     Button {
                         shell?.jump()
                     } label: {
-                        Text("Go to…", comment: "Menu item: opens the command palette")
+                        Text(
+                            "Go to…", bundle: .module,
+                            comment: "Menu item: opens the command palette")
                     }
                     .keyboardShortcut("k", modifiers: .command)
                     .disabled(shell == nil)
@@ -123,7 +128,7 @@ import SwiftUI
                 Button {
                     shell?.back()
                 } label: {
-                    Text("Back", comment: "Menu item")
+                    Text("Back", bundle: .module, comment: "Menu item")
                 }
                 .keyboardShortcut("[", modifiers: .command)
                 .disabled(shell?.canGoBack != true)
@@ -133,7 +138,7 @@ import SwiftUI
                 Button {
                     open(.timeline(.home()))
                 } label: {
-                    Text("My Feed", comment: "Menu item")
+                    Text("My Feed", bundle: .module, comment: "Menu item")
                 }
                 .keyboardShortcut("h", modifiers: [.command, .shift])
 
@@ -149,7 +154,7 @@ import SwiftUI
                     // The toolbar's field, where the window has one.
                     if let shell { shell.search() } else { open(.search(query: nil)) }
                 } label: {
-                    Text("Search", comment: "Menu item")
+                    Text("Search", bundle: .module, comment: "Menu item")
                 }
                 .keyboardShortcut("f", modifiers: .command)
             }
@@ -166,7 +171,7 @@ import SwiftUI
                     Button {
                         shell?.showShortcuts()
                     } label: {
-                        Text("Keyboard Shortcuts", comment: "Menu item")
+                        Text("Keyboard Shortcuts", bundle: .module, comment: "Menu item")
                     }
                     .keyboardShortcut("/", modifiers: .command)
                     .disabled(shell == nil)
@@ -176,7 +181,7 @@ import SwiftUI
                 if let discussions = URL(string: "https://github.com/AlohaSocial/Apple/discussions")
                 {
                     Link(destination: discussions) {
-                        Text("Aloha Social on GitHub", comment: "Menu item")
+                        Text("Aloha Social on GitHub", bundle: .module, comment: "Menu item")
                     }
                 }
             }
@@ -210,11 +215,11 @@ import SwiftUI
             /// the composer is still a "j".
             @CommandsBuilder
             private var timelineCommands: some Commands {
-                CommandMenu(Text("Timeline", comment: "Menu title")) {
+                CommandMenu(Text("Timeline", bundle: .module, comment: "Menu title")) {
                     Button {
                         refresh?()
                     } label: {
-                        Text("Refresh", comment: "Menu item")
+                        Text("Refresh", bundle: .module, comment: "Menu item")
                     }
                     .keyboardShortcut("r", modifiers: .command)
                     .disabled(refresh == nil)
@@ -224,7 +229,7 @@ import SwiftUI
                     Button {
                         timeline?.move(1)
                     } label: {
-                        Text("Next Post", comment: "Menu item")
+                        Text("Next Post", bundle: .module, comment: "Menu item")
                     }
                     .singleKey("j")
                     .disabled(timeline == nil)
@@ -232,7 +237,7 @@ import SwiftUI
                     Button {
                         timeline?.move(-1)
                     } label: {
-                        Text("Previous Post", comment: "Menu item")
+                        Text("Previous Post", bundle: .module, comment: "Menu item")
                     }
                     .singleKey("k")
                     .disabled(timeline == nil)
@@ -240,16 +245,16 @@ import SwiftUI
                     Divider()
 
                     postAction(.favourite, key: "l", modifiers: []) {
-                        Text("Like", comment: "Menu item: the post in focus")
+                        Text("Like", bundle: .module, comment: "Menu item: the post in focus")
                     }
                     postAction(.boost, key: "b", modifiers: []) {
-                        Text("Boost", comment: "Menu item: the post in focus")
+                        Text("Boost", bundle: .module, comment: "Menu item: the post in focus")
                     }
                     postAction(.reply, key: "r", modifiers: []) {
-                        Text("Reply", comment: "Menu item: the post in focus")
+                        Text("Reply", bundle: .module, comment: "Menu item: the post in focus")
                     }
                     postAction(.open, key: "o", modifiers: []) {
-                        Text("Open Post", comment: "Menu item: the post in focus")
+                        Text("Open Post", bundle: .module, comment: "Menu item: the post in focus")
                     }
                 }
             }
@@ -265,12 +270,16 @@ import SwiftUI
                     Toggle(isOn: $showsDeck) {
                         Text(
                             "Show Columns",
+                            bundle: .module,
                             comment: "Menu item: My Feed, Activities and Local side by side")
                     }
-                    .keyboardShortcut("d", modifiers: [.command, .control])
+                    // Not ⌃⌘D, the system's Look Up, which a menu item on it
+                    // took away from every text field in the app.
+                    .keyboardShortcut("c", modifiers: [.command, .control])
                     Toggle(isOn: $showsContextColumn) {
                         Text(
                             "Show Trends",
+                            bundle: .module,
                             comment: "Menu item: the column of trends beside the feed")
                     }
                     .keyboardShortcut("t", modifiers: [.command, .control])
@@ -281,7 +290,7 @@ import SwiftUI
                     Button {
                         refresh?()
                     } label: {
-                        Text("Refresh", comment: "Menu item")
+                        Text("Refresh", bundle: .module, comment: "Menu item")
                     }
                     .keyboardShortcut("r", modifiers: .command)
                     .disabled(refresh == nil)
@@ -291,21 +300,22 @@ import SwiftUI
                     Button {
                         textSizeStep = 0
                     } label: {
-                        Text("Actual Size", comment: "Menu item: text size")
+                        Text("Actual Size", bundle: .module, comment: "Menu item: text size")
                     }
                     .keyboardShortcut("0", modifiers: .command)
                     .disabled(textSizeStep == 0)
                     Button {
-                        textSizeStep = min(textSizeStep + 1, MacTextSize.steps.upperBound)
+                        textSizeStep = MacTextSize.bigger(than: textSizeStep)
                     } label: {
-                        Text("Bigger", comment: "Menu item: text size")
+                        Text("Bigger", bundle: .module, comment: "Menu item: text size")
                     }
+                    // ⌘= too, where "+" takes Shift (`MacTextSize.isBiggerAlias`).
                     .keyboardShortcut("+", modifiers: .command)
                     .disabled(textSizeStep >= MacTextSize.steps.upperBound)
                     Button {
-                        textSizeStep = max(textSizeStep - 1, MacTextSize.steps.lowerBound)
+                        textSizeStep = MacTextSize.smaller(than: textSizeStep)
                     } label: {
-                        Text("Smaller", comment: "Menu item: text size")
+                        Text("Smaller", bundle: .module, comment: "Menu item: text size")
                     }
                     .keyboardShortcut("-", modifiers: .command)
                     .disabled(textSizeStep <= MacTextSize.steps.lowerBound)
@@ -318,39 +328,45 @@ import SwiftUI
             /// as in every reading app on the Mac, so Reply is ⇧⌘R.
             @CommandsBuilder
             private var postCommands: some Commands {
-                CommandMenu(Text("Post", comment: "Menu title")) {
+                CommandMenu(Text("Post", bundle: .module, comment: "Menu title")) {
                     postAction(.open, key: "o", modifiers: .command) {
-                        Text("Open", comment: "Menu item: the selected post")
+                        Text("Open", bundle: .module, comment: "Menu item: the selected post")
                     }
                     postAction(.peek, key: "y", modifiers: .command) {
-                        Text("Quick Look", comment: "Menu item: a look at the selected post")
+                        Text(
+                            "Quick Look", bundle: .module,
+                            comment: "Menu item: a look at the selected post")
                     }
 
                     Divider()
 
                     postAction(.reply, key: "r", modifiers: [.command, .shift]) {
-                        Text("Reply", comment: "Menu item: the selected post")
+                        Text("Reply", bundle: .module, comment: "Menu item: the selected post")
                     }
                     postAction(.boost, key: "b", modifiers: [.command, .shift]) {
-                        Text("Boost", comment: "Menu item: the selected post")
+                        Text("Boost", bundle: .module, comment: "Menu item: the selected post")
                     }
                     postAction(.favourite, key: "l", modifiers: [.command, .shift]) {
-                        Text("Like", comment: "Menu item: the selected post")
+                        Text("Like", bundle: .module, comment: "Menu item: the selected post")
                     }
                     postAction(.bookmark, key: "d", modifiers: .command) {
-                        Text("Bookmark", comment: "Menu item: the selected post")
+                        Text("Bookmark", bundle: .module, comment: "Menu item: the selected post")
                     }
                     postAction(.translate, key: "t", modifiers: [.command, .shift]) {
-                        Text("Translate", comment: "Menu item: the selected post")
+                        Text("Translate", bundle: .module, comment: "Menu item: the selected post")
                     }
 
                     Divider()
 
                     postAction(.copyLink, key: "c", modifiers: [.command, .shift]) {
-                        Text("Copy Link", comment: "Menu item: the selected post's address")
+                        Text(
+                            "Copy Link", bundle: .module,
+                            comment: "Menu item: the selected post's address")
                     }
                     postAction(.openInBrowser, key: "o", modifiers: [.command, .option]) {
-                        Text("Open in Browser", comment: "Menu item: the selected post")
+                        Text(
+                            "Open in Browser", bundle: .module,
+                            comment: "Menu item: the selected post")
                     }
 
                     Divider()
@@ -360,13 +376,13 @@ import SwiftUI
                     Button {
                         timeline?.move(1)
                     } label: {
-                        Text("Next Post", comment: "Menu item")
+                        Text("Next Post", bundle: .module, comment: "Menu item")
                     }
                     .disabled(timeline == nil)
                     Button {
                         timeline?.move(-1)
                     } label: {
-                        Text("Previous Post", comment: "Menu item")
+                        Text("Previous Post", bundle: .module, comment: "Menu item")
                     }
                     .disabled(timeline == nil)
                 }
@@ -376,7 +392,7 @@ import SwiftUI
             /// (⌃⌘1–9, in the order Settings lists them), Add and Sign Out.
             @CommandsBuilder
             private var accountCommands: some Commands {
-                CommandMenu(Text("Account", comment: "Menu title")) {
+                CommandMenu(Text("Account", bundle: .module, comment: "Menu title")) {
                     ForEach(Array(accounts.enumerated()), id: \.element.id) { index, account in
                         accountButton(account, digit: ShellPlace.shortcutDigit(at: index))
                     }
@@ -390,16 +406,16 @@ import SwiftUI
                             NotificationCenter.default.post(name: .alohaAddAccount, object: nil)
                         }
                     } label: {
-                        Text("Add Account…", comment: "Menu item")
+                        Text("Add Account…", bundle: .module, comment: "Menu item")
                     }
 
                     Button {
                         shell?.signOut()
                     } label: {
                         if let current = accounts.first(where: { $0.id == shell?.accountID }) {
-                            Text("Sign Out \(current.name)…", comment: "Menu item")
+                            Text("Sign Out \(current.name)…", bundle: .module, comment: "Menu item")
                         } else {
-                            Text("Sign Out…", comment: "Menu item")
+                            Text("Sign Out…", bundle: .module, comment: "Menu item")
                         }
                     }
                     .disabled(shell?.accountID == nil)
@@ -446,7 +462,9 @@ import SwiftUI
             shell?.places
                 ?? ShellPlace.sidebarOrder(
                     modes: [.home],
-                    modeTitle: { _ in String(localized: "My Feed", comment: "Mode title") })
+                    modeTitle: { _ in
+                        String(localized: "My Feed", bundle: .module, comment: "Mode title")
+                    })
         }
 
         @ViewBuilder

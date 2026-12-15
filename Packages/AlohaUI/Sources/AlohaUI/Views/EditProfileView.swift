@@ -78,7 +78,7 @@ public struct EditProfileView: View {
                                 }
                             }
                         } label: {
-                            Text("Retry", comment: "Error strip action")
+                            Text("Retry", bundle: .module, comment: "Error strip action")
                         }
                         .font(.footnote.weight(.semibold))
                     }
@@ -91,7 +91,7 @@ public struct EditProfileView: View {
                     Label {
                         Text(
                             "Your server manages your name and picture. Change them in your Nextcloud settings.",
-                            comment: "Profile editing note for a managed account")
+                            bundle: .module, comment: "Profile editing note for a managed account")
                     } icon: {
                         Image(systemName: "building.2")
                     }
@@ -107,7 +107,7 @@ public struct EditProfileView: View {
         }
         .formStyle(.grouped)
         .alohaGround(palette)
-        .navigationTitle(Text("Edit profile", comment: "Screen title"))
+        .navigationTitle(Text("Edit profile", bundle: .module, comment: "Screen title"))
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -119,7 +119,7 @@ public struct EditProfileView: View {
                     if isSaving {
                         ProgressView()
                     } else {
-                        Text("Save", comment: "Profile editing action")
+                        Text("Save", bundle: .module, comment: "Profile editing action")
                     }
                 }
                 .disabled(isSaving || isPreparingAvatar || isPreparingHeader || !hasChanges)
@@ -154,12 +154,17 @@ public struct EditProfileView: View {
         }
         .alohaSensoryFeedback(.success, trigger: didSave)
         .alert(
-            "Image could not be loaded",
+            Text(
+                "Image could not be loaded", bundle: .module, comment: "Profile image failure title"
+            ),
             isPresented: Binding(
                 get: { photoError != nil }, set: { if !$0 { photoError = nil } }
             )
         ) {
-            Button("OK", role: .cancel) { photoError = nil }
+            Button(
+                String(localized: "OK", bundle: .module, comment: "Action failure dismiss"),
+                role: .cancel
+            ) { photoError = nil }
         } message: {
             Text(photoError ?? "")
         }
@@ -184,17 +189,17 @@ public struct EditProfileView: View {
                 .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
-                    Text("Picture", comment: "Profile editing field")
+                    Text("Picture", bundle: .module, comment: "Profile editing field")
                         .font(AlohaType.name)
                     HStack(spacing: AlohaMetrics.space3) {
                         PhotosPicker(selection: $avatarItem, matching: .images) {
-                            Text("Choose…", comment: "Profile editing action")
+                            Text("Choose…", bundle: .module, comment: "Profile editing action")
                         }
                         if original?.avatar != nil || avatarPicked != nil {
                             Button(role: .destructive) {
                                 Task { await removeAvatar() }
                             } label: {
-                                Text("Remove", comment: "Profile editing action")
+                                Text("Remove", bundle: .module, comment: "Profile editing action")
                             }
                         }
                     }
@@ -227,17 +232,17 @@ public struct EditProfileView: View {
                 .accessibilityHidden(true)
 
                 HStack(spacing: AlohaMetrics.space3) {
-                    Text("Banner", comment: "Profile editing field")
+                    Text("Banner", bundle: .module, comment: "Profile editing field")
                         .font(AlohaType.name)
                     Spacer()
                     PhotosPicker(selection: $headerItem, matching: .images) {
-                        Text("Choose…", comment: "Profile editing action")
+                        Text("Choose…", bundle: .module, comment: "Profile editing action")
                     }
                     if original?.header != nil || headerPicked != nil {
                         Button(role: .destructive) {
                             Task { await removeHeader() }
                         } label: {
-                            Text("Remove", comment: "Profile editing action")
+                            Text("Remove", bundle: .module, comment: "Profile editing action")
                         }
                     }
                 }
@@ -246,22 +251,23 @@ public struct EditProfileView: View {
             }
             .padding(.vertical, AlohaMetrics.space1)
         } header: {
-            Text("Pictures", comment: "Profile editing section")
+            Text("Pictures", bundle: .module, comment: "Profile editing section")
         }
     }
 
     private var aboutSection: some View {
         Section {
             TextField(
-                String(localized: "Display name", comment: "Profile editing field"),
+                String(
+                    localized: "Display name", bundle: .module, comment: "Profile editing field"),
                 text: $displayName)
             TextField(
-                String(localized: "Bio", comment: "Profile editing field"),
+                String(localized: "Bio", bundle: .module, comment: "Profile editing field"),
                 text: $note, axis: .vertical
             )
             .lineLimit(3...8)
         } header: {
-            Text("About you", comment: "Profile editing section")
+            Text("About you", bundle: .module, comment: "Profile editing section")
         }
     }
 
@@ -277,12 +283,16 @@ public struct EditProfileView: View {
                     verticalSpacing: AlohaMetrics.space2
                 ) {
                     TextField(
-                        String(localized: "Label", comment: "Profile field name placeholder"),
+                        String(
+                            localized: "Label", bundle: .module,
+                            comment: "Profile field name placeholder"),
                         text: fieldBinding(at: index, keyPath: \.name)
                     )
                     .frame(maxWidth: .infinity, alignment: .leading)
                     TextField(
-                        String(localized: "Content", comment: "Profile field value placeholder"),
+                        String(
+                            localized: "Content", bundle: .module,
+                            comment: "Profile field value placeholder"),
                         text: fieldBinding(at: index, keyPath: \.value)
                     )
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -296,58 +306,68 @@ public struct EditProfileView: View {
                     fields.append(Account.Field(name: "", value: ""))
                 } label: {
                     Label {
-                        Text("Add a field", comment: "Profile editing action")
+                        Text("Add a field", bundle: .module, comment: "Profile editing action")
                     } icon: {
                         Image(systemName: "plus")
                     }
                 }
             }
         } header: {
-            Text("Fields", comment: "Profile editing section")
+            Text("Fields", bundle: .module, comment: "Profile editing section")
         } footer: {
             Text(
                 "Up to four. A link back to this profile from a site you list gets a verified mark.",
-                comment: "Profile fields explanation")
+                bundle: .module, comment: "Profile fields explanation")
         }
     }
 
     private var reachSection: some View {
         Section {
             Toggle(isOn: $locked) {
-                Text("Approve who follows you", comment: "Profile editing switch")
+                Text("Approve who follows you", bundle: .module, comment: "Profile editing switch")
             }
             Toggle(isOn: $discoverable) {
-                Text("Suggest this account to others", comment: "Profile editing switch")
+                Text(
+                    "Suggest this account to others", bundle: .module,
+                    comment: "Profile editing switch")
             }
             Toggle(isOn: $indexable) {
-                Text("Let search find your public posts", comment: "Profile editing switch")
+                Text(
+                    "Let search find your public posts", bundle: .module,
+                    comment: "Profile editing switch")
             }
             Toggle(isOn: $bot) {
-                Text("This is an automated account", comment: "Profile editing switch")
+                Text(
+                    "This is an automated account", bundle: .module,
+                    comment: "Profile editing switch")
             }
         } header: {
-            Text("Who finds you", comment: "Profile editing section")
+            Text("Who finds you", bundle: .module, comment: "Profile editing section")
         }
     }
 
     private var postingSection: some View {
         Section {
             Picker(selection: $privacy) {
-                Text("Public", comment: "Visibility").tag(Visibility.public)
-                Text("Unlisted", comment: "Visibility").tag(Visibility.unlisted)
-                Text("Followers", comment: "Visibility").tag(Visibility.private)
-                Text("Direct message", comment: "Visibility").tag(Visibility.direct)
+                Text("Public", bundle: .module, comment: "Visibility").tag(Visibility.public)
+                Text("Unlisted", bundle: .module, comment: "Visibility").tag(Visibility.unlisted)
+                Text("Followers", bundle: .module, comment: "Visibility").tag(Visibility.private)
+                Text("Direct message", bundle: .module, comment: "Visibility").tag(
+                    Visibility.direct)
             } label: {
-                Text("Who sees new posts", comment: "Profile editing field")
+                Text("Who sees new posts", bundle: .module, comment: "Profile editing field")
             }
 
             Toggle(isOn: $sensitive) {
-                Text("Mark my media sensitive by default", comment: "Profile editing switch")
+                Text(
+                    "Mark my media sensitive by default", bundle: .module,
+                    comment: "Profile editing switch")
             }
 
             TextField(
                 String(
-                    localized: "Language, e.g. en", comment: "Profile editing field placeholder"),
+                    localized: "Language, e.g. en", bundle: .module,
+                    comment: "Profile editing field placeholder"),
                 text: $language
             )
             #if os(iOS)
@@ -368,22 +388,25 @@ public struct EditProfileView: View {
                             }
                         })
                 ) {
-                    Text("Always show", comment: "Sensitive media policy").tag(
+                    Text("Always show", bundle: .module, comment: "Sensitive media policy").tag(
                         SensitiveMediaPolicy.showAll)
-                    Text("Blur until tapped", comment: "Sensitive media policy").tag(
-                        SensitiveMediaPolicy.blur)
-                    Text("Don't show at all", comment: "Sensitive media policy").tag(
-                        SensitiveMediaPolicy.hideAll)
+                    Text("Blur until tapped", bundle: .module, comment: "Sensitive media policy")
+                        .tag(
+                            SensitiveMediaPolicy.blur)
+                    Text("Don't show at all", bundle: .module, comment: "Sensitive media policy")
+                        .tag(
+                            SensitiveMediaPolicy.hideAll)
                 } label: {
-                    Text("Media marked sensitive", comment: "Profile editing field")
+                    Text(
+                        "Media marked sensitive", bundle: .module, comment: "Profile editing field")
                 }
             }
         } header: {
-            Text("Posting defaults", comment: "Profile editing section")
+            Text("Posting defaults", bundle: .module, comment: "Profile editing section")
         } footer: {
             Text(
                 "These are what a new post starts with. Every post can still be changed as you write it.",
-                comment: "Posting defaults explanation")
+                bundle: .module, comment: "Posting defaults explanation")
         }
     }
 
@@ -584,7 +607,8 @@ public struct EditProfileView: View {
             else { return nil }
             photoError = String(
                 localized:
-                    "Please choose another image or try downloading it from your photo library first."
+                    "Please choose another image or try downloading it from your photo library first.",
+                bundle: .module
             )
             return nil
         }
@@ -601,7 +625,8 @@ public struct EditProfileView: View {
                 from: data, filename: "\(name).\(ext)", mimeType: mimeType)
         else {
             photoError = String(
-                localized: "That image couldn't be converted.", comment: "Upload failure")
+                localized: "That image couldn't be converted.", bundle: .module,
+                comment: "Upload failure")
             return nil
         }
         let preview = Self.image(from: cleaned.data)

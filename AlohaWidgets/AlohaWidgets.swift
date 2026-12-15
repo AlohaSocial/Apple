@@ -44,7 +44,7 @@ struct LatestPostsProvider: AppIntentTimelineProvider {
                 serverTheme: theme, empty: .chooseList)
         }
         let posts = await WidgetData.latestPosts(
-            accountID: snapshot.id, timelineKey: key,
+            accountID: snapshot.id, timelineKey: key, context: configuration.feed.filterContext,
             limit: LatestPostsView.visibleCount(for: family),
             images: LatestPostsView.imageSizes(for: family))
         return PostsEntry(

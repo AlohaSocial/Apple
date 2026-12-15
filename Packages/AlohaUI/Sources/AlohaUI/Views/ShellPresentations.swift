@@ -32,23 +32,12 @@ struct ComposerPresentation: Identifiable {
     var fromComposeButton = false
 }
 
-/// A sign-in sheet's input: where the person wants to go, and the server the
-/// introduction already found. Presented by item so every opening gets a
-/// fresh identity and a model built from this value.
+/// A sign-in sheet's input: a new account, or the expired one to renew.
+/// Presented by item so every opening gets a fresh identity and a fresh model.
 struct SignInPresentation: Identifiable {
     let id = UUID()
-    var address = ""
-    var outcome: ServerProbe.Outcome?
     /// Set when the sheet renews an expired account rather than adding one.
     var reauthenticating: SignInView.Reauthentication?
-}
-
-extension SignInView {
-    init(_ request: SignInPresentation) {
-        self.init(
-            address: request.address, outcome: request.outcome,
-            reauthenticating: request.reauthenticating)
-    }
 }
 
 /// The smaller sheets a status or an account can put up: one enum, so the
@@ -119,12 +108,11 @@ struct ShellSheets: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(item: $signIn) { request in
-                SignInView(request)
+                SignInView(reauthenticating: request.reauthenticating)
                     #if os(macOS)
-                        // A sign-in form at the sheet default is a cramped
-                        // column: the address field, the server card and the
-                        // rules all compete. A Mac sheet earns a real size.
-                        .frame(minWidth: 520, idealWidth: 560, minHeight: 480, idealHeight: 560)
+                        // One field and one button: a compact sheet, just
+                        // big enough for the column not to scroll.
+                        .frame(minWidth: 400, idealWidth: 440, minHeight: 440, idealHeight: 480)
                     #endif
             }
             #if os(macOS)
@@ -298,7 +286,7 @@ struct ShellAlerts: ViewModifier {
     func body(content: Content) -> some View {
         content
             .alert(
-                Text("Delete this post?", comment: "Delete confirmation title"),
+                Text("Delete this post?", bundle: .module, comment: "Delete confirmation title"),
                 isPresented: Binding(
                     get: { deleting != nil }, set: { if !$0 { deleting = nil } })
             ) {
@@ -310,15 +298,16 @@ struct ShellAlerts: ViewModifier {
                     }
                     deleting = nil
                 } label: {
-                    Text("Delete", comment: "Delete confirmation action")
+                    Text("Delete", bundle: .module, comment: "Delete confirmation action")
                 }
                 Button(role: .cancel) {
                     deleting = nil
                 } label: {
-                    Text("Cancel", comment: "Delete confirmation action")
+                    Text("Cancel", bundle: .module, comment: "Delete confirmation action")
                 }
             } message: {
-                Text("This can't be undone.", comment: "Delete confirmation detail")
+                Text(
+                    "This can't be undone.", bundle: .module, comment: "Delete confirmation detail")
             }
             .alert(
                 confirming.map { Text($0.title) } ?? Text(verbatim: ""),
@@ -333,25 +322,25 @@ struct ShellAlerts: ViewModifier {
                     }
                     confirming = nil
                 } label: {
-                    Text("Confirm", comment: "Moderation confirmation action")
+                    Text("Confirm", bundle: .module, comment: "Moderation confirmation action")
                 }
                 Button(role: .cancel) {
                     confirming = nil
                 } label: {
-                    Text("Cancel", comment: "Moderation confirmation action")
+                    Text("Cancel", bundle: .module, comment: "Moderation confirmation action")
                 }
             } message: {
                 if let request = confirming { Text(request.detail) }
             }
             .alert(
-                Text("That didn't work", comment: "Action failure title"),
+                Text("That didn't work", bundle: .module, comment: "Action failure title"),
                 isPresented: Binding(
                     get: { failure != nil }, set: { if !$0 { failure = nil } })
             ) {
                 Button(role: .cancel) {
                     failure = nil
                 } label: {
-                    Text("OK", comment: "Action failure dismiss")
+                    Text("OK", bundle: .module, comment: "Action failure dismiss")
                 }
             } message: {
                 if let failure { Text(failure) }

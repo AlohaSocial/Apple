@@ -49,12 +49,13 @@ public struct HashtagTimelineView: View {
                 if isLoading {
                     ProgressView()
                         .accessibilityLabel(
-                            Text("Loading the tag", comment: "Hashtag tag loading"))
+                            Text("Loading the tag", bundle: .module, comment: "Hashtag tag loading")
+                        )
                 } else if didFail {
                     Button {
                         Task { await load() }
                     } label: {
-                        Text("Try again", comment: "Hashtag tag reload action")
+                        Text("Try again", bundle: .module, comment: "Hashtag tag reload action")
                     }
                 } else {
                     Button {
@@ -62,13 +63,13 @@ public struct HashtagTimelineView: View {
                     } label: {
                         if isFollowing {
                             Label {
-                                Text("Following", comment: "Hashtag follow state")
+                                Text("Following", bundle: .module, comment: "Hashtag follow state")
                             } icon: {
                                 Image(systemName: "checkmark")
                             }
                         } else {
                             Label {
-                                Text("Follow", comment: "Hashtag follow action")
+                                Text("Follow", bundle: .module, comment: "Hashtag follow action")
                             } icon: {
                                 Image(systemName: "plus")
                             }
@@ -78,8 +79,12 @@ public struct HashtagTimelineView: View {
                     .disabled(isBusy)
                     .accessibilityLabel(
                         isFollowing
-                            ? Text("Unfollow #\(name)", comment: "Hashtag follow button")
-                            : Text("Follow #\(name)", comment: "Hashtag follow button"))
+                            ? Text(
+                                "Unfollow #\(name)", bundle: .module,
+                                comment: "Hashtag follow button")
+                            : Text(
+                                "Follow #\(name)", bundle: .module, comment: "Hashtag follow button"
+                            ))
                 }
             }
         }
@@ -89,7 +94,7 @@ public struct HashtagTimelineView: View {
     private var relatedRow: some View {
         ScrollView(.horizontal) {
             HStack(spacing: AlohaMetrics.space2) {
-                Text("Also", comment: "Related hashtags row lead-in")
+                Text("Also", bundle: .module, comment: "Related hashtags row lead-in")
                     .font(AlohaType.meta)
                     .foregroundStyle(palette.tertiaryLabel)
                 ForEach(related) { other in
@@ -108,7 +113,8 @@ public struct HashtagTimelineView: View {
             .padding(.horizontal, AlohaMetrics.space3)
         }
         .scrollIndicators(.hidden)
-        .accessibilityLabel(Text("Related hashtags", comment: "Related hashtags row"))
+        .accessibilityLabel(
+            Text("Related hashtags", bundle: .module, comment: "Related hashtags row"))
     }
 
     private func load() async {

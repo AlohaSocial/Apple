@@ -73,7 +73,7 @@ final class SaveToNextcloud {
                 outcome = .failed(
                     String(
                         localized: "Couldn't save to your Nextcloud. Please try again.",
-                        comment: "Save to Nextcloud failure"))
+                        bundle: .module, comment: "Save to Nextcloud failure"))
             }
             self?.phase = outcome
         }
@@ -97,7 +97,7 @@ final class SaveToNextcloud {
     private static var reconnectMessage: String {
         String(
             localized: "Your Nextcloud connection has expired. Reconnect it in Settings.",
-            comment: "WebDAV auth failure")
+            bundle: .module, comment: "WebDAV auth failure")
     }
 
     /// Fetch, then upload. Answers the name the file was saved under.
@@ -149,18 +149,22 @@ struct SaveToNextcloudStatus: View {
                 ProgressView(value: fraction)
                     .progressViewStyle(.circular)
                     .tint(.white)
-                Text("Saving to Nextcloud…", comment: "Save to Nextcloud in progress")
+                Text(
+                    "Saving to Nextcloud…", bundle: .module,
+                    comment: "Save to Nextcloud in progress")
                 Button {
                     saver.cancel()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Stop saving", comment: "Save to Nextcloud cancel"))
+                .accessibilityLabel(
+                    Text("Stop saving", bundle: .module, comment: "Save to Nextcloud cancel"))
             case .saved(let name):
                 Image(systemName: "checkmark.circle.fill")
                 Text(
                     "Saved to \(SaveToNextcloud.folder) as \(name)",
+                    bundle: .module,
                     comment:
                         "Save to Nextcloud success. The arguments are the folder and the file name."
                 )
@@ -174,7 +178,8 @@ struct SaveToNextcloudStatus: View {
                     Image(systemName: "xmark.circle.fill")
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Dismiss", comment: "Save to Nextcloud dismiss"))
+                .accessibilityLabel(
+                    Text("Dismiss", bundle: .module, comment: "Save to Nextcloud dismiss"))
             }
         }
         .font(.footnote.weight(.medium))
@@ -190,6 +195,7 @@ struct SaveToNextcloudStatus: View {
                 AccessibilityNotification.Announcement(
                     String(
                         localized: "Saved to \(SaveToNextcloud.folder) as \(name)",
+                        bundle: .module,
                         comment:
                             "Save to Nextcloud success. The arguments are the folder and the file name."
                     )

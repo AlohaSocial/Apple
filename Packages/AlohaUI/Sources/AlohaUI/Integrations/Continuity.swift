@@ -96,7 +96,8 @@ public enum Continuity {
     public static func configureComposing(
         _ activity: NSUserActivity, draft: String, account: AccountIdentity?
     ) {
-        activity.title = String(localized: "Writing a post", comment: "Handoff title")
+        activity.title = String(
+            localized: "Writing a post", bundle: .module, comment: "Handoff title")
         activity.isEligibleForHandoff = true
         var info: [String: Any] = ["draft": draft]
         if let account { info["account"] = account.handle }
@@ -136,12 +137,14 @@ public enum Continuity {
     /// A screen's Handoff title.
     static func title(for route: Route) -> String {
         switch route {
-        case .thread, .video: String(localized: "Reading a post", comment: "Handoff title")
+        case .thread, .video:
+            String(localized: "Reading a post", bundle: .module, comment: "Handoff title")
         case .profile, .handle:
-            String(localized: "Looking at a profile", comment: "Handoff title")
+            String(localized: "Looking at a profile", bundle: .module, comment: "Handoff title")
         case .hashtag(let name):
-            String(localized: "Reading #\(name)", comment: "Handoff title")
-        default: String(localized: "Reading Aloha Social", comment: "Handoff title")
+            String(localized: "Reading #\(name)", bundle: .module, comment: "Handoff title")
+        default:
+            String(localized: "Reading Aloha Social", bundle: .module, comment: "Handoff title")
         }
     }
 }
@@ -337,8 +340,16 @@ public enum SpotlightIndexer {
         let target = status.displayed
         let attributes = CSSearchableItemAttributeSet(contentType: .text)
         attributes.title = target.account.bestDisplayName
-        attributes.contentDescription = plain(target.content)
-        attributes.keywords = target.tags.map(\.name)
+        // Spotlight shows what it indexes to whoever is looking at the
+        // screen, with no warning in between: a post behind a content
+        // warning is found by its warning, and one marked sensitive by its
+        // author only — never by the words either covers.
+        if !target.spoilerText.isEmpty {
+            attributes.contentDescription = target.spoilerText
+        } else if !target.sensitive {
+            attributes.contentDescription = plain(target.content)
+            attributes.keywords = target.tags.map(\.name)
+        }
         let identifier = identifier(statusID: target.id, accountID: accountID)
         attributes.contentURL = URL(string: identifier)
         // The same post as Shortcuts and Siri know it (`PostEntity`), so a

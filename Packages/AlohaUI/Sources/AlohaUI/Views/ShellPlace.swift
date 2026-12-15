@@ -38,14 +38,16 @@ public struct ShellPlace: Hashable, Sendable {
         }
         places.append(
             ShellPlace(
-                title: String(localized: "Activities", comment: "Menu item"),
+                title: String(localized: "Activities", bundle: .module, comment: "Menu item"),
                 route: .notifications))
         places.append(
             ShellPlace(
-                title: String(localized: "Direct messages", comment: "Menu item"),
+                title: String(localized: "Direct messages", bundle: .module, comment: "Menu item"),
                 route: .conversations))
         places.append(
-            ShellPlace(title: String(localized: "Discover", comment: "Menu item"), route: .explore))
+            ShellPlace(
+                title: String(localized: "Discover", bundle: .module, comment: "Menu item"),
+                route: .explore))
         return places
     }
 }

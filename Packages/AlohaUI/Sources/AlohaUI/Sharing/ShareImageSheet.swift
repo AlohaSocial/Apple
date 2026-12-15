@@ -44,11 +44,12 @@ struct ShareImageSheet: View {
                             .accessibilityLabel(
                                 Text(
                                     "Image of the post by \(post.account.bestDisplayName)",
+                                    bundle: .module,
                                     comment: "Share as image: preview accessibility label"))
                     } else if failed {
                         Text(
                             "The image could not be made.",
-                            comment: "Share as image: rendering failed"
+                            bundle: .module, comment: "Share as image: rendering failed"
                         )
                         .foregroundStyle(palette.secondaryLabel)
                     } else {
@@ -64,7 +65,9 @@ struct ShareImageSheet: View {
                 .frame(maxWidth: .infinity)
             }
             .alohaGround(palette)
-            .navigationTitle(Text("Share as image", comment: "Share as image: sheet title"))
+            .navigationTitle(
+                Text("Share as image", bundle: .module, comment: "Share as image: sheet title")
+            )
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -73,7 +76,7 @@ struct ShareImageSheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Done", comment: "Sheet action")
+                        Text("Done", bundle: .module, comment: "Sheet action")
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
@@ -83,12 +86,15 @@ struct ShareImageSheet: View {
                             preview: SharePreview(
                                 Text(
                                     "Post by \(post.account.bestDisplayName)",
+                                    bundle: .module,
                                     comment: "Share as image: share sheet preview title"),
                                 image: preview.map { Image(decorative: $0, scale: 3) }
                                     ?? Image(systemName: AlohaSymbol.share))
                         ) {
                             Label {
-                                Text("Share", comment: "Share as image: share button")
+                                Text(
+                                    "Share", bundle: .module,
+                                    comment: "Share as image: share button")
                             } icon: {
                                 Image(systemName: AlohaSymbol.share)
                             }
@@ -117,7 +123,7 @@ struct ShareImageSheet: View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
             Text(
                 "Content behind a warning or a sensitive photo stays hidden in the image.",
-                comment: "Share as image: explanation of hidden content"
+                bundle: .module, comment: "Share as image: explanation of hidden content"
             )
             .font(.footnote)
             .foregroundStyle(palette.secondaryLabel)
@@ -128,7 +134,9 @@ struct ShareImageSheet: View {
                 file = nil
                 disclosure = PostImageDisclosure(showsBody: true, showsMedia: true)
             } label: {
-                Text("Show hidden content in the image", comment: "Share as image: reveal button")
+                Text(
+                    "Show hidden content in the image", bundle: .module,
+                    comment: "Share as image: reveal button")
             }
             .buttonStyle(.bordered)
         }
@@ -167,10 +175,12 @@ struct ShareImageSheet: View {
             if !disclosure.showsBody {
                 String(
                     localized: "Hidden behind a content warning",
+                    bundle: .module,
                     comment: "Share as image: stands in for text behind a content warning")
             } else if picture == nil, post.mediaAttachments.contains(where: { $0.type == .image }) {
                 String(
                     localized: "Sensitive photo not shown",
+                    bundle: .module,
                     comment: "Share as image: stands in for a covered sensitive picture")
             } else {
                 nil

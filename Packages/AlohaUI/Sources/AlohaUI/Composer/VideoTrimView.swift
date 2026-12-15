@@ -57,17 +57,20 @@ public struct VideoTrimView: View {
                 if duration > 0 { trimControls }
 
                 Picker(selection: $quality) {
-                    Text("Original", comment: "Video quality").tag(MediaPreparer.Quality.original)
-                    Text("1080p", comment: "Video quality").tag(MediaPreparer.Quality.high)
-                    Text("720p", comment: "Video quality").tag(MediaPreparer.Quality.medium)
+                    Text("Original", bundle: .module, comment: "Video quality").tag(
+                        MediaPreparer.Quality.original)
+                    Text("1080p", bundle: .module, comment: "Video quality").tag(
+                        MediaPreparer.Quality.high)
+                    Text("720p", bundle: .module, comment: "Video quality").tag(
+                        MediaPreparer.Quality.medium)
                 } label: {
-                    Text("Quality", comment: "Video quality picker")
+                    Text("Quality", bundle: .module, comment: "Video quality picker")
                 }
                 .pickerStyle(.segmented)
 
                 Text(
                     "Videos on your server have to be under \(limits.videoSizeLimit.formatted(.byteCount(style: .file))).",
-                    comment: "Video ceiling notice"
+                    bundle: .module, comment: "Video ceiling notice"
                 )
                 .font(.caption)
                 .foregroundStyle(palette.secondaryLabel)
@@ -80,7 +83,7 @@ public struct VideoTrimView: View {
             }
             .padding(AlohaMetrics.space4)
             .background(palette.background)
-            .navigationTitle(Text("Trim video", comment: "Video trim title"))
+            .navigationTitle(Text("Trim video", bundle: .module, comment: "Video trim title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -90,7 +93,7 @@ public struct VideoTrimView: View {
                         exporting?.cancel()
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -100,7 +103,7 @@ public struct VideoTrimView: View {
                         if isExporting {
                             ProgressView()
                         } else {
-                            Text("Use", comment: "Video trim action")
+                            Text("Use", bundle: .module, comment: "Video trim action")
                         }
                     }
                     .disabled(isExporting || duration == 0)
@@ -121,7 +124,7 @@ public struct VideoTrimView: View {
                 Spacer()
                 Text(
                     "^[\(Int(range.upperBound - range.lowerBound)) second](inflect: true)",
-                    comment: "Trimmed length"
+                    bundle: .module, comment: "Trimmed length"
                 )
                 .foregroundStyle(palette.secondaryLabel)
                 Spacer()
@@ -138,7 +141,7 @@ public struct VideoTrimView: View {
                         set: { range = min($0, range.upperBound - 1)...range.upperBound }),
                     in: 0...max(1, duration)
                 ) {
-                    Text("Start", comment: "Trim slider label")
+                    Text("Start", bundle: .module, comment: "Trim slider label")
                 }
                 Slider(
                     value: Binding(
@@ -146,7 +149,7 @@ public struct VideoTrimView: View {
                         set: { range = range.lowerBound...max($0, range.lowerBound + 1) }),
                     in: 0...max(1, duration)
                 ) {
-                    Text("End", comment: "Trim slider label")
+                    Text("End", bundle: .module, comment: "Trim slider label")
                 }
             }
         }
@@ -183,7 +186,8 @@ public struct VideoTrimView: View {
         } catch {
             guard !Task.isCancelled else { return }
             errorMessage = String(
-                localized: "That video couldn't be prepared.", comment: "Video export failure")
+                localized: "That video couldn't be prepared.", bundle: .module,
+                comment: "Video export failure")
         }
     }
 }

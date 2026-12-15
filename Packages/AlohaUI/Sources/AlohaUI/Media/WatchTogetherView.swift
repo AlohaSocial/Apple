@@ -60,7 +60,7 @@ struct WatchTogetherView: View {
         HStack(alignment: .top, spacing: AlohaMetrics.space3) {
             VStack(alignment: .leading, spacing: 2) {
                 Label {
-                    Text("SharePlay", comment: "Watch together header")
+                    Text("SharePlay", bundle: .module, comment: "Watch together header")
                 } icon: {
                     Image(systemName: "shareplay")
                 }
@@ -82,7 +82,7 @@ struct WatchTogetherView: View {
             Button {
                 together.leave()
             } label: {
-                Text("Leave", comment: "Leave a SharePlay session")
+                Text("Leave", bundle: .module, comment: "Leave a SharePlay session")
                     .font(.callout.weight(.semibold))
                     .padding(.horizontal, AlohaMetrics.space3)
                     .padding(.vertical, AlohaMetrics.space2)
@@ -92,7 +92,7 @@ struct WatchTogetherView: View {
             .accessibilityHint(
                 Text(
                     "The others keep watching.",
-                    comment: "Accessibility hint for leaving a SharePlay session"))
+                    bundle: .module, comment: "Accessibility hint for leaving a SharePlay session"))
         }
     }
 
@@ -108,11 +108,12 @@ struct WatchTogetherView: View {
                     .alohaGlassEffect(MediaViewer.controlGlass, in: Circle())
             }
             .disabled(together.index == 0)
-            .accessibilityLabel(Text("Previous short", comment: "SharePlay shorts control"))
+            .accessibilityLabel(
+                Text("Previous short", bundle: .module, comment: "SharePlay shorts control"))
 
             Text(
                 "\(together.index + 1) of \(together.videos.count)",
-                comment: "Position in a run of shorts watched together"
+                bundle: .module, comment: "Position in a run of shorts watched together"
             )
             .font(.caption.monospacedDigit())
 
@@ -125,7 +126,8 @@ struct WatchTogetherView: View {
                     .alohaGlassEffect(MediaViewer.controlGlass, in: Circle())
             }
             .disabled(together.index >= together.videos.count - 1)
-            .accessibilityLabel(Text("Next short", comment: "SharePlay shorts control"))
+            .accessibilityLabel(
+                Text("Next short", bundle: .module, comment: "SharePlay shorts control"))
         }
         .buttonStyle(.plain)
     }
@@ -181,19 +183,25 @@ struct WatchTogetherButton<Label: View>: View {
                 } label: {
                     label()
                 }
-                .accessibilityLabel(Text("Watch together", comment: "SharePlay action"))
+                .accessibilityLabel(
+                    Text("Watch together", bundle: .module, comment: "SharePlay action"))
             } else {
                 ShareLink(
                     item: activity,
                     preview: SharePreview(
-                        Text("Watch together", comment: "SharePlay share sheet preview title"))
+                        Text(
+                            "Watch together", bundle: .module,
+                            comment: "SharePlay share sheet preview title"))
                 ) {
                     label()
                 }
-                .accessibilityLabel(Text("Watch together", comment: "SharePlay action"))
+                .accessibilityLabel(
+                    Text("Watch together", bundle: .module, comment: "SharePlay action")
+                )
                 .accessibilityHint(
                     Text(
                         "Starts SharePlay with the people you choose.",
+                        bundle: .module,
                         comment: "Accessibility hint for Watch together with no call"))
             }
         }

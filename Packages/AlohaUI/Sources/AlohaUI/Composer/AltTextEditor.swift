@@ -71,7 +71,7 @@ public struct AltTextEditor: View {
                     HStack {
                         Text(
                             "\(text.count)/\(AltTextGuidance.maximumCharacters)",
-                            comment: "Alt text character count"
+                            bundle: .module, comment: "Alt text character count"
                         )
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(
@@ -91,7 +91,9 @@ public struct AltTextEditor: View {
                                     ProgressView().controlSize(.small)
                                 } else {
                                     Label {
-                                        Text("Describe this", comment: "Alt text generate action")
+                                        Text(
+                                            "Describe this", bundle: .module,
+                                            comment: "Alt text generate action")
                                     } icon: {
                                         Image(systemName: AlohaSymbol.sparkles)
                                     }
@@ -110,7 +112,7 @@ public struct AltTextEditor: View {
 
                     Text(
                         "Describe what's in the image and what it's for. People using a screen reader rely on this.",
-                        comment: "Alt text guidance"
+                        bundle: .module, comment: "Alt text guidance"
                     )
                     .font(.caption)
                     .foregroundStyle(palette.secondaryLabel)
@@ -120,7 +122,7 @@ public struct AltTextEditor: View {
                 Spacer()
             }
             .background(palette.background)
-            .navigationTitle(Text("Description", comment: "Alt text editor title"))
+            .navigationTitle(Text("Description", bundle: .module, comment: "Alt text editor title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -129,7 +131,7 @@ public struct AltTextEditor: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -137,7 +139,7 @@ public struct AltTextEditor: View {
                         onSave(text)
                         dismiss()
                     } label: {
-                        Text("Save", comment: "Sheet action")
+                        Text("Save", bundle: .module, comment: "Sheet action")
                     }
                     // A suggestion is decided on its own buttons; Save
                     // beside it would leave unclear which text it keeps.
@@ -160,7 +162,9 @@ public struct AltTextEditor: View {
                 // Taken in from a suggestion: still marked until the person
                 // changes a word or saves it as it stands (docs/10 §4).
                 Label {
-                    Text("Generated — please check", comment: "Alt text generated notice")
+                    Text(
+                        "Generated — please check", bundle: .module,
+                        comment: "Alt text generated notice")
                 } icon: {
                     Image(systemName: AlohaSymbol.sparkles)
                 }
@@ -176,7 +180,8 @@ public struct AltTextEditor: View {
                 .clipShape(
                     RoundedRectangle(cornerRadius: AlohaMetrics.cornerSmall, style: .continuous)
                 )
-                .accessibilityLabel(Text("Description", comment: "Alt text field label"))
+                .accessibilityLabel(
+                    Text("Description", bundle: .module, comment: "Alt text field label"))
         }
     }
 
@@ -185,7 +190,9 @@ public struct AltTextEditor: View {
     private func suggestionCard(_ suggestion: String) -> some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
             Label {
-                Text("Suggested by this device", comment: "Alt text suggestion heading")
+                Text(
+                    "Suggested by this device", bundle: .module,
+                    comment: "Alt text suggestion heading")
             } icon: {
                 Image(systemName: AlohaSymbol.sparkles)
             }
@@ -201,7 +208,7 @@ public struct AltTextEditor: View {
 
             Text(
                 "Written from what this device recognized, not from looking at the photo. Check it before you use it.",
-                comment: "Alt text suggestion caveat"
+                bundle: .module, comment: "Alt text suggestion caveat"
             )
             .font(.caption)
             .foregroundStyle(palette.secondaryLabel)
@@ -232,7 +239,7 @@ public struct AltTextEditor: View {
             onSave(suggestion)
             dismiss()
         } label: {
-            Text("Accept", comment: "Alt text suggestion action")
+            Text("Accept", bundle: .module, comment: "Alt text suggestion action")
         }
         .buttonStyle(.borderedProminent)
         .tint(palette.accent)
@@ -244,7 +251,7 @@ public struct AltTextEditor: View {
             self.suggestion = nil
             isEditing = true
         } label: {
-            Text("Edit", comment: "Alt text suggestion action")
+            Text("Edit", bundle: .module, comment: "Alt text suggestion action")
         }
         .buttonStyle(.bordered)
 
@@ -252,7 +259,7 @@ public struct AltTextEditor: View {
             self.suggestion = nil
             onDiscardSuggestion()
         } label: {
-            Text("Discard", comment: "Alt text suggestion action")
+            Text("Discard", bundle: .module, comment: "Alt text suggestion action")
         }
         .buttonStyle(.bordered)
     }
@@ -265,7 +272,8 @@ public struct AltTextEditor: View {
             let (data, _) = try? await URLSession.shared.data(from: url)
         else {
             errorMessage = String(
-                localized: "Couldn't read that image.", comment: "Alt text generation failure")
+                localized: "Couldn't read that image.", bundle: .module,
+                comment: "Alt text generation failure")
             return
         }
 
@@ -274,7 +282,7 @@ public struct AltTextEditor: View {
             guard AltTextGuidance.looksAcceptable(generated) else {
                 errorMessage = String(
                     localized: "That description didn't come out usable.",
-                    comment: "Alt text generation rejected")
+                    bundle: .module, comment: "Alt text generation rejected")
                 return
             }
             suggestion = generated
@@ -283,10 +291,11 @@ public struct AltTextEditor: View {
         } catch IntelligenceError.unavailable {
             errorMessage = String(
                 localized: "Describing images isn't available on this device yet.",
-                comment: "Alt text generation unavailable")
+                bundle: .module, comment: "Alt text generation unavailable")
         } catch {
             errorMessage = String(
-                localized: "Couldn't describe that image.", comment: "Alt text generation failure")
+                localized: "Couldn't describe that image.", bundle: .module,
+                comment: "Alt text generation failure")
         }
     }
 }

@@ -34,7 +34,7 @@ struct AllowedSendersView: View {
                     Button {
                         Task { await remove(account) }
                     } label: {
-                        Text("Filter again", comment: "Allowed sender action")
+                        Text("Filter again", bundle: .module, comment: "Allowed sender action")
                     }
                     .font(.caption)
                     .disabled(pendingIDs.contains(account.id))
@@ -43,11 +43,11 @@ struct AllowedSendersView: View {
 
             if accounts.isEmpty && !isLoading && errorMessage == nil {
                 ContentUnavailableView {
-                    Text("Nobody yet", comment: "Empty allowed senders")
+                    Text("Nobody yet", bundle: .module, comment: "Empty allowed senders")
                 } description: {
                     Text(
                         "When you choose to see a filtered sender's activities, they are listed here, and their activities always reach you.",
-                        comment: "Allowed senders explanation")
+                        bundle: .module, comment: "Allowed senders explanation")
                 }
             }
         }
@@ -55,7 +55,7 @@ struct AllowedSendersView: View {
         .overlay {
             if isLoading && accounts.isEmpty { SkeletonListRow(person: 4) }
         }
-        .navigationTitle(Text("Always let through", comment: "Screen title"))
+        .navigationTitle(Text("Always let through", bundle: .module, comment: "Screen title"))
         .task { await load() }
         .alohaRefreshable { await load() }
     }

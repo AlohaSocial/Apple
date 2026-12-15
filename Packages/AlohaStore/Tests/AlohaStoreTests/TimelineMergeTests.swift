@@ -25,6 +25,35 @@ struct TimelineMergeTests {
         #expect(TimelineMerge.isWellFormed(plan.slots))
     }
 
+    /// A server listing a post twice in one page placed it twice, and the
+    /// list then had two rows with one identity.
+    @Test(
+        "A post the page lists twice is placed once, in every direction",
+        arguments: [
+            TimelineMerge.Direction.cold, .newer, .older, .fillingGap(id: "gap:3"),
+            .fillingGapFromBelow(id: "gap:3"),
+        ])
+    func duplicatesInPageArePlacedOnce(direction: TimelineMerge.Direction) {
+        let existing = [
+            Slot(statusID: "3", position: 3000),
+            Slot.gap(below: "3", position: 2000),
+            Slot(statusID: "1", position: 1000),
+        ]
+        let page = ["9", "8", "9", "2", "8", "2", "3"]
+        let plan = TimelineMerge.plan(
+            existing: existing, page: page, direction: direction, pageWasFull: false)
+
+        let ids = plan.slots.map(\.statusID)
+        #expect(Set(ids).count == ids.count)
+        #expect(Set(plan.insertedStatusIDs).count == plan.insertedStatusIDs.count)
+        #expect(TimelineMerge.isWellFormed(plan.slots))
+    }
+
+    @Test("Repeats are left out, the first listing kept in place")
+    func uniquedKeepsOrder() {
+        #expect(TimelineMerge.uniqued(["3", "1", "3", "2", "1"]) == ["3", "1", "2"])
+    }
+
     @Test("A short refresh joins directly, with no gap")
     func shortRefreshJoins() {
         let existing = slots(["3", "2", "1"])

@@ -16,7 +16,7 @@ extension ComposerView {
         Label {
             Text(
                 "Posting this deletes the original, with its likes, boosts and replies.",
-                comment: "Composer note when redrafting")
+                bundle: .module, comment: "Composer note when redrafting")
         } icon: {
             Image(systemName: "arrow.uturn.backward.circle")
         }
@@ -54,7 +54,7 @@ extension ComposerView {
                     Label {
                         Text(
                             "^[\(target.mediaAttachments.count) attachment](inflect: true)",
-                            comment: "Quote card media count")
+                            bundle: .module, comment: "Quote card media count")
                     } icon: {
                         Image(systemName: AlohaSymbol.media)
                     }
@@ -68,7 +68,9 @@ extension ComposerView {
         .background(palette.surfaceRaised)
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
-            Text("Quoting \(target.account.bestDisplayName)", comment: "Composer quote context"))
+            Text(
+                "Quoting \(target.account.bestDisplayName)", bundle: .module,
+                comment: "Composer quote context"))
     }
 
     func placeChip(_ place: ComposerModel.ComposerPlace) -> some View {
@@ -91,7 +93,7 @@ extension ComposerView {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Remove place", comment: "Composer action"))
+            .accessibilityLabel(Text("Remove place", bundle: .module, comment: "Composer action"))
         }
         .padding(.horizontal, AlohaMetrics.space4)
         .background(palette.surfaceRaised)
@@ -103,22 +105,25 @@ extension ComposerView {
         VStack(spacing: AlohaMetrics.space2) {
             TextField(
                 text: $model.videoTitle,
-                prompt: Text("Video title", comment: "Composer video field placeholder")
+                prompt: Text(
+                    "Video title", bundle: .module, comment: "Composer video field placeholder")
             ) {
-                Text("Video title", comment: "Composer video field label")
+                Text("Video title", bundle: .module, comment: "Composer video field label")
             }
             HStack(spacing: AlohaMetrics.space2) {
                 TextField(
                     text: $model.videoCategory,
-                    prompt: Text("Category", comment: "Composer video field placeholder")
+                    prompt: Text(
+                        "Category", bundle: .module, comment: "Composer video field placeholder")
                 ) {
-                    Text("Category", comment: "Composer video field label")
+                    Text("Category", bundle: .module, comment: "Composer video field label")
                 }
                 TextField(
                     text: $model.videoLicence,
-                    prompt: Text("License", comment: "Composer video field placeholder")
+                    prompt: Text(
+                        "License", bundle: .module, comment: "Composer video field placeholder")
                 ) {
-                    Text("License", comment: "Composer video field label")
+                    Text("License", bundle: .module, comment: "Composer video field label")
                 }
             }
         }
@@ -133,8 +138,11 @@ extension ComposerView {
             Image(systemName: AlohaSymbol.reply)
                 .font(.caption)
             VStack(alignment: .leading, spacing: 2) {
-                Text("Replying to @\(status.account.acct)", comment: "Composer reply context")
-                    .font(.caption.weight(.medium))
+                Text(
+                    "Replying to @\(status.account.acct)", bundle: .module,
+                    comment: "Composer reply context"
+                )
+                .font(.caption.weight(.medium))
                 Text(status.account.bestDisplayName)
                     .font(.caption)
                     .foregroundStyle(palette.secondaryLabel)
@@ -150,9 +158,9 @@ extension ComposerView {
     var contentWarningField: some View {
         TextField(
             text: $model.spoilerText,
-            prompt: Text("Content warning", comment: "Composer field placeholder")
+            prompt: Text("Content warning", bundle: .module, comment: "Composer field placeholder")
         ) {
-            Text("Content warning", comment: "Composer field label")
+            Text("Content warning", bundle: .module, comment: "Composer field label")
         }
         .textFieldStyle(.plain)
         .padding(AlohaMetrics.space3)
@@ -167,7 +175,7 @@ extension ComposerView {
             ForEach(model.pendingGames, id: \.self) { kind in
                 Text(verbatim: kind.icon)
             }
-            Text("Rolled when this goes out.", comment: "Composer games hint")
+            Text("Rolled when this goes out.", bundle: .module, comment: "Composer games hint")
                 .font(AlohaType.meta)
                 .foregroundStyle(palette.secondaryLabel)
             Spacer()
@@ -180,7 +188,7 @@ extension ComposerView {
     /// Six backgrounds for a short post, and the way back to plain text.
     var cardRow: some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-            Text("Post it as a card", comment: "Composer card section")
+            Text("Post it as a card", bundle: .module, comment: "Composer card section")
                 .font(AlohaType.micro)
                 .foregroundStyle(palette.secondaryLabel)
                 .padding(.horizontal, AlohaMetrics.space4)
@@ -233,7 +241,7 @@ extension ComposerView {
         .buttonStyle(.plain)
         .accessibilityLabel(
             background.map { Text($0.name) }
-                ?? Text("Plain text", comment: "Composer card option")
+                ?? Text("Plain text", bundle: .module, comment: "Composer card option")
         )
         .accessibilityAddTraits(isSelected ? [.isSelected] : [])
     }
@@ -262,12 +270,12 @@ extension ComposerView {
             Image(systemName: "clock.fill")
             Text(
                 "Scheduled for \(date.formatted(.dateTime.weekday().day().month().hour().minute()))",
-                comment: "Composer schedule banner")
+                bundle: .module, comment: "Composer schedule banner")
             Spacer()
             Button {
                 model.scheduledAt = nil
             } label: {
-                Text("Cancel", comment: "Composer schedule action")
+                Text("Cancel", bundle: .module, comment: "Composer schedule action")
             }
             .font(.caption)
         }

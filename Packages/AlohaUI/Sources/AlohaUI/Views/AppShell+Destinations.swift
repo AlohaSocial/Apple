@@ -245,10 +245,10 @@ extension ThemedAppShell {
 
     var sourceTitle: String {
         switch selectedSource {
-        case .interests: String(localized: "For you", comment: "Timeline source")
-        case .local: String(localized: "Local", comment: "Timeline source")
-        case .federated: String(localized: "Global", comment: "Timeline source")
-        default: String(localized: "My Feed", comment: "Mode title")
+        case .interests: String(localized: "For you", bundle: .module, comment: "Timeline source")
+        case .local: String(localized: "Local", bundle: .module, comment: "Timeline source")
+        case .federated: String(localized: "Global", bundle: .module, comment: "Timeline source")
+        default: String(localized: "My Feed", bundle: .module, comment: "Mode title")
         }
     }
 
@@ -256,12 +256,12 @@ extension ThemedAppShell {
         switch mode {
         // The wording follows Nextcloud Social's own navigation, so the two
         // read as the same product.
-        case .home: String(localized: "My Feed", comment: "Mode title")
-        case .photos: String(localized: "Photos", comment: "Mode title")
-        case .video: String(localized: "Videos", comment: "Mode title")
-        case .shorts: String(localized: "Shorts", comment: "Mode title")
-        case .news: String(localized: "News", comment: "Mode title")
-        case .audio: String(localized: "Audio", comment: "Mode title")
+        case .home: String(localized: "My Feed", bundle: .module, comment: "Mode title")
+        case .photos: String(localized: "Photos", bundle: .module, comment: "Mode title")
+        case .video: String(localized: "Videos", bundle: .module, comment: "Mode title")
+        case .shorts: String(localized: "Shorts", bundle: .module, comment: "Mode title")
+        case .news: String(localized: "News", bundle: .module, comment: "Mode title")
+        case .audio: String(localized: "Audio", bundle: .module, comment: "Mode title")
         }
     }
 }

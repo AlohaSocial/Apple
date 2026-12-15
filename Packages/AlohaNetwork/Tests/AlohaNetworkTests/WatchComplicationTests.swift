@@ -122,6 +122,31 @@ struct WatchComplicationTests {
         #expect(mention.author == "Bob")
     }
 
+    @Test("A warn filter's name stands in for the post; a hide filter drops it")
+    func serverFilterVerdict() throws {
+        func notification(action: String) throws -> MastodonNotification {
+            let filtered = """
+                [{"filter":{"id":"f","title":"Politics","context":["notifications"],
+                  "filter_action":"\(action)","keywords":[],"statuses":[]}}]
+                """
+            let status = Self.status(spoiler: "")
+                .replacingOccurrences(
+                    of: "\"emojis\":[]}", with: "\"emojis\":[],\"filtered\":\(filtered)}")
+            let json = """
+                {"id":"1","type":"mention","created_at":"2026-09-20T12:00:00.000Z",
+                 "account":\(Self.account),"status":\(status)}
+                """
+            return try AlohaJSON.decoder.decode(
+                MastodonNotification.self, from: Data(json.utf8))
+        }
+
+        let warned = try notification(action: "warn")
+        let mention = WatchComplicationRefresher.mention(from: warned) { _ in "Body" }
+        #expect(mention.text.contains("Politics"))
+        #expect(!mention.text.contains("Body"))
+        #expect(WatchComplicationRefresher.verdict(of: try notification(action: "hide")) == .hide)
+    }
+
     @Test("The refresher keeps mentions only, and reads the count")
     func refresherAgainstMock() async throws {
         let client = APIClient(

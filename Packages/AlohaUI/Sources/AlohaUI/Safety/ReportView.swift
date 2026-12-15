@@ -53,13 +53,13 @@ public struct ReportView: View {
             }
             .formStyle(.grouped)
             .alohaGround(palette)
-            .navigationTitle(Text("Report", comment: "Report screen title"))
+            .navigationTitle(Text("Report", bundle: .module, comment: "Report screen title"))
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                 }
                 if !didSend {
@@ -70,7 +70,7 @@ public struct ReportView: View {
                             if isSending {
                                 ProgressView()
                             } else {
-                                Text("Send", comment: "Report action")
+                                Text("Send", bundle: .module, comment: "Report action")
                             }
                         }
                         .disabled(isSending)
@@ -95,7 +95,7 @@ public struct ReportView: View {
                     Button {
                         Task { await send() }
                     } label: {
-                        Text("Try again", comment: "Report send retry")
+                        Text("Try again", bundle: .module, comment: "Report send retry")
                     }
                     .font(.footnote.weight(.semibold))
                 }
@@ -106,16 +106,17 @@ public struct ReportView: View {
 
         Section {
             Picker(selection: $category) {
-                Text("Spam", comment: "Report category").tag("spam")
-                Text("Breaks a server rule", comment: "Report category").tag("violation")
-                Text("Illegal content", comment: "Report category").tag("legal")
-                Text("Something else", comment: "Report category").tag("other")
+                Text("Spam", bundle: .module, comment: "Report category").tag("spam")
+                Text("Breaks a server rule", bundle: .module, comment: "Report category").tag(
+                    "violation")
+                Text("Illegal content", bundle: .module, comment: "Report category").tag("legal")
+                Text("Something else", bundle: .module, comment: "Report category").tag("other")
             } label: {
-                Text("Reason", comment: "Report field")
+                Text("Reason", bundle: .module, comment: "Report field")
             }
             .pickerStyle(.inline)
         } header: {
-            Text("Why are you reporting this?", comment: "Report section")
+            Text("Why are you reporting this?", bundle: .module, comment: "Report section")
         }
 
         // The instance's own rules become selectable reasons where it publishes
@@ -129,17 +130,19 @@ public struct ReportView: View {
                     .toggleStyle(.automatic)
                 }
             } header: {
-                Text("Which rule?", comment: "Report section")
+                Text("Which rule?", bundle: .module, comment: "Report section")
             }
         }
 
         Section {
             TextField(
                 text: $comment,
-                prompt: Text("Anything the moderators should know", comment: "Report placeholder"),
+                prompt: Text(
+                    "Anything the moderators should know", bundle: .module,
+                    comment: "Report placeholder"),
                 axis: .vertical
             ) {
-                Text("Comment", comment: "Report field")
+                Text("Comment", bundle: .module, comment: "Report field")
             }
             .lineLimit(3...8)
         }
@@ -147,25 +150,25 @@ public struct ReportView: View {
         if isRemote {
             Section {
                 Toggle(isOn: $forwardToOrigin) {
-                    Text("Also send to their server", comment: "Report option")
+                    Text("Also send to their server", bundle: .module, comment: "Report option")
                 }
             } footer: {
                 Text(
                     "\(account.host ?? "Their server") moderates this account. Sending it there too usually gets more done.",
-                    comment: "Report forwarding explanation")
+                    bundle: .module, comment: "Report forwarding explanation")
             }
         }
 
         // The three decisions belong together.
         Section {
             Toggle(isOn: $alsoBlock) {
-                Text("Block this account", comment: "Report option")
+                Text("Block this account", bundle: .module, comment: "Report option")
             }
             Toggle(isOn: $alsoMute) {
-                Text("Mute this account", comment: "Report option")
+                Text("Mute this account", bundle: .module, comment: "Report option")
             }
         } header: {
-            Text("While you're here", comment: "Report section")
+            Text("While you're here", bundle: .module, comment: "Report section")
         }
     }
 
@@ -173,7 +176,7 @@ public struct ReportView: View {
         Section {
             VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
                 Label {
-                    Text("Report sent", comment: "Report confirmation")
+                    Text("Report sent", bundle: .module, comment: "Report confirmation")
                 } icon: {
                     Image(systemName: "checkmark.circle.fill")
                 }
@@ -185,10 +188,10 @@ public struct ReportView: View {
                         ? String(
                             localized:
                                 "It's gone to this server's moderators and to \(account.host ?? "their server").",
-                            comment: "Report confirmation detail")
+                            bundle: .module, comment: "Report confirmation detail")
                         : String(
                             localized: "It's gone to this server's moderators.",
-                            comment: "Report confirmation detail")
+                            bundle: .module, comment: "Report confirmation detail")
                 )
                 .font(.footnote)
                 .foregroundStyle(palette.secondaryLabel)
@@ -206,7 +209,7 @@ public struct ReportView: View {
                 Button {
                     dismiss()
                 } label: {
-                    Text("Done", comment: "Sheet action")
+                    Text("Done", bundle: .module, comment: "Sheet action")
                 }
             }
         }
@@ -253,7 +256,7 @@ public struct ReportView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "The report could not be sent. Your comment has been kept.",
-                    comment: "Report send failure")
+                    bundle: .module, comment: "Report send failure")
             return
         }
 
@@ -317,7 +320,7 @@ public struct SafetyListsView: View {
                         Button {
                             Task { await unblock(account) }
                         } label: {
-                            Text("Unblock", comment: "Safety action")
+                            Text("Unblock", bundle: .module, comment: "Safety action")
                         }
                         .font(.caption)
                         .disabled(pendingIDs.contains(account.id))
@@ -325,7 +328,7 @@ public struct SafetyListsView: View {
                 }
                 if blocked.isEmpty && !isLoading && errorMessage == nil { emptyRow }
             } header: {
-                Text("Blocked", comment: "Safety section")
+                Text("Blocked", bundle: .module, comment: "Safety section")
             }
 
             Section {
@@ -336,7 +339,7 @@ public struct SafetyListsView: View {
                         Button {
                             Task { await unmute(account) }
                         } label: {
-                            Text("Unmute", comment: "Safety action")
+                            Text("Unmute", bundle: .module, comment: "Safety action")
                         }
                         .font(.caption)
                         .disabled(pendingIDs.contains(account.id))
@@ -344,7 +347,7 @@ public struct SafetyListsView: View {
                 }
                 if muted.isEmpty && !isLoading && errorMessage == nil { emptyRow }
             } header: {
-                Text("Muted", comment: "Safety section")
+                Text("Muted", bundle: .module, comment: "Safety section")
             }
 
             Section {
@@ -355,7 +358,7 @@ public struct SafetyListsView: View {
                         Button {
                             Task { await unblockDomain(domain) }
                         } label: {
-                            Text("Unblock", comment: "Safety action")
+                            Text("Unblock", bundle: .module, comment: "Safety action")
                         }
                         .font(.caption)
                         .disabled(pendingIDs.contains(domain))
@@ -366,7 +369,7 @@ public struct SafetyListsView: View {
                         text: $newDomain,
                         prompt: Text(verbatim: "example.social")
                     ) {
-                        Text("Domain", comment: "Safety field")
+                        Text("Domain", bundle: .module, comment: "Safety field")
                     }
                     .autocorrectionDisabled()
                     #if os(iOS)
@@ -375,7 +378,7 @@ public struct SafetyListsView: View {
                     Button {
                         Task { await blockDomain() }
                     } label: {
-                        Text("Block", comment: "Safety action")
+                        Text("Block", bundle: .module, comment: "Safety action")
                     }
                     .disabled(
                         newDomain.isEmpty || isBlockingDomain
@@ -383,11 +386,11 @@ public struct SafetyListsView: View {
                 }
                 if domains.isEmpty && !isLoading && errorMessage == nil { emptyRow }
             } header: {
-                Text("Hidden servers", comment: "Safety section")
+                Text("Hidden servers", bundle: .module, comment: "Safety section")
             } footer: {
                 Text(
                     "Blocking a server hides everyone on it and removes your follows there.",
-                    comment: "Domain block explanation")
+                    bundle: .module, comment: "Domain block explanation")
             }
 
             if session.capabilities.isNextcloudSocial {
@@ -400,7 +403,7 @@ public struct SafetyListsView: View {
                 ProgressView()
             }
         }
-        .navigationTitle(Text("Blocked and muted", comment: "Screen title"))
+        .navigationTitle(Text("Blocked and muted", bundle: .module, comment: "Screen title"))
         .task { await load() }
         .alohaRefreshable { await load() }
     }
@@ -414,7 +417,7 @@ public struct SafetyListsView: View {
 
     private var emptyRow: some View {
         ContentUnavailableView {
-            Text("None", comment: "Empty safety list")
+            Text("None", bundle: .module, comment: "Empty safety list")
         }
         .listRowSeparator(.hidden)
     }
@@ -449,7 +452,7 @@ public struct SafetyListsView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "Blocking could not be loaded. Pull down to try again.",
-                    comment: "Blocking load failure")
+                    bundle: .module, comment: "Blocking load failure")
         }
     }
 
@@ -475,7 +478,7 @@ public struct SafetyListsView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "That account could not be unblocked. Try again.",
-                    comment: "Unblock failure")
+                    bundle: .module, comment: "Unblock failure")
         }
     }
 
@@ -498,7 +501,7 @@ public struct SafetyListsView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "That account could not be unmuted. Try again.",
-                    comment: "Unmute failure")
+                    bundle: .module, comment: "Unmute failure")
         }
     }
 
@@ -522,7 +525,7 @@ public struct SafetyListsView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "That server could not be blocked. Try again.",
-                    comment: "Domain block failure")
+                    bundle: .module, comment: "Domain block failure")
         }
     }
 
@@ -544,7 +547,7 @@ public struct SafetyListsView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "That server could not be unblocked. Try again.",
-                    comment: "Domain unblock failure")
+                    bundle: .module, comment: "Domain unblock failure")
         }
     }
 }

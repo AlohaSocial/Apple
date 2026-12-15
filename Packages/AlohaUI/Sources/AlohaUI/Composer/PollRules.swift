@@ -69,15 +69,15 @@ nonisolated enum PollRules {
             case .tooFewChoices:
                 String(
                     localized: "A poll needs at least two choices.",
-                    comment: "Composer poll problem")
+                    bundle: .module, comment: "Composer poll problem")
             case .tooManyChoices(let maximum):
                 String(
                     localized: "This server allows at most \(maximum) choices.",
-                    comment: "Composer poll problem. The argument is a number.")
+                    bundle: .module, comment: "Composer poll problem. The argument is a number.")
             case .choiceTooLong(let maximum):
                 String(
                     localized: "Each choice can be at most \(maximum) characters.",
-                    comment: "Composer poll problem. The argument is a number.")
+                    bundle: .module, comment: "Composer poll problem. The argument is a number.")
             }
         }
     }

@@ -15,7 +15,7 @@ import SwiftUI
 struct SpatialPhotoBadge: View {
     var body: some View {
         Label {
-            Text("Spatial", comment: "Badge on a spatial (3D) photo")
+            Text("Spatial", bundle: .module, comment: "Badge on a spatial (3D) photo")
         } icon: {
             Image(systemName: "view.3d")
         }

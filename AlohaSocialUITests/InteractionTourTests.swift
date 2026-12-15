@@ -352,111 +352,142 @@ import XCTest
             shoot("55-video-watch")
         }
 
-        func testInitialFeedChoiceChangesTabs() {
+        /// Signed out, the app is one screen: the logo, one line, the field and
+        /// Continue — and Continue goes straight on to the server's own web
+        /// login, with nothing in between.
+        func testSignInIsOneScreen() {
             app = XCUIApplication()
-            app.launchArguments = ["-AlohaMockServer", "-AlohaMockModeSelection"]
+            app.launchArguments = ["-AlohaMockServer", "-AlohaMockNoAccount"]
             app.launch()
-            let title = app.labelled("Which feeds do you want?")
-            XCTAssertTrue(title.waitForExistence(timeout: 15))
-            for name in ["Photos", "Videos", "Shorts"] {
-                let choice = app.buttons.matching(
-                    NSPredicate(format: "label BEGINSWITH %@", name + ",")
-                ).firstMatch
-                XCTAssertTrue(choice.waitForExistence(timeout: 5), "Feed choice missing: \(name)")
-                choice.tap()
-                XCTAssertTrue(title.exists, "Changing a feed dismissed its sheet")
+            let field = app.textFields["sign-in-server-field"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10), "Sign-in screen missing")
+            XCTAssertTrue(app.labelled("A calmer client").exists, "Tagline missing")
+            let next = app.buttons["sign-in-continue"]
+            XCTAssertTrue(next.exists)
+            // With nothing typed, Continue goes to the field rather than on.
+            next.tap()
+            XCTAssertFalse(
+                app.staticTexts["sign-in-error"].exists, "An empty field is not an error")
+            for gone in ["Skip", "Not now", "I'll choose a server later", "Agree and continue"] {
+                XCTAssertFalse(app.buttons[gone].exists, "\(gone) is back on the first screen")
             }
-            app.buttons["Continue"].firstMatch.tap()
-            XCTAssertTrue(app.tabBars.buttons["My Feed"].waitForExistence(timeout: 10))
-            XCTAssertFalse(app.tabBars.buttons["Photos"].exists)
-            XCTAssertFalse(app.tabBars.buttons["Shorts"].exists)
+            shoot("sign-in-idle")
 
+            // The rules are one tap away, to read — nothing to accept there.
+            openCommunityRules()
+            XCTAssertTrue(
+                app.navigationBars["Community rules"].waitForExistence(timeout: 5),
+                "The community rules did not open")
+            XCTAssertTrue(app.labelled("No abuse, ever").exists)
+            XCTAssertFalse(app.buttons["Agree and continue"].exists)
+            shoot("sign-in-rules")
+            app.navigationBars["Community rules"].buttons["Done"].tap()
+
+            // What a server is, without leaving the screen.
+            app.buttons["sign-in-what-is-a-server"].tap()
+            XCTAssertTrue(
+                app.labelled("no account of its own").waitForExistence(timeout: 5),
+                "The server explanation did not open")
+            shoot("sign-in-what-is-a-server")
+            let dismissRegion = app.otherElements["PopoverDismissRegion"]
+            if dismissRegion.exists {
+                dismissRegion.tap()
+            } else {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+            }
+
+            // A server that does not answer: one line under the field, the
+            // field kept, and the escape hatches tucked under it.
+            field.tap()
+            field.typeText("nothing.example.test")
+            next.tap()
+            let error = app.staticTexts["sign-in-error"]
+            XCTAssertTrue(error.waitForExistence(timeout: 20), "No inline error")
+            XCTAssertEqual(field.value as? String, "nothing.example.test")
+            XCTAssertTrue(app.buttons["Copy setup instructions for the admin"].exists)
+            XCTAssertTrue(app.buttons["Advanced"].exists || app.labelled("Advanced").exists)
+            XCTAssertFalse(app.buttons["Try again"].exists, "Continue already tries again")
+            shoot("sign-in-error")
+
+            // Editing clears the line; Return continues; the web login comes
+            // straight after, with Continue saying it is working meanwhile.
+            field.tap()
+            field.typeText(
+                String(repeating: XCUIKeyboardKey.delete.rawValue, count: 24) + "cloud.example.test"
+            )
+            XCTAssertFalse(error.exists, "A stale error stayed under a new address")
+            field.typeText("\n")
+            let prompt = webLoginPrompt()
+            XCTAssertTrue(
+                prompt.waitForExistence(timeout: 20), "Continue did not go on to the web login")
+            XCTAssertTrue(
+                app.buttons["sign-in-continue"].label.contains("Connecting"),
+                "Continue did not show it was working")
+            shoot("sign-in-connecting")
+
+            // Closing the web login is a change of mind, not a failure.
+            prompt.buttons["Cancel"].firstMatch.tap()
+            expectation(
+                for: NSPredicate(format: "label == 'Continue'"),
+                evaluatedWith: app.buttons["sign-in-continue"])
+            waitForExpectations(timeout: 10)
+            XCTAssertFalse(error.exists, "Cancelling the web login showed an error")
+            XCTAssertEqual(field.value as? String, "cloud.example.test")
         }
 
-        func testWelcomeAtAccessibilityTextSize() {
+        /// The largest text size still reaches the field and Continue.
+        func testSignInAtAccessibilityTextSize() {
             app = XCUIApplication()
             app.launchArguments = [
                 "-AlohaMockServer", "-AlohaMockNoAccount",
                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
             ]
             app.launch()
-            let skip = app.buttons["Skip"].firstMatch
-            XCTAssertTrue(skip.waitForExistence(timeout: 10))
-            skip.tap()
-            let field = app.textFields.firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
-            if !field.isHittable { app.scrollViews["welcome-sign-in-content"].swipeUp() }
+            let field = app.textFields["sign-in-server-field"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            for _ in 0..<3 where !field.isHittable { app.scrollViews.firstMatch.swipeUp() }
             XCTAssertTrue(field.isHittable, "Server field unreachable with large text")
             field.tap()
             field.typeText("cloud.example.test")
-            let next = app.buttons["Continue"].firstMatch
-            for _ in 0..<3 where !next.isHittable {
-                app.scrollViews["welcome-sign-in-content"].swipeUp()
-            }
+            let next = app.buttons["sign-in-continue"]
+            for _ in 0..<3 where !next.isHittable { app.scrollViews.firstMatch.swipeUp() }
             XCTAssertTrue(next.isHittable, "Continue unreachable above keyboard")
-            shoot("46-welcome-large-text")
-            next.tap()
-            XCTAssertTrue(
-                app.staticTexts["server-found-title"].waitForExistence(timeout: 20),
-                "The server the introduction found did not appear")
-            let confirm = app.buttons["Continue"].firstMatch
-            for _ in 0..<3 where !confirm.isHittable {
-                app.scrollViews["welcome-sign-in-content"].swipeUp()
-            }
-            XCTAssertTrue(confirm.isHittable, "Continue on the found server unreachable")
-            shoot("46b-welcome-server-found")
-            confirm.tap()
-            XCTAssertTrue(app.labelled("Before you start").waitForExistence(timeout: 5))
+            shoot("sign-in-large-text")
         }
 
-        func testWelcomeAndSignIn() {
-            app = XCUIApplication()
-            app.launchArguments = ["-AlohaMockServer", "-AlohaMockNoAccount"]
-            app.launch()
-            XCTAssertTrue(
-                app.labelled("A calmer client").waitForExistence(timeout: 10),
-                "Introduction missing")
-            XCTAssertTrue(
-                app.buttons["Skip"].firstMatch.exists, "The introduction has no way past it")
-            shoot("44-welcome")
-            // Two pages, then the server: Continue twice is the whole tour.
-            app.buttons["Continue"].firstMatch.tap()
-            XCTAssertTrue(
-                app.labelled("Calm and private by design").waitForExistence(timeout: 5),
-                "The introduction's second page is missing")
-            shoot("44b-welcome-calm")
-            app.buttons["Continue"].firstMatch.tap()
-            let field = app.textFields.firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5), "Server address missing")
-            XCTAssertFalse(app.buttons["Skip"].firstMatch.exists, "Skip on the last step")
-            XCTAssertFalse(app.buttons["Continue"].firstMatch.isEnabled)
-            app.buttons["Back"].firstMatch.tap()
-            XCTAssertTrue(app.labelled("Calm and private by design").waitForExistence(timeout: 5))
-            // Skip is one tap to the server from any page.
-            app.buttons["Skip"].firstMatch.tap()
-            XCTAssertTrue(field.waitForExistence(timeout: 5))
-            field.tap()
-            field.typeText("cloud.example.test")
-            app.buttons["Continue"].firstMatch.tap()
-            XCTAssertTrue(
-                app.staticTexts["server-found-title"].waitForExistence(timeout: 20),
-                "The server was not shown before sign-in")
-            app.buttons["Continue"].firstMatch.tap()
-            XCTAssertTrue(
-                app.labelled("Before you start").waitForExistence(timeout: 5),
-                "Terms gate missing after introduction")
-            shoot("43-terms")
-            app.buttons["Agree and continue"].firstMatch.tap()
+        /// "Add account" is the same screen as a sheet, with Cancel.
+        func testAddAccountIsTheSameScreen() {
+            launch()
+            XCTAssertTrue(app.openFromAccountMenu("Add account…"), "No Add account in the menu")
             XCTAssertTrue(
                 app.navigationBars["Add account"].waitForExistence(timeout: 5),
-                "Sign-in did not open")
-            XCTAssertTrue(
-                app.buttons["sign-in-authorise"].waitForExistence(timeout: 5),
-                "Sign-in did not open on the server the introduction found")
-            XCTAssertFalse(
-                app.textFields["sign-in-server-field"].exists,
-                "Sign-in asked for the address a second time")
-            shoot("45-sign-in")
+                "Add account did not open")
+            XCTAssertTrue(app.textFields["sign-in-server-field"].exists)
+            XCTAssertTrue(app.buttons["sign-in-continue"].exists)
+            shoot("sign-in-add-account")
+            app.navigationBars["Add account"].buttons["Cancel"].tap()
+            XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 5))
+        }
+
+        /// The line "By continuing you agree to the community rules.", which
+        /// is a button as a whole.
+        private func openCommunityRules() {
+            app.buttons["sign-in-community-rules"].tap()
+        }
+
+        /// The system's "wants to use … to sign in" prompt that opens the web
+        /// login. Springboard shows it on some releases, the app on others.
+        private func webLoginPrompt() -> XCUIElement {
+            let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+            let predicate = NSPredicate(format: "label CONTAINS[c] 'Sign In'")
+            for _ in 0..<20 {
+                let inApp = app.alerts.matching(predicate).firstMatch
+                if inApp.exists { return inApp }
+                let system = springboard.alerts.matching(predicate).firstMatch
+                if system.exists { return system }
+                sleep(1)
+            }
+            return springboard.alerts.matching(predicate).firstMatch
         }
     }
 #endif

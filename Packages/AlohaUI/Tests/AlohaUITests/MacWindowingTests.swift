@@ -129,6 +129,29 @@ import Testing
         #expect(MacTextSize.size(forStep: 100) == MacTextSize.size(forStep: 5))
         #expect(MacTextSize.size(forStep: 5) == .accessibility2)
     }
+
+    @Test func biggerAndSmallerStopAtTheEnds() {
+        #expect(MacTextSize.bigger(than: 0) == 1)
+        #expect(
+            MacTextSize.bigger(than: MacTextSize.steps.upperBound) == MacTextSize.steps.upperBound)
+        #expect(MacTextSize.smaller(than: 0) == -1)
+        #expect(
+            MacTextSize.smaller(than: MacTextSize.steps.lowerBound) == MacTextSize.steps.lowerBound)
+    }
+
+    @Test func commandEqualsIsBiggerToo() {
+        // ⌘= on a US keyboard, where "+" is Shift-= and the menu's ⌘+ never fired.
+        #expect(MacTextSize.isBiggerAlias(charactersIgnoringModifiers: "=", modifiers: .command))
+        // ⇧⌘= types "+", which the menu item answers itself.
+        #expect(
+            !MacTextSize.isBiggerAlias(
+                charactersIgnoringModifiers: "=", modifiers: [.command, .shift]))
+        #expect(!MacTextSize.isBiggerAlias(charactersIgnoringModifiers: "=", modifiers: []))
+        #expect(
+            !MacTextSize.isBiggerAlias(
+                charactersIgnoringModifiers: "=", modifiers: [.command, .option]))
+        #expect(!MacTextSize.isBiggerAlias(charactersIgnoringModifiers: "+", modifiers: .command))
+    }
 }
 
 @Suite struct KeyboardShortcutsTests {

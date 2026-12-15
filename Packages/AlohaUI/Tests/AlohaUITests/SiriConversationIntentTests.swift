@@ -43,6 +43,46 @@ struct SiriConversationIntentTests {
         #expect(SpokenPosts.text(of: long).count == SpokenPosts.characters + 1)
     }
 
+    @Test("A mention a hide filter covers is not the one answered")
+    func latestMentionSkipsHidden() {
+        let hidden = MastodonNotification(
+            id: "2", type: .mention, account: ana, status: Status(id: "20", account: ana))
+        let older = MastodonNotification(
+            id: "3", type: .mention, account: bo, status: Status(id: "10", account: bo))
+        #expect(
+            MentionReply.latest(in: [hidden, older], isHidden: { $0.id == "20" })?.id == "10")
+    }
+
+    @Test("Siri and Shortcuts say a warn filter's name, never the post or its warning")
+    func filteredText() {
+        let warned = Status(
+            id: "2", content: "<p>Spoilers</p>", spoilerText: "Film ending", account: ana)
+        let spoken = SpokenPosts.text(of: warned, filterWarning: "Films")
+        #expect(spoken.contains("Films"))
+        #expect(!spoken.contains("Spoilers"))
+        #expect(!spoken.contains("Film ending"))
+
+        let entity = PostEntity(warned, filterWarning: "Films")
+        #expect(entity.text == spoken)
+    }
+
+    @Test("A post behind a content warning hands on its warning, and is indexed without text")
+    func entityText() {
+        let warned = Status(
+            id: "2", content: "<p>Spoilers</p>", spoilerText: "Film ending", account: ana)
+        let entity = PostEntity(warned)
+        #expect(entity.text.contains("Film ending"))
+        #expect(!entity.text.contains("Spoilers"))
+        #expect(entity.attributeSet.contentDescription == nil)
+
+        let sensitive = PostEntity(
+            Status(id: "3", content: "<p>Words</p>", sensitive: true, account: ana))
+        #expect(sensitive.attributeSet.contentDescription == nil)
+
+        let plain = PostEntity(Status(id: "4", content: "<p>Words</p>", account: ana))
+        #expect(plain.attributeSet.contentDescription == "Words")
+    }
+
     @Test("A reply addresses the author, keeps the thread's restriction and answers the post")
     func replyDraft() {
         let mention = Status(

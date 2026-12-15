@@ -27,7 +27,9 @@ struct DraftSyncSettingsRow: View {
                     })
             ) {
                 Label {
-                    Text("Sync drafts", comment: "Settings item: sync drafts through Nextcloud")
+                    Text(
+                        "Sync drafts", bundle: .module,
+                        comment: "Settings item: sync drafts through Nextcloud")
                 } icon: {
                     Image(systemName: "doc.on.doc")
                 }
@@ -35,6 +37,7 @@ struct DraftSyncSettingsRow: View {
 
             Text(
                 "Keeps your drafts in the Aloha Social/Drafts folder of your Nextcloud, so a post started on one device can be finished on another. Photos already uploaded go with them.",
+                bundle: .module,
                 comment: "Settings explanation for syncing drafts through Nextcloud"
             )
             .font(.footnote)
@@ -52,7 +55,7 @@ struct DraftSyncSettingsRow: View {
         if state.isSyncing {
             HStack(spacing: AlohaMetrics.space2) {
                 ProgressView().controlSize(.small)
-                Text("Syncing drafts…", comment: "Draft sync in progress")
+                Text("Syncing drafts…", bundle: .module, comment: "Draft sync in progress")
                     .foregroundStyle(palette.secondaryLabel)
             }
         } else if let error = state.lastError {
@@ -65,6 +68,7 @@ struct DraftSyncSettingsRow: View {
         } else if let last = state.lastSyncedAt {
             Text(
                 "Last synced \(last.formatted(.relative(presentation: .named)))",
+                bundle: .module,
                 comment:
                     "Draft sync status. The argument is a relative time, such as '2 minutes ago'."
             )

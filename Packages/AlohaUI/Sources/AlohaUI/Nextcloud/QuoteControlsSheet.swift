@@ -49,23 +49,24 @@ public struct QuoteControlsSheet: View {
                                 Task { await save(new, revertingTo: previous) }
                             })
                     ) {
-                        Text("Anybody", comment: "Quote policy").tag(QuoteApprovalPolicy.public)
-                        Text("People who follow me", comment: "Quote policy")
+                        Text("Anybody", bundle: .module, comment: "Quote policy").tag(
+                            QuoteApprovalPolicy.public)
+                        Text("People who follow me", bundle: .module, comment: "Quote policy")
                             .tag(QuoteApprovalPolicy.followers)
-                        Text("Nobody but me", comment: "Quote policy").tag(
+                        Text("Nobody but me", bundle: .module, comment: "Quote policy").tag(
                             QuoteApprovalPolicy.nobody)
                     } label: {
-                        Text("Who may quote this", comment: "Quote policy picker")
+                        Text("Who may quote this", bundle: .module, comment: "Quote policy picker")
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()
                     .disabled(isLoading || isSaving || !revoking.isEmpty)
                 } header: {
-                    Text("Who may quote this", comment: "Quote controls section")
+                    Text("Who may quote this", bundle: .module, comment: "Quote controls section")
                 } footer: {
                     Text(
                         "This decides what happens from now on. It does not take back a quote somebody has already posted.",
-                        comment: "Quote policy footer")
+                        bundle: .module, comment: "Quote policy footer")
                 }
 
                 Section {
@@ -73,25 +74,30 @@ public struct QuoteControlsSheet: View {
                         Text(errorMessage)
                             .font(.footnote)
                             .foregroundStyle(palette.destructive)
-                        Button("Try again") { retry() }
-                            .buttonStyle(.bordered)
-                            .disabled(isLoading || isSaving || !revoking.isEmpty)
+                        Button(
+                            String(localized: "Try again", bundle: .module, comment: "Retry action")
+                        ) { retry() }
+                        .buttonStyle(.bordered)
+                        .disabled(isLoading || isSaving || !revoking.isEmpty)
                     }
                     ForEach(quotes) { quote in
                         row(quote)
                     }
                     if isLoading && quotes.isEmpty { ProgressView() }
                     if quotes.isEmpty && !isLoading && errorMessage == nil {
-                        Text("Nobody has quoted this yet.", comment: "Quote controls empty state")
-                            .font(.footnote)
-                            .foregroundStyle(palette.tertiaryLabel)
+                        Text(
+                            "Nobody has quoted this yet.", bundle: .module,
+                            comment: "Quote controls empty state"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(palette.tertiaryLabel)
                     }
                 } header: {
-                    Text("Quotes so far", comment: "Quote controls section")
+                    Text("Quotes so far", bundle: .module, comment: "Quote controls section")
                 }
             }
             .alohaGround(palette)
-            .navigationTitle(Text("Quotes", comment: "Screen title"))
+            .navigationTitle(Text("Quotes", bundle: .module, comment: "Screen title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -100,7 +106,7 @@ public struct QuoteControlsSheet: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Done", comment: "Sheet action")
+                        Text("Done", bundle: .module, comment: "Sheet action")
                     }
                     .disabled(isSaving || !revoking.isEmpty)
                 }
@@ -126,7 +132,7 @@ public struct QuoteControlsSheet: View {
             Button(role: .destructive) {
                 Task { await revoke(quote) }
             } label: {
-                Text("Detach", comment: "Quote controls action")
+                Text("Detach", bundle: .module, comment: "Quote controls action")
                     .font(.footnote.weight(.semibold))
                     .frame(minHeight: 44)
             }
@@ -135,7 +141,7 @@ public struct QuoteControlsSheet: View {
             .accessibilityLabel(
                 Text(
                     "Detach the quote by \(quote.account.bestDisplayName)",
-                    comment: "Quote controls action"))
+                    bundle: .module, comment: "Quote controls action"))
         }
         .padding(.vertical, AlohaMetrics.space1)
     }
@@ -165,7 +171,8 @@ public struct QuoteControlsSheet: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Quotes could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Quotes could not be loaded. Please try again.", bundle: .module)
         }
     }
 
@@ -188,7 +195,9 @@ public struct QuoteControlsSheet: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The quote setting could not be saved. Please try again.")
+                ?? String(
+                    localized: "The quote setting could not be saved. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -213,7 +222,9 @@ public struct QuoteControlsSheet: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The quote could not be detached. Please try again.")
+                ?? String(
+                    localized: "The quote could not be detached. Please try again.", bundle: .module
+                )
         }
     }
 

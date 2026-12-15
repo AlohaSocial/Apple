@@ -136,11 +136,13 @@ struct WatchMentionsView: View {
     var body: some View {
         List {
             ForEach(feed.items) { mention in
-                if let status = mention.status {
+                if let status = mention.status, !WatchText.isHidden(status, in: .notifications) {
                     NavigationLink {
-                        WatchStatusView(status: status)
+                        WatchStatusView(status: status, filterContext: .notifications)
                     } label: {
-                        WatchPostRow(status: status, title: mention.account.bestDisplayName)
+                        WatchPostRow(
+                            status: status, title: mention.account.bestDisplayName,
+                            filterContext: .notifications)
                     }
                 }
             }
@@ -179,7 +181,8 @@ struct WatchStatusLoader: View {
     var body: some View {
         Group {
             if let status {
-                WatchStatusView(status: status)
+                // What a complication opens is a mention.
+                WatchStatusView(status: status, filterContext: .notifications)
             } else if failed {
                 Text("Couldn't load this post", comment: "Watch, post failed to load")
                     .font(.caption2)
@@ -208,7 +211,7 @@ struct WatchTimelineView: View {
 
     var body: some View {
         List {
-            ForEach(feed.items) { status in
+            ForEach(feed.items.filter { !WatchText.isHidden($0, in: .home) }) { status in
                 NavigationLink {
                     WatchStatusView(status: status)
                 } label: {
@@ -241,13 +244,15 @@ struct WatchTimelineView: View {
 struct WatchStatusView: View {
     @Environment(WatchLink.self) private var link
     let status: Status
+    let filterContext: FilterContext
 
     @State private var isFavourited: Bool
     @State private var isBoosted: Bool
     @State private var isBookmarked: Bool
 
-    init(status: Status) {
+    init(status: Status, filterContext: FilterContext = .home) {
         self.status = status
+        self.filterContext = filterContext
         _isFavourited = State(initialValue: status.displayed.favourited)
         _isBoosted = State(initialValue: status.displayed.reblogged)
         _isBookmarked = State(initialValue: status.displayed.bookmarked)
@@ -258,7 +263,7 @@ struct WatchStatusView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(status.displayed.account.bestDisplayName)
                     .font(.caption.weight(.semibold))
-                WatchPostBody(status: status)
+                WatchPostBody(status: status, filterContext: filterContext)
 
                 HStack(spacing: 12) {
                     // The app's own heart, not a star: a favourite is the

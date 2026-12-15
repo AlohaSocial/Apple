@@ -65,19 +65,22 @@ profile URL before falling back to `/api/v2/search?resolve=true`.
 
 ### Failure UI
 
-If no candidate answers, the sign-in sheet shows what was tried, in plain
-language, with three actions: **Try again**, **Enter API address manually**, and
-**Copy server setup instructions** — the last copies the Apache/nginx snippet
-from Nextcloud's own documentation so the person can hand it to whoever
-runs the server. This is a genuine outcome for a self-hoster and must not read
-like a crash.
+If no candidate answers, the sign-in screen says so in one line under the
+field ("No Nextcloud or Mastodon server answered at that address.") and keeps
+what was typed. Under it, small and muted: **Copy setup instructions for the
+admin** — the Apache/nginx snippet from Nextcloud's own documentation, for
+whoever runs the server — and the **Advanced** disclosure (§3). The candidates
+that were tried go to the log (`signin` category), not the screen, and there is
+no "Try again": Continue tries again. This is a genuine outcome for a
+self-hoster and must not read like a crash.
 
 ## 3. Advanced: manual base override
 
-Behind a disclosure in the sign-in sheet: a single text field, "API address",
-pre-filled with the best candidate found. Typing a value skips discovery and
-uses it verbatim (normalised to end in `/`). Stored with the account and
-editable later in account settings. Documented as unsupported.
+Behind a small "Advanced" disclosure that appears with a sign-in failure: a
+single text field, "API address". Typing a value skips discovery and uses the
+base the instance answers under (normalised to end in `/`), then goes on to
+the web login like Continue does. Stored with the account. Documented as
+unsupported.
 
 ## 4. OAuth 2 with PKCE
 
@@ -216,20 +219,53 @@ launch.
 
 ## 8. Sign-in screen
 
-One screen, three states.
+One screen, then the server's own web login. That is the whole of signing in
+(`SignInView`).
 
-**Empty:** a single field, "Your server", placeholder
-`cloud.example.com`. Below it, one line: "Aloha Social works with Nextcloud
-Social, Mastodon, and any server that speaks the Mastodon API." Below that, a
-link: "What is Nextcloud?"
+It used to be seven steps: two intro pages, a server step, a "found your
+server" card, a terms sheet, a sign-in sheet that showed the server again
+with its rules, and a feed choice after the web login. Each asked something
+the address had already answered, or something better left to Settings.
 
-**Probing:** the field is disabled, an indeterminate progress view, and the
-candidate currently being tried in small text. This is honest about what is
-happening and makes the 10-second budget feel intentional.
+**The screen.** A centred column (at most 360 pt wide) with lots of room
+around it: the app's mark, one line — "A calmer client for the social web." —
+a single field (placeholder `cloud.example.com or @you@cloud.example.com`;
+a handle names its server) and one prominent **Continue**. Below it, small
+and muted: "Works with Nextcloud and Mastodon servers.", "By continuing you
+agree to the community rules." — the line is a button, with "community
+rules" in the accent colour, that opens the rules read-only in a sheet — and **What's a server?**, a popover saying that a server is where
+the account lives, that accounts are created on the server, and that Aloha
+Social has no account of its own. Nothing else is prominent; there is no
+card, server summary, server rules, "Create an account" or "Use a different
+server".
 
-**Found:** the instance's thumbnail, title, short description, user count,
-and its rules if it has any (`/api/v1/instance/rules`). A "Sign in" button that
-opens the web session. If `registrations` is false — which it always is on
-Nextcloud, since an account there is a Nextcloud account — there is no
-"Create account" button, only a link to the instance's own sign-up or
-information page.
+**Continue** (or Return) records the terms agreement (docs/11 §1.5), probes
+the address (§2) and goes straight on to the web authorisation (§4) — no
+"found" stop and no second "Sign in" tap. While it works the field is
+disabled and the button itself shows a spinner and "Connecting…"; there is no
+separate probing screen. Continue is never shown disabled (a faded button
+fails contrast); with the field empty it moves the focus there instead.
+
+**Failures** are one line under the field, with the field kept (§2, Failure
+UI); editing the address clears the line. Closing the web login is not a
+failure: the screen comes back quietly with the address still filled in.
+
+**After signing in** the app opens. Every feed the server supports is on —
+there is no "Which feeds do you want?" sheet — and Settings → Feeds changes
+them. (The `aloha.chosenModes` key that sheet wrote is no longer read; the
+feeds themselves were always stored in the account's settings.)
+
+**Add account** (Settings, the account menu, the Mac's Account menu) opens
+the same screen as a sheet titled "Add account", with Cancel in the toolbar;
+on the Mac it is a compact sheet. With no account yet the window already is
+this screen, so the request opens nothing more.
+
+**Sign in again** (an expired account) opens the same sheet, which goes
+straight to the server the account signed in at and on to its web login by
+itself, with one line above the field: "Sign in as @handle to continue. Your
+posts and drafts are still here." If that is cancelled, Continue starts it
+again.
+
+The introduction pages (two pages with mockups) are no longer part of signing
+in; they remain as the tour in Settings → About → Show the introduction
+(docs/05 §11).

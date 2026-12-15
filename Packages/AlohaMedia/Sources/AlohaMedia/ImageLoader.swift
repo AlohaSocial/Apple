@@ -26,7 +26,7 @@ public actor ImageLoader {
     private let session: URLSession
     private let diskDirectory: URL?
     private let diskCeiling: Int
-    private var inFlight: [String: Task<CGImage?, Never>] = [:]
+    private var inFlight: [String: Flight] = [:]
     /// The pixel buckets decoded per resource, so a request can be served by
     /// a larger decode that is already in memory — the avatar a profile
     /// header decoded at 256 px serves the 120 px row without a second decode.
@@ -47,6 +47,14 @@ public actor ImageLoader {
             try? FileManager.default.createDirectory(
                 at: directory, withIntermediateDirectories: true)
         }
+    }
+
+    /// One load under way, and who is still waiting for it. A load nobody
+    /// waits for any more is cancelled; one another row still wants keeps
+    /// going.
+    private struct Flight {
+        let task: Task<CGImage?, Never>
+        var waiters: Set<UUID>
     }
 
     final class CGImageBox: NSObject, @unchecked Sendable {
@@ -128,21 +136,56 @@ public actor ImageLoader {
         let key = Self.cacheKey(resource: resource, bucket: bucket)
 
         if let cached = cached(resource: resource, bucket: bucket) { return cached }
-        if let existing = inFlight[key] { return await existing.value }
 
-        let session = session
-        let directory = diskDirectory
-        let logger = logger
-        let task = Task<CGImage?, Never>(priority: .userInitiated) {
-            await Self.load(
-                url: url, pixels: bucket, resource: resource, session: session,
-                diskDirectory: directory, logger: logger)
+        let waiter = UUID()
+        let task: Task<CGImage?, Never>
+        if var flight = inFlight[key] {
+            flight.waiters.insert(waiter)
+            inFlight[key] = flight
+            task = flight.task
+        } else {
+            let session = session
+            let directory = diskDirectory
+            let logger = logger
+            task = Task<CGImage?, Never>(priority: .userInitiated) {
+                await Self.load(
+                    url: url, pixels: bucket, resource: resource, session: session,
+                    diskDirectory: directory, logger: logger)
+            }
+            inFlight[key] = Flight(task: task, waiters: [waiter])
         }
-        inFlight[key] = task
-        let result = await task.value
-        inFlight[key] = nil
-        if let result { store(result, resource: resource, bucket: bucket) }
+
+        // The load is a task of its own, shared by every request for this
+        // size, so cancelling the caller — a prefetch for rows scrolled away
+        // from — does not reach it by itself.
+        let result = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            Task { await self.abandon(key, waiter: waiter) }
+        }
+        // The first waiter back files the result for everyone.
+        if inFlight[key]?.task == task {
+            inFlight[key] = nil
+            if let result { store(result, resource: resource, bucket: bucket) }
+        }
         return result
+    }
+
+    /// A waiter gave up. The download stops once nobody is left waiting.
+    private func abandon(_ key: String, waiter: UUID) {
+        guard var flight = inFlight[key], flight.waiters.remove(waiter) != nil else { return }
+        if flight.waiters.isEmpty {
+            flight.task.cancel()
+            inFlight[key] = nil
+        } else {
+            inFlight[key] = flight
+        }
+    }
+
+    /// Whether a load for this size is under way: for tests.
+    func isLoading(_ url: URL, targetSize: CGSize, scale: CGFloat = 2) -> Bool {
+        guard let bucket = Self.pixelBucket(for: targetSize, scale: scale) else { return false }
+        return inFlight[Self.cacheKey(resource: Self.resourceKey(url), bucket: bucket)] != nil
     }
 
     /// What memory already holds for exactly this size, without waiting.
@@ -198,9 +241,7 @@ public actor ImageLoader {
             request.setValue(
                 "image/avif,image/webp,image/*,*/*;q=0.8", forHTTPHeaderField: "Accept")
             request.timeoutInterval = 20
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode)
-            else { return nil }
+            guard let data = try await fetch(request, session: session) else { return nil }
 
             guard let image = downsample(data, maxPixels: pixels) else { return nil }
             // Only persist bytes ImageIO actually accepted. Error pages and
@@ -238,14 +279,78 @@ public actor ImageLoader {
         var request = URLRequest(url: url)
         request.setValue("image/heic,image/*,*/*;q=0.8", forHTTPHeaderField: "Accept")
         request.timeoutInterval = 30
-        guard let (data, response) = try? await session.data(for: request),
-            let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+        guard let data = try? await fetch(request, session: session),
             // The same rule as the cache: only bytes ImageIO reads as a picture.
             let source = CGImageSourceCreateWithData(data as CFData, nil),
             CGImageSourceGetCount(source) > 0,
             (try? data.write(to: file, options: .atomic)) != nil
         else { return nil }
         return file
+    }
+
+    // MARK: - Limits
+
+    /// The most an image response may be: far above any picture a server
+    /// stores (Mastodon's own ceiling is 16 MB), and far below what a
+    /// misconfigured or hostile server could otherwise make the app hold —
+    /// the response is read into memory whole.
+    static let maximumResponseBytes = 25 * 1024 * 1024
+
+    /// The longest side decoded whole when ImageIO cannot make a thumbnail.
+    /// Past it the picture is not shown rather than decoded at full size.
+    static let maximumFullDecodePixels = 4096
+
+    /// Whether a response that says it is `expected` bytes long is worth
+    /// starting to read. An unknown length (-1) is read, and counted.
+    static func admits(
+        expectedLength expected: Int64, limit: Int = maximumResponseBytes
+    )
+        -> Bool
+    {
+        expected <= Int64(limit)
+    }
+
+    /// Whether a picture of this size may be decoded whole for `maxPixels`.
+    static func allowsFullDecode(width: Int, height: Int, maxPixels: Int) -> Bool {
+        let longest = max(width, height)
+        return longest > 0 && longest <= max(maxPixels, maximumFullDecodePixels)
+    }
+
+    /// The body of a successful image response, within the same limit the
+    /// loader keeps to: for code outside the loader that fetches pictures
+    /// itself, such as the widget snapshot. Nil for an error, a failed
+    /// request or a body over the limit.
+    public static func boundedImageData(
+        for request: URLRequest, session: URLSession
+    ) async -> Data? {
+        (try? await fetch(request, session: session)) ?? nil
+    }
+
+    /// The body of a successful response, read no further than `limit`
+    /// bytes: nil for an error status or a body over the limit, which is
+    /// abandoned as soon as it says or shows itself to be.
+    static func fetch(
+        _ request: URLRequest, session: URLSession, limit: Int = maximumResponseBytes
+    ) async throws -> Data? {
+        let (bytes, response) = try await session.bytes(for: request)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
+            admits(expectedLength: response.expectedContentLength, limit: limit)
+        else {
+            bytes.task.cancel()
+            return nil
+        }
+        var buffer: [UInt8] = []
+        if response.expectedContentLength > 0 {
+            buffer.reserveCapacity(Int(response.expectedContentLength))
+        }
+        for try await byte in bytes {
+            buffer.append(byte)
+            if buffer.count > limit {
+                bytes.task.cancel()
+                return nil
+            }
+        }
+        return Data(buffer)
     }
 
     /// Decode straight to the size that will be drawn. This is the single
@@ -264,8 +369,19 @@ public actor ImageLoader {
                 kCGImageSourceThumbnailMaxPixelSize: maxPixels,
             ] as CFDictionary
 
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options)
-            ?? CGImageSourceCreateImageAtIndex(source, 0, sourceOptions)
+        if let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, options) {
+            return thumbnail
+        }
+        // No thumbnail: the picture as stored, but only when its size says it
+        // is not a 100-megapixel bitmap waiting to happen.
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        guard
+            allowsFullDecode(
+                width: properties?[kCGImagePropertyPixelWidth] as? Int ?? 0,
+                height: properties?[kCGImagePropertyPixelHeight] as? Int ?? 0,
+                maxPixels: maxPixels)
+        else { return nil }
+        return CGImageSourceCreateImageAtIndex(source, 0, sourceOptions)
     }
 
     static func resourceKey(_ url: URL) -> String {
@@ -317,8 +433,8 @@ public actor ImageLoader {
         directory.appending(path: resource.replacingOccurrences(of: "/", with: "_"))
     }
 
-    /// LRU eviction down to the ceiling. Runs in the maintenance background
-    /// task, never on a launch path.
+    /// LRU eviction down to the ceiling. Runs in the daily maintenance pass
+    /// (`AppEnvironment.sweepCaches`), never on a launch path.
     public func evictDiskCacheIfNeeded() {
         guard let diskDirectory else { return }
         let manager = FileManager.default

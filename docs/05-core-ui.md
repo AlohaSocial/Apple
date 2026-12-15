@@ -536,13 +536,15 @@ Every list has three non-default states and each is designed, not a spinner:
 
 ## 11. First launch
 
-Before any account, the app shows a short introduction (`WelcomeView`), then
-the terms (docs/11 §1.5), then sign-in on the server the introduction found
-(docs/03 §8).
+Before any account, the window is the sign-in screen: one field, one
+Continue, then the server's own web login (docs/03 §8). Continuing is also
+the agreement to the community rules (docs/11 §1.5), and every feed the
+server supports starts on. There are no intro pages, terms sheet or feed
+choice in front of it.
 
-**Two pages, then the server.** Each page says one thing that makes the app
-different and is true on every server, with a small mockup that can be
-played with:
+**The introduction tour.** Settings → About → Show the introduction runs two
+pages, each saying one thing that makes the app different and is true on
+every server, with a small mockup that can be played with (`WelcomeView`):
 
 1. **A calmer client for the social web.** The logo, and the feeds — posts,
    photos and videos, each in a feed made for it. The mockup's tab bar is
@@ -550,22 +552,71 @@ played with:
 2. **Calm and private by design.** Sensitive media covered until tapped,
    counts that can be switched off (they show by default), no ads, no
    tracking, nothing collected (docs/11 §3). The mockup's two switches work.
-3. **The server.** The address or handle, found and shown before the terms
-   (`WelcomeServerStep`); it names Nextcloud first and says any server that
-   speaks the Mastodon API works.
 
-Rules the introduction keeps:
+Rules the tour keeps:
 
-- **Skip** is on every page before the server and reaches the server field in
-  one tap; Back and Continue are at the bottom, and a horizontal swipe does
-  the same.
+- **Done** is on every page; Back and Continue are at the bottom, and a
+  horizontal swipe does the same.
 - **Nothing that depends on the server.** Stories, For you, News and any other
-  capability-gated feature are not promised before the server is known.
+  capability-gated feature are not promised.
 - **No claim the defaults contradict.** The copy is checked against the
   settings' defaults (`AccountSettings`) and the offered feeds.
 - **Accessible.** Titles are headings; text reflows at every Dynamic Type size
   and the pages scroll rather than truncate; Reduce Motion turns the page
   transition into a cut; every control in a mockup is a labelled button or
   switch.
-- From Settings → About the same pages run as a tour without the server step,
-  with **Done** in place of Skip.
+
+## 12. Break reminder
+
+After a long stretch of use without a break, a calm full-screen notice
+suggests one: **Time for a break?** — "You have been scrolling for N minutes.
+Maybe stretch, look away from the screen for a moment, or come back later." —
+and one button, **Keep scrolling**. The same feature, with the same rules and
+words, is in the server's web client, Android and the desktop app.
+
+- **The length is the person's own choice.** Settings → Content → **Break
+  reminder** (the Content pane in the Mac's Settings window): Off, 15, 30, 45
+  minutes, 1 hour, 1.5 hours, 2 hours. A value set elsewhere that is none of
+  these shows as one more "N minutes" choice rather than being snapped. The
+  footer: "Suggest a break after this long without one. You can always
+  dismiss it and keep scrolling." It is per account
+  (`AccountSettings.breakReminderMinutes`, default **30**, `0` off).
+- **Where it is kept.** On Aloha Social it is the reader's preference on the
+  server (`wellbeing:break_reminder_minutes` in `/api/v1/preferences`, written
+  with `PATCH /api/v1/social/break_reminder`, docs/02 §2), read on every
+  `refreshServerState` — launch, account switch, the usual refresh — so it is
+  the same on every device. A change shows at once and is put back, with a
+  short line under the picker, if the server refuses. Anywhere else, or on an
+  Aloha Social from before the setting (404), it stays on the device.
+- **A change applies at once.** The count keeps its time: a lower limit
+  already passed puts the reminder up, a higher one not yet reached takes it
+  down and counts on, and Off takes it down. Switching account uses that
+  account's choice.
+- **What counts** is time with a window in front (iOS, iPadOS, visionOS:
+  the scene active; macOS: the app active) and a signed-in account showing.
+  Time in the background does not count, and **ten minutes or more away** in
+  one go is a break: the count starts again from zero. While the reminder
+  shows, the count is paused; **Keep scrolling** starts a fresh one. A break
+  taken with the reminder still up closes it.
+- **Survives relaunch.** The seconds counted and the last moment of use are
+  kept in the app's own `UserDefaults` (`aloha.breakReminder.seconds`,
+  `aloha.breakReminder.lastActive`), written every 30 s while counting, so
+  quitting and reopening within ten minutes carries on.
+- **Never in the way of work.** Only a main window in front puts it up
+  (`BreakReminderHost`), never during sign-in or the introduction, and never
+  over a sheet: with a composer, a sign-in or any other sheet open it waits
+  until that closes, so no draft is lost. On the Mac the composer is a
+  window of its own, and the reminder is a sheet on the main window when
+  that is the key window.
+- **Calm and accessible.** A leaf, no red, no warning sign, no sound, no
+  haptics and nothing while the app is in the background. On iPhone, iPad and
+  Vision it is a cover that fades in rather than sliding up. The title is a
+  heading; VoiceOver reads the title, the text, then the button; text scales
+  with Dynamic Type and scrolls at the largest sizes; Reduce Motion leaves
+  only the fade. Return, Escape and VoiceOver's escape gesture keep
+  scrolling.
+- The timing is `BreakReminderClock` (pure, tested with a clock moved by
+  hand) inside `BreakReminder`, one per process on `AppEnvironment`. In DEBUG,
+  `-AlohaBreakReminderMinutes <n>` overrides the chosen value, and the mock
+  server (`-AlohaMockServer`) has no reminder unless that asks for one, so the
+  UI tours are not interrupted.

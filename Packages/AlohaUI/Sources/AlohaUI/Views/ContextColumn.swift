@@ -27,7 +27,9 @@ import SwiftUI
             ScrollView {
                 VStack(alignment: .leading, spacing: AlohaMetrics.space4) {
                     if !tags.isEmpty {
-                        section(Text("Trending", comment: "Context column section")) {
+                        section(
+                            Text("Trending", bundle: .module, comment: "Context column section")
+                        ) {
                             ForEach(tags.prefix(8)) { tag in
                                 row(symbol: "number", title: tag.name) {
                                     onOpen(.hashtag(tag.name))
@@ -36,7 +38,11 @@ import SwiftUI
                         }
                     }
                     if !suggestions.isEmpty {
-                        section(Text("People to follow", comment: "Context column section")) {
+                        section(
+                            Text(
+                                "People to follow", bundle: .module,
+                                comment: "Context column section")
+                        ) {
                             ForEach(suggestions.prefix(5)) { suggestion in
                                 Button {
                                     onOpen(.profile(accountID: suggestion.account.id))
@@ -61,7 +67,9 @@ import SwiftUI
                         }
                     }
                     if !lists.isEmpty {
-                        section(Text("Your lists", comment: "Context column section")) {
+                        section(
+                            Text("Your lists", bundle: .module, comment: "Context column section")
+                        ) {
                             ForEach(lists.prefix(8)) { list in
                                 row(symbol: AlohaSymbol.list, title: list.title) {
                                     onOpen(
@@ -74,7 +82,7 @@ import SwiftUI
                     if hasLoaded && tags.isEmpty && suggestions.isEmpty && lists.isEmpty {
                         Text(
                             "Nothing is trending on this server yet.",
-                            comment: "Context column empty state"
+                            bundle: .module, comment: "Context column empty state"
                         )
                         .font(.callout)
                         .foregroundStyle(palette.secondaryLabel)
@@ -145,18 +153,18 @@ import SwiftUI
 
         var body: some View {
             HStack(alignment: .top, spacing: AlohaMetrics.space3) {
-                column(Text("My Feed", comment: "Timeline source")) {
+                column(Text("My Feed", bundle: .module, comment: "Timeline source")) {
                     TimelineView(
                         key: TimelineKey(mode: .home, source: .home), session: session,
                         onAction: onAction)
                 }
                 // The first column takes the keyboard when the window
                 // appears; the others when they are clicked or tabbed to.
-                column(Text("Activities", comment: "Screen title")) {
+                column(Text("Activities", bundle: .module, comment: "Screen title")) {
                     NotificationsView(session: session, onAction: onAction)
                         .environment(\.statusListTakesFocus, false)
                 }
-                column(Text("Local", comment: "Timeline source")) {
+                column(Text("Local", bundle: .module, comment: "Timeline source")) {
                     TimelineView(
                         key: TimelineKey(mode: .home, source: .local), session: session,
                         onAction: onAction

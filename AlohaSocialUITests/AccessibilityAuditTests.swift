@@ -209,9 +209,9 @@ import XCTest
             fresh.launch()
             XCTAssertTrue(fresh.labelled("A calmer client").waitForExistence(timeout: 10))
             shoot("96-welcome-before-audit")
-            // Let the introduction's opening transition finish: the audit
-            // samples rendered pixels, and a half-faded header is not a colour
-            // the app chose.
+            // Let the screen's opening transition finish: the audit samples
+            // rendered pixels, and a half-faded header is not a colour the app
+            // chose.
             sleep(2)
             try fresh.performAccessibilityAudit(for: auditTypes) { issue in
                 // The same pixel check the main audit uses: SwiftUI's node
@@ -233,34 +233,29 @@ import XCTest
                         + issue.detailedDescription)
                 return false
             }
-            fresh.buttons["Skip"].firstMatch.tap()
-            let server = fresh.textFields.firstMatch
+            let server = fresh.textFields["sign-in-server-field"]
             XCTAssertTrue(server.waitForExistence(timeout: 5))
             server.tap()
             server.typeText("cloud.example.test")
             XCTAssertEqual(server.value as? String, "cloud.example.test")
-            XCTAssertTrue(fresh.buttons["Continue"].firstMatch.isEnabled)
-            fresh.buttons["Continue"].firstMatch.tap()
-            XCTAssertTrue(
-                fresh.staticTexts["server-found-title"].waitForExistence(timeout: 20),
-                "The server was not shown before the terms")
-            fresh.buttons["Continue"].firstMatch.tap()
-            XCTAssertTrue(fresh.labelled("Before you start").waitForExistence(timeout: 5))
+            // The community rules, read-only, from the line under Continue.
+            fresh.buttons["sign-in-community-rules"].tap()
+            XCTAssertTrue(fresh.labelled("No abuse, ever").waitForExistence(timeout: 5))
             sleep(1)
             // A page sheet is narrower and shorter than the window, so the
             // window's frame is not the visible area. The terms are a scroll
             // view; elements below its fold have no rendered pixels to judge.
-            let termsScroll = fresh.scrollViews.firstMatch
+            let termsScroll = fresh.scrollViews["community-rules"]
             let termsViewport = termsScroll.exists ? termsScroll.frame : fresh.frame
-            let notNow = fresh.buttons["Not now"].firstMatch
+            let lastRule = fresh.labelled("Gone means gone")
             if termsScroll.exists {
-                for _ in 0..<3 where !notNow.isHittable {
+                for _ in 0..<3 where !lastRule.isHittable {
                     termsScroll.swipeUp()
                 }
             }
             Self.record(
-                "[Terms] viewport=\(termsViewport) notNow hittable=\(notNow.isHittable) "
-                    + "frame=\(notNow.frame)")
+                "[Terms] viewport=\(termsViewport) last rule hittable=\(lastRule.isHittable) "
+                    + "frame=\(lastRule.frame)")
             sleep(1)
             try fresh.performAccessibilityAudit(for: auditTypes) { issue in
                 if issue.auditType == .contrast, let frame = issue.element?.frame,

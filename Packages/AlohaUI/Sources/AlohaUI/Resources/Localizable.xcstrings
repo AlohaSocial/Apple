@@ -46,13 +46,65 @@
         }
       }
     },
-    "A grid of photos" : {
-      "comment" : "Mode detail",
+    "%lld minutes" : {
+      "comment" : "Break reminder choice, in minutes",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "%lld Minuten"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minute"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld minutes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "1.5 hours" : {
+      "comment" : "Break reminder choice",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ein Raster aus Bildern"
+            "value" : "1,5 Stunden"
+          }
+        }
+      }
+    },
+    "2 hours" : {
+      "comment" : "Break reminder choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "2 Stunden"
           }
         }
       }
@@ -64,6 +116,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Ein sanftes Ticken, wenn dir etwas gefällt, ein Lufthauch, wenn ein Beitrag rausgeht, und ein Zweiklang bei einer Direktnachricht. Aus, bis du es einschaltest. Das Tippen in der Hand richtet sich nach deiner Einstellung „Bewegung reduzieren“."
+          }
+        }
+      }
+    },
+    "Accounts are created on the server, not in this app." : {
+      "comment" : "Sign-in server explanation",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konten werden auf dem Server angelegt, nicht in dieser App."
           }
         }
       }
@@ -165,6 +228,28 @@
         }
       }
     },
+    "Break reminder" : {
+      "comment" : "Settings item",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pausenerinnerung"
+          }
+        }
+      }
+    },
+    "By continuing you agree to the %@." : {
+      "comment" : "Sign-in footnote; the argument is “community rules”, a link",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn du fortfährst, stimmst du den %@ zu."
+          }
+        }
+      }
+    },
     "Center" : {
       "comment" : "Focal point reset",
       "localizations" : {
@@ -198,13 +283,68 @@
         }
       }
     },
-    "content filter filters language translate translation mute block memories recap looking back on this day" : {
+    "content filter filters language translate translation mute block memories recap looking back on this day break reminder pause wellbeing scrolling" : {
       "comment" : "Settings search keywords for the Content section, separated by spaces. Translate into the words people in your language would type.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "inhalt filter filtern sprache übersetzen übersetzung stummschalten blockieren entwürfe geplant zurückgehalten prüfung wartend moderation erinnerungen rückblick an diesem tag"
+            "value" : "inhalt filter filtern sprache übersetzen übersetzung stummschalten blockieren entwürfe geplant zurückgehalten prüfung wartend moderation erinnerungen rückblick an diesem tag pause erinnerung pausenerinnerung wohlbefinden scrollen"
+          }
+        }
+      }
+    },
+    "Couldn't save the break reminder." : {
+      "comment" : "Break reminder setting: the server refused the change",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Die Pausenerinnerung konnte nicht gespeichert werden."
+          }
+        }
+      }
+    },
+    "Community rules" : {
+      "comment" : "Community rules sheet title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Community-Regeln"
+          }
+        }
+      }
+    },
+    "community rules" : {
+      "comment" : "Sign-in footnote link to the community rules",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Community-Regeln"
+          }
+        }
+      }
+    },
+    "Connecting…" : {
+      "comment" : "Sign-in action while finding the server",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird verbunden …"
+          }
+        }
+      }
+    },
+    "Copy setup instructions for the admin" : {
+      "comment" : "Sign-in failure action: copies the web-server rules",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einrichtungsanleitung für die Administration kopieren"
           }
         }
       }
@@ -338,6 +478,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Blockierte Server"
+          }
+        }
+      }
+    },
+    "Keep scrolling" : {
+      "comment" : "Break reminder: its only button, which closes it",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Weiterscrollen"
           }
         }
       }
@@ -488,6 +639,17 @@
         }
       }
     },
+    "No Nextcloud or Mastodon server answered at that address." : {
+      "comment" : "Sign-in discovery failure",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unter dieser Adresse hat kein Nextcloud- oder Mastodon-Server geantwortet."
+          }
+        }
+      }
+    },
     "No photos trending" : {
       "comment" : "Empty Discover pictures",
       "localizations" : {
@@ -495,6 +657,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Keine angesagten Bilder"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "comment" : "Break reminder choice: no reminder",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aus"
           }
         }
       }
@@ -634,6 +807,28 @@
     "Shows who liked this post" : {
       "comment" : "Hint for the favourites number"
     },
+    "Suggest a break after this long without one. You can always dismiss it and keep scrolling." : {
+      "comment" : "Break reminder setting explanation",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Schlägt nach so langer Zeit ohne Pause eine Pause vor. Du kannst sie jederzeit schließen und weiterscrollen."
+          }
+        }
+      }
+    },
+    "Sign in as %@ to continue. Your posts and drafts are still here." : {
+      "comment" : "Sign-in again explanation; the argument is the account's handle",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich als %@ an, um fortzufahren. Deine Beiträge und Entwürfe sind noch da."
+          }
+        }
+      }
+    },
     "Summarize thread" : {
       "comment" : "Thread action",
       "localizations" : {
@@ -674,6 +869,17 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Text-Story: %@"
+          }
+        }
+      }
+    },
+    "That doesn't look like a server address." : {
+      "comment" : "Sign-in validation failure",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das sieht nicht nach einer Serveradresse aus."
           }
         }
       }
@@ -788,6 +994,17 @@
         }
       }
     },
+    "Time for a break?" : {
+      "comment" : "Break reminder title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Zeit für eine Pause?"
+          }
+        }
+      }
+    },
     "Unlike" : {
       "comment" : "Accessibility action\nStatus menu item\nSwipe action on a post",
       "localizations" : {
@@ -814,6 +1031,17 @@
         }
       }
     },
+    "What's a server?" : {
+      "comment" : "Sign-in help action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was ist ein Server?"
+          }
+        }
+      }
+    },
     "When to tell you" : {
       "comment" : "Settings section",
       "localizations" : {
@@ -832,6 +1060,58 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Wenn du die Benachrichtigungen einer gefilterten Person sehen willst, steht sie hier, und ihre Benachrichtigungen erreichen dich immer."
+          }
+        }
+      }
+    },
+    "You have been scrolling for %lld minutes. Maybe stretch, look away from the screen for a moment, or come back later." : {
+      "comment" : "Break reminder text. The number is the minutes of use the server's administrator set before a break is suggested.",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Du scrollst seit %lld Minute. Streck dich vielleicht, schau kurz vom Bildschirm weg oder komm später wieder."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "needs_review",
+                  "value" : "Du scrollst seit %lld Minuten. Streck dich vielleicht, schau kurz vom Bildschirm weg oder komm später wieder."
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You have been scrolling for %lld minute. Maybe stretch, look away from the screen for a moment, or come back later."
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "You have been scrolling for %lld minutes. Maybe stretch, look away from the screen for a moment, or come back later."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "Works with Nextcloud and Mastodon servers." : {
+      "comment" : "Sign-in footnote",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funktioniert mit Nextcloud- und Mastodon-Servern."
           }
         }
       }
@@ -1545,9 +1825,6 @@
         }
       }
     },
-    "^[%lld connected server](inflect: true)" : {
-      "comment" : "Instance server count"
-    },
     "^[%lld dislike](inflect: true)" : {
       "comment" : "Watch page fact",
       "localizations" : {
@@ -1658,17 +1935,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld weitere"
-          }
-        }
-      }
-    },
-    "^[%lld person](inflect: true)" : {
-      "comment" : "Instance user count",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "^[%lld Person](inflect: true)"
           }
         }
       }
@@ -1886,7 +2152,7 @@
       }
     },
     "1 hour" : {
-      "comment" : "Filter expiry",
+      "comment" : "Break reminder choice\nFilter expiry",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2043,10 +2309,15 @@
       }
     },
     "A calmer client for the social web." : {
-      "comment" : "Onboarding title"
-    },
-    "A domain, a full URL, or a handle." : {
-      "comment" : "Onboarding server field hint"
+      "comment" : "Onboarding title\nSign-in tagline",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein ruhigerer Client für das soziale Web."
+          }
+        }
+      }
     },
     "A filter matches the words you give it. Warn folds the post away behind its title; hide takes it out of the timeline altogether." : {
       "comment" : "Filters explanation",
@@ -2220,7 +2491,15 @@
       }
     },
     "A server is where your account lives. It can be a Nextcloud with Social, a Mastodon instance, or any server that speaks the Mastodon API." : {
-      "comment" : "Onboarding server explanation"
+      "comment" : "Sign-in server explanation",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Server ist der Ort, an dem dein Konto liegt. Das kann eine Nextcloud mit Social sein, eine Mastodon-Instanz oder jeder Server, der die Mastodon-API spricht."
+          }
+        }
+      }
     },
     "A thread can't be scheduled. Post it now, or schedule its first post on its own." : {
       "comment" : "Composer refusal: scheduled post with thread segments",
@@ -2796,23 +3075,12 @@
       }
     },
     "Advanced" : {
-      "comment" : "Onboarding advanced section\nSign-in advanced section",
+      "comment" : "Sign-in advanced section",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erweitert"
-          }
-        }
-      }
-    },
-    "Agree and continue" : {
-      "comment" : "Terms action",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Zustimmen und fortfahren"
           }
         }
       }
@@ -2939,7 +3207,15 @@
       }
     },
     "Aloha Social has no account of its own." : {
-      "comment" : "Onboarding footnote"
+      "comment" : "Sign-in server explanation",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aloha Social hat kein eigenes Konto."
+          }
+        }
+      }
     },
     "Aloha Social on GitHub" : {
       "comment" : "Menu item"
@@ -2951,17 +3227,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aloha Social zeigt Beiträge von Servern im gesamten Fediverse. Diese Server werden von anderen betrieben, und diese App hat keinen Einfluss darauf, was dort veröffentlicht wird."
-          }
-        }
-      }
-    },
-    "Aloha Social works with Nextcloud, Mastodon, and any server that speaks the Mastodon API." : {
-      "comment" : "Sign-in explanation",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aloha Social funktioniert mit Nextcloud, Mastodon und jedem Server, der die Mastodon-API unterstützt."
           }
         }
       }
@@ -3132,7 +3397,7 @@
       }
     },
     "API address" : {
-      "comment" : "Advanced sign-in field\nOnboarding advanced field",
+      "comment" : "Advanced sign-in field",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3333,17 +3598,6 @@
         }
       }
     },
-    "Audio, with background playback" : {
-      "comment" : "Mode detail",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Audio, mit Wiedergabe im Hintergrund"
-          }
-        }
-      }
-    },
     "Authorized apps" : {
       "comment" : "Screen title\nSettings item",
       "localizations" : {
@@ -3462,17 +3716,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weil du über %@ liest"
-          }
-        }
-      }
-    },
-    "Before you start" : {
-      "comment" : "Terms gate title",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bevor du loslegst"
           }
         }
       }
@@ -4179,9 +4422,6 @@
         }
       }
     },
-    "cloud.example.com or @you@cloud.example.com" : {
-      "comment" : "Onboarding server field prompt"
-    },
     "Collapse description" : {
       "comment" : "Watch page action",
       "localizations" : {
@@ -4369,8 +4609,19 @@
         }
       }
     },
+    "Content warning: %@" : {
+      "comment" : "Siri reads a post's content warning instead of the post",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inhaltswarnung: %@"
+          }
+        }
+      }
+    },
     "Continue" : {
-      "comment" : "Mode selection action\nOnboarding action\nSettings action\nSign-in action",
+      "comment" : "Onboarding action\nSign-in action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4434,20 +4685,6 @@
           }
         }
       }
-    },
-    "Copy server setup instructions" : {
-      "comment" : "Sign-in failure action",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anleitung zur Servereinrichtung kopieren"
-          }
-        }
-      }
-    },
-    "Copy setup instructions" : {
-      "comment" : "Onboarding server action"
     },
     "Couldn't add them. Follow them first." : {
       "comment" : "List add failed",
@@ -4515,20 +4752,6 @@
           }
         }
       }
-    },
-    "Couldn't find a Mastodon API at that address. If this is a Nextcloud, its administrator may still need to apply the web-server rules." : {
-      "comment" : "Sign-in discovery failure",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Unter dieser Adresse wurde keine Mastodon-API gefunden. Falls es sich um eine Nextcloud handelt, muss die Administration eventuell noch die Webserver-Regeln einrichten."
-          }
-        }
-      }
-    },
-    "Couldn't find a server" : {
-      "comment" : "Onboarding server failure"
     },
     "Couldn't find them" : {
       "comment" : "Profile resolution failure",
@@ -4715,17 +4938,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sammlung erstellen"
-          }
-        }
-      }
-    },
-    "Create an account on this server" : {
-      "comment" : "Sign-in link",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konto auf diesem Server erstellen"
           }
         }
       }
@@ -5345,9 +5557,6 @@
     "Each feed is its own screen. Only what this server can source is offered." : {
       "comment" : "Feeds section explanation"
     },
-    "Each one is its own screen, built for what it shows. You can change these later in Settings." : {
-      "comment" : "Mode selection explanation"
-    },
     "Edit" : {
       "comment" : "List action\nStatus menu item",
       "localizations" : {
@@ -5560,9 +5769,6 @@
         }
       }
     },
-    "Enter the address where your account lives. A handle works too." : {
-      "comment" : "Onboarding server detail"
-    },
     "Estimated reach" : {
       "comment" : "Statistics tile",
       "localizations" : {
@@ -5658,17 +5864,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alles, als Archiv"
-          }
-        }
-      }
-    },
-    "Everything, in order" : {
-      "comment" : "Mode detail",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Alles, der Reihe nach"
           }
         }
       }
@@ -6483,20 +6678,6 @@
         }
       }
     },
-    "Found at %@." : {
-      "comment" : "Which candidate answered",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gefunden auf %@."
-          }
-        }
-      }
-    },
-    "Found your server" : {
-      "comment" : "Onboarding server found"
-    },
     "From" : {
       "comment" : "Moderation filter",
       "localizations" : {
@@ -6652,7 +6833,15 @@
       }
     },
     "Gone means gone" : {
-      "comment" : "Terms rule title"
+      "comment" : "Terms rule title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weg ist weg"
+          }
+        }
+      }
     },
     "Got it" : {
       "comment" : "Announcement dismiss action\nDismiss the notification policy notice",
@@ -6938,9 +7127,6 @@
           }
         }
       }
-    },
-    "I'll choose a server later" : {
-      "comment" : "Onboarding action"
     },
     "If approval opened in your browser, finish there and you'll come straight back." : {
       "comment" : "Sign-in browser fallback hint",
@@ -7472,17 +7658,6 @@
         }
       }
     },
-    "Links and articles" : {
-      "comment" : "Mode detail",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Links und Artikel"
-          }
-        }
-      }
-    },
     "List address" : {
       "comment" : "Shared list address field",
       "localizations" : {
@@ -7616,17 +7791,6 @@
         }
       }
     },
-    "Long-form video, with where you got to" : {
-      "comment" : "Mode detail",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lange Videos – mit deinem Fortschritt"
-          }
-        }
-      }
-    },
     "Longest quiet spell" : {
       "comment" : "Statistics tile",
       "localizations" : {
@@ -7700,17 +7864,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rückblick"
-          }
-        }
-      }
-    },
-    "Looking for the API…" : {
-      "comment" : "Onboarding server probing\nSign-in probing state",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suche nach der API …"
           }
         }
       }
@@ -7949,7 +8102,15 @@
       }
     },
     "Moderators, not magic" : {
-      "comment" : "Terms rule title"
+      "comment" : "Terms rule title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moderation statt Magie"
+          }
+        }
+      }
     },
     "Mono" : {
       "comment" : "Photo filter",
@@ -8584,7 +8745,15 @@
       }
     },
     "No abuse, ever" : {
-      "comment" : "Terms rule title"
+      "comment" : "Terms rule title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Missbrauch, niemals"
+          }
+        }
+      }
     },
     "No collections" : {
       "comment" : "Empty collections",
@@ -11298,15 +11467,6 @@
         }
       }
     },
-    "Registrations closed" : {
-      "comment" : "Instance detail"
-    },
-    "Registrations open" : {
-      "comment" : "Instance detail"
-    },
-    "Registrations open, approval required" : {
-      "comment" : "Instance detail"
-    },
     "Related hashtags" : {
       "comment" : "Related hashtags row",
       "localizations" : {
@@ -11639,7 +11799,15 @@
       }
     },
     "Report any post or account, and block or mute anyone, from anywhere in the app." : {
-      "comment" : "Terms rule"
+      "comment" : "Terms rule",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde Beiträge und Konten, blockiere Personen oder schalte sie stumm – überall in der App."
+          }
+        }
+      }
     },
     "Report post" : {
       "comment" : "Status menu item",
@@ -12286,23 +12454,6 @@
         }
       }
     },
-    "Server address" : {
-      "comment" : "Onboarding server field"
-    },
-    "Server address or handle" : {
-      "comment" : "Onboarding server field label"
-    },
-    "Server rules" : {
-      "comment" : "Sign-in section header",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Serverregeln"
-          }
-        }
-      }
-    },
     "Server: %@" : {
       "comment" : "Spoken form of the server's hostname",
       "localizations" : {
@@ -12452,17 +12603,6 @@
         }
       }
     },
-    "Short vertical clips, full screen" : {
-      "comment" : "Mode detail",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kurze Hochformat-Clips im Vollbild"
-          }
-        }
-      }
-    },
     "Shorts" : {
       "comment" : "Feed mode\nMode title",
       "localizations" : {
@@ -12475,7 +12615,7 @@
       }
     },
     "Show" : {
-      "comment" : "Reports filter\nReveal a hidden reply\nTrends filter",
+      "comment" : "Reports filter\nReveal a hidden reply\nReveal a sensitive link preview picture\nTrends filter",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12839,9 +12979,6 @@
     },
     "Six feeds, each its own screen." : {
       "comment" : "Onboarding title"
-    },
-    "Skip" : {
-      "comment" : "Onboarding action"
     },
     "Slowing down" : {
       "comment" : "Posting rhythm",
@@ -13610,12 +13747,6 @@
           }
         }
       }
-    },
-    "That doesn't look like a server address. Try cloud.example.com or @you@cloud.example.com." : {
-      "comment" : "Onboarding server validation\nSign-in validation"
-    },
-    "That doesn't look like a server address. Try cloud.example.com, https://cloud.example.com or http://192.168.1.10." : {
-      "comment" : "Sign-in validation failure"
     },
     "That file could not be read." : {
       "comment" : "Takeout import failed",
@@ -14822,9 +14953,6 @@
         }
       }
     },
-    "Use a different server" : {
-      "comment" : "Onboarding server action\nSign-in action"
-    },
     "Use it" : {
       "comment" : "Bluesky custom handle action",
       "localizations" : {
@@ -14848,7 +14976,7 @@
       }
     },
     "Use this address" : {
-      "comment" : "Advanced sign-in action\nOnboarding advanced action",
+      "comment" : "Advanced sign-in action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -15102,17 +15230,6 @@
         }
       }
     },
-    "Waiting for your server…" : {
-      "comment" : "Sign-in authorising state",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Warte auf deinen Server …"
-          }
-        }
-      }
-    },
     "Warm" : {
       "comment" : "Photo filter",
       "localizations" : {
@@ -15160,9 +15277,6 @@
     "warning" : {
       "comment" : "Digest summary kind"
     },
-    "We'll look for the API at %@." : {
-      "comment" : "Onboarding server validation"
-    },
     "Week" : {
       "comment" : "Chart axis",
       "localizations" : {
@@ -15203,17 +15317,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Was passiert"
-          }
-        }
-      }
-    },
-    "What is Nextcloud?" : {
-      "comment" : "Sign-in link",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Was ist Nextcloud?"
           }
         }
       }
@@ -15269,17 +15372,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wofür dieser Filter ist"
-          }
-        }
-      }
-    },
-    "What was tried" : {
-      "comment" : "Sign-in failure detail",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Was versucht wurde"
           }
         }
       }
@@ -15379,17 +15471,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Woher die Reaktionen kamen"
-          }
-        }
-      }
-    },
-    "Which feeds do you want?" : {
-      "comment" : "Mode selection title",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Welche Feeds möchtest du?"
           }
         }
       }
@@ -15814,7 +15895,15 @@
       }
     },
     "You are in control" : {
-      "comment" : "Terms rule title"
+      "comment" : "Terms rule title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast die Kontrolle"
+          }
+        }
+      }
     },
     "You can report any post or account, and block or mute anyone, from anywhere in the app." : {
       "comment" : "Terms rule",
@@ -16383,9 +16472,6 @@
           }
         }
       }
-    },
-    "Your server, your home." : {
-      "comment" : "Onboarding server title"
     },
     "Your server. Your people. Your feed." : {
       "comment" : "Onboarding detail"

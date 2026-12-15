@@ -42,7 +42,7 @@ public struct HeldPostsView: View {
                 ProfileSectionNote(
                     text: Text(
                         "When a moderator has to look at a post before it goes out, it waits here until they do.",
-                        comment: "Held posts explanation"))
+                        bundle: .module, comment: "Held posts explanation"))
             } else if held.isEmpty && isLoading {
                 // A first page arriving is a list in progress, not a blank
                 // space with a spinner floating in it.
@@ -51,24 +51,24 @@ public struct HeldPostsView: View {
         }
         .task { await load() }
         .alert(
-            Text("Withdraw this post?", comment: "Withdraw confirmation title"),
+            Text("Withdraw this post?", bundle: .module, comment: "Withdraw confirmation title"),
             isPresented: Binding(get: { withdrawing != nil }, set: { if !$0 { withdrawing = nil } })
         ) {
             Button(role: .destructive) {
                 if let post = withdrawing { Task { await withdraw(post) } }
                 withdrawing = nil
             } label: {
-                Text("Withdraw", comment: "Withdraw confirmation action")
+                Text("Withdraw", bundle: .module, comment: "Withdraw confirmation action")
             }
             Button(role: .cancel) {
                 withdrawing = nil
             } label: {
-                Text("Cancel", comment: "Withdraw confirmation action")
+                Text("Cancel", bundle: .module, comment: "Withdraw confirmation action")
             }
         } message: {
             Text(
                 "It is deleted rather than published. Nobody is told.",
-                comment: "Withdraw confirmation detail")
+                bundle: .module, comment: "Withdraw confirmation detail")
         }
     }
 
@@ -91,7 +91,7 @@ public struct HeldPostsView: View {
                     if pendingWithdrawal == post.id {
                         ProgressView()
                     } else {
-                        Text("Withdraw", comment: "Held post action")
+                        Text("Withdraw", bundle: .module, comment: "Held post action")
                             .font(.footnote.weight(.medium))
                             .frame(minHeight: 44)
                     }
@@ -119,7 +119,7 @@ public struct HeldPostsView: View {
                 Label {
                     Text(
                         "^[\(post.mediaCount) attachment](inflect: true)",
-                        comment: "Held post media count")
+                        bundle: .module, comment: "Held post media count")
                 } icon: {
                     Image(systemName: AlohaSymbol.media)
                 }
@@ -138,7 +138,7 @@ public struct HeldPostsView: View {
             Button {
                 Task { await load() }
             } label: {
-                Text("Retry", comment: "Held posts retry action")
+                Text("Retry", bundle: .module, comment: "Held posts retry action")
             }
             .font(.footnote.weight(.semibold))
             .buttonStyle(.bordered)
@@ -168,7 +168,9 @@ public struct HeldPostsView: View {
             guard !Task.isCancelled, loadID == request else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Pending posts could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Pending posts could not be loaded. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -186,7 +188,9 @@ public struct HeldPostsView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The post could not be withdrawn. Please try again.")
+                ?? String(
+                    localized: "The post could not be withdrawn. Please try again.", bundle: .module
+                )
         }
     }
 }

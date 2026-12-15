@@ -17,6 +17,11 @@ import Observation
 /// accounts, so a post id means nothing to anybody but the one who shared
 /// it. What travels is the media file's own public address, which plays
 /// anywhere, and the post's address for whoever wants to open it.
+///
+/// That address is the sharer's own server's copy and nothing else. A
+/// federated video's `remote_url` — and a `url` that is still the origin's —
+/// would send everybody on the call to a server none of them chose, which
+/// is what docs/06 §3 keeps the player itself from doing.
 nonisolated struct SharedVideo: Codable, Hashable, Sendable, Identifiable {
     let mediaURL: URL
     let postURL: URL?
@@ -27,14 +32,15 @@ nonisolated struct SharedVideo: Codable, Hashable, Sendable, Identifiable {
     var id: URL { mediaURL }
 
     /// The first video in a post, or nil when it has none a stranger could
-    /// play: a file only the account's own token opens is no use on a call.
-    init?(_ status: Status, attachmentID: String? = nil) {
+    /// play: a file only the account's own token opens is no use on a call,
+    /// and one only the origin serves is not this server's to hand out.
+    init?(_ status: Status, attachmentID: String? = nil, apiBase: URL) {
         let target = status.displayed
         let videos = target.mediaAttachments.filter(\.isVideo)
         guard
             let attachment = attachmentID.flatMap({ id in videos.first { $0.id == id } })
                 ?? videos.first,
-            let url = attachment.url ?? attachment.remoteURL
+            let url = Self.shareableURL(of: attachment, apiBase: apiBase)
         else { return nil }
         self.mediaURL = url
         self.postURL = target.url ?? URL(string: target.uri)
@@ -45,15 +51,47 @@ nonisolated struct SharedVideo: Codable, Hashable, Sendable, Identifiable {
 
     /// A video known only as an attachment — the media viewer's, which is
     /// handed the attachments and not their post.
-    init?(_ attachment: MediaAttachment) {
-        guard attachment.isVideo, let url = attachment.url ?? attachment.remoteURL else {
-            return nil
-        }
+    init?(_ attachment: MediaAttachment, apiBase: URL) {
+        guard attachment.isVideo, let url = Self.shareableURL(of: attachment, apiBase: apiBase)
+        else { return nil }
         self.mediaURL = url
         self.postURL = nil
         self.previewURL = attachment.previewURL
         self.author = ""
         self.text = attachment.description ?? ""
+    }
+
+    /// The file as the sharer's server serves it, or nil. Never
+    /// `remote_url`; and for a federated video, `url` only where it is on
+    /// the server itself — the rule `VideoSourceResolver` plays by. With no
+    /// such copy there is nothing to share, and no "Watch together".
+    static func shareableURL(of attachment: MediaAttachment, apiBase: URL) -> URL? {
+        guard let url = attachment.url, isPlayableAddress(url) else { return nil }
+        if attachment.remoteURL != nil {
+            guard let host = url.host()?.lowercased(), host == apiBase.host()?.lowercased()
+            else { return nil }
+        }
+        return url
+    }
+
+    /// Whether a peer may make this device fetch `url`: `https`, to a named
+    /// host, with no credentials in it. Everything in an activity comes from
+    /// somebody else's device, and the player fetches what it is given
+    /// without asking.
+    static func isPlayableAddress(_ url: URL) -> Bool {
+        guard url.scheme?.lowercased() == "https", let host = url.host(), !host.isEmpty
+        else { return false }
+        return url.user() == nil && url.password() == nil
+    }
+
+    /// Whether every address in it is one this device may fetch. Checked on
+    /// the way in rather than trusted from the sharer's checks: the activity
+    /// arrives from another device, which may run anything.
+    var isAcceptableFromPeer: Bool {
+        guard Self.isPlayableAddress(mediaURL) else { return false }
+        if let previewURL, !Self.isPlayableAddress(previewURL) { return false }
+        if let postURL, !Self.isPlayableAddress(postURL) { return false }
+        return true
     }
 }
 
@@ -72,13 +110,24 @@ nonisolated struct WatchTogetherActivity: GroupActivity, Transferable {
     let videos: [SharedVideo]
     let startIndex: Int
 
+    /// Whether this device should take part. Every video is fetched from
+    /// one server — the sharer's, where each was checked to come from (see
+    /// `SharedVideo.shareableURL`) — so a run that points anywhere else, or
+    /// anywhere but `https`, is not one this app made, and is declined.
+    var isAcceptableFromPeer: Bool {
+        guard !videos.isEmpty, videos.allSatisfy(\.isAcceptableFromPeer) else { return false }
+        return Set(videos.compactMap { $0.mediaURL.host()?.lowercased() }).count == 1
+    }
+
     var metadata: GroupActivityMetadata {
         var metadata = GroupActivityMetadata()
         metadata.type = .watchTogether
         metadata.title =
             kind == .shorts
-            ? String(localized: "Shorts together", comment: "SharePlay activity title")
-            : String(localized: "Watch together", comment: "SharePlay activity title")
+            ? String(
+                localized: "Shorts together", bundle: .module, comment: "SharePlay activity title")
+            : String(
+                localized: "Watch together", bundle: .module, comment: "SharePlay activity title")
         if videos.indices.contains(startIndex) {
             let first = videos[startIndex]
             if !first.author.isEmpty { metadata.subtitle = first.author }
@@ -197,6 +246,11 @@ final class WatchTogether {
     }
 
     private func join(_ newSession: GroupSession<WatchTogetherActivity>) {
+        guard newSession.activity.isAcceptableFromPeer else {
+            logger.notice("declined a SharePlay session whose videos are not on one https server")
+            newSession.leave()
+            return
+        }
         session?.leave()
         reset()
         session = newSession

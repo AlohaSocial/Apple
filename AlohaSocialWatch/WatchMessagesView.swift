@@ -19,7 +19,14 @@ struct WatchConversationsView: View {
 
     var body: some View {
         List {
-            ForEach(feed.items) { conversation in
+            // Direct messages are read in the thread context, which Mastodon
+            // calls "Conversations"; one whose last message a hide filter
+            // covers is left out.
+            ForEach(
+                feed.items.filter { conversation in
+                    conversation.lastStatus.map { !WatchText.isHidden($0, in: .thread) } ?? true
+                }
+            ) { conversation in
                 NavigationLink {
                     WatchConversationView(conversation: conversation)
                 } label: {
@@ -67,7 +74,7 @@ struct WatchConversationRow: View {
                     .lineLimit(1)
             }
             if let last = conversation.lastStatus {
-                let warning = WatchText.warning(of: last)
+                let warning = WatchText.warning(of: last, in: .thread)
                 if warning.isEmpty {
                     Text(WatchText.body(of: last))
                         .font(.caption2)
@@ -123,7 +130,7 @@ struct WatchConversationView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 6) {
-                    ForEach(messages) { message in
+                    ForEach(messages.filter { !WatchText.isHidden($0, in: .thread) }) { message in
                         bubble(message)
                             .id(message.id)
                     }
@@ -148,7 +155,7 @@ struct WatchConversationView: View {
 
     private func bubble(_ message: Status) -> some View {
         let isMine = isMine(message)
-        let warning = WatchText.warning(of: message)
+        let warning = WatchText.warning(of: message, in: .thread)
         return VStack(alignment: .leading, spacing: 2) {
             if !isMine && conversation.accounts.count > 1 {
                 Text(verbatim: message.account.bestDisplayName)

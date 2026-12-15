@@ -40,7 +40,7 @@ public struct ListsView: View {
                 Section {
                     NavigationLink(value: Route.blueskyFeeds) {
                         Label {
-                            Text("Bluesky feeds", comment: "Settings item")
+                            Text("Bluesky feeds", bundle: .module, comment: "Settings item")
                         } icon: {
                             Image(systemName: "rectangle.stack.badge.person.crop")
                         }
@@ -67,9 +67,12 @@ public struct ListsView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(list.title)
                                     if list.exclusive {
-                                        Text("Kept out of Home", comment: "Exclusive list badge")
-                                            .font(AlohaType.micro)
-                                            .foregroundStyle(palette.tertiaryLabel)
+                                        Text(
+                                            "Kept out of Home", bundle: .module,
+                                            comment: "Exclusive list badge"
+                                        )
+                                        .font(AlohaType.micro)
+                                        .foregroundStyle(palette.tertiaryLabel)
                                     }
                                 }
                             } icon: {
@@ -92,14 +95,16 @@ public struct ListsView: View {
                         .buttonStyle(.plain)
                         .foregroundStyle(palette.accent)
                         .accessibilityLabel(
-                            Text("Edit \(list.title)", comment: "List settings button"))
+                            Text(
+                                "Edit \(list.title)", bundle: .module,
+                                comment: "List settings button"))
                     }
                     .contextMenu {
                         Button {
                             editing = list
                         } label: {
                             Label {
-                                Text("Edit list", comment: "List action")
+                                Text("Edit list", bundle: .module, comment: "List action")
                             } icon: {
                                 Image(systemName: AlohaSymbol.edit)
                             }
@@ -108,7 +113,7 @@ public struct ListsView: View {
                             Task { await delete(list) }
                         } label: {
                             Label {
-                                Text("Delete list", comment: "List action")
+                                Text("Delete list", bundle: .module, comment: "List action")
                             } icon: {
                                 Image(systemName: AlohaSymbol.delete)
                             }
@@ -119,7 +124,7 @@ public struct ListsView: View {
                             Task { await delete(list) }
                         } label: {
                             Label {
-                                Text("Delete", comment: "List action")
+                                Text("Delete", bundle: .module, comment: "List action")
                             } icon: {
                                 Image(systemName: AlohaSymbol.delete)
                             }
@@ -128,7 +133,7 @@ public struct ListsView: View {
                             editing = list
                         } label: {
                             Label {
-                                Text("Edit", comment: "List action")
+                                Text("Edit", bundle: .module, comment: "List action")
                             } icon: {
                                 Image(systemName: AlohaSymbol.edit)
                             }
@@ -141,15 +146,16 @@ public struct ListsView: View {
                     HStack {
                         TextField(
                             text: $newListTitle,
-                            prompt: Text("List name", comment: "New list placeholder")
+                            prompt: Text(
+                                "List name", bundle: .module, comment: "New list placeholder")
                         ) {
-                            Text("List name", comment: "New list label")
+                            Text("List name", bundle: .module, comment: "New list label")
                         }
                         .onSubmit { Task { await create() } }
                         Button {
                             Task { await create() }
                         } label: {
-                            Text("Add", comment: "New list action")
+                            Text("Add", bundle: .module, comment: "New list action")
                         }
                         .buttonStyle(.bordered)
                         .disabled(
@@ -163,18 +169,18 @@ public struct ListsView: View {
                         isCreating = true
                     } label: {
                         Label {
-                            Text("New list", comment: "Lists action")
+                            Text("New list", bundle: .module, comment: "Lists action")
                         } icon: {
                             Image(systemName: "plus")
                         }
                     }
                 }
             } header: {
-                Text("Lists", comment: "Lists section")
+                Text("Lists", bundle: .module, comment: "Lists section")
             } footer: {
                 Text(
                     "A list timeline is your home timeline narrowed to its members — it never shows you something home would not.",
-                    comment: "Lists explanation")
+                    bundle: .module, comment: "Lists explanation")
             }
 
             Section {
@@ -197,7 +203,7 @@ public struct ListsView: View {
                 if followedTags.isEmpty && !isLoading && errorMessage == nil {
                     ContentUnavailableView {
                         Label {
-                            Text("None yet", comment: "Empty followed hashtags")
+                            Text("None yet", bundle: .module, comment: "Empty followed hashtags")
                         } icon: {
                             Image(systemName: "number")
                         }
@@ -206,15 +212,15 @@ public struct ListsView: View {
                     .listRowSeparator(.hidden)
                 }
             } header: {
-                Text("Followed hashtags", comment: "Lists section")
+                Text("Followed hashtags", bundle: .module, comment: "Lists section")
             } footer: {
                 Text(
                     "Following a hashtag puts its public posts into your home timeline.",
-                    comment: "Followed hashtags explanation")
+                    bundle: .module, comment: "Followed hashtags explanation")
             }
         }
         .alohaGround(palette)
-        .navigationTitle(Text("Your lists", comment: "Screen title"))
+        .navigationTitle(Text("Your lists", bundle: .module, comment: "Screen title"))
         .alohaRefreshable { await load() }
         .task { await load() }
         .task {
@@ -255,7 +261,7 @@ public struct ListsView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "Your lists could not be loaded. Pull down to try again.",
-                    comment: "Lists load failure")
+                    bundle: .module, comment: "Lists load failure")
         }
     }
 
@@ -281,7 +287,7 @@ public struct ListsView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "That list could not be created. Try again.",
-                    comment: "List create failure")
+                    bundle: .module, comment: "List create failure")
         }
     }
 
@@ -297,7 +303,8 @@ public struct ListsView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "The list could not be deleted. Please try again.")
+                ?? String(
+                    localized: "The list could not be deleted. Please try again.", bundle: .module)
         }
     }
 
@@ -371,35 +378,43 @@ struct ListEditorView: View {
 
                 Section {
                     TextField(
-                        text: $title, prompt: Text("List name", comment: "New list placeholder")
+                        text: $title,
+                        prompt: Text("List name", bundle: .module, comment: "New list placeholder")
                     ) {
-                        Text("Name", comment: "List field")
+                        Text("Name", bundle: .module, comment: "List field")
                     }
                     Picker(selection: $repliesPolicy) {
-                        Text("Nobody's replies", comment: "List replies policy").tag(
-                            ListRepliesPolicy.none)
-                        Text("Replies to members", comment: "List replies policy").tag(
-                            ListRepliesPolicy.list)
-                        Text("Replies to anyone I follow", comment: "List replies policy")
-                            .tag(ListRepliesPolicy.followed)
+                        Text("Nobody's replies", bundle: .module, comment: "List replies policy")
+                            .tag(
+                                ListRepliesPolicy.none)
+                        Text("Replies to members", bundle: .module, comment: "List replies policy")
+                            .tag(
+                                ListRepliesPolicy.list)
+                        Text(
+                            "Replies to anyone I follow", bundle: .module,
+                            comment: "List replies policy"
+                        )
+                        .tag(ListRepliesPolicy.followed)
                     } label: {
-                        Text("Show replies", comment: "List field")
+                        Text("Show replies", bundle: .module, comment: "List field")
                     }
                     Toggle(isOn: $exclusive) {
-                        Text("Keep members out of Home", comment: "List field")
+                        Text("Keep members out of Home", bundle: .module, comment: "List field")
                     }
                 } footer: {
                     Text(
                         "An exclusive list's members appear only here, not in your home timeline.",
-                        comment: "Exclusive list explanation")
+                        bundle: .module, comment: "Exclusive list explanation")
                 }
 
                 Section {
                     TextField(
                         text: $query,
-                        prompt: Text("Search people to add", comment: "List member search prompt")
+                        prompt: Text(
+                            "Search people to add", bundle: .module,
+                            comment: "List member search prompt")
                     ) {
-                        Text("Search", comment: "List member search label")
+                        Text("Search", bundle: .module, comment: "List member search label")
                     }
                     #if os(iOS)
                         .textInputAutocapitalization(.never)
@@ -434,10 +449,12 @@ struct ListEditorView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(
-                            Text("Add \(account.bestDisplayName)", comment: "List member action"))
+                            Text(
+                                "Add \(account.bestDisplayName)", bundle: .module,
+                                comment: "List member action"))
                     }
                 } header: {
-                    Text("Add people", comment: "List section")
+                    Text("Add people", bundle: .module, comment: "List section")
                 }
 
                 Section {
@@ -459,7 +476,7 @@ struct ListEditorView: View {
                                 Task { await remove(account) }
                             } label: {
                                 Label {
-                                    Text("Remove", comment: "List member action")
+                                    Text("Remove", bundle: .module, comment: "List member action")
                                 } icon: {
                                     Image(systemName: "person.badge.minus")
                                 }
@@ -471,23 +488,30 @@ struct ListEditorView: View {
                     } else if let memberLoadError {
                         VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
                             Text(memberLoadError).font(.footnote)
-                            Button("Try again") { Task { await loadMembers() } }
-                                .buttonStyle(.bordered)
+                            Button(
+                                String(
+                                    localized: "Try again", bundle: .module, comment: "Retry action"
+                                )
+                            ) { Task { await loadMembers() } }
+                            .buttonStyle(.bordered)
                         }
                     } else if members.isEmpty {
-                        Text("Nobody on this list yet.", comment: "Empty list members")
-                            .font(.footnote)
-                            .foregroundStyle(palette.secondaryLabel)
+                        Text(
+                            "Nobody on this list yet.", bundle: .module,
+                            comment: "Empty list members"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(palette.secondaryLabel)
                     }
                 } header: {
-                    Text("Members", comment: "List section")
+                    Text("Members", bundle: .module, comment: "List section")
                 }
 
                 Section {
                     Button(role: .destructive) {
                         isConfirmingDelete = true
                     } label: {
-                        Text("Delete list", comment: "List action")
+                        Text("Delete list", bundle: .module, comment: "List action")
                     }
                 }
             }
@@ -501,7 +525,7 @@ struct ListEditorView: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Close", comment: "Sheet action")
+                        Text("Close", bundle: .module, comment: "Sheet action")
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -511,7 +535,7 @@ struct ListEditorView: View {
                         if isSaving {
                             ProgressView()
                         } else {
-                            Text("Save", comment: "Sheet action")
+                            Text("Save", bundle: .module, comment: "Sheet action")
                         }
                     }
                     .disabled(
@@ -520,16 +544,18 @@ struct ListEditorView: View {
                 }
             }
             .confirmationDialog(
-                Text("Delete \(list.title)?", comment: "Delete list title"),
+                Text("Delete \(list.title)?", bundle: .module, comment: "Delete list title"),
                 isPresented: $isConfirmingDelete, titleVisibility: .visible
             ) {
                 Button(role: .destructive) {
                     Task { await deleteList() }
                 } label: {
-                    Text("Delete list", comment: "List action")
+                    Text("Delete list", bundle: .module, comment: "List action")
                 }
             } message: {
-                Text("Its members are not unfollowed.", comment: "Delete list detail")
+                Text(
+                    "Its members are not unfollowed.", bundle: .module,
+                    comment: "Delete list detail")
             }
             .task { await loadMembers() }
             .task(id: query) { await search() }
@@ -550,7 +576,9 @@ struct ListEditorView: View {
             await session.handle(error)
             memberLoadError =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "List members could not be loaded. Please try again.")
+                ?? String(
+                    localized: "List members could not be loaded. Please try again.",
+                    bundle: .module)
         }
     }
 
@@ -601,7 +629,8 @@ struct ListEditorView: View {
             errorMessage =
                 (error as? APIError)?.errorDescription
                 ?? String(
-                    localized: "Couldn't add them. Follow them first.", comment: "List add failed")
+                    localized: "Couldn't add them. Follow them first.", bundle: .module,
+                    comment: "List add failed")
         }
     }
 

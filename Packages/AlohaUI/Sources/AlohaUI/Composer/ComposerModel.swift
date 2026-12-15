@@ -184,7 +184,8 @@ public final class ComposerModel {
                 let (data, _) = try? await URLSession.shared.data(from: url)
             else {
                 describeAllError = String(
-                    localized: "Couldn't read that image.", comment: "Alt text generation failure")
+                    localized: "Couldn't read that image.", bundle: .module,
+                    comment: "Alt text generation failure")
                 continue
             }
 
@@ -193,7 +194,7 @@ public final class ComposerModel {
                 guard AltTextGuidance.looksAcceptable(generated) else {
                     describeAllError = String(
                         localized: "One description didn't come out usable.",
-                        comment: "Alt text generation rejected")
+                        bundle: .module, comment: "Alt text generation rejected")
                     continue
                 }
                 suggest(generated, for: attachment.id)
@@ -202,7 +203,7 @@ public final class ComposerModel {
                 // ones that were: the run continues and says so at the end.
                 describeAllError = String(
                     localized: "One description couldn't be generated.",
-                    comment: "Alt text generation failure")
+                    bundle: .module, comment: "Alt text generation failure")
                 continue
             }
 
@@ -462,18 +463,18 @@ public final class ComposerModel {
     }
     public var title: String {
         if editingStatus != nil {
-            return String(localized: "Edit post", comment: "Composer title")
+            return String(localized: "Edit post", bundle: .module, comment: "Composer title")
         }
         if redrafting != nil {
-            return String(localized: "Redraft", comment: "Composer title")
+            return String(localized: "Redraft", bundle: .module, comment: "Composer title")
         }
         if replyTo != nil || restoredReplyToID != nil {
-            return String(localized: "Reply", comment: "Composer title")
+            return String(localized: "Reply", bundle: .module, comment: "Composer title")
         }
         if quoting != nil || restoredQuotedID != nil {
-            return String(localized: "Quote", comment: "Composer title")
+            return String(localized: "Quote", bundle: .module, comment: "Composer title")
         }
-        return String(localized: "New post", comment: "Composer title")
+        return String(localized: "New post", bundle: .module, comment: "Composer title")
     }
 
     /// Uploads first, then library pictures, in the order they were added.
@@ -533,7 +534,9 @@ public final class ComposerModel {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Couldn't attach that picture.", comment: "GIF attach failed")
+                ?? String(
+                    localized: "Couldn't attach that picture.", bundle: .module,
+                    comment: "GIF attach failed")
         }
     }
 
@@ -582,6 +585,8 @@ public final class ComposerModel {
         // Whatever sync brings in for this draft waits until this composer
         // has closed and saved it (docs/14 §7).
         DraftSync.shared.noteOpen(draftID, by: self)
+        // Quitting saves what this composer holds (`OpenComposers`).
+        OpenComposers.note(self)
         // An edit already carries everything from `/source`; re-deriving the
         // defaults here would overwrite what the person wrote.
         guard editingStatus == nil, !isPrepared else { return }
@@ -657,7 +662,7 @@ public final class ComposerModel {
             errorMessage = String(
                 localized:
                     "^[\(expired) attachment](inflect: true) expired on your server. Add it again to post it.",
-                comment: "Reopened draft whose uploads the server has removed")
+                bundle: .module, comment: "Reopened draft whose uploads the server has removed")
         }
     }
 
@@ -872,7 +877,7 @@ public final class ComposerModel {
                 // quietly become a plain post the writer did not choose.
                 errorMessage = String(
                     localized: "The card couldn't be drawn, so nothing was posted.",
-                    comment: "Composer card failure")
+                    bundle: .module, comment: "Composer card failure")
                 return false
             }
             cardAttachmentID = id
@@ -1010,7 +1015,7 @@ public final class ComposerModel {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Couldn't post that.", comment: "Post failed")
+                ?? String(localized: "Couldn't post that.", bundle: .module, comment: "Post failed")
             // The composer keeps everything intact so the person can retry.
             let isTransient = (error as? APIError)?.isTransient ?? false
             if editingStatus == nil, isTransient { previousAttemptMayHaveLanded = true }
@@ -1027,6 +1032,7 @@ public final class ComposerModel {
         isQueuedForSend = false
         threadProgress = nil
         try? await session.supportStore.deleteDraft(id: draftID)
+        uploader.discardOriginals()
         // Only now: the original goes once its replacement exists — on the
         // server's schedule, for a scheduled one.
         if let redrafting {
@@ -1045,7 +1051,7 @@ public final class ComposerModel {
                 A thread can't be scheduled. \
                 Post it now, or schedule its first post on its own.
                 """,
-            comment: "Composer refusal: scheduled post with thread segments")
+            bundle: .module, comment: "Composer refusal: scheduled post with thread segments")
     }
 
     /// Whether any thread segment has words in it; empty ones are dropped.
@@ -1207,6 +1213,13 @@ public final class ComposerModel {
             return
         }
         guard (try? await session.supportStore.saveDraft(snapshot)) != nil else { return }
+        // A post that went out while this save was on its way — a save made
+        // a moment after the last keystroke, and Post pressed in that moment
+        // — deleted the draft before the save landed. It must not come back.
+        guard !hasPosted else {
+            try? await session.supportStore.deleteDraft(id: draftID)
+            return
+        }
         hasSavedDraft = true
         savedAt = (try? await session.supportStore.draft(id: draftID))?.updatedAt
     }

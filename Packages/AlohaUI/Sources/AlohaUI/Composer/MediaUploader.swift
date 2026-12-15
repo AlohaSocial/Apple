@@ -46,6 +46,15 @@ public final class ComposerUploader {
         self.session = session
     }
 
+    /// A composer closed without posting is let go, never reset, and its
+    /// originals went with nothing: each one a full-size picture left in the
+    /// temporary folder.
+    isolated deinit {
+        for original in originals.values {
+            try? FileManager.default.removeItem(at: original.url)
+        }
+    }
+
     /// Spatial photos that went up with both eyes, by attachment id: what
     /// the composer marks "Spatial", and what the filters leave alone.
     public private(set) var spatialIDs: Set<String> = []
@@ -139,7 +148,7 @@ public final class ComposerUploader {
             case .needsTranscode(_, let target):
                 errorMessage = String(
                     localized: "That file has to be \(target) for your server.",
-                    comment: "Upload needs a conversion this app cannot do")
+                    bundle: .module, comment: "Upload needs a conversion this app cannot do")
             case let verdict:
                 errorMessage = UploadPreflight.explanation(for: verdict)
             }
@@ -166,13 +175,15 @@ public final class ComposerUploader {
     /// can be let go again under pressure, instead of all being copied in
     /// first.
     ///
-    /// A picture goes the way of `add(data:)`: it is small next to a video,
-    /// and converting or shrinking it needs its bytes anyway.
+    /// A picture goes the way of `add(data:)`, read mapped: its pages come
+    /// from the file as they are needed and do not count against a share
+    /// extension's memory the way bytes read in do — a ProRAW file is 75 MB.
     public func add(fileAt url: URL, filename: String, mimeType: String) async {
         guard !mimeType.hasPrefix("image/") else {
-            guard let data = try? Data(contentsOf: url) else {
+            guard let data = try? Data(contentsOf: url, options: .alwaysMapped) else {
                 errorMessage = String(
-                    localized: "That upload didn't finish.", comment: "Upload failure")
+                    localized: "That upload didn't finish.", bundle: .module,
+                    comment: "Upload failure")
                 return
             }
             await add(data: data, filename: filename, mimeType: mimeType)
@@ -201,7 +212,7 @@ public final class ComposerUploader {
             if !Task.isCancelled {
                 errorMessage = String(
                     localized: "That video couldn't be prepared.",
-                    comment: "Video export failure")
+                    bundle: .module, comment: "Video export failure")
             }
             return
         }
@@ -210,7 +221,7 @@ public final class ComposerUploader {
         guard let mapped = try? Data(contentsOf: cleaned, options: .alwaysMapped) else {
             progress.finish(ticket, failed: true)
             errorMessage = String(
-                localized: "That upload didn't finish.", comment: "Upload failure")
+                localized: "That upload didn't finish.", bundle: .module, comment: "Upload failure")
             return
         }
         await send(mapped, filename: filename, mimeType: mimeType, ticket: ticket)
@@ -228,7 +239,7 @@ public final class ComposerUploader {
             try data.write(to: url)
         } catch {
             errorMessage = String(
-                localized: "That upload didn't finish.", comment: "Upload failure")
+                localized: "That upload didn't finish.", bundle: .module, comment: "Upload failure")
             return
         }
         await add(fileAt: url, filename: filename, mimeType: mimeType)
@@ -243,7 +254,7 @@ public final class ComposerUploader {
         case .needsTranscode(_, let target):
             errorMessage = String(
                 localized: "That file has to be \(target) for your server.",
-                comment: "Upload needs a conversion this app cannot do")
+                bundle: .module, comment: "Upload needs a conversion this app cannot do")
         case .tooLarge(let size, let limit, let isVideo):
             errorMessage = UploadPreflight.explanation(
                 for: .tooLarge(size: size, limit: limit, isVideo: isVideo))
@@ -290,7 +301,9 @@ public final class ComposerUploader {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "That upload didn't finish.", comment: "Upload failure")
+                ?? String(
+                    localized: "That upload didn't finish.", bundle: .module,
+                    comment: "Upload failure")
         }
     }
 
@@ -375,7 +388,7 @@ public final class ComposerUploader {
                 message.isEmpty
                 ? String(
                     localized: "That file isn't in your Nextcloud files.",
-                    comment: "Nextcloud attach failure")
+                    bundle: .module, comment: "Nextcloud attach failure")
                 : message
         } catch {
             progress.finish(ticket, failed: true)
@@ -415,6 +428,9 @@ public final class ComposerUploader {
         processing.remove(attachmentID)
         forgetOriginal(attachmentID)
         filters[attachmentID] = nil
+        #if canImport(CoreImage) && canImport(ImageIO) && !os(watchOS)
+            filterRenders.removeValue(forKey: attachmentID)?.task.cancel()
+        #endif
     }
 
     // MARK: - Adjustments
@@ -442,13 +458,16 @@ public final class ComposerUploader {
     /// swept by the server's own media job.
     public func applyFilter(_ filter: PhotoFilter, to attachmentID: String) async {
         #if canImport(CoreImage) && canImport(ImageIO) && !os(watchOS)
-            guard
-                let index = attachments.firstIndex(where: { $0.id == attachmentID }),
-                let original = originals[attachmentID],
-                let data = try? Data(contentsOf: original.url)
+            guard attachments.contains(where: { $0.id == attachmentID }),
+                let original = originals[attachmentID]
             else { return }
 
-            let previous = filters[attachmentID] ?? .none
+            // A render still under way for this picture is superseded: it is
+            // cancelled, and what is on the server is still what it started
+            // from.
+            let superseded = filterRenders.removeValue(forKey: attachmentID)
+            superseded?.task.cancel()
+            let previous = superseded?.previous ?? filters[attachmentID] ?? .none
             filters[attachmentID] = filter
             guard filter != previous else { return }
             // The new picture replaces the old one only once it is up; a post
@@ -456,14 +475,38 @@ public final class ComposerUploader {
             beginUpload()
             defer { endUpload() }
 
+            // Drawn off the main actor, from the file: a 48-megapixel
+            // picture takes seconds and hundreds of megabytes, which used to
+            // freeze the composer while it worked.
+            let format = ImageFormat.target(for: limits) ?? .jpeg
+            let render = Task {
+                await Self.render(
+                    filter, fileAt: original.url, mimeType: original.mimeType, format: format)
+            }
+            filterRenders[attachmentID] = FilterRender(task: render, previous: previous)
+            let rendered = await withTaskCancellationHandler {
+                await render.value
+            } onCancel: {
+                render.cancel()
+            }
+            // Superseded meanwhile: the newer choice does the upload.
+            guard filterRenders[attachmentID]?.task == render else { return }
+            filterRenders[attachmentID] = nil
+            // Removed meanwhile, or the composer closed: nothing to replace.
+            guard let index = attachments.firstIndex(where: { $0.id == attachmentID }) else {
+                return
+            }
+            guard !Task.isCancelled else {
+                filters[attachmentID] = previous
+                return
+            }
+
             // "Original" needs no round trip when it is already what is up
             // there, and a redraw only happens for the rest.
-            guard
-                let rendered = PhotoFilterRenderer.apply(
-                    filter, to: data, mimeType: original.mimeType,
-                    format: ImageFormat.target(for: limits) ?? .jpeg)
-            else {
-                if filter == .none, previous != .none {
+            guard let rendered else {
+                if filter == .none, previous != .none,
+                    let data = await Self.contents(of: original.url)
+                {
                     await replace(at: index, with: data, original: original, id: attachmentID)
                 }
                 return
@@ -489,9 +532,34 @@ public final class ComposerUploader {
                 await session.handle(error)
                 errorMessage =
                     (error as? APIError)?.errorDescription
-                    ?? String(localized: "That upload didn't finish.", comment: "Upload failure")
+                    ?? String(
+                        localized: "That upload didn't finish.", bundle: .module,
+                        comment: "Upload failure")
             }
         #endif
+    }
+
+    #if canImport(CoreImage) && canImport(ImageIO) && !os(watchOS)
+        /// A filter render under way, and the filter that was up before it.
+        private struct FilterRender {
+            let task: Task<PhotoFilterRenderer.Rendered?, Never>
+            let previous: PhotoFilter
+        }
+
+        @ObservationIgnored private var filterRenders: [String: FilterRender] = [:]
+
+        @concurrent
+        private static func render(
+            _ filter: PhotoFilter, fileAt url: URL, mimeType: String, format: ImageFormat
+        ) async -> PhotoFilterRenderer.Rendered? {
+            PhotoFilterRenderer.apply(filter, toFileAt: url, mimeType: mimeType, format: format)
+        }
+    #endif
+
+    /// The kept original, read mapped and off the main actor.
+    @concurrent
+    private static func contents(of url: URL) async -> Data? {
+        try? Data(contentsOf: url, options: .alwaysMapped)
     }
 
     /// Puts the unfiltered picture back, which is its own upload for the same
@@ -521,7 +589,7 @@ public final class ComposerUploader {
     ) {
         guard mimeType.hasPrefix("image/") else { return }
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("aloha-original-\(UUID().uuidString)")
+            .appendingPathComponent("\(Self.originalPrefix)\(UUID().uuidString)")
         do {
             try data.write(to: url, options: .atomic)
             originals[attachmentID] = Original(
@@ -549,6 +617,39 @@ public final class ComposerUploader {
         try? FileManager.default.removeItem(at: original.url)
     }
 
+    /// Lets go of every original, once the post they were kept for is made:
+    /// nothing filters a picture that is already on a post.
+    public func discardOriginals() {
+        for id in originals.keys { forgetOriginal(id) }
+    }
+
+    nonisolated static let originalPrefix = "aloha-original-"
+
+    /// Removes originals left over from a composer that never got to clean
+    /// up — the app quit or was stopped with one open. A day is longer than
+    /// anybody keeps a composer open, so nothing in use goes. Returns how
+    /// many went.
+    @discardableResult
+    nonisolated static func sweepStaleOriginals(
+        in directory: URL = FileManager.default.temporaryDirectory,
+        olderThan age: TimeInterval = 86_400, now: Date = Date()
+    ) -> Int {
+        let manager = FileManager.default
+        guard
+            let entries = try? manager.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: [.contentModificationDateKey])
+        else { return 0 }
+        let cutoff = now.addingTimeInterval(-age)
+        var removed = 0
+        for url in entries where url.lastPathComponent.hasPrefix(originalPrefix) {
+            let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey])
+                .contentModificationDate
+            guard let modified, modified < cutoff else { continue }
+            if (try? manager.removeItem(at: url)) != nil { removed += 1 }
+        }
+        return removed
+    }
+
     /// Adds an already-prepared file — what the trim sheet and the camera hand
     /// back, having done their own size check.
     ///
@@ -568,7 +669,7 @@ public final class ComposerUploader {
     }
 
     public func reset() {
-        for id in originals.keys { forgetOriginal(id) }
+        discardOriginals()
         attachments = []
         filters = [:]
         spatialIDs = []

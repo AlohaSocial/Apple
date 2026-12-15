@@ -47,27 +47,47 @@ enum WidgetData {
 
     /// The newest cached posts of one feed. Pictures come only from the app's
     /// disk cache: an avatar the app has not shown yet is a monogram here.
+    ///
+    /// The cache holds what the server sent, filtered or not — the feed
+    /// applies the account's filters as it draws — so the widget applies
+    /// them too: a hidden post is left out, and a warned one shows the
+    /// filter's name and no picture, as the feed's collapsed row does.
     @MainActor
     static func latestPosts(
-        accountID: UUID, timelineKey: String, limit: Int, images: WidgetImages.Sizes
+        accountID: UUID, timelineKey: String, context: FilterContext, limit: Int,
+        images: WidgetImages.Sizes
     ) async -> [WidgetPost] {
-        let timelines = TimelineStore(modelContainer: StoreContainer.reader())
+        let container = StoreContainer.reader()
+        let timelines = TimelineStore(modelContainer: container)
         // Only the rows the widget shows are read and decoded, not the whole
-        // cached timeline: the widget's memory budget is a few megabytes.
+        // cached timeline: the widget's memory budget is a few megabytes. A
+        // few more than that, so hidden posts do not leave it short.
         guard
             let statuses = try? await timelines.latestStatuses(
-                accountID: accountID, timelineKey: timelineKey, limit: limit)
+                accountID: accountID, timelineKey: timelineKey, limit: limit * 2)
         else { return [] }
+        let screen = await FilterScreen.load(
+            accountID: accountID, context: context, container: container)
+        let shown = statuses.lazy.compactMap { status -> (Status, String?)? in
+            switch screen.decision(for: status) {
+            case .hide: nil
+            case .warn(let title): (status, title)
+            case .show: (status, nil)
+            }
+        }
+        .prefix(limit)
 
-        return statuses.map { status in
+        return shown.map { status, filterWarning in
             let target = status.displayed
             return WidgetPost(
                 id: target.id,
                 accountID: accountID,
                 author: target.account.bestDisplayName,
                 handle: target.account.acct,
-                text: target.spoilerText.isEmpty
-                    ? plain(target.content) : target.spoilerText,
+                text: FilterEvaluator.preview(
+                    of: status,
+                    decision: filterWarning.map { .warn(title: $0) } ?? .show,
+                    body: { plain($0.displayed.content) }) ?? "",
                 createdAt: target.createdAt,
                 // A tap from the widget outranks a cache that has not heard
                 // about it yet.
@@ -81,7 +101,8 @@ enum WidgetData {
                     }
                 },
                 thumbnail: images.thumbnail.flatMap { pixels in
-                    WidgetImages.thumbnailURL(of: target).flatMap {
+                    guard filterWarning == nil else { return nil }
+                    return WidgetImages.thumbnailURL(of: target).flatMap {
                         WidgetImages.cached($0, pixels: pixels)
                     }
                 })
@@ -124,21 +145,24 @@ enum WidgetData {
             predicate: #Predicate { $0.accountID == accountID && $0.kindRaw == "mention" },
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
         )
-        descriptor.fetchLimit = limit
+        // A few more than are shown, so the rows a hide filter covers do not
+        // leave the widget short.
+        descriptor.fetchLimit = limit * 2
         guard let records = try? container.mainContext.fetch(descriptor) else { return [] }
 
         let payloads = records.compactMap { record in
             (try? AlohaJSON.decoder.decode(NotificationPayload.self, from: record.payload))
                 .map { (record, $0) }
         }
+        .filter { !$0.1.title.isEmpty && !$0.1.isHiddenByFilter }
+        .prefix(limit)
         // The notification does not say whether the post is favourited; the
         // cached post does, where the timeline has it.
         let cached =
             (try? await TimelineStore(modelContainer: container).statuses(
                 accountID: accountID, ids: payloads.compactMap(\.1.statusID))) ?? [:]
 
-        return payloads.compactMap { record, payload in
-            guard !payload.title.isEmpty else { return nil }
+        return payloads.map { record, payload in
             let favourited = payload.statusID.flatMap { id in
                 WidgetFavourites.state(statusID: id, accountID: accountID)
                     ?? cached[id]?.displayed.favourited

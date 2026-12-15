@@ -43,7 +43,9 @@ public struct LatestPostsFromPersonIntent: AppIntent {
                 .account(id: person.id, includeReplies: false, onlyMedia: false),
                 limit: min(max(count, 1), 20))
         ).elements
-        let posts = statuses.map(PostEntity.init)
+        // A profile's posts are read in the account context, as the app's
+        // profile reads them.
+        let posts = context.entities(statuses, in: .account)
         guard !posts.isEmpty else {
             return .result(
                 value: [],

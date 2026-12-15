@@ -40,6 +40,9 @@ public final class AppEnvironment {
     /// The shared one in the app; a test passes its own, so removing an
     /// account there does not empty a real cache on disk.
     let imageLoader: ImageLoader
+    /// The suggestion to take a break after a long stretch of use, counted
+    /// across every window (docs/05 §12).
+    public let breakReminder = BreakReminder()
 
     let accounts: AccountStore
     let timelines: TimelineStore
@@ -139,7 +142,11 @@ public final class AppEnvironment {
     /// The main window that was last in front, by the id its shell gave the
     /// sync engine. Not observed: nothing redraws because focus moved, and
     /// the shells read it only when a request arrives.
-    @ObservationIgnored public var frontWindowID: UUID?
+    public var frontWindowID: UUID? { shellRequests.frontWindowID }
+
+    /// App-wide requests — compose, open a place, add an account — waiting
+    /// for the main window in front to take them.
+    public let shellRequests = ShellRequests()
 
     public var hasAccounts: Bool { !sessions.isEmpty }
 
@@ -566,9 +573,70 @@ public final class AppEnvironment {
 
     // MARK: - Maintenance
 
+    private var maintenanceLoop: Task<Void, Never>?
+    private var isSweeping = false
+
+    /// Sweeps by itself once a day, a while after launch and then on a long
+    /// timer, on top of the maintenance background task (`MaintenanceSchedule`).
+    /// Safe to call from every window: the loop starts once.
+    public func startMaintenance() {
+        guard maintenanceLoop == nil else { return }
+        maintenanceLoop = Task { [weak self] in
+            try? await Task.sleep(for: MaintenanceSchedule.launchDelay)
+            while !Task.isCancelled {
+                await self?.sweepCachesIfDue()
+                // On iOS the app is suspended in between; the clock is not,
+                // so the first check after coming back is right away, and the
+                // settle delay keeps it behind that return's own refresh.
+                try? await Task.sleep(for: MaintenanceSchedule.checkInterval)
+                try? await Task.sleep(for: MaintenanceSchedule.settleDelay)
+            }
+        }
+    }
+
+    func sweepCachesIfDue(now: Date = Date()) async {
+        guard MaintenanceSchedule.isDue(lastRun: MaintenanceSchedule.lastRun(), now: now)
+        else { return }
+        // Only in the foreground where the system suspends the app: a sweep
+        // still writing to the shared store when a background wake ends gets
+        // the app killed for holding the file. A Mac keeps running.
+        guard SyncEngine.processOutlivesScenes || sync.hasForegroundScene else { return }
+        await BackgroundWork.finishingInBackground("maintenance") {
+            await self.sweepCaches()
+        }
+    }
+
+    /// The budgeted sweep of the store, the image cache's eviction and the
+    /// composer's leftover originals, from the background task or from
+    /// `startMaintenance`.
     public func sweepCaches() async {
+        guard !isSweeping else { return }
+        isSweeping = true
+        defer { isSweeping = false }
+        await Self.sweep(container)
+        MaintenanceSchedule.recordRun(at: Date())
+    }
+
+    /// Off the main thread on purpose, with a timeline store of its own. The
+    /// shared one was made on the main actor, and SwiftData runs its calls on
+    /// the main thread whoever makes them: a whole pass there held the
+    /// interface. One made and used here runs on this task's thread.
+    ///
+    /// It is a second context on the same file, as the widgets' and the
+    /// share extension's are. SQLite takes the two contexts' writes one at a
+    /// time, and every call on the shared store fetches afresh, so it never
+    /// holds a row across calls that the sweep could take from under it.
+    /// What the sweep removes — timelines that gained nothing for a week,
+    /// statuses nothing points at — is what a sync is least likely to be
+    /// writing. Where one was, the deletion stands and the other save still
+    /// succeeds; the row is missing from the cache until the next fetch
+    /// writes it again, which is all a cache needs.
+    @concurrent
+    private static func sweep(_ container: ModelContainer) async {
+        let timelines = TimelineStore(modelContainer: container)
         try? await timelines.sweep()
         await ImageLoader.shared.evictDiskCacheIfNeeded()
+        ComposerUploader.sweepStaleOriginals()
     }
 
     // MARK: - Nextcloud push

@@ -27,48 +27,63 @@ public enum KeyboardShortcuts {
         var entries: [Entry] = [
             .init(
                 keys: ["J", "↓"],
-                label: String(localized: "Next post", comment: "Keyboard shortcut")),
+                label: String(localized: "Next post", bundle: .module, comment: "Keyboard shortcut")
+            ),
             .init(
                 keys: ["K", "↑"],
-                label: String(localized: "Previous post", comment: "Keyboard shortcut")),
+                label: String(
+                    localized: "Previous post", bundle: .module, comment: "Keyboard shortcut")),
             .init(
                 keys: ["↩", "O"],
-                label: String(localized: "Open the selected post", comment: "Keyboard shortcut")),
+                label: String(
+                    localized: "Open the selected post", bundle: .module,
+                    comment: "Keyboard shortcut")),
         ]
         #if os(macOS)
             entries += [
                 .init(
                     keys: [
-                        String(localized: "Space", comment: "The space bar, in the shortcut list")
+                        String(
+                            localized: "Space", bundle: .module,
+                            comment: "The space bar, in the shortcut list")
                     ],
-                    label: String(localized: "Page down", comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Page down", bundle: .module, comment: "Keyboard shortcut")),
                 .init(
                     keys: [
                         "⇧"
                             + String(
-                                localized: "Space", comment: "The space bar, in the shortcut list"),
+                                localized: "Space", bundle: .module,
+                                comment: "The space bar, in the shortcut list"),
                         "⌘Y",
                     ],
                     label: String(
                         localized: "Look at the selected post without leaving the list",
-                        comment: "Keyboard shortcut")),
+                        bundle: .module, comment: "Keyboard shortcut")),
             ]
         #endif
         entries += [
             .init(
                 keys: ["L", "F"],
                 label: String(
-                    localized: "Like the selected post", comment: "Keyboard shortcut")),
+                    localized: "Like the selected post", bundle: .module,
+                    comment: "Keyboard shortcut")),
             .init(
                 keys: ["B"],
-                label: String(localized: "Boost the selected post", comment: "Keyboard shortcut")),
+                label: String(
+                    localized: "Boost the selected post", bundle: .module,
+                    comment: "Keyboard shortcut")),
             .init(
                 keys: ["R"],
-                label: String(localized: "Reply to the selected post", comment: "Keyboard shortcut")
+                label: String(
+                    localized: "Reply to the selected post", bundle: .module,
+                    comment: "Keyboard shortcut")
             ),
             .init(
                 keys: ["?"],
-                label: String(localized: "Show these shortcuts", comment: "Keyboard shortcut")),
+                label: String(
+                    localized: "Show these shortcuts", bundle: .module, comment: "Keyboard shortcut"
+                )),
         ]
         return entries
     }
@@ -79,81 +94,111 @@ public enum KeyboardShortcuts {
             return [
                 .init(
                     keys: ["⌘N"],
-                    label: String(localized: "Write a new post", comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Write a new post", bundle: .module, comment: "Keyboard shortcut"
+                    )),
                 .init(
                     keys: ["⌥⌘N"],
-                    label: String(localized: "Open a new window", comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Open a new window", bundle: .module,
+                        comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⌘L"],
                     label: String(
                         localized: "Open a post or profile by its link",
-                        comment: "Keyboard shortcut")),
+                        bundle: .module, comment: "Keyboard shortcut")),
                 .init(
-                    keys: ["⌘F"], label: String(localized: "Search", comment: "Keyboard shortcut")),
+                    keys: ["⌘F"],
+                    label: String(
+                        localized: "Search", bundle: .module, comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⌘K"],
-                    label: String(localized: "Go to a place by name", comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Go to a place by name", bundle: .module,
+                        comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⌘R"],
-                    label: String(localized: "Refresh the list", comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Refresh the list", bundle: .module, comment: "Keyboard shortcut"
+                    )),
                 .init(
-                    keys: ["⌘["], label: String(localized: "Go back", comment: "Keyboard shortcut")),
+                    keys: ["⌘["],
+                    label: String(
+                        localized: "Go back", bundle: .module, comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⇧⌘H"],
                     label: String(
-                        localized: "Go to your home timeline", comment: "Keyboard shortcut")),
+                        localized: "Go to your home timeline", bundle: .module,
+                        comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⌘1…⌘9"],
                     label: String(
                         localized: "The places in the sidebar, in order",
-                        comment: "Keyboard shortcut")),
+                        bundle: .module, comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⌃⌘1…⌃⌘9"],
-                    label: String(localized: "Switch account", comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Switch account", bundle: .module, comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⌘+", "⌘−", "⌘0"],
                     label: String(
                         localized: "Larger text, smaller text, actual size",
-                        comment: "Keyboard shortcut")),
+                        bundle: .module, comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⌘↩"],
                     label: String(
-                        localized: "Send what you are writing", comment: "Keyboard shortcut")),
+                        localized: "Send what you are writing", bundle: .module,
+                        comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⇧⌘M"],
-                    label: String(localized: "Mini timeline", comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Mini timeline", bundle: .module, comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⌘/"],
-                    label: String(localized: "Show these shortcuts", comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Show these shortcuts", bundle: .module,
+                        comment: "Keyboard shortcut")),
             ]
         #else
             return [
                 .init(
                     keys: ["⌘N"],
-                    label: String(localized: "Write a new post", comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Write a new post", bundle: .module, comment: "Keyboard shortcut"
+                    )),
                 .init(
-                    keys: ["⌘F"], label: String(localized: "Search", comment: "Keyboard shortcut")),
+                    keys: ["⌘F"],
+                    label: String(
+                        localized: "Search", bundle: .module, comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⌘↩"],
                     label: String(
-                        localized: "Send what you are writing", comment: "Keyboard shortcut")),
+                        localized: "Send what you are writing", bundle: .module,
+                        comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⌘R"],
-                    label: String(localized: "Refresh the timeline", comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Refresh the timeline", bundle: .module,
+                        comment: "Keyboard shortcut")),
                 .init(
-                    keys: ["⌘["], label: String(localized: "Go back", comment: "Keyboard shortcut")),
+                    keys: ["⌘["],
+                    label: String(
+                        localized: "Go back", bundle: .module, comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⇧⌘H"],
                     label: String(
-                        localized: "Go to your home timeline", comment: "Keyboard shortcut")),
+                        localized: "Go to your home timeline", bundle: .module,
+                        comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⌘1…⌘9"],
                     label: String(
                         localized: "The places in the sidebar, in order",
-                        comment: "Keyboard shortcut")),
+                        bundle: .module, comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⌥⌘N"],
-                    label: String(localized: "Open a new window", comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Open a new window", bundle: .module,
+                        comment: "Keyboard shortcut")),
             ]
         #endif
     }
@@ -162,26 +207,38 @@ public enum KeyboardShortcuts {
     public static var post: [Entry] {
         #if os(macOS)
             return [
-                .init(keys: ["⌘O"], label: String(localized: "Open", comment: "Keyboard shortcut")),
                 .init(
-                    keys: ["⇧⌘R"], label: String(localized: "Reply", comment: "Keyboard shortcut")),
+                    keys: ["⌘O"],
+                    label: String(localized: "Open", bundle: .module, comment: "Keyboard shortcut")),
                 .init(
-                    keys: ["⇧⌘B"], label: String(localized: "Boost", comment: "Keyboard shortcut")),
+                    keys: ["⇧⌘R"],
+                    label: String(localized: "Reply", bundle: .module, comment: "Keyboard shortcut")
+                ),
+                .init(
+                    keys: ["⇧⌘B"],
+                    label: String(localized: "Boost", bundle: .module, comment: "Keyboard shortcut")
+                ),
                 .init(
                     keys: ["⇧⌘L"],
-                    label: String(localized: "Like", comment: "Keyboard shortcut")),
+                    label: String(localized: "Like", bundle: .module, comment: "Keyboard shortcut")),
                 .init(
-                    keys: ["⌘D"], label: String(localized: "Bookmark", comment: "Keyboard shortcut")
+                    keys: ["⌘D"],
+                    label: String(
+                        localized: "Bookmark", bundle: .module, comment: "Keyboard shortcut")
                 ),
                 .init(
                     keys: ["⇧⌘T"],
-                    label: String(localized: "Translate", comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Translate", bundle: .module, comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⇧⌘C"],
-                    label: String(localized: "Copy link", comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Copy link", bundle: .module, comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⌥⌘O"],
-                    label: String(localized: "Open in browser", comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Open in browser", bundle: .module, comment: "Keyboard shortcut")
+                ),
             ]
         #else
             return []
@@ -201,17 +258,18 @@ public struct ShortcutHelpView: View {
         NavigationStack {
             List {
                 section(
-                    Text("In a list of posts", comment: "Shortcut section"),
+                    Text("In a list of posts", bundle: .module, comment: "Shortcut section"),
                     KeyboardShortcuts.timeline)
                 section(
-                    Text("Anywhere", comment: "Shortcut section"), KeyboardShortcuts.global)
+                    Text("Anywhere", bundle: .module, comment: "Shortcut section"),
+                    KeyboardShortcuts.global)
                 if !KeyboardShortcuts.post.isEmpty {
                     section(
-                        Text("The selected post", comment: "Shortcut section"),
+                        Text("The selected post", bundle: .module, comment: "Shortcut section"),
                         KeyboardShortcuts.post)
                 }
             }
-            .navigationTitle(Text("Keyboard shortcuts", comment: "Screen title"))
+            .navigationTitle(Text("Keyboard shortcuts", bundle: .module, comment: "Screen title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -220,7 +278,7 @@ public struct ShortcutHelpView: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Done", comment: "Sheet action")
+                        Text("Done", bundle: .module, comment: "Sheet action")
                     }
                 }
             }

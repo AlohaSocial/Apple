@@ -33,11 +33,11 @@ public enum IntelligenceAvailability: Sendable, Hashable {
         case .notEnabled:
             String(
                 localized: "Turn on Apple Intelligence in Settings to use these.",
-                comment: "Intelligence unavailable reason")
+                bundle: .module, comment: "Intelligence unavailable reason")
         case .modelNotReady:
             String(
                 localized: "The on-device model is still downloading.",
-                comment: "Intelligence unavailable reason")
+                bundle: .module, comment: "Intelligence unavailable reason")
         }
     }
 }
@@ -61,12 +61,15 @@ public enum RewriteStyle: String, Sendable, CaseIterable, Identifiable {
 
     public var displayName: String {
         switch self {
-        case .proofread: String(localized: "Proofread", comment: "Rewrite action")
-        case .shorten: String(localized: "Shorten", comment: "Rewrite action")
-        case .rephrase: String(localized: "Rephrase", comment: "Rewrite action")
-        case .friendlier: String(localized: "Make friendlier", comment: "Rewrite action")
-        case .formal: String(localized: "Make more formal", comment: "Rewrite action")
-        case .concise: String(localized: "Make more concise", comment: "Rewrite action")
+        case .proofread: String(localized: "Proofread", bundle: .module, comment: "Rewrite action")
+        case .shorten: String(localized: "Shorten", bundle: .module, comment: "Rewrite action")
+        case .rephrase: String(localized: "Rephrase", bundle: .module, comment: "Rewrite action")
+        case .friendlier:
+            String(localized: "Make friendlier", bundle: .module, comment: "Rewrite action")
+        case .formal:
+            String(localized: "Make more formal", bundle: .module, comment: "Rewrite action")
+        case .concise:
+            String(localized: "Make more concise", bundle: .module, comment: "Rewrite action")
         }
     }
 

@@ -44,10 +44,10 @@ nonisolated enum SearchScope: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .all: String(localized: "All", comment: "Search scope")
-        case .accounts: String(localized: "People", comment: "Search scope")
-        case .hashtags: String(localized: "Hashtags", comment: "Search scope")
-        case .statuses: String(localized: "Posts", comment: "Search scope")
+        case .all: String(localized: "All", bundle: .module, comment: "Search scope")
+        case .accounts: String(localized: "People", bundle: .module, comment: "Search scope")
+        case .hashtags: String(localized: "Hashtags", bundle: .module, comment: "Search scope")
+        case .statuses: String(localized: "Posts", bundle: .module, comment: "Search scope")
         }
     }
 

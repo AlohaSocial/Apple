@@ -153,10 +153,19 @@ import XCTest
                 NSPredicate(format: "label BEGINSWITH 'Theme'")
             ).firstMatch
             XCTAssertTrue(picker.waitForExistence(timeout: 5), "\(theme): no theme picker")
-            picker.tap()
-            let option = app.buttons[theme].firstMatch
-            XCTAssertTrue(option.waitForExistence(timeout: 5), "\(theme): not offered")
-            option.tap()
+            // On a slow CI host the menu can take a tap before it accepts
+            // touches: the tap is lost and the menu stays open. The picker's
+            // own label says what was chosen, so check it and choose again.
+            let chosen = app.buttons["Theme, \(theme)"].firstMatch
+            for _ in 0..<3 where !chosen.exists {
+                let option = app.buttons[theme].firstMatch
+                if !option.exists { picker.tap() }
+                XCTAssertTrue(option.waitForExistence(timeout: 5), "\(theme): not offered")
+                sleep(1)
+                option.tap()
+                _ = chosen.waitForExistence(timeout: 3)
+            }
+            XCTAssertTrue(chosen.exists, "\(theme): the theme picker did not take the choice")
             sleep(1)
             if UIDevice.current.userInterfaceIdiom == .pad {
                 let home = app.sidebarRow("My Feed")

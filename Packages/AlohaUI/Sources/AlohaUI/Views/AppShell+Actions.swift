@@ -110,12 +110,10 @@ extension ThemedAppShell {
         #if canImport(UIKit)
             let activity = UIActivityViewController(
                 activityItems: [url], applicationActivities: nil)
-            guard
-                let window = UIApplication.shared.connectedScenes
-                    .compactMap({ $0 as? UIWindowScene })
-                    .first(where: { $0.activationState == .foregroundActive })?
-                    .keyWindow,
-                var presenter = window.rootViewController
+            // This shell's own window: in Split View or Stage Manager every
+            // window is in the foreground, and the first of them need not
+            // be the one that asked.
+            guard let window = hostWindow.window, var presenter = window.rootViewController
             else { return }
             // The root is busy while it presents a sheet, and a second
             // presentation from it fails without a word: present from the
@@ -132,8 +130,7 @@ extension ThemedAppShell {
             presenter.present(activity, animated: true)
         #elseif canImport(AppKit)
             let picker = NSSharingServicePicker(items: [url])
-            guard let window = NSApplication.shared.keyWindow, let view = window.contentView
-            else { return }
+            guard let window = hostWindow.window, let view = window.contentView else { return }
             // Where the pointer is — over the menu item or button that asked —
             // rather than the content view's corner, where `.zero` put it.
             let pointer = view.convert(window.mouseLocationOutsideOfEventStream, from: nil)
@@ -184,9 +181,11 @@ extension ThemedAppShell {
 
         // The composers are presented, not pushed (docs/09 §8): a link asking
         // for one is a request to open the sheet, which is what the
-        // quick-compose widget and the Control Center controls do.
+        // quick-compose widget and the Control Center controls do. The
+        // system chose this window for the link, so this window answers it;
+        // posted to every window, each one opened a composer.
         if let presentation = RouteResolver.presentation(for: url) {
-            NotificationCenter.default.post(name: presentation.notification, object: nil)
+            shellRequestAction(ShellRequest(presentation))
             return
         }
 

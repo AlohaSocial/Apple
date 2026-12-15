@@ -28,10 +28,10 @@ public struct StatisticsView: View {
     @State private var localAltText: AltTextCoverage?
 
     private static let windows: [(days: Int, title: LocalizedStringResource)] = [
-        (30, LocalizedStringResource("30 days", comment: "Statistics window")),
-        (90, LocalizedStringResource("90 days", comment: "Statistics window")),
-        (365, LocalizedStringResource("A year", comment: "Statistics window")),
-        (0, LocalizedStringResource("All time", comment: "Statistics window")),
+        (30, LocalizedStringResource("30 days", bundle: .module, comment: "Statistics window")),
+        (90, LocalizedStringResource("90 days", bundle: .module, comment: "Statistics window")),
+        (365, LocalizedStringResource("A year", bundle: .module, comment: "Statistics window")),
+        (0, LocalizedStringResource("All time", bundle: .module, comment: "Statistics window")),
     ]
 
     public init(session: AccountSession) {
@@ -68,12 +68,15 @@ public struct StatisticsView: View {
                 visibility(statistics)
                 consistency(statistics)
                 namedCounts(
-                    Text("Hashtags", comment: "Statistics section"), statistics.hashtags,
+                    Text("Hashtags", bundle: .module, comment: "Statistics section"),
+                    statistics.hashtags,
                     prefix: "#")
                 namedCounts(
-                    Text("Languages", comment: "Statistics section"), statistics.languages)
+                    Text("Languages", bundle: .module, comment: "Statistics section"),
+                    statistics.languages)
                 namedCounts(
-                    Text("Sites you link to", comment: "Statistics section"), statistics.domains
+                    Text("Sites you link to", bundle: .module, comment: "Statistics section"),
+                    statistics.domains
                 )
                 bestPosts(statistics)
                 partners(statistics)
@@ -82,9 +85,11 @@ public struct StatisticsView: View {
                 reach(statistics)
             } else if !isLoading && errorMessage == nil {
                 ContentUnavailableView {
-                    Text("Nothing to count yet", comment: "Statistics empty")
+                    Text("Nothing to count yet", bundle: .module, comment: "Statistics empty")
                 } description: {
-                    Text("Post something and come back.", comment: "Statistics empty detail")
+                    Text(
+                        "Post something and come back.", bundle: .module,
+                        comment: "Statistics empty detail")
                 }
             }
         }
@@ -104,7 +109,7 @@ public struct StatisticsView: View {
                 Task { await load(fresh: true) }
             } label: {
                 Label {
-                    Text("Count again", comment: "Statistics action")
+                    Text("Count again", bundle: .module, comment: "Statistics action")
                 } icon: {
                     Image(systemName: AlohaSymbol.refresh)
                 }
@@ -114,7 +119,7 @@ public struct StatisticsView: View {
                 Task { await export() }
             } label: {
                 Label {
-                    Text("Export as CSV", comment: "Statistics action")
+                    Text("Export as CSV", bundle: .module, comment: "Statistics action")
                 } icon: {
                     Image(systemName: AlohaSymbol.share)
                 }
@@ -126,8 +131,8 @@ public struct StatisticsView: View {
         }
         .menuIndicator(.hidden)
         .fixedSize()
-        .accessibilityLabel(Text("More actions", comment: "Statistics action"))
-        .help(Text("More actions", comment: "Statistics action"))
+        .accessibilityLabel(Text("More actions", bundle: .module, comment: "Statistics action"))
+        .help(Text("More actions", bundle: .module, comment: "Statistics action"))
     }
 
     // MARK: - Sections
@@ -138,7 +143,7 @@ public struct StatisticsView: View {
                 Text(window.title).tag(window.days)
             }
         } label: {
-            Text("Window", comment: "Statistics window picker")
+            Text("Window", bundle: .module, comment: "Statistics window picker")
         }
         .pickerStyle(.segmented)
         .disabled(isExporting)
@@ -165,18 +170,18 @@ public struct StatisticsView: View {
                 stat(
                     statistics.posts["total"] ?? statistics.posts["count"]
                         ?? Double(statistics.window?.counted ?? 0),
-                    Text("Posts", comment: "Statistics stat"))
+                    Text("Posts", bundle: .module, comment: "Statistics stat"))
                 stat(
                     Double(statistics.account?.followers ?? 0),
-                    Text("Followers", comment: "Statistics stat"))
+                    Text("Followers", bundle: .module, comment: "Statistics stat"))
                 stat(
                     Double(statistics.account?.following ?? 0),
-                    Text("Following", comment: "Statistics stat"))
+                    Text("Following", bundle: .module, comment: "Statistics stat"))
             }
             if let window = statistics.window, window.capped {
                 Text(
                     "Counted the most recent ^[\(window.counted) post](inflect: true); older ones are left out.",
-                    comment: "Statistics window capped"
+                    bundle: .module, comment: "Statistics window capped"
                 )
                 .font(AlohaType.meta)
                 .foregroundStyle(palette.secondaryLabel)
@@ -189,38 +194,50 @@ public struct StatisticsView: View {
         let e = statistics.engagement
         let r = statistics.rates
         return VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
-            Text("Engagement", comment: "Statistics section").font(AlohaType.section)
+            Text("Engagement", bundle: .module, comment: "Statistics section").font(
+                AlohaType.section)
             LazyVGrid(
                 columns: [GridItem(.adaptive(minimum: 120), spacing: AlohaMetrics.space3)],
                 spacing: AlohaMetrics.space3
             ) {
                 tile(
                     e["favourites"] ?? e["likes"] ?? 0,
-                    Text("Likes", comment: "Statistics tile"))
-                tile(e["boosts"] ?? e["reblogs"] ?? 0, Text("Boosts", comment: "Statistics tile"))
-                tile(e["replies"] ?? 0, Text("Replies", comment: "Statistics tile"))
+                    Text("Likes", bundle: .module, comment: "Statistics tile"))
+                tile(
+                    e["boosts"] ?? e["reblogs"] ?? 0,
+                    Text("Boosts", bundle: .module, comment: "Statistics tile"))
+                tile(
+                    e["replies"] ?? 0, Text("Replies", bundle: .module, comment: "Statistics tile"))
                 // Mastodon 4.5's quote posts, counted on Aloha Social since
                 // the statistics learned them.
                 if let quotes = e["quotes"] {
-                    tile(quotes, Text("Quotes", comment: "Statistics tile"))
+                    tile(quotes, Text("Quotes", bundle: .module, comment: "Statistics tile"))
                 }
                 if let reach = e["reach"] {
-                    tile(reach, Text("Estimated reach", comment: "Statistics tile"))
+                    tile(
+                        reach, Text("Estimated reach", bundle: .module, comment: "Statistics tile"))
                 }
                 // `per_follower` is what the server sends, already a percentage.
                 if let rate = r["per_follower"] {
                     tile(
-                        rate / 100, Text("Per follower", comment: "Statistics tile"),
+                        rate / 100,
+                        Text("Per follower", bundle: .module, comment: "Statistics tile"),
                         asPercent: true)
                 } else if let rate = r["engagement"] ?? r["engagement_rate"] {
-                    tile(rate, Text("Per follower", comment: "Statistics tile"), asPercent: true)
+                    tile(
+                        rate, Text("Per follower", bundle: .module, comment: "Statistics tile"),
+                        asPercent: true)
                 }
                 if let average = r["average"] ?? r["per_post"] {
-                    tile(average, Text("Per post", comment: "Statistics tile"), fraction: true)
+                    tile(
+                        average, Text("Per post", bundle: .module, comment: "Statistics tile"),
+                        fraction: true)
                 }
                 // Under `rates`, beside the share it is of what was written.
                 if let silent = r["silent"] ?? e["silent"] {
-                    tile(silent, Text("Posts with no reply", comment: "Statistics tile"))
+                    tile(
+                        silent,
+                        Text("Posts with no reply", bundle: .module, comment: "Statistics tile"))
                 }
             }
         }
@@ -232,14 +249,23 @@ public struct StatisticsView: View {
         let rows = statistics.byMonth.sorted
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
-                Text("Posts by month", comment: "Statistics section").font(AlohaType.section)
+                Text("Posts by month", bundle: .module, comment: "Statistics section").font(
+                    AlohaType.section)
                 Chart(rows, id: \.key) { row in
-                    BarMark(x: .value("Month", monthLabel(row.key)), y: .value("Posts", row.value))
-                        .foregroundStyle(palette.accent)
+                    BarMark(
+                        x: .value(
+                            String(localized: "Month", bundle: .module, comment: "Chart axis"),
+                            monthLabel(row.key)),
+                        y: .value(
+                            String(localized: "Posts", bundle: .module, comment: "Chart axis"),
+                            row.value)
+                    )
+                    .foregroundStyle(palette.accent)
                 }
                 .chartXAxis { AxisMarks { _ in AxisValueLabel().font(.caption2) } }
                 .frame(height: 160)
-                .accessibilityLabel(Text("Posts by month", comment: "Statistics section"))
+                .accessibilityLabel(
+                    Text("Posts by month", bundle: .module, comment: "Statistics section"))
             }
             .card(palette)
         }
@@ -250,20 +276,32 @@ public struct StatisticsView: View {
         let rows = statistics.engagementByMonth.sorted
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
-                Text("Engagement by month", comment: "Statistics section").font(AlohaType.section)
+                Text("Engagement by month", bundle: .module, comment: "Statistics section").font(
+                    AlohaType.section)
                 Chart(rows, id: \.key) { row in
                     LineMark(
-                        x: .value("Month", monthLabel(row.key)), y: .value("Engagement", row.value)
+                        x: .value(
+                            String(localized: "Month", bundle: .module, comment: "Chart axis"),
+                            monthLabel(row.key)),
+                        y: .value(
+                            String(localized: "Engagement", bundle: .module, comment: "Chart axis"),
+                            row.value)
                     )
                     .foregroundStyle(palette.favourite)
                     AreaMark(
-                        x: .value("Month", monthLabel(row.key)), y: .value("Engagement", row.value)
+                        x: .value(
+                            String(localized: "Month", bundle: .module, comment: "Chart axis"),
+                            monthLabel(row.key)),
+                        y: .value(
+                            String(localized: "Engagement", bundle: .module, comment: "Chart axis"),
+                            row.value)
                     )
                     .foregroundStyle(palette.favourite.opacity(0.12))
                 }
                 .chartXAxis { AxisMarks { _ in AxisValueLabel().font(.caption2) } }
                 .frame(height: 140)
-                .accessibilityLabel(Text("Engagement by month", comment: "Statistics section"))
+                .accessibilityLabel(
+                    Text("Engagement by month", bundle: .module, comment: "Statistics section"))
             }
             .card(palette)
         }
@@ -276,45 +314,80 @@ public struct StatisticsView: View {
                 .union(activity.replies.values.keys).union(activity.boosts.values.keys).sorted()
             if !months.isEmpty {
                 VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
-                    Text("Posts, replies and boosts", comment: "Statistics section").font(
+                    Text(
+                        "Posts, replies and boosts", bundle: .module, comment: "Statistics section"
+                    ).font(
                         AlohaType.section)
                     Chart {
                         ForEach(months, id: \.self) { month in
                             BarMark(
-                                x: .value("Month", monthLabel(month)),
-                                y: .value("Count", activity.originals[month] ?? 0)
+                                x: .value(
+                                    String(
+                                        localized: "Month", bundle: .module, comment: "Chart axis"),
+                                    monthLabel(month)),
+                                y: .value(
+                                    String(
+                                        localized: "Count", bundle: .module, comment: "Chart axis"),
+                                    activity.originals[month] ?? 0)
                             )
                             .foregroundStyle(
                                 by: .value(
-                                    "Kind", String(localized: "Posts", comment: "Statistics series")
+                                    String(
+                                        localized: "Kind", bundle: .module, comment: "Chart series"),
+                                    String(
+                                        localized: "Posts", bundle: .module,
+                                        comment: "Statistics series")
                                 ))
                             BarMark(
-                                x: .value("Month", monthLabel(month)),
-                                y: .value("Count", activity.replies[month] ?? 0)
+                                x: .value(
+                                    String(
+                                        localized: "Month", bundle: .module, comment: "Chart axis"),
+                                    monthLabel(month)),
+                                y: .value(
+                                    String(
+                                        localized: "Count", bundle: .module, comment: "Chart axis"),
+                                    activity.replies[month] ?? 0)
                             )
                             .foregroundStyle(
                                 by: .value(
-                                    "Kind",
-                                    String(localized: "Replies", comment: "Statistics series")))
+                                    String(
+                                        localized: "Kind", bundle: .module, comment: "Chart series"),
+                                    String(
+                                        localized: "Replies", bundle: .module,
+                                        comment: "Statistics series")))
                             BarMark(
-                                x: .value("Month", monthLabel(month)),
-                                y: .value("Count", activity.boosts[month] ?? 0)
+                                x: .value(
+                                    String(
+                                        localized: "Month", bundle: .module, comment: "Chart axis"),
+                                    monthLabel(month)),
+                                y: .value(
+                                    String(
+                                        localized: "Count", bundle: .module, comment: "Chart axis"),
+                                    activity.boosts[month] ?? 0)
                             )
                             .foregroundStyle(
                                 by: .value(
-                                    "Kind",
-                                    String(localized: "Boosts", comment: "Statistics series")))
+                                    String(
+                                        localized: "Kind", bundle: .module, comment: "Chart series"),
+                                    String(
+                                        localized: "Boosts", bundle: .module,
+                                        comment: "Statistics series")))
                         }
                     }
                     .chartForegroundStyleScale([
-                        String(localized: "Posts", comment: "Statistics series"): palette.accent,
-                        String(localized: "Replies", comment: "Statistics series"): palette.mention,
-                        String(localized: "Boosts", comment: "Statistics series"): palette.boost,
+                        String(localized: "Posts", bundle: .module, comment: "Statistics series"):
+                            palette.accent,
+                        String(localized: "Replies", bundle: .module, comment: "Statistics series"):
+                            palette.mention,
+                        String(localized: "Boosts", bundle: .module, comment: "Statistics series"):
+                            palette.boost,
                     ])
                     .chartXAxis { AxisMarks { _ in AxisValueLabel().font(.caption2) } }
                     .frame(height: 170)
                     .accessibilityLabel(
-                        Text("Posts, replies and boosts", comment: "Statistics section"))
+                        Text(
+                            "Posts, replies and boosts", bundle: .module,
+                            comment: "Statistics section"))
                 }
                 .card(palette)
             }
@@ -326,7 +399,8 @@ public struct StatisticsView: View {
         let rows = statistics.visibility.sorted.filter { $0.value > 0 }
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-                Text("Who could see them", comment: "Statistics section").font(AlohaType.section)
+                Text("Who could see them", bundle: .module, comment: "Statistics section").font(
+                    AlohaType.section)
                 let total = rows.reduce(0) { $0 + $1.value }
                 ForEach(rows, id: \.key) { row in
                     HStack {
@@ -353,19 +427,27 @@ public struct StatisticsView: View {
         let c = statistics.consistency
         if !c.values.isEmpty {
             VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
-                Text("Rhythm", comment: "Statistics section").font(AlohaType.section)
+                Text("Rhythm", bundle: .module, comment: "Statistics section").font(
+                    AlohaType.section)
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 120), spacing: AlohaMetrics.space3)],
                     spacing: AlohaMetrics.space3
                 ) {
                     if let days = c["active_days"] {
-                        tile(days, Text("Days with a post", comment: "Statistics tile"))
+                        tile(
+                            days,
+                            Text("Days with a post", bundle: .module, comment: "Statistics tile"))
                     }
                     if let streak = c["longest_streak"] ?? c["streak"] {
-                        tile(streak, Text("Longest streak", comment: "Statistics tile"))
+                        tile(
+                            streak,
+                            Text("Longest streak", bundle: .module, comment: "Statistics tile"))
                     }
                     if let gap = c["longest_gap"] ?? c["gap"] {
-                        tile(gap, Text("Longest quiet spell", comment: "Statistics tile"))
+                        tile(
+                            gap,
+                            Text("Longest quiet spell", bundle: .module, comment: "Statistics tile")
+                        )
                     }
                 }
             }
@@ -401,15 +483,17 @@ public struct StatisticsView: View {
             !(partners.inbound.isEmpty && partners.outbound.isEmpty)
         {
             VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
-                Text("Conversations", comment: "Statistics section").font(AlohaType.section)
+                Text("Conversations", bundle: .module, comment: "Statistics section").font(
+                    AlohaType.section)
                 if !partners.inbound.isEmpty {
                     partnerList(
-                        Text("Who replies to you", comment: "Statistics subsection"),
+                        Text(
+                            "Who replies to you", bundle: .module, comment: "Statistics subsection"),
                         partners.inbound)
                 }
                 if !partners.outbound.isEmpty {
                     partnerList(
-                        Text("Who you reply to", comment: "Statistics subsection"),
+                        Text("Who you reply to", bundle: .module, comment: "Statistics subsection"),
                         partners.outbound)
                 }
             }
@@ -427,7 +511,7 @@ public struct StatisticsView: View {
                     Spacer()
                     Text(
                         "^[\(row.replies) reply](inflect: true)",
-                        comment: "Statistics partner count"
+                        bundle: .module, comment: "Statistics partner count"
                     )
                     .foregroundStyle(palette.tertiaryLabel)
                 }
@@ -445,7 +529,7 @@ public struct StatisticsView: View {
             let share = coverage.share
         {
             VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
-                Text("Photos with a description", comment: "Statistics section")
+                Text("Photos with a description", bundle: .module, comment: "Statistics section")
                     .font(AlohaType.section)
                 HStack(alignment: .firstTextBaseline, spacing: AlohaMetrics.space2) {
                     Text(share, format: .percent.precision(.fractionLength(0)))
@@ -454,6 +538,7 @@ public struct StatisticsView: View {
                         .monospacedDigit()
                     Text(
                         "^[\(coverage.described) of \(coverage.pictures) photo](inflect: true)",
+                        bundle: .module,
                         comment: "Statistics: described pictures out of all pictures"
                     )
                     .font(AlohaType.meta)
@@ -467,10 +552,12 @@ public struct StatisticsView: View {
                     case .server:
                         Text(
                             "Counted by your server, photo by photo, over the period above.",
+                            bundle: .module,
                             comment: "Statistics: where the alt text figure comes from")
                     case .recentPosts(let count):
                         Text(
                             "Your server doesn't count this, so it was counted on this device from your last ^[\(count) post](inflect: true) with media.",
+                            bundle: .module,
                             comment: "Statistics: where the alt text figure comes from")
                     }
                 }
@@ -487,7 +574,8 @@ public struct StatisticsView: View {
     private func bestPosts(_ statistics: AccountStatistics) -> some View {
         if !statistics.best.isEmpty {
             VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
-                Text("What did best", comment: "Statistics section").font(AlohaType.section)
+                Text("What did best", bundle: .module, comment: "Statistics section").font(
+                    AlohaType.section)
                 ForEach(statistics.best.prefix(5)) { post in
                     VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
                         Text(post.excerpt)
@@ -510,7 +598,7 @@ public struct StatisticsView: View {
                     .accessibilityLabel(
                         Text(
                             "\(post.excerpt). ^[\(post.likes) like](inflect: true), ^[\(post.boosts) boost](inflect: true), ^[\(post.replies) reply](inflect: true), ^[\(post.quotes) quote](inflect: true).",
-                            comment: "Statistics best post, read aloud"))
+                            bundle: .module, comment: "Statistics best post, read aloud"))
                 }
             }
             .card(palette)
@@ -530,10 +618,11 @@ public struct StatisticsView: View {
     private func engagementSources(_ statistics: AccountStatistics) -> some View {
         if let sources = statistics.engagementSources, !sources.servers.isEmpty {
             VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-                Text("Where the answers came from", comment: "Statistics section")
+                Text("Where the answers came from", bundle: .module, comment: "Statistics section")
                     .font(AlohaType.section)
                 Text(
                     "\((sources.localShare / 100).formatted(.percent.precision(.fractionLength(0)))) from people on your own server.",
+                    bundle: .module,
                     comment: "Statistics engagement sources, share from this server"
                 )
                 .font(AlohaType.meta)
@@ -552,13 +641,13 @@ public struct StatisticsView: View {
             !audience.instances.isEmpty || audience.starterPackJoins > 0
         {
             VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-                Text("Your followers' servers", comment: "Statistics section")
+                Text("Your followers' servers", bundle: .module, comment: "Statistics section")
                     .font(AlohaType.section)
                 if audience.starterPackJoins > 0 {
                     Label {
                         Text(
                             "^[\(audience.starterPackJoins) person](inflect: true) followed you from a Bluesky starter pack.",
-                            comment: "Statistics starter pack joins")
+                            bundle: .module, comment: "Statistics starter pack joins")
                     } icon: {
                         Image(systemName: "person.3.sequence")
                     }
@@ -576,7 +665,8 @@ public struct StatisticsView: View {
     private func reach(_ statistics: AccountStatistics) -> some View {
         if let reach = statistics.reach, reach.instances > 0 || !reach.networks.isEmpty {
             VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
-                Text("How far they went", comment: "Statistics section").font(AlohaType.section)
+                Text("How far they went", bundle: .module, comment: "Statistics section").font(
+                    AlohaType.section)
                 LazyVGrid(
                     columns: [GridItem(.adaptive(minimum: 120), spacing: AlohaMetrics.space3)],
                     spacing: AlohaMetrics.space3
@@ -584,13 +674,16 @@ public struct StatisticsView: View {
                     if reach.instances > 0 {
                         tile(
                             Double(reach.instances),
-                            Text("Servers delivered to", comment: "Statistics tile"))
+                            Text(
+                                "Servers delivered to", bundle: .module, comment: "Statistics tile")
+                        )
                     }
                     ForEach(reach.networks) { network in
                         tile(
                             Double(network.posts),
                             Text(
                                 "Posts also on \(networkName(network.network))",
+                                bundle: .module,
                                 comment: "Statistics tile: posts that also went out on a network"
                             ))
                     }
@@ -602,7 +695,8 @@ public struct StatisticsView: View {
 
     private func networkName(_ raw: String) -> String {
         switch raw.lowercased() {
-        case "bluesky", "atproto": String(localized: "Bluesky", comment: "Network name")
+        case "bluesky", "atproto":
+            String(localized: "Bluesky", bundle: .module, comment: "Network name")
         default: raw.capitalized
         }
     }
@@ -637,7 +731,8 @@ public struct StatisticsView: View {
                 }
             }
         }
-        .accessibilityLabel(Text("Loading statistics", comment: "Statistics loading"))
+        .accessibilityLabel(
+            Text("Loading statistics", bundle: .module, comment: "Statistics loading"))
     }
 
     private var heroSkeleton: some View {
@@ -721,10 +816,10 @@ public struct StatisticsView: View {
 
     private func visibilityTitle(_ key: String) -> Text {
         switch key {
-        case "public": Text("Public", comment: "Visibility")
-        case "unlisted": Text("Unlisted", comment: "Visibility")
-        case "private", "followers": Text("Followers", comment: "Visibility")
-        case "direct": Text("Direct message", comment: "Visibility")
+        case "public": Text("Public", bundle: .module, comment: "Visibility")
+        case "unlisted": Text("Unlisted", bundle: .module, comment: "Visibility")
+        case "private", "followers": Text("Followers", bundle: .module, comment: "Visibility")
+        case "direct": Text("Direct message", bundle: .module, comment: "Visibility")
         default: Text(verbatim: key)
         }
     }
@@ -756,7 +851,8 @@ public struct StatisticsView: View {
             guard !Task.isCancelled, loadID == request, days == requestedDays else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Statistics could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Statistics could not be loaded. Please try again.", bundle: .module)
         }
     }
 
@@ -799,7 +895,9 @@ public struct StatisticsView: View {
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Statistics could not be exported. Please try again.")
+                ?? String(
+                    localized: "Statistics could not be exported. Please try again.",
+                    bundle: .module)
         }
     }
 }
@@ -824,7 +922,7 @@ private struct ExportShareSheet: View {
                 .font(AlohaType.name)
             ShareLink(item: url) {
                 Label {
-                    Text("Save or share", comment: "Statistics export action")
+                    Text("Save or share", bundle: .module, comment: "Statistics export action")
                 } icon: {
                     Image(systemName: AlohaSymbol.share)
                 }
@@ -833,7 +931,7 @@ private struct ExportShareSheet: View {
             Button {
                 dismiss()
             } label: {
-                Text("Done", comment: "Sheet action")
+                Text("Done", bundle: .module, comment: "Sheet action")
             }
             .buttonStyle(.bordered)
         }

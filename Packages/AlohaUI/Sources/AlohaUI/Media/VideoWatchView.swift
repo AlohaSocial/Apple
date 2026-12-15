@@ -74,7 +74,7 @@ public struct VideoWatchView: View {
             }
         }
         .background(palette.background)
-        .navigationTitle(Text("Video", comment: "Watch screen title"))
+        .navigationTitle(Text("Video", bundle: .module, comment: "Watch screen title"))
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -110,7 +110,7 @@ public struct VideoWatchView: View {
         }
         .padding(.horizontal, AlohaMetrics.space3)
         .padding(.vertical, AlohaMetrics.space3)
-        .accessibilityLabel(Text("Loading video", comment: "Video watch loading"))
+        .accessibilityLabel(Text("Loading video", bundle: .module, comment: "Video watch loading"))
     }
 
     // MARK: - Player
@@ -131,7 +131,9 @@ public struct VideoWatchView: View {
                         .overlay {
                             VStack(spacing: AlohaMetrics.space2) {
                                 Image(systemName: AlohaSymbol.sensitive).font(.title)
-                                Text("Sensitive content", comment: "Covered media title")
+                                Text(
+                                    "Sensitive content", bundle: .module,
+                                    comment: "Covered media title")
                             }
                             .foregroundStyle(.white)
                         }
@@ -177,7 +179,7 @@ public struct VideoWatchView: View {
     }
 
     private var liveBadge: some View {
-        Text("Live", comment: "Watch page live badge")
+        Text("Live", bundle: .module, comment: "Watch page live badge")
             .font(AlohaType.micro.weight(.bold))
             .textCase(.uppercase)
             .foregroundStyle(.white)
@@ -186,7 +188,8 @@ public struct VideoWatchView: View {
             .background(
                 palette.destructive, in: RoundedRectangle(cornerRadius: 4, style: .continuous)
             )
-            .accessibilityLabel(Text("Live now", comment: "Watch page live badge accessibility"))
+            .accessibilityLabel(
+                Text("Live now", bundle: .module, comment: "Watch page live badge accessibility"))
     }
 
     /// The row of facts a video app shows under the title: how many watched,
@@ -195,20 +198,29 @@ public struct VideoWatchView: View {
         var items: [(symbol: String, text: Text)] = []
         if video.views > 0 {
             items.append(
-                ("eye", Text("^[\(video.views) view](inflect: true)", comment: "Watch page fact")))
+                (
+                    "eye",
+                    Text(
+                        "^[\(video.views) view](inflect: true)", bundle: .module,
+                        comment: "Watch page fact")
+                ))
         }
         if video.likes > 0 {
             items.append(
                 (
                     "hand.thumbsup",
-                    Text("^[\(video.likes) like](inflect: true)", comment: "Watch page fact")
+                    Text(
+                        "^[\(video.likes) like](inflect: true)", bundle: .module,
+                        comment: "Watch page fact")
                 ))
         }
         if video.dislikes > 0 {
             items.append(
                 (
                     "hand.thumbsdown",
-                    Text("^[\(video.dislikes) dislike](inflect: true)", comment: "Watch page fact")
+                    Text(
+                        "^[\(video.dislikes) dislike](inflect: true)", bundle: .module,
+                        comment: "Watch page fact")
                 ))
         }
         if let category = video.category { items.append(("tag", Text(category))) }
@@ -250,7 +262,7 @@ public struct VideoWatchView: View {
 
     private var chapterList: some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-            Text("Chapters", comment: "Watch page section")
+            Text("Chapters", bundle: .module, comment: "Watch page section")
                 .font(AlohaType.section)
             VStack(spacing: 0) {
                 ForEach(chapters) { chapter in
@@ -277,9 +289,12 @@ public struct VideoWatchView: View {
                     .accessibilityLabel(
                         Text(
                             "\(chapter.title), at \(VideoChapters.clock(chapter.start))",
-                            comment: "Watch page chapter accessibility label")
+                            bundle: .module, comment: "Watch page chapter accessibility label")
                     )
-                    .accessibilityHint(Text("Jumps the video there", comment: "Accessibility hint"))
+                    .accessibilityHint(
+                        Text(
+                            "Jumps the video there", bundle: .module, comment: "Accessibility hint")
+                    )
                 }
             }
             .background(
@@ -291,7 +306,7 @@ public struct VideoWatchView: View {
     private func supportCard(_ support: String) -> some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
             Label {
-                Text("Support the author", comment: "Watch page section")
+                Text("Support the author", bundle: .module, comment: "Watch page section")
             } icon: {
                 Image(systemName: "heart.circle")
             }
@@ -310,7 +325,9 @@ public struct VideoWatchView: View {
 
     private var downloadNote: some View {
         Label {
-            Text("The author doesn't allow downloads of this video.", comment: "Watch page note")
+            Text(
+                "The author doesn't allow downloads of this video.", bundle: .module,
+                comment: "Watch page note")
         } icon: {
             Image(systemName: "arrow.down.circle.dotted")
         }
@@ -325,16 +342,20 @@ public struct VideoWatchView: View {
         // crowd's size (docs/05 §4).
         let showsCounts = session.settings.showPopularityCounts
         let favourites = Text(
-            "^[\(target.favouritesCount) like](inflect: true)", comment: "Watch page count")
+            "^[\(target.favouritesCount) like](inflect: true)", bundle: .module,
+            comment: "Watch page count")
         let boosts = Text(
-            "^[\(target.reblogsCount) boost](inflect: true)", comment: "Watch page count")
+            "^[\(target.reblogsCount) boost](inflect: true)", bundle: .module,
+            comment: "Watch page count")
         switch (showsCounts && target.favouritesCount > 0, showsCounts && target.reblogsCount > 0) {
         case (true, true):
-            return Text("\(favourites) · \(boosts) · \(date)", comment: "Watch page meta line")
+            return Text(
+                "\(favourites) · \(boosts) · \(date)", bundle: .module,
+                comment: "Watch page meta line")
         case (true, false):
-            return Text("\(favourites) · \(date)", comment: "Watch page meta line")
+            return Text("\(favourites) · \(date)", bundle: .module, comment: "Watch page meta line")
         case (false, true):
-            return Text("\(boosts) · \(date)", comment: "Watch page meta line")
+            return Text("\(boosts) · \(date)", bundle: .module, comment: "Watch page meta line")
         case (false, false):
             return date
         }
@@ -354,7 +375,7 @@ public struct VideoWatchView: View {
                             .lineLimit(1)
                         Text(
                             "^[\(target.account.followersCount) follower](inflect: true)",
-                            comment: "Watch page channel line"
+                            bundle: .module, comment: "Watch page channel line"
                         )
                         .font(.caption)
                         .foregroundStyle(palette.secondaryLabel)
@@ -371,7 +392,7 @@ public struct VideoWatchView: View {
                 // A channel is what a video belongs to everywhere but here;
                 // your own video is where you get to your channels.
                 NavigationLink(value: Route.channels) {
-                    Text("Your channels", comment: "Watch page channel action")
+                    Text("Your channels", bundle: .module, comment: "Watch page channel action")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.label)
                         .padding(.horizontal, AlohaMetrics.space4)
@@ -390,9 +411,12 @@ public struct VideoWatchView: View {
         } label: {
             Group {
                 switch relationship?.followState(locked: account.locked) ?? .notFollowing {
-                case .following: Text("Following", comment: "Watch page follow state")
-                case .requested: Text("Requested", comment: "Watch page follow state")
-                case .notFollowing: Text("Follow", comment: "Watch page follow action")
+                case .following:
+                    Text("Following", bundle: .module, comment: "Watch page follow state")
+                case .requested:
+                    Text("Requested", bundle: .module, comment: "Watch page follow state")
+                case .notFollowing:
+                    Text("Follow", bundle: .module, comment: "Watch page follow action")
                 }
             }
             .font(.subheadline.weight(.semibold))
@@ -413,7 +437,7 @@ public struct VideoWatchView: View {
                 pill(
                     symbol: target.favourited ? AlohaSymbol.favouriteFilled : AlohaSymbol.favourite,
                     title: Text(target.favouritesCount, format: .number.notation(.compactName)),
-                    label: Text("Like", comment: "Status action"),
+                    label: Text("Like", bundle: .module, comment: "Status action"),
                     isOn: target.favourited, tint: palette.favourite
                 ) { onAction(.favourite(status)) }
 
@@ -422,7 +446,7 @@ public struct VideoWatchView: View {
                         symbol: extras.disliked == true
                             ? "hand.thumbsdown.fill" : "hand.thumbsdown",
                         title: Text(dislikeCount, format: .number.notation(.compactName)),
-                        label: Text("Dislike", comment: "Status action"),
+                        label: Text("Dislike", bundle: .module, comment: "Status action"),
                         isOn: extras.disliked == true, tint: palette.destructive
                     ) { toggleDislike(status) }
                 }
@@ -430,37 +454,40 @@ public struct VideoWatchView: View {
                 pill(
                     symbol: AlohaSymbol.boost,
                     title: Text(target.reblogsCount, format: .number.notation(.compactName)),
-                    label: Text("Boost", comment: "Status action"),
+                    label: Text("Boost", bundle: .module, comment: "Status action"),
                     isOn: target.reblogged, tint: palette.boost
                 ) { onAction(.boost(status)) }
 
                 pill(
-                    symbol: AlohaSymbol.reply, title: Text("Reply", comment: "Status action"),
-                    label: Text("Reply", comment: "Status action")
+                    symbol: AlohaSymbol.reply,
+                    title: Text("Reply", bundle: .module, comment: "Status action"),
+                    label: Text("Reply", bundle: .module, comment: "Status action")
                 ) { onAction(.reply(status)) }
 
                 pill(
                     symbol: target.bookmarked ? AlohaSymbol.bookmarkFilled : AlohaSymbol.bookmark,
-                    title: Text("Save", comment: "Watch page bookmark pill"),
-                    label: Text("Bookmark", comment: "Status action"),
+                    title: Text("Save", bundle: .module, comment: "Watch page bookmark pill"),
+                    label: Text("Bookmark", bundle: .module, comment: "Status action"),
                     isOn: target.bookmarked, tint: palette.bookmark
                 ) { onAction(.bookmark(status)) }
 
                 StatusShareLink(status: status) {
                     pillLabel(
-                        symbol: AlohaSymbol.share, title: Text("Share", comment: "Status action"))
+                        symbol: AlohaSymbol.share,
+                        title: Text("Share", bundle: .module, comment: "Status action"))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(Text("Share", comment: "Status action"))
+                .accessibilityLabel(Text("Share", bundle: .module, comment: "Status action"))
 
-                if let video = SharedVideo(status) {
+                if let video = SharedVideo(status, apiBase: session.capabilities.apiBase) {
                     WatchTogetherButton(
                         activity: WatchTogetherActivity(
                             kind: .video, videos: [video], startIndex: 0)
                     ) {
                         pillLabel(
                             symbol: "shareplay",
-                            title: Text("Watch together", comment: "SharePlay action"))
+                            title: Text(
+                                "Watch together", bundle: .module, comment: "SharePlay action"))
                     }
                     .buttonStyle(.plain)
                 }
@@ -475,7 +502,7 @@ public struct VideoWatchView: View {
                         .background(palette.surfaceRaised, in: Capsule())
                 }
                 .menuStyle(.borderlessButton)
-                .accessibilityLabel(Text("More actions", comment: "Status action"))
+                .accessibilityLabel(Text("More actions", bundle: .module, comment: "Status action"))
             }
         }
         .scrollIndicators(.hidden)
@@ -520,7 +547,7 @@ public struct VideoWatchView: View {
             } label: {
                 VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
                     HStack {
-                        Text("Description", comment: "Watch page section")
+                        Text("Description", bundle: .module, comment: "Watch page section")
                             .font(AlohaType.section)
                         Spacer()
                         Image(systemName: isDescriptionExpanded ? "chevron.up" : "chevron.down")
@@ -541,15 +568,15 @@ public struct VideoWatchView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(
                 isDescriptionExpanded
-                    ? Text("Collapse description", comment: "Watch page action")
-                    : Text("Expand description", comment: "Watch page action"))
+                    ? Text("Collapse description", bundle: .module, comment: "Watch page action")
+                    : Text("Expand description", bundle: .module, comment: "Watch page action"))
         }
     }
 
     private var commentsSection: some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
             HStack(spacing: AlohaMetrics.space2) {
-                Text("Comments", comment: "Watch page section")
+                Text("Comments", bundle: .module, comment: "Watch page section")
                     .font(AlohaType.section)
                 if !comments.isEmpty {
                     Text(comments.count, format: .number)
@@ -564,7 +591,7 @@ public struct VideoWatchView: View {
                 } label: {
                     HStack(spacing: AlohaMetrics.space2) {
                         AvatarView(account: session.snapshot.asAccount, size: 28)
-                        Text("Add a comment…", comment: "Watch page comment field")
+                        Text("Add a comment…", bundle: .module, comment: "Watch page comment field")
                             .font(.subheadline)
                             .foregroundStyle(palette.tertiaryLabel)
                         Spacer()
@@ -581,7 +608,7 @@ public struct VideoWatchView: View {
             }
 
             if comments.isEmpty && !isLoading {
-                Text("No comments yet.", comment: "Watch page empty comments")
+                Text("No comments yet.", bundle: .module, comment: "Watch page empty comments")
                     .font(.footnote)
                     .foregroundStyle(palette.tertiaryLabel)
             }

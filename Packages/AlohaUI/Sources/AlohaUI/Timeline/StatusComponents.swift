@@ -40,11 +40,11 @@ public struct PollView: View {
             HStack(spacing: AlohaMetrics.space2) {
                 Text(
                     "^[\(poll.participantCount) vote](inflect: true)",
-                    comment: "Poll participation count")
+                    bundle: .module, comment: "Poll participation count")
                 if let expiresAt = poll.expiresAt {
                     Text(verbatim: "·")
                     if poll.expired {
-                        Text("Closed", comment: "Poll state")
+                        Text("Closed", bundle: .module, comment: "Poll state")
                     } else {
                         Text(expiresAt, format: .relative(presentation: .named))
                     }
@@ -57,7 +57,7 @@ public struct PollView: View {
                     Button {
                         onVote(Array(selection).sorted())
                     } label: {
-                        Text("Vote", comment: "Poll action")
+                        Text("Vote", bundle: .module, comment: "Poll action")
                     }
                     .font(.footnote.weight(.semibold))
                 }
@@ -91,7 +91,7 @@ public struct PollView: View {
         }
         .buttonStyle(.plain)
         .disabled(isRefreshing)
-        .accessibilityLabel(Text("Refresh results", comment: "Poll action"))
+        .accessibilityLabel(Text("Refresh results", bundle: .module, comment: "Poll action"))
     }
 
     private func refresh() async {
@@ -192,33 +192,69 @@ public struct LinkCardView: View {
     }
 
     private let card: Card
+    private let isSensitive: Bool
+    private let policy: SensitiveMediaPolicy
     private let onOpen: () -> Void
+
+    @State private var isRevealed = false
 
     #if os(macOS)
         @AppStorage(MacOptions.linkPreviewsKey) private var loadsPreviews = false
         @State private var fetchedPicture: Image?
     #endif
 
-    public init(card: Card, onOpen: @escaping () -> Void) {
+    /// - Parameters:
+    ///   - isSensitive: the post the card belongs to is marked sensitive. Its
+    ///     preview picture is the post's media as much as an attachment is,
+    ///     and is held to the same reading policy as `MediaGrid`: covered
+    ///     until tapped, and under `hide_all` not drawn at all.
+    public init(
+        card: Card, isSensitive: Bool = false, policy: SensitiveMediaPolicy = .blur,
+        onOpen: @escaping () -> Void
+    ) {
         self.card = card
+        self.isSensitive = isSensitive
+        self.policy = policy
         self.onOpen = onOpen
+    }
+
+    private var isCovered: Bool {
+        isSensitive && !policy.allowsAutomaticReveal && !isRevealed
+    }
+
+    /// `hide_all`: no picture, and not its blurhash either; the card's words
+    /// still say where the link goes.
+    private var isWithheld: Bool { isSensitive && !policy.drawsAtAll }
+
+    private var hasFetchedPicture: Bool {
+        #if os(macOS)
+            fetchedPicture != nil
+        #else
+            false
+        #endif
     }
 
     public var body: some View {
         Button(action: onOpen) {
             VStack(alignment: .leading, spacing: 0) {
-                if card.image != nil {
+                if card.image != nil, !isWithheld {
                     RemoteImage(url: card.image, blurhash: card.blurhash)
                         .aspectRatio(1.91, contentMode: .fit)
+                        .overlay {
+                            if isCovered { SensitiveCover { isRevealed = true } }
+                        }
                 }
                 #if os(macOS)
-                    if card.image == nil, let fetchedPicture {
+                    if card.image == nil, !isWithheld, let fetchedPicture {
                         Color.clear
                             .aspectRatio(1.91, contentMode: .fit)
                             .overlay {
                                 fetchedPicture
                                     .resizable()
                                     .aspectRatio(contentMode: .fill)
+                            }
+                            .overlay {
+                                if isCovered { SensitiveCover { isRevealed = true } }
                             }
                             .clipped()
                             .transition(.opacity)
@@ -256,13 +292,28 @@ public struct LinkCardView: View {
                 RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous))
         }
         .buttonStyle(.plain)
+        // The button reads as one element, so the cover's own tap is not
+        // reachable with VoiceOver; the reveal is offered as an action.
+        .accessibilityActions {
+            if isCovered && !isWithheld && (card.image != nil || hasFetchedPicture) {
+                Button {
+                    isRevealed = true
+                } label: {
+                    Text(
+                        "Show", bundle: .module, comment: "Reveal a sensitive link preview picture")
+                }
+            }
+        }
         .alohaHoverTarget(
             RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
         )
         .alohaHoverLift(scale: 1.01)
         #if os(macOS)
             .task(id: loadsPreviews) {
-                guard loadsPreviews, card.image == nil, let url = card.url else { return }
+                // A sensitive post's link is not fetched for a picture under
+                // `hide_all`: it would not be drawn.
+                guard loadsPreviews, card.image == nil, !isWithheld, let url = card.url
+                else { return }
                 let picture = await LinkPreviewLoader.shared.image(for: url)
                 withAnimation(.easeOut(duration: 0.2)) { fetchedPicture = picture }
             }
@@ -343,7 +394,7 @@ public struct ReactionRow: View {
                 .background(palette.surfaceRaised, in: Capsule())
         }
         .menuStyle(.borderlessButton)
-        .accessibilityLabel(Text("Add a reaction", comment: "Reactions action"))
+        .accessibilityLabel(Text("Add a reaction", bundle: .module, comment: "Reactions action"))
     }
 
     /// The set people actually reach for, in the order they reach for it.
@@ -394,7 +445,7 @@ private struct ReactionChip: View {
         .accessibilityLabel(
             Text(
                 "\(reaction.name), \(reaction.count)",
-                comment: "Accessibility label for an emoji reaction")
+                bundle: .module, comment: "Accessibility label for an emoji reaction")
         )
         .accessibilityAddTraits(reaction.me ? [.isButton, .isSelected] : .isButton)
     }
@@ -408,6 +459,7 @@ private struct ReactionChip: View {
 /// screen that shows it.
 public struct StatusMenu: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(\.shellRequest) private var shellRequest
     @Environment(\.windowAccountID) private var windowAccountID
 
     private let status: Status
@@ -453,7 +505,7 @@ public struct StatusMenu: View {
             shareGroup
         } label: {
             Label {
-                Text("Share & Copy", comment: "Status menu item: a submenu")
+                Text("Share & Copy", bundle: .module, comment: "Status menu item: a submenu")
             } icon: {
                 Image(systemName: AlohaSymbol.share)
             }
@@ -466,7 +518,7 @@ public struct StatusMenu: View {
                 onAction(.read(status))
             } label: {
                 Label {
-                    Text("Reader view", comment: "Status menu item")
+                    Text("Reader view", bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: "doc.plaintext")
                 }
@@ -478,7 +530,7 @@ public struct StatusMenu: View {
                 onAction(.quote(status))
             } label: {
                 Label {
-                    Text("Quote", comment: "Status menu item")
+                    Text("Quote", bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: "text.quote")
                 }
@@ -488,7 +540,7 @@ public struct StatusMenu: View {
             .disabled(displayed.viewerMayQuote == false)
             NavigationLink(value: Route.quotes(statusID: displayed.id)) {
                 Label {
-                    Text("Posts quoting this", comment: "Status menu item")
+                    Text("Posts quoting this", bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: "quote.bubble")
                 }
@@ -499,7 +551,7 @@ public struct StatusMenu: View {
             onAction(.translate(status))
         } label: {
             Label {
-                Text("Translate", comment: "Status menu item")
+                Text("Translate", bundle: .module, comment: "Status menu item")
             } icon: {
                 Image(systemName: AlohaSymbol.translate)
             }
@@ -511,7 +563,7 @@ public struct StatusMenu: View {
         if SelfThread.continuesOwnThread(status) {
             NavigationLink(value: Route.threadReader(statusID: displayed.id)) {
                 Label {
-                    Text("Read as article", comment: "Status menu item")
+                    Text("Read as article", bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: "doc.plaintext")
                 }
@@ -523,7 +575,7 @@ public struct StatusMenu: View {
                 onAction(.showEditHistory(status))
             } label: {
                 Label {
-                    Text("Edit history", comment: "Status menu item")
+                    Text("Edit history", bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: "clock.arrow.circlepath")
                 }
@@ -535,7 +587,7 @@ public struct StatusMenu: View {
                 onAction(.addToCollection(status))
             } label: {
                 Label {
-                    Text("Add to collection", comment: "Status menu item")
+                    Text("Add to collection", bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: "rectangle.stack.badge.plus")
                 }
@@ -547,7 +599,7 @@ public struct StatusMenu: View {
                 onAction(.addToList(displayed.account))
             } label: {
                 Label {
-                    Text("Add to list", comment: "Status menu item")
+                    Text("Add to list", bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: AlohaSymbol.list)
                 }
@@ -572,12 +624,10 @@ public struct StatusMenu: View {
         // for the post a keyword cannot describe without catching others.
         if !isOwn, session?.capabilities.filtersV2 == true {
             Button {
-                NotificationCenter.default.post(
-                    name: .alohaOpenRoute, object: nil,
-                    userInfo: ["route": Route.filterPost(statusID: displayed.id)])
+                shellRequest(.open(.filterPost(statusID: displayed.id)))
             } label: {
                 Label {
-                    Text("Filter this post…", comment: "Status menu item")
+                    Text("Filter this post…", bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: "line.3.horizontal.decrease.circle")
                 }
@@ -594,9 +644,9 @@ public struct StatusMenu: View {
             } label: {
                 Label {
                     if displayed.isHiddenByAuthor {
-                        Text("Show reply again", comment: "Status menu item")
+                        Text("Show reply again", bundle: .module, comment: "Status menu item")
                     } else {
-                        Text("Hide reply", comment: "Status menu item")
+                        Text("Hide reply", bundle: .module, comment: "Status menu item")
                     }
                 } icon: {
                     Image(systemName: displayed.isHiddenByAuthor ? "eye" : "eye.slash")
@@ -612,7 +662,7 @@ public struct StatusMenu: View {
             onAction(.report(status))
         } label: {
             Label {
-                Text("Report post", comment: "Status menu item")
+                Text("Report post", bundle: .module, comment: "Status menu item")
             } icon: {
                 Image(systemName: AlohaSymbol.report)
             }
@@ -625,7 +675,7 @@ public struct StatusMenu: View {
                 Label {
                     Text(
                         "Block \(status.displayed.account.bestDisplayName)",
-                        comment: "Status menu item")
+                        bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: AlohaSymbol.block)
                 }
@@ -637,7 +687,7 @@ public struct StatusMenu: View {
                 Label {
                     Text(
                         "Mute \(status.displayed.account.bestDisplayName)",
-                        comment: "Status menu item")
+                        bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: AlohaSymbol.mute)
                 }
@@ -653,9 +703,9 @@ public struct StatusMenu: View {
             } label: {
                 Label {
                     if displayed.favourited {
-                        Text("Unlike", comment: "Status menu item")
+                        Text("Unlike", bundle: .module, comment: "Status menu item")
                     } else {
-                        Text("Like", comment: "Status menu item")
+                        Text("Like", bundle: .module, comment: "Status menu item")
                     }
                 } icon: {
                     Image(
@@ -668,9 +718,9 @@ public struct StatusMenu: View {
             } label: {
                 Label {
                     if displayed.reblogged {
-                        Text("Undo boost", comment: "Status menu item")
+                        Text("Undo boost", bundle: .module, comment: "Status menu item")
                     } else {
-                        Text("Boost", comment: "Status menu item")
+                        Text("Boost", bundle: .module, comment: "Status menu item")
                     }
                 } icon: {
                     Image(systemName: AlohaSymbol.boost)
@@ -680,7 +730,7 @@ public struct StatusMenu: View {
                 onAction(.reply(status))
             } label: {
                 Label {
-                    Text("Reply", comment: "Status menu item")
+                    Text("Reply", bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: AlohaSymbol.reply)
                 }
@@ -690,9 +740,9 @@ public struct StatusMenu: View {
             } label: {
                 Label {
                     if displayed.bookmarked {
-                        Text("Remove bookmark", comment: "Status menu item")
+                        Text("Remove bookmark", bundle: .module, comment: "Status menu item")
                     } else {
-                        Text("Bookmark", comment: "Status menu item")
+                        Text("Bookmark", bundle: .module, comment: "Status menu item")
                     }
                 } icon: {
                     Image(
@@ -708,7 +758,7 @@ public struct StatusMenu: View {
     private var shareGroup: some View {
         StatusShareLink(status: status) {
             Label {
-                Text("Share…", comment: "Status menu item")
+                Text("Share…", bundle: .module, comment: "Status menu item")
             } icon: {
                 Image(systemName: AlohaSymbol.share)
             }
@@ -719,7 +769,9 @@ public struct StatusMenu: View {
                 PostLinks.copy(address)
             } label: {
                 Label {
-                    Text("Copy Link", comment: "Status menu item: the post's address")
+                    Text(
+                        "Copy Link", bundle: .module,
+                        comment: "Status menu item: the post's address")
                 } icon: {
                     Image(systemName: "link")
                 }
@@ -730,7 +782,7 @@ public struct StatusMenu: View {
             PostLinks.copy(PostLinks.text(of: status))
         } label: {
             Label {
-                Text("Copy Text", comment: "Status menu item: the post's words")
+                Text("Copy Text", bundle: .module, comment: "Status menu item: the post's words")
             } icon: {
                 Image(systemName: "doc.on.doc")
             }
@@ -741,7 +793,7 @@ public struct StatusMenu: View {
                 PostLinks.openInBrowser(address)
             } label: {
                 Label {
-                    Text("Open in Browser", comment: "Status menu item")
+                    Text("Open in Browser", bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: "safari")
                 }
@@ -755,7 +807,7 @@ public struct StatusMenu: View {
                 onAction(.shareImage(status))
             } label: {
                 Label {
-                    Text("Share as image", comment: "Status menu item")
+                    Text("Share as image", bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: "photo.on.rectangle")
                 }
@@ -778,9 +830,9 @@ public struct StatusMenu: View {
         } label: {
             Label {
                 if displayed.pinned {
-                    Text("Unpin from profile", comment: "Status menu item")
+                    Text("Unpin from profile", bundle: .module, comment: "Status menu item")
                 } else {
-                    Text("Pin to profile", comment: "Status menu item")
+                    Text("Pin to profile", bundle: .module, comment: "Status menu item")
                 }
             } icon: {
                 Image(systemName: displayed.pinned ? "pin.slash" : AlohaSymbol.pin)
@@ -791,7 +843,7 @@ public struct StatusMenu: View {
             onAction(.edit(status))
         } label: {
             Label {
-                Text("Edit", comment: "Status menu item")
+                Text("Edit", bundle: .module, comment: "Status menu item")
             } icon: {
                 Image(systemName: AlohaSymbol.edit)
             }
@@ -803,9 +855,9 @@ public struct StatusMenu: View {
             } label: {
                 Label {
                     if displayed.archived == true {
-                        Text("Unarchive", comment: "Status menu item")
+                        Text("Unarchive", bundle: .module, comment: "Status menu item")
                     } else {
-                        Text("Archive", comment: "Status menu item")
+                        Text("Archive", bundle: .module, comment: "Status menu item")
                     }
                 } icon: {
                     Image(systemName: "archivebox")
@@ -816,7 +868,7 @@ public struct StatusMenu: View {
                 onAction(.showDelivery(status))
             } label: {
                 Label {
-                    Text("Delivery", comment: "Status menu item")
+                    Text("Delivery", bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: "point.3.connected.trianglepath.dotted")
                 }
@@ -827,7 +879,7 @@ public struct StatusMenu: View {
                     onAction(.tagPeople(status))
                 } label: {
                     Label {
-                        Text("Tag people", comment: "Status menu item")
+                        Text("Tag people", bundle: .module, comment: "Status menu item")
                     } icon: {
                         Image(systemName: "person.crop.rectangle")
                     }
@@ -840,7 +892,7 @@ public struct StatusMenu: View {
                 onAction(.quoteControls(status))
             } label: {
                 Label {
-                    Text("Who may quote this", comment: "Status menu item")
+                    Text("Who may quote this", bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: "quote.closing")
                 }
@@ -868,7 +920,7 @@ public struct StatusMenu: View {
                 }
             } label: {
                 Label {
-                    Text("Who can reply", comment: "Status menu item")
+                    Text("Who can reply", bundle: .module, comment: "Status menu item")
                 } icon: {
                     Image(systemName: "arrowshape.turn.up.left.2")
                 }
@@ -879,7 +931,7 @@ public struct StatusMenu: View {
             onAction(.redraft(status))
         } label: {
             Label {
-                Text("Delete & redraft", comment: "Status menu item")
+                Text("Delete & redraft", bundle: .module, comment: "Status menu item")
             } icon: {
                 Image(systemName: "arrow.uturn.backward.circle")
             }
@@ -889,7 +941,7 @@ public struct StatusMenu: View {
             onAction(.delete(status))
         } label: {
             Label {
-                Text("Delete", comment: "Status menu item")
+                Text("Delete", bundle: .module, comment: "Status menu item")
             } icon: {
                 Image(systemName: AlohaSymbol.delete)
             }
@@ -933,13 +985,14 @@ private struct PostLinksMenu: View {
                         } label: {
                             Text(
                                 "Open Link in Browser",
-                                comment: "Status menu item: a link in the post")
+                                bundle: .module, comment: "Status menu item: a link in the post")
                         }
                         Button {
                             PostLinks.copy(url)
                         } label: {
                             Text(
-                                "Copy Link Address", comment: "Status menu item: a link in the post"
+                                "Copy Link Address", bundle: .module,
+                                comment: "Status menu item: a link in the post"
                             )
                         }
                     } label: {
@@ -948,7 +1001,9 @@ private struct PostLinksMenu: View {
                 }
             } label: {
                 Label {
-                    Text("Links in This Post", comment: "Status menu item: a submenu")
+                    Text(
+                        "Links in This Post", bundle: .module,
+                        comment: "Status menu item: a submenu")
                 } icon: {
                     Image(systemName: "link")
                 }

@@ -59,7 +59,7 @@ public struct PlaceView: View {
                                 if retryOlder { await loadMore() } else { await load() }
                             }
                         } label: {
-                            Text("Retry", comment: "Place retry action")
+                            Text("Retry", bundle: .module, comment: "Place retry action")
                                 .font(.footnote.weight(.semibold))
                         }
                         .buttonStyle(.bordered)
@@ -102,11 +102,11 @@ public struct PlaceView: View {
 
                 if statuses.isEmpty && !isLoading && errorMessage == nil {
                     ContentUnavailableView {
-                        Text("Nothing from here yet", comment: "Empty place")
+                        Text("Nothing from here yet", bundle: .module, comment: "Empty place")
                     } description: {
                         Text(
                             "Public posts tagged with this place appear here.",
-                            comment: "Place empty detail")
+                            bundle: .module, comment: "Place empty detail")
                     }
                     .padding(.top, AlohaMetrics.space6)
                 }
@@ -135,7 +135,7 @@ public struct PlaceView: View {
     /// fetch has not answered — never an empty bar.
     private var title: Text {
         if let name = place?.name, !name.isEmpty { return Text(verbatim: name) }
-        return Text("Place", comment: "Place fallback title")
+        return Text("Place", bundle: .module, comment: "Place fallback title")
     }
 
     private var header: some View {
@@ -147,14 +147,18 @@ public struct PlaceView: View {
                 .background(palette.surfaceRaised, in: Circle())
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
-                Text(place?.name ?? String(localized: "Place", comment: "Place fallback title"))
-                    .font(AlohaType.display)
+                Text(
+                    place?.name
+                        ?? String(
+                            localized: "Place", bundle: .module, comment: "Place fallback title")
+                )
+                .font(AlohaType.display)
                 if let country = place?.country, !country.isEmpty {
                     Text(country)
                         .font(.subheadline)
                         .foregroundStyle(palette.secondaryLabel)
                 }
-                Text("Public posts made here.", comment: "Place description")
+                Text("Public posts made here.", bundle: .module, comment: "Place description")
                     .font(AlohaType.meta)
                     .foregroundStyle(palette.tertiaryLabel)
             }
@@ -221,7 +225,9 @@ public struct PlaceView: View {
             guard !Task.isCancelled, loadID == request else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Posts from this place could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Posts from this place could not be loaded. Please try again.",
+                    bundle: .module)
         }
         // The place itself is worth showing even when its posts failed.
         let loadedPlace = try? await placeTask
@@ -252,7 +258,8 @@ public struct PlaceView: View {
             retryOlder = true
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "More posts could not be loaded. Please try again.")
+                ?? String(
+                    localized: "More posts could not be loaded. Please try again.", bundle: .module)
         }
     }
 }

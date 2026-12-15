@@ -49,8 +49,9 @@ public struct ConversationsView: View {
 
         var title: String {
             switch self {
-            case .all: String(localized: "All", comment: "Conversations filter")
-            case .unread: String(localized: "Unread", comment: "Conversations filter")
+            case .all: String(localized: "All", bundle: .module, comment: "Conversations filter")
+            case .unread:
+                String(localized: "Unread", bundle: .module, comment: "Conversations filter")
             }
         }
     }
@@ -118,7 +119,7 @@ public struct ConversationsView: View {
                                 Task { await delete(conversation) }
                             } label: {
                                 Label {
-                                    Text("Delete", comment: "Conversations action")
+                                    Text("Delete", bundle: .module, comment: "Conversations action")
                                 } icon: {
                                     Image(systemName: AlohaSymbol.delete)
                                 }
@@ -145,15 +146,15 @@ public struct ConversationsView: View {
             }
         }
         .toolbarFilter(
-            Text("Filter", comment: "Conversations filter picker"),
+            Text("Filter", bundle: .module, comment: "Conversations filter picker"),
             selection: $filter,
             options: [
-                (.all, String(localized: "All", comment: "Conversations filter")),
+                (.all, String(localized: "All", bundle: .module, comment: "Conversations filter")),
                 (
                     .unread,
                     String(
                         localized: "Unread (\(unreadCount))",
-                        comment: "Conversations filter with count")
+                        bundle: .module, comment: "Conversations filter with count")
                 ),
             ]
         )
@@ -161,31 +162,34 @@ public struct ConversationsView: View {
         .alohaGround(palette)
         .searchable(
             text: $query,
-            prompt: Text("Search conversations", comment: "Conversations search prompt")
+            prompt: Text(
+                "Search conversations", bundle: .module, comment: "Conversations search prompt")
         )
-        .navigationTitle(Text("Direct messages", comment: "Screen title"))
+        .navigationTitle(Text("Direct messages", bundle: .module, comment: "Screen title"))
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     isComposing = true
                 } label: {
                     Label {
-                        Text("New message", comment: "Conversations action")
+                        Text("New message", bundle: .module, comment: "Conversations action")
                     } icon: {
                         // Not the pencil: on the Mac that is "New post",
                         // one button along.
                         Image(systemName: "plus.bubble")
                     }
                 }
-                .accessibilityLabel(Text("New message", comment: "Conversations action"))
-                .help(Text("New message", comment: "Conversations action"))
+                .accessibilityLabel(
+                    Text("New message", bundle: .module, comment: "Conversations action")
+                )
+                .help(Text("New message", bundle: .module, comment: "Conversations action"))
             }
             ToolbarItem(placement: .secondaryAction) {
                 Button {
                     Task { await markAllRead() }
                 } label: {
                     Label {
-                        Text("Mark all as read", comment: "Conversations action")
+                        Text("Mark all as read", bundle: .module, comment: "Conversations action")
                     } icon: {
                         Image(systemName: "checkmark.message")
                     }
@@ -246,11 +250,14 @@ public struct ConversationsView: View {
     private var filterBar: some View {
         AlohaGlassContainer(spacing: AlohaMetrics.space2) {
             Picker(selection: $filter) {
-                Text("All", comment: "Conversations filter").tag(Filter.all)
-                Text("Unread (\(unreadCount))", comment: "Conversations filter with count")
-                    .tag(Filter.unread)
+                Text("All", bundle: .module, comment: "Conversations filter").tag(Filter.all)
+                Text(
+                    "Unread (\(unreadCount))", bundle: .module,
+                    comment: "Conversations filter with count"
+                )
+                .tag(Filter.unread)
             } label: {
-                Text("Filter", comment: "Conversations filter picker")
+                Text("Filter", bundle: .module, comment: "Conversations filter picker")
             }
             .pickerStyle(.segmented)
             // The bar sits over the rows rather than on a band of its own, so
@@ -258,7 +265,9 @@ public struct ConversationsView: View {
             // high-contrast as the system's.
             .textCase(nil)
             .labelsHidden()
-            .accessibilityLabel(Text("Filter", comment: "Conversations filter picker"))
+            .accessibilityLabel(
+                Text("Filter", bundle: .module, comment: "Conversations filter picker")
+            )
             .alohaGlassEffect(.regular.interactive(), in: Capsule())
             .alohaGlassEffectID(filter, in: filterGlass)
         }
@@ -301,9 +310,12 @@ public struct ConversationsView: View {
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                 } else {
-                    Text("No messages yet", comment: "Conversation without a message")
-                        .font(.footnote)
-                        .foregroundStyle(palette.tertiaryLabel)
+                    Text(
+                        "No messages yet", bundle: .module,
+                        comment: "Conversation without a message"
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(palette.tertiaryLabel)
                 }
             }
 
@@ -323,11 +335,15 @@ public struct ConversationsView: View {
         ContentUnavailableView {
             Label {
                 if filter == .unread {
-                    Text("No unread messages", comment: "Empty unread conversations")
+                    Text(
+                        "No unread messages", bundle: .module, comment: "Empty unread conversations"
+                    )
                 } else if !query.isEmpty {
-                    Text("No conversations found", comment: "Empty conversations search")
+                    Text(
+                        "No conversations found", bundle: .module,
+                        comment: "Empty conversations search")
                 } else {
-                    Text("No conversations", comment: "Empty conversations")
+                    Text("No conversations", bundle: .module, comment: "Empty conversations")
                 }
             } icon: {
                 Image(systemName: AlohaSymbol.directMessage)
@@ -336,14 +352,16 @@ public struct ConversationsView: View {
             if filter == .all && query.isEmpty {
                 Text(
                     "Direct messages you send and receive appear here.",
-                    comment: "Empty conversations detail")
+                    bundle: .module, comment: "Empty conversations detail")
             }
         } actions: {
             if filter == .all && query.isEmpty {
                 Button {
                     isComposing = true
                 } label: {
-                    Text("Start a conversation", comment: "Empty conversations action")
+                    Text(
+                        "Start a conversation", bundle: .module,
+                        comment: "Empty conversations action")
                 }
                 .buttonStyle(.borderedProminent)
             }
@@ -358,7 +376,8 @@ public struct ConversationsView: View {
     private func participants(_ conversation: Conversation) -> String {
         let names = conversation.accounts.map(\.bestDisplayName)
         if names.isEmpty {
-            return String(localized: "You", comment: "Conversation with nobody else")
+            return String(
+                localized: "You", bundle: .module, comment: "Conversation with nobody else")
         }
         return names.formatted(.list(type: .and))
     }
@@ -370,7 +389,7 @@ public struct ConversationsView: View {
         if text.isEmpty, !status.mediaAttachments.isEmpty {
             return String(
                 localized: "^[\(status.mediaAttachments.count) attachment](inflect: true)",
-                comment: "Conversation preview with media only")
+                bundle: .module, comment: "Conversation preview with media only")
         }
         return text
     }
@@ -379,7 +398,9 @@ public struct ConversationsView: View {
     private func previewLine(_ status: Status) -> String {
         let body = preview(status)
         if status.account.id == session.snapshot.serverAccountID {
-            return String(localized: "You: \(body)", comment: "Conversation preview of own message")
+            return String(
+                localized: "You: \(body)", bundle: .module,
+                comment: "Conversation preview of own message")
         }
         return body
     }
@@ -388,9 +409,9 @@ public struct ConversationsView: View {
         let who = participants(conversation)
         let body = conversation.lastStatus.map(previewLine) ?? ""
         if conversation.unread {
-            return Text("Unread. \(who). \(body)", comment: "Unread conversation")
+            return Text("Unread. \(who). \(body)", bundle: .module, comment: "Unread conversation")
         }
-        return Text("\(who). \(body)", comment: "Conversation")
+        return Text("\(who). \(body)", bundle: .module, comment: "Conversation")
     }
 
     // MARK: - Actions
@@ -455,7 +476,9 @@ public struct ConversationsView: View {
             guard loadID == requestID else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Messages could not be loaded. Pull down to try again.")
+                ?? String(
+                    localized: "Messages could not be loaded. Pull down to try again.",
+                    bundle: .module)
         }
     }
 
@@ -600,7 +623,9 @@ struct NewMessageView: View {
                             personRow(account)
                         }
                     } header: {
-                        Text("People you both follow", comment: "New message section")
+                        Text(
+                            "People you both follow", bundle: .module,
+                            comment: "New message section")
                     }
                 }
 
@@ -612,13 +637,15 @@ struct NewMessageView: View {
                     errorStrip(errorMessage)
                 } else if results.isEmpty && query.count >= 2 {
                     ContentUnavailableView {
-                        Text("Nobody found.", comment: "New message empty search")
+                        Text("Nobody found.", bundle: .module, comment: "New message empty search")
                     }
                     .listRowBackground(palette.background)
                     .listRowSeparator(.hidden)
                 } else if results.isEmpty && mutuals.isEmpty {
                     ContentUnavailableView {
-                        Text("Search for someone to write to.", comment: "New message search hint")
+                        Text(
+                            "Search for someone to write to.", bundle: .module,
+                            comment: "New message search hint")
                     }
                     .listRowBackground(palette.background)
                     .listRowSeparator(.hidden)
@@ -654,9 +681,9 @@ struct NewMessageView: View {
             .alohaGround(palette)
             .searchable(
                 text: $query,
-                prompt: Text("Search people", comment: "New message search prompt")
+                prompt: Text("Search people", bundle: .module, comment: "New message search prompt")
             )
-            .navigationTitle(Text("New message", comment: "Screen title"))
+            .navigationTitle(Text("New message", bundle: .module, comment: "Screen title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -665,7 +692,7 @@ struct NewMessageView: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Cancel", comment: "Sheet action")
+                        Text("Cancel", bundle: .module, comment: "Sheet action")
                     }
                 }
             }
@@ -732,7 +759,7 @@ struct NewMessageView: View {
             Button {
                 Task { await search() }
             } label: {
-                Text("Retry", comment: "New message search retry")
+                Text("Retry", bundle: .module, comment: "New message search retry")
             }
             .font(.footnote.weight(.semibold))
         }
@@ -775,7 +802,8 @@ struct NewMessageView: View {
             errorMessage =
                 (error as? APIError)?.errorDescription
                 ?? String(
-                    localized: "Search could not be run. Try again.", comment: "Search failure")
+                    localized: "Search could not be run. Try again.", bundle: .module,
+                    comment: "Search failure")
         }
     }
 }

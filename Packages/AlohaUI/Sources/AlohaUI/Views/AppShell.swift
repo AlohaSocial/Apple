@@ -88,18 +88,9 @@ struct ThemedAppShell: View {
     /// Nothing is written back until the stored state has been read, or the
     /// first launch's empty shell would overwrite it.
     @State private var hasRestored = false
-    /// A sign-in request is an item, not a Bool plus loose fields: the sheet
-    /// opens with exactly the address and server it was given, once.
+    /// A sign-in request is an item, not a Bool plus loose fields: every
+    /// opening gets a fresh sheet, for exactly the account it was asked for.
     @State var signIn: SignInPresentation?
-    /// The introduction's request waits here while the terms are shown.
-    @State private var pendingSignIn: SignInPresentation?
-    /// The terms sheet, shown after the introduction rather than before it.
-    /// The first thing a person should see is what the app is; the rules
-    /// belong after that, once they care (docs/09 §4).
-    @State private var isShowingTerms = false
-    /// Which feeds the person wants, chosen once after the first sign-in.
-    /// Nil once the choice has been made.
-    @State private var chosenModes: Set<FeedMode>?
     @State var composing: ComposerPresentation?
     @State private var isComposingStory = false
     /// Whether the story composer opens on the full-screen camera: the
@@ -139,7 +130,8 @@ struct ThemedAppShell: View {
     /// The window's width on the Mac, for the detail column beside a list.
     @State var windowWidth: CGFloat = 0
     @State var reportTarget: ReportTarget?
-    @State private var hasAcceptedTerms = TermsGate.hasAccepted
+    /// The window this shell is in, for the share sheet's fallback.
+    @State var hostWindow = HostWindow()
     @State var translator = Translator()
     /// Looks fediverse links up on the reader's server before the browser
     /// gets them; its cache lasts as long as the app runs.
@@ -164,16 +156,11 @@ struct ThemedAppShell: View {
     /// writes a new count, rather than when this view happens to redraw.
     @AppStorage(AppGroup.unreadConversationsKey, store: AppGroup.defaults)
     var unreadConversations = 0
-    #if os(iOS)
-        /// Which places a person pinned to the iPad's tab bar, and in what order.
-        @AppStorage("aloha.iPad.tabCustomization")
-        var tabCustomization = TabViewCustomization()
-    #endif
 
     /// Set on a window opened for one destination. Such a window shows it and
     /// otherwise stays out of the way: the app-wide requests — compose, open a
     /// route, add an account — are for the main window, or every open thread
-    /// window would answer them too.
+    /// window would answer them too (`isMainWindow`).
     let initialRoute: Route?
     /// The account a window opened for one destination belongs to.
     let pinnedAccountID: UUID?
@@ -258,12 +245,79 @@ struct ThemedAppShell: View {
         answeredAccountRequest = environment.accountRequest.serial
     }
 
-    /// Notes this window as the one in front when it becomes so.
+    /// A main window: the one that takes app-wide requests when it is in
+    /// front. Not a window opened for one destination, nor the Mini Timeline,
+    /// which is a glance at the feed and would otherwise put a sign-in sheet
+    /// or a navigation from ⌘1 in a 380-point floating window.
+    var isMainWindow: Bool {
+        #if os(macOS)
+            initialRoute == nil && !isMiniWindow
+        #else
+            initialRoute == nil
+        #endif
+    }
+
+    /// Notes this window as the one in front when it becomes so, and takes
+    /// what was asked for while another window was.
     private func noteFront(_ isFront: Bool) {
+        guard isMainWindow else { return }
         // Before any window has been in front — the first one appearing at
         // launch — the first to appear is the one in front.
-        guard isFront || environment.frontWindowID == nil, initialRoute == nil else { return }
-        environment.frontWindowID = syncSceneID
+        if isFront {
+            environment.shellRequests.noteFront(syncSceneID)
+        } else {
+            environment.shellRequests.noteAppeared(syncSceneID)
+        }
+        takeShellRequests()
+    }
+
+    /// Answers the app-wide requests waiting for this window, if it is the
+    /// main window in front (`ShellRequests`). Not while the accounts load:
+    /// the shell has no session to answer with yet, and `start()` asks again.
+    private func takeShellRequests() {
+        guard isMainWindow, !environment.isLoading else { return }
+        for request in environment.shellRequests.take(for: syncSceneID) {
+            perform(request)
+        }
+    }
+
+    /// Does what was asked, in this window.
+    private func perform(_ request: ShellRequest) {
+        switch request {
+        case .compose(let draft):
+            guard windowSession != nil else { return }
+            composing = ComposerPresentation(draftText: draft)
+        case .storyComposer(let camera):
+            // Stories are a Nextcloud Social extension; on any other server
+            // the control opens the app and nothing more. The camera falls
+            // back to the canvas where there is none.
+            guard windowSession?.capabilities.stories == true else { return }
+            storyStartsWithCamera = camera
+            isComposingStory = true
+        case .open(let route):
+            open(route)
+        case .addAccount:
+            presentSignIn()
+        case .signInAgain(let accountID):
+            presentSignIn(renewing: accountID)
+        }
+    }
+
+    /// A request from inside this window is this window's to answer; from a
+    /// window that takes no requests it goes to the main window in front.
+    var shellRequestAction: ShellRequestAction {
+        let isMainWindow = isMainWindow
+        return ShellRequestAction { request in
+            if isMainWindow { perform(request) } else { request.post() }
+        }
+    }
+
+    /// Whether a route left by an intent or a tapped notification is this
+    /// window's to take: the main window in front's, or a window opened at
+    /// launch before any was in front.
+    private var takesPendingRoute: Bool {
+        isMainWindow
+            && (environment.frontWindowID == nil || environment.frontWindowID == syncSceneID)
     }
 
     var body: some View { windowChrome(content) }
@@ -276,6 +330,18 @@ struct ThemedAppShell: View {
             // A request to show another account is the front window's to
             // take up; every other window stays on its own (`WindowAccount`).
             .onChange(of: environment.accountRequest) { _, _ in answerAccountRequest() }
+            // An app-wide request: the main window in front answers it.
+            .onChange(of: environment.shellRequests.serial) { _, _ in takeShellRequests() }
+            .onDisappear {
+                if isMainWindow { environment.shellRequests.noteGone(syncSceneID) }
+            }
+            // The break reminder: counted while this window is in front with
+            // an account showing, and put up here when it is the front main
+            // window with nothing else open (`BreakReminderHost`).
+            .modifier(
+                BreakReminderHost(
+                    sceneID: syncSceneID, session: windowSession, isMainWindow: initialRoute == nil)
+            )
             #if os(macOS)
                 .onChange(of: appearsActive, initial: true) { _, isKey in noteFront(isKey) }
                 .modifier(
@@ -293,6 +359,7 @@ struct ThemedAppShell: View {
 
     private var content: some View {
         root
+            .background { HostWindowReader(host: hostWindow).accessibilityHidden(true) }
             .overlay {
                 if isCelebrating { ConfettiView(isFalling: isCelebrating) }
             }
@@ -402,7 +469,9 @@ struct ThemedAppShell: View {
                 // An intent with `openAppWhenRun` brings a running app to the
                 // front rather than launching it, so `start()` never sees
                 // what it left behind; this does.
-                if phase == .active, let pending = IntentNavigation.take() { open(pending) }
+                if phase == .active, isMainWindow, let pending = IntentNavigation.take() {
+                    open(pending)
+                }
                 if phase == .active { applyFocusFilter() }
                 if phase == .active { Task { await DraftSync.shared.syncAll(ifOlderThan: 60) } }
             }
@@ -411,42 +480,12 @@ struct ThemedAppShell: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: IntentNavigation.routeRequested)) {
                 _ in
-                // A tapped notification, or an intent run in this process.
+                // A tapped notification, or an intent run in this process —
+                // for the main window in front, not every window there is.
+                guard takesPendingRoute else { return }
                 if let pending = IntentNavigation.take() { open(pending) }
             }
             .onOpenURL { url in handle(url) }
-            .onReceive(NotificationCenter.default.publisher(for: RouteResolver.composeRequested)) {
-                note in
-                // The compose deep link — from the quick-compose widget, a
-                // Shortcut, or a draft handed off from another device —
-                // reached here because the composer is a sheet the shell owns,
-                // not a navigation destination.
-                guard initialRoute == nil, windowSession != nil else { return }
-                composing = ComposerPresentation(
-                    draftText: note.userInfo?["draft"] as? String ?? "")
-            }
-            .onReceive(
-                NotificationCenter.default.publisher(for: RouteResolver.storyComposerRequested)
-            ) { _ in
-                // Stories are a Nextcloud Social extension; on any other
-                // server the control opens the app and nothing more.
-                guard initialRoute == nil,
-                    windowSession?.capabilities.stories == true
-                else { return }
-                storyStartsWithCamera = false
-                isComposingStory = true
-            }
-            .onReceive(
-                NotificationCenter.default.publisher(for: RouteResolver.storyCameraRequested)
-            ) { _ in
-                // The same rule as "New short"; the composer itself falls back
-                // to its canvas where there is no camera.
-                guard initialRoute == nil,
-                    windowSession?.capabilities.stories == true
-                else { return }
-                storyStartsWithCamera = true
-                isComposingStory = true
-            }
             .sheet(isPresented: $isComposingStory) {
                 if let session = windowSession {
                     StoryComposerSheet(
@@ -457,36 +496,18 @@ struct ThemedAppShell: View {
             // SharePlay: a session started here or joined from a FaceTime
             // call opens the shared player over the shell.
             .watchTogetherPresentation()
-            .onReceive(NotificationCenter.default.publisher(for: .alohaOpenRoute)) { note in
-                // Where Handoff arrives.
-                guard initialRoute == nil else { return }
-                if let route = note.userInfo?["route"] as? Route { open(route) }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .alohaAddAccount)) { _ in
-                // Where the Settings scene's "Add account" row arrives: the
-                // sign-in sheet belongs to this shell, wherever the request
-                // came from.
-                guard initialRoute == nil else { return }
-                presentSignIn()
-            }
-            .onReceive(NotificationCenter.default.publisher(for: .alohaSignInAgain)) { note in
-                // The Settings scene's "Sign in again", which has no shell of
-                // its own to present from (`SignInAgainAction`).
-                guard initialRoute == nil,
-                    let id = note.userInfo?[SignInAgainAction.accountIDKey] as? UUID
-                else { return }
-                presentSignIn(renewing: id)
-            }
             // Everything inside this window asks this window for the sheet.
             .environment(\.signInAgain, SignInAgainAction { presentSignIn(renewing: $0) })
+            .environment(\.shellRequest, shellRequestAction)
             // The menu bar acts on the window in front (see `ShellCommands`).
             .focusedSceneValue(\.shellCommands, shellCommands)
     }
 
-    /// Opens the sign-in sheet for another account. The introduction's address
-    /// and server belong to its own attempt, not to a later one.
+    /// Opens the sign-in sheet for another account. With no account yet the
+    /// window already is the sign-in screen, and a second copy of it on top
+    /// would only be in the way.
     func presentSignIn() {
-        pendingSignIn = nil
+        guard windowSession != nil else { return }
         signIn = SignInPresentation()
     }
 
@@ -499,25 +520,21 @@ struct ThemedAppShell: View {
             return
         }
         let snapshot = session.snapshot
-        pendingSignIn = nil
         signIn = SignInPresentation(
             reauthenticating: SignInView.Reauthentication(
                 handle: snapshot.qualifiedHandle, host: snapshot.instanceHost,
                 apiBase: snapshot.apiBase))
     }
 
-    /// What a person sees, in the order it is fair to ask it of them:
+    /// What a person sees: the sign-in screen until there is an account, then
+    /// the app.
     ///
-    /// 1. the introduction — what this app is, and where to sign in;
-    /// 2. only then the terms, which nobody can agree to before they know
-    ///    what they are agreeing inside;
-    /// 3. the feeds they want, once there is a server whose answer to that
-    ///    question is knowable;
-    /// 4. the app.
-    ///
-    /// This used to lead with the terms, so the first screen a person ever
-    /// saw was a page of dense rules — which is why the introduction behind
-    /// it read as if it were not there.
+    /// Signing in used to be seven steps — intro pages, a server step, a
+    /// "found your server" card, a terms sheet, a sign-in sheet, the web
+    /// login and a feed choice. Now it is one screen and the server's own web
+    /// login: Continue there is also the agreement to the community rules
+    /// (docs/11 §1.5), and every feed the server supports starts on, to be
+    /// changed in Settings (docs/03 §8).
     @ViewBuilder
     private var root: some View {
         if environment.isLoading {
@@ -525,7 +542,7 @@ struct ThemedAppShell: View {
             // loads, which is the only thing it can honestly say yet.
             VStack(spacing: AlohaMetrics.space4) {
                 AnimatedAlohaLogoMark(size: 96)
-                Text("Aloha Social", comment: "App name")
+                Text("Aloha Social", bundle: .module, comment: "App name")
                     .font(AlohaType.wordmark.weight(.bold))
                     .fontDesign(.rounded)
             }
@@ -538,76 +555,12 @@ struct ThemedAppShell: View {
                 // previous account's posts stay on screen and its client keeps
                 // serving the actions (docs/03 §6).
                 .id(session.id)
-                // Deciding which feeds a first session gets belongs to the
-                // moment the shell appears, not to the evaluation of this
-                // body: `chosenModes` is state, and a `@ViewBuilder` will not
-                // take a statement that returns `()` anyway.
-                .onAppear {
-                    repairFeedSelection(session.visibleModes)
-                    promptForModesIfNeeded(session)
-                }
+                .onAppear { repairFeedSelection(session.visibleModes) }
                 .onChange(of: session.visibleModes) { _, modes in
                     repairFeedSelection(modes)
                 }
-                .sheet(
-                    item: Binding(
-                        get: { self.chosenModes.map { ModeSelection(modes: $0) } },
-                        set: { newValue in
-                            if newValue == nil { self.chosenModes = nil }
-                        })
-                ) { selection in
-                    NavigationStack {
-                        ModeSelectionView(
-                            selected: Binding(
-                                get: { selection.modes },
-                                set: { newValue in self.chosenModes = newValue }),
-                            capabilities: session.capabilities,
-                            onContinue: {
-                                finishModeSelection(session)
-                            }
-                        )
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button {
-                                    finishModeSelection(session)
-                                } label: {
-                                    Text("Continue", comment: "Settings action")
-                                        .font(.body.weight(.semibold))
-                                }
-                                .disabled(
-                                    self.chosenModes == nil || self.chosenModes?.isEmpty == true)
-                            }
-                        }
-                    }
-                }
-        } else if !hasAcceptedTerms {
-            introduction(offeringTerms: true)
         } else {
-            introduction(offeringTerms: false)
-        }
-    }
-
-    /// Offers the mode choice once, after the first sign-in — the one point at
-    /// which the server's answer to "which feeds exist" is knowable. Without
-    /// this `ModeSelectionView` was dead code that never appeared.
-    private func promptForModesIfNeeded(_ session: AccountSession) {
-        guard chosenModes == nil else { return }
-        guard UserDefaults.standard.stringArray(forKey: Self.chosenModesKey) == nil else {
-            return
-        }
-        chosenModes = Set(session.visibleModes)
-    }
-
-    private func finishModeSelection(_ session: AccountSession) {
-        guard let chosenModes, !chosenModes.isEmpty else { return }
-        let ordered = FeedMode.offered.filter {
-            chosenModes.contains($0) && session.capabilities.supports($0)
-        }
-        guard !ordered.isEmpty else { return }
-        self.chosenModes = nil
-        Task {
-            await session.updateSettings { $0.enabledModes = ordered }
-            Self.recordChosenModes(Set(ordered))
+            SignInView(isSheet: false)
         }
     }
 
@@ -625,47 +578,6 @@ struct ThemedAppShell: View {
         }
     }
 
-    /// The introduction, and — for a first launch only — the terms behind it.
-    private func introduction(offeringTerms: Bool) -> some View {
-        WelcomeView { request in
-            let pending =
-                request.map {
-                    SignInPresentation(address: $0.address, outcome: $0.outcome)
-                } ?? SignInPresentation()
-            if offeringTerms {
-                pendingSignIn = pending
-                isShowingTerms = true
-            } else {
-                signIn = pending
-            }
-        }
-        .sheet(isPresented: $isShowingTerms) {
-            TermsGate(
-                onAccept: {
-                    isShowingTerms = false
-                    signIn = pendingSignIn
-                    pendingSignIn = nil
-                },
-                onDecline: {
-                    isShowingTerms = false
-                    pendingSignIn = nil
-                })
-        }
-    }
-
-    /// The feeds chosen once, so `chosenModes` can hold a value.
-    private struct ModeSelection: Hashable, Identifiable {
-        let modes: Set<FeedMode>
-        var id: String { "mode-selection" }
-    }
-
-    private static let chosenModesKey = "aloha.chosenModes"
-
-    private static func recordChosenModes(_ modes: Set<FeedMode>) {
-        UserDefaults.standard.set(
-            modes.map(\.rawValue).sorted(), forKey: chosenModesKey)
-    }
-
     private func start() async {
         guard !Self.hasStarted else {
             // Another window of a running app: the environment is loaded,
@@ -673,6 +585,7 @@ struct ThemedAppShell: View {
             await environment.loadIfNeeded()
             pinWindowAccount()
             if initialRoute != nil { openInitialRoute() } else { restoreShell() }
+            takeShellRequests()
             return
         }
         Self.hasStarted = true
@@ -680,7 +593,6 @@ struct ThemedAppShell: View {
         #if DEBUG
             if MockMode.isEnabled {
                 await MockMode.seedIfNeeded(environment)
-                hasAcceptedTerms = !MockMode.startsSignedOut
             }
         #endif
         environment.sync.attach(to: environment)
@@ -703,8 +615,11 @@ struct ThemedAppShell: View {
         restoreShell()
         // An intent that opened the app left its destination behind, and it
         // outranks wherever the scene was.
-        if let pending = IntentNavigation.take() { open(pending) }
+        if takesPendingRoute, let pending = IntentNavigation.take() { open(pending) }
         openInitialRoute()
+        // So did a request made before there was a window to take it: a
+        // service, a handed-off draft.
+        takeShellRequests()
     }
 
     /// A window opened for one destination shows it. On the Mac that window
@@ -840,9 +755,13 @@ public struct ModerationRequest: Identifiable, Hashable, Sendable {
     var title: String {
         switch kind {
         case .block:
-            String(localized: "Block \(account.bestDisplayName)?", comment: "Block confirmation")
+            String(
+                localized: "Block \(account.bestDisplayName)?", bundle: .module,
+                comment: "Block confirmation")
         case .mute:
-            String(localized: "Mute \(account.bestDisplayName)?", comment: "Mute confirmation")
+            String(
+                localized: "Mute \(account.bestDisplayName)?", bundle: .module,
+                comment: "Mute confirmation")
         }
     }
 
@@ -852,11 +771,11 @@ public struct ModerationRequest: Identifiable, Hashable, Sendable {
             String(
                 localized:
                     "They won't be able to follow you or see your posts, and you won't see theirs.",
-                comment: "Block explanation")
+                bundle: .module, comment: "Block explanation")
         case .mute:
             String(
                 localized: "You won't see their posts. They won't be told.",
-                comment: "Mute explanation")
+                bundle: .module, comment: "Mute explanation")
         }
     }
 }

@@ -64,7 +64,7 @@ public struct CollectionsView: View {
                                 renaming = collection
                             } label: {
                                 Label {
-                                    Text("Rename", comment: "Collection action")
+                                    Text("Rename", bundle: .module, comment: "Collection action")
                                 } icon: {
                                     Image(systemName: AlohaSymbol.edit)
                                 }
@@ -73,7 +73,9 @@ public struct CollectionsView: View {
                                 Task { await delete(collection) }
                             } label: {
                                 Label {
-                                    Text("Delete collection", comment: "Collection action")
+                                    Text(
+                                        "Delete collection", bundle: .module,
+                                        comment: "Collection action")
                                 } icon: {
                                     Image(systemName: AlohaSymbol.delete)
                                 }
@@ -86,17 +88,17 @@ public struct CollectionsView: View {
 
             if collections.isEmpty && !isLoading {
                 ContentUnavailableView {
-                    Text("No collections", comment: "Empty collections")
+                    Text("No collections", bundle: .module, comment: "Empty collections")
                 } description: {
                     Text(
                         "Collections group photos together. Create one from any post's menu.",
-                        comment: "Collections explanation")
+                        bundle: .module, comment: "Collections explanation")
                 }
                 .padding(.top, AlohaMetrics.space6)
             }
         }
         .background(palette.background)
-        .navigationTitle(Text("Collections", comment: "Screen title"))
+        .navigationTitle(Text("Collections", bundle: .module, comment: "Screen title"))
         .toolbar {
             if isOwn {
                 ToolbarItem(placement: .primaryAction) {
@@ -105,47 +107,53 @@ public struct CollectionsView: View {
                         isCreating = true
                     } label: {
                         Label {
-                            Text("New collection", comment: "Collections action")
+                            Text("New collection", bundle: .module, comment: "Collections action")
                         } icon: {
                             Image(systemName: "plus")
                         }
                     }
-                    .accessibilityLabel(Text("New collection", comment: "Collections action"))
+                    .accessibilityLabel(
+                        Text("New collection", bundle: .module, comment: "Collections action"))
                 }
             }
         }
         .alert(
-            Text("New collection", comment: "Collections action"), isPresented: $isCreating
+            Text("New collection", bundle: .module, comment: "Collections action"),
+            isPresented: $isCreating
         ) {
             TextField(
-                String(localized: "Collection name", comment: "Collection name placeholder"),
+                String(
+                    localized: "Collection name", bundle: .module,
+                    comment: "Collection name placeholder"),
                 text: $draftTitle)
             Button {
                 Task { await create() }
             } label: {
-                Text("Create", comment: "Collection action")
+                Text("Create", bundle: .module, comment: "Collection action")
             }
             Button(role: .cancel) {
             } label: {
-                Text("Cancel", comment: "Collection action")
+                Text("Cancel", bundle: .module, comment: "Collection action")
             }
         }
         .alert(
-            Text("Rename collection", comment: "Collection action"),
+            Text("Rename collection", bundle: .module, comment: "Collection action"),
             isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })
         ) {
             TextField(
-                String(localized: "Collection name", comment: "Collection name placeholder"),
+                String(
+                    localized: "Collection name", bundle: .module,
+                    comment: "Collection name placeholder"),
                 text: $draftTitle)
             Button {
                 if let renaming { Task { await rename(renaming) } }
             } label: {
-                Text("Save", comment: "Collection action")
+                Text("Save", bundle: .module, comment: "Collection action")
             }
             Button(role: .cancel) {
                 renaming = nil
             } label: {
-                Text("Cancel", comment: "Collection action")
+                Text("Cancel", bundle: .module, comment: "Collection action")
             }
         }
         .task { await load() }
@@ -210,9 +218,12 @@ public struct CollectionsView: View {
             Text(collection.title)
                 .font(.subheadline.weight(.medium))
                 .lineLimit(1)
-            Text("^[\(collection.postCount) post](inflect: true)", comment: "Collection post count")
-                .font(.caption)
-                .foregroundStyle(palette.secondaryLabel)
+            Text(
+                "^[\(collection.postCount) post](inflect: true)", bundle: .module,
+                comment: "Collection post count"
+            )
+            .font(.caption)
+            .foregroundStyle(palette.secondaryLabel)
         }
     }
 
@@ -287,7 +298,8 @@ public struct CollectionDetailView: View {
                             onAction(.open(status))
                         } label: {
                             Label {
-                                Text("Open post", comment: "Collection item action")
+                                Text(
+                                    "Open post", bundle: .module, comment: "Collection item action")
                             } icon: {
                                 Image(systemName: "arrow.up.right.square")
                             }
@@ -298,7 +310,8 @@ public struct CollectionDetailView: View {
                             } label: {
                                 Label {
                                     Text(
-                                        "Remove from collection", comment: "Collection item action")
+                                        "Remove from collection", bundle: .module,
+                                        comment: "Collection item action")
                                 } icon: {
                                     Image(systemName: "minus.circle")
                                 }
@@ -309,10 +322,12 @@ public struct CollectionDetailView: View {
             }
 
             if statuses.isEmpty {
-                Text("Nothing in this collection yet.", comment: "Empty collection")
-                    .font(.footnote)
-                    .foregroundStyle(palette.tertiaryLabel)
-                    .padding(.top, AlohaMetrics.space6)
+                Text(
+                    "Nothing in this collection yet.", bundle: .module, comment: "Empty collection"
+                )
+                .font(.footnote)
+                .foregroundStyle(palette.tertiaryLabel)
+                .padding(.top, AlohaMetrics.space6)
             }
         }
         .background(palette.background)

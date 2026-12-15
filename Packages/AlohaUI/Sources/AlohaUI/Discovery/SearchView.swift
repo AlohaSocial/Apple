@@ -94,7 +94,7 @@ public struct SearchView: View {
                         }
                     } header: {
                         sectionHeader(
-                            Text("People", comment: "Search results section"),
+                            Text("People", bundle: .module, comment: "Search results section"),
                             seeAll: .accounts, count: results.accounts.count)
                     }
                 }
@@ -110,7 +110,7 @@ public struct SearchView: View {
                         }
                     } header: {
                         sectionHeader(
-                            Text("Hashtags", comment: "Search results section"),
+                            Text("Hashtags", bundle: .module, comment: "Search results section"),
                             seeAll: .hashtags, count: results.hashtags.count)
                     }
                 }
@@ -122,7 +122,7 @@ public struct SearchView: View {
                         }
                     } header: {
                         sectionHeader(
-                            Text("Posts", comment: "Search results section"),
+                            Text("Posts", bundle: .module, comment: "Search results section"),
                             seeAll: .statuses, count: results.statuses.count)
                     }
                 }
@@ -142,11 +142,11 @@ public struct SearchView: View {
 
                 if !isSearching, results.isEmpty, errorMessage == nil, query.count >= 2 {
                     ContentUnavailableView {
-                        Text("Nothing found", comment: "Empty search")
+                        Text("Nothing found", bundle: .module, comment: "Empty search")
                     } description: {
                         Text(
                             "Try a handle, a hashtag, or paste a link to a post.",
-                            comment: "Empty search hint")
+                            bundle: .module, comment: "Empty search hint")
                     }
                     .listRowBackground(palette.background)
                     .listRowSeparator(.hidden)
@@ -175,15 +175,15 @@ public struct SearchView: View {
             .searchable(
                 text: $query, isPresented: $isFieldPresented,
                 placement: .navigationBarDrawer(displayMode: .always),
-                prompt: Text("Search", comment: "Search field")
+                prompt: Text("Search", bundle: .module, comment: "Search field")
             )
             .searchPresentationToolbarBehavior(.avoidHidingContent)
         #else
             .searchable(
                 text: $query, isPresented: $isFieldPresented,
-                prompt: Text("Search", comment: "Search field"))
+                prompt: Text("Search", bundle: .module, comment: "Search field"))
         #endif
-        .navigationTitle(Text("Search", comment: "Screen title"))
+        .navigationTitle(Text("Search", bundle: .module, comment: "Screen title"))
         .onAppear {
             if let initialQuery, !initialQuery.isEmpty, query.isEmpty {
                 // Carried in from a link or the sidebar's field: already asked.
@@ -232,11 +232,13 @@ public struct SearchView: View {
         Group {
             if recents.isEmpty, trendingTags.isEmpty, trendingStatuses.isEmpty {
                 ContentUnavailableView {
-                    Text("Search the fediverse", comment: "Search placeholder title")
+                    Text(
+                        "Search the fediverse", bundle: .module, comment: "Search placeholder title"
+                    )
                 } description: {
                     Text(
                         "People, hashtags, posts — or paste a link and it will open here.",
-                        comment: "Search placeholder detail")
+                        bundle: .module, comment: "Search placeholder detail")
                 }
                 .listRowBackground(palette.background)
                 .listRowSeparator(.hidden)
@@ -257,7 +259,7 @@ public struct SearchView: View {
                     }
                 } header: {
                     HStack {
-                        Text("Recent", comment: "Search history section")
+                        Text("Recent", bundle: .module, comment: "Search history section")
                         Spacer()
                         Button {
                             SearchHistory.clear()
@@ -267,7 +269,7 @@ public struct SearchView: View {
                             // target is widened to the 44-point minimum, or
                             // the accessibility audit (rightly) calls it too
                             // small to hit.
-                            Text("Clear", comment: "Search history action")
+                            Text("Clear", bundle: .module, comment: "Search history action")
                                 .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
                                 .contentShape(Rectangle())
                         }
@@ -290,7 +292,9 @@ public struct SearchView: View {
                     hashtagRow(tag)
                 }
             } header: {
-                Text("Trending hashtags", comment: "Search screen section, empty field")
+                Text(
+                    "Trending hashtags", bundle: .module,
+                    comment: "Search screen section, empty field")
             }
         }
         if !trendingStatuses.isEmpty {
@@ -299,7 +303,9 @@ public struct SearchView: View {
                     statusRow(status)
                 }
             } header: {
-                Text("Trending posts", comment: "Search screen section, empty field")
+                Text(
+                    "Trending posts", bundle: .module, comment: "Search screen section, empty field"
+                )
             }
         }
     }
@@ -310,7 +316,7 @@ public struct SearchView: View {
                 Text(scope.title).tag(scope)
             }
         } label: {
-            Text("Show", comment: "Search scope picker label")
+            Text("Show", bundle: .module, comment: "Search scope picker label")
         }
         .pickerStyle(.segmented)
         .labelsHidden()
@@ -330,12 +336,15 @@ public struct SearchView: View {
                 Button {
                     scope = target
                 } label: {
-                    Text("See all", comment: "Search section action: show only this kind")
+                    Text(
+                        "See all", bundle: .module,
+                        comment: "Search section action: show only this kind")
                 }
                 .font(.caption)
                 .accessibilityLabel(
                     Text(
                         "See all \(target.title)",
+                        bundle: .module,
                         comment: "Search section action. The argument is People, Hashtags or Posts."
                     ))
             }
@@ -389,7 +398,7 @@ public struct SearchView: View {
                     Spacer()
                     ProgressView()
                         .accessibilityLabel(
-                            Text("Loading more results", comment: "Search paging"))
+                            Text("Loading more results", bundle: .module, comment: "Search paging"))
                     Spacer()
                 }
                 .padding(.vertical, AlohaMetrics.space3)
@@ -412,7 +421,7 @@ public struct SearchView: View {
             }
         } header: {
             if scope == .all {
-                Text("People", comment: "Search results section")
+                Text("People", bundle: .module, comment: "Search results section")
             } else {
                 Text(scope.title)
             }
@@ -474,7 +483,7 @@ public struct SearchView: View {
             Label {
                 Text(
                     "Look up \(query.trimmingCharacters(in: .whitespacesAndNewlines)) on other servers",
-                    comment: "Search action that resolves a remote handle or link")
+                    bundle: .module, comment: "Search action that resolves a remote handle or link")
             } icon: {
                 Image(systemName: "globe")
             }
@@ -574,7 +583,7 @@ public struct SearchView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "Search could not be run. Try again.",
-                    comment: "Search failure")
+                    bundle: .module, comment: "Search failure")
         }
     }
 
@@ -608,7 +617,7 @@ public struct SearchView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "More results could not be loaded. Try again.",
-                    comment: "Search paging failure")
+                    bundle: .module, comment: "Search paging failure")
         }
     }
 
@@ -720,9 +729,12 @@ public struct HashtagRow: View {
                 // — it counts uses, not distinct accounts. So uses only, and no
                 // sparkline drawn from one point (docs/05 §7).
                 if tag.totalUses > 0 {
-                    Text("^[\(tag.totalUses) post](inflect: true)", comment: "Hashtag usage count")
-                        .font(.caption)
-                        .foregroundStyle(palette.secondaryLabel)
+                    Text(
+                        "^[\(tag.totalUses) post](inflect: true)", bundle: .module,
+                        comment: "Hashtag usage count"
+                    )
+                    .font(.caption)
+                    .foregroundStyle(palette.secondaryLabel)
                 }
             }
             Spacer(minLength: 0)

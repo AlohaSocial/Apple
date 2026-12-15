@@ -127,7 +127,7 @@ struct ReaderView: View {
             }
             .dynamicTypeSize(ReaderPreferences.size(systemSize, step: step))
             .alohaGround(palette)
-            .navigationTitle(Text("Reader", comment: "Reader view title"))
+            .navigationTitle(Text("Reader", bundle: .module, comment: "Reader view title"))
             #if os(iOS)
                 .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -136,7 +136,7 @@ struct ReaderView: View {
                     Button {
                         dismiss()
                     } label: {
-                        Text("Done", comment: "Sheet action")
+                        Text("Done", bundle: .module, comment: "Sheet action")
                     }
                 }
                 ToolbarItem(placement: .primaryAction) { preferencesMenu }
@@ -175,6 +175,7 @@ struct ReaderView: View {
                         Text(verbatim: "·").accessibilityHidden(true)
                         Text(
                             "\(ReadingTime.minutes(forWords: words)) min read",
+                            bundle: .module,
                             comment: "Reader view: estimated reading time in minutes")
                     }
                 }
@@ -198,7 +199,9 @@ struct ReaderView: View {
                 isSpoilerRevealed = true
                 RevealedContent.shared.setSpoiler(post.id, revealed: true)
             } label: {
-                Text("Show post", comment: "Reader view: reveal a post behind a content warning")
+                Text(
+                    "Show post", bundle: .module,
+                    comment: "Reader view: reveal a post behind a content warning")
             }
             .buttonStyle(.bordered)
         }
@@ -235,7 +238,9 @@ struct ReaderView: View {
                     readArticle(url)
                 } label: {
                     Label {
-                        Text("Read article", comment: "Reader view: open the linked article")
+                        Text(
+                            "Read article", bundle: .module,
+                            comment: "Reader view: open the linked article")
                     } icon: {
                         Image(systemName: "safari")
                     }
@@ -244,7 +249,9 @@ struct ReaderView: View {
                 Button {
                     LinkOpening.open(url, with: openURL)
                 } label: {
-                    Text("Open in browser", comment: "Reader view: open the link in the browser")
+                    Text(
+                        "Open in browser", bundle: .module,
+                        comment: "Reader view: open the link in the browser")
                 }
                 .buttonStyle(.bordered)
             }
@@ -265,14 +272,16 @@ struct ReaderView: View {
     private var preferencesMenu: some View {
         Menu {
             Toggle(isOn: $serif) {
-                Text("Serif", comment: "Reader view: serif typeface switch")
+                Text("Serif", bundle: .module, comment: "Reader view: serif typeface switch")
             }
             ControlGroup {
                 Button {
                     step = max(step - 1, ReaderPreferences.steps.lowerBound)
                 } label: {
                     Label {
-                        Text("Smaller text", comment: "Reader view: decrease text size")
+                        Text(
+                            "Smaller text", bundle: .module,
+                            comment: "Reader view: decrease text size")
                     } icon: {
                         Image(systemName: "textformat.size.smaller")
                     }
@@ -282,7 +291,9 @@ struct ReaderView: View {
                     step = min(step + 1, ReaderPreferences.steps.upperBound)
                 } label: {
                     Label {
-                        Text("Larger text", comment: "Reader view: increase text size")
+                        Text(
+                            "Larger text", bundle: .module,
+                            comment: "Reader view: increase text size")
                     } icon: {
                         Image(systemName: "textformat.size.larger")
                     }
@@ -291,7 +302,7 @@ struct ReaderView: View {
             }
         } label: {
             Label {
-                Text("Text options", comment: "Reader view: typography menu")
+                Text("Text options", bundle: .module, comment: "Reader view: typography menu")
             } icon: {
                 Image(systemName: "textformat.size")
             }

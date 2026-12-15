@@ -36,8 +36,6 @@ struct AlohaSocialMacApp: App {
     /// Whether the menu bar extra is in the menu bar: off until the person
     /// turns it on in Settings (docs/09 §2).
     @AppStorage(MacMenuBarExtra.isShownKey) private var showsMenuBarExtra = false
-    /// Whether the window's ground is the blurred desktop (`MacWindowSettings`).
-    @AppStorage(MacWindowSettings.isTranslucentKey) private var isWindowTranslucent = true
     /// The sync engine's unread total, which the Dock badge shows too.
     @AppStorage(AppGroup.unreadTotalKey, store: AppGroup.defaults) private var unreadTotal = 0
 
@@ -81,10 +79,10 @@ struct AlohaSocialMacApp: App {
                     BackgroundWork.register(environment: environment)
                     BackgroundWork.scheduleRefresh()
                     BackgroundWork.scheduleMaintenance()
+                    environment.startMaintenance()
                 }
                 .modifier(ContinuityReceiver(environment: environment))
                 .providesWindowOpener()
-                .environment(\.alohaTranslucentWindow, isWindowTranslucent)
         }
         .modelContainer(environment.container)
         .commands { AlohaCommands() }
@@ -92,6 +90,9 @@ struct AlohaSocialMacApp: App {
         // plus a thread, not at the default square.
         .defaultSize(width: 1180, height: 820)
         .defaultPosition(.center)
+        // Title and toolbar in one bar, as in Mail and Finder: the screen's
+        // name at the leading edge, its controls beside it.
+        .windowToolbarStyle(.unified(showsTitle: true))
 
         // A thread or a profile in a window of its own, from "Open in New
         // Window": the screen alone, without a sidebar, narrower than the main
@@ -100,10 +101,10 @@ struct AlohaSocialMacApp: App {
         WindowGroup(for: RouteWindowRequest.self) { $request in
             RouteWindow(request: request)
                 .environment(environment)
-                .environment(\.alohaTranslucentWindow, isWindowTranslucent)
         }
         .modelContainer(environment.container)
         .defaultSize(width: 760, height: 820)
+        .windowToolbarStyle(.unified(showsTitle: true))
 
         // A post's pictures and videos in a window of their own: resizable,
         // full screen with the green button or ⌃⌘F, ← and → between them, Esc
@@ -119,8 +120,10 @@ struct AlohaSocialMacApp: App {
 
         // The composer in a window of its own, so the timeline stays usable
         // while a post is written (docs/09 §2). Not restored at relaunch: a
-        // composer closed by quitting has already kept its words as a draft,
-        // and reopening it empty beside that draft would be a second copy.
+        // composer closed by quitting has already kept its words as a draft
+        // — the app waits for that save before it quits
+        // (`MacAppDelegate.applicationShouldTerminate`) — and reopening it
+        // empty beside that draft would be a second copy.
         WindowGroup(for: ComposeWindowRequest.self) { $request in
             ComposeWindow(request: request)
                 .environment(environment)
@@ -241,6 +244,26 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationC
     func applicationDidFinishLaunching(_ notification: Notification) {
         UNUserNotificationCenter.current().delegate = self
         NSApplication.shared.servicesProvider = services
+        // Add Account or Sign In Again from the Settings window, with every
+        // main window closed: one opens to show the sign-in sheet.
+        AlohaSocialMacApp.environment.shellRequests.opensMainWindow = {
+            MacWindows.openMainWindow()
+        }
+        MacTextSizeKeys.install()
+    }
+
+    /// ⌘Q with a compose window open: what is in it is saved as a draft
+    /// before the app goes. The composer's own save on closing runs in a
+    /// task that quitting does not wait for, so without this the last words
+    /// typed — or all of them — were lost. A store that does not answer
+    /// holds the quit up for two seconds at most.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard !OpenComposers.isEmpty else { return .terminateNow }
+        Task { @MainActor in
+            await OpenComposers.saveAll(within: .seconds(2))
+            sender.reply(toApplicationShouldTerminate: true)
+        }
+        return .terminateLater
     }
 
     /// Closing the last window leaves the app running, in the Dock and — if

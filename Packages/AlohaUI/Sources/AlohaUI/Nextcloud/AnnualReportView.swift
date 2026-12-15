@@ -107,7 +107,7 @@ public struct AnnualReportView: View {
             }
         }
         .background(palette.background.ignoresSafeArea())
-        .navigationTitle(Text("Your year", comment: "Screen title"))
+        .navigationTitle(Text("Your year", bundle: .module, comment: "Screen title"))
         #if os(iOS)
             // Full screen once there is a story to tell; the bars come back
             // for the loading, empty and error states, which need a way out
@@ -145,7 +145,7 @@ public struct AnnualReportView: View {
                 Button {
                     Task { await load() }
                 } label: {
-                    Text("Retry", comment: "Annual report retry action")
+                    Text("Retry", bundle: .module, comment: "Annual report retry action")
                 }
                 .font(.footnote.weight(.semibold))
                 .buttonStyle(.bordered)
@@ -154,11 +154,11 @@ public struct AnnualReportView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ContentUnavailableView {
-                Text("No year to look back on yet", comment: "Annual report empty")
+                Text("No year to look back on yet", bundle: .module, comment: "Annual report empty")
             } description: {
                 Text(
                     "A year you posted in gets a report. Come back once you have written something.",
-                    comment: "Annual report empty detail")
+                    bundle: .module, comment: "Annual report empty detail")
             }
         }
     }
@@ -187,12 +187,16 @@ public struct AnnualReportView: View {
             .accessibilityValue(
                 Text(
                     "Card \(min(index, cards.count - 1) + 1) of \(cards.count)",
-                    comment: "Annual report: which card is showing")
+                    bundle: .module, comment: "Annual report: which card is showing")
             )
-            .accessibilityAction(named: Text("Next card", comment: "Annual report action")) {
+            .accessibilityAction(
+                named: Text("Next card", bundle: .module, comment: "Annual report action")
+            ) {
                 page(by: 1)
             }
-            .accessibilityAction(named: Text("Previous card", comment: "Annual report action")) {
+            .accessibilityAction(
+                named: Text("Previous card", bundle: .module, comment: "Annual report action")
+            ) {
                 page(by: -1)
             }
             bottomBar
@@ -227,7 +231,8 @@ public struct AnnualReportView: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(palette.label)
-                    .accessibilityLabel(Text("Close", comment: "Annual report close action"))
+                    .accessibilityLabel(
+                        Text("Close", bundle: .module, comment: "Annual report close action"))
                 #endif
             }
         }
@@ -267,7 +272,7 @@ public struct AnnualReportView: View {
                     Text(verbatim: String(report.year)).tag(report.year)
                 }
             } label: {
-                Text("Year", comment: "Annual report year picker")
+                Text("Year", bundle: .module, comment: "Annual report year picker")
             }
         } label: {
             HStack(spacing: AlohaMetrics.space1) {
@@ -278,7 +283,7 @@ public struct AnnualReportView: View {
             .foregroundStyle(palette.label)
             .frame(minHeight: 44)
         }
-        .accessibilityLabel(Text("Year", comment: "Annual report year picker"))
+        .accessibilityLabel(Text("Year", bundle: .module, comment: "Annual report year picker"))
         .accessibilityValue(Text(verbatim: String(report?.year ?? 0)))
     }
 
@@ -286,7 +291,8 @@ public struct AnnualReportView: View {
     private var bottomBar: some View {
         HStack {
             barButton(
-                "chevron.backward", Text("Previous card", comment: "Annual report action")
+                "chevron.backward",
+                Text("Previous card", bundle: .module, comment: "Annual report action")
             ) { page(by: -1) }
             .disabled(index == 0)
             Spacer()
@@ -294,15 +300,16 @@ public struct AnnualReportView: View {
                 barButton(
                     isPausedByButton ? AlohaSymbol.play : AlohaSymbol.pause,
                     isPausedByButton
-                        ? Text("Play", comment: "Annual report action")
-                        : Text("Pause", comment: "Annual report action")
+                        ? Text("Play", bundle: .module, comment: "Annual report action")
+                        : Text("Pause", bundle: .module, comment: "Annual report action")
                 ) { isPausedByButton.toggle() }
                 Spacer()
             }
             shareButton
             Spacer()
             barButton(
-                "chevron.forward", Text("Next card", comment: "Annual report action")
+                "chevron.forward",
+                Text("Next card", bundle: .module, comment: "Annual report action")
             ) { page(by: 1) }
             .disabled(index >= cards.count - 1)
         }
@@ -325,12 +332,13 @@ public struct AnnualReportView: View {
 
     @ViewBuilder
     private var shareButton: some View {
-        let label = Text("Share this card", comment: "Annual report action")
+        let label = Text("Share this card", bundle: .module, comment: "Annual report action")
         if let shareImage {
             ShareLink(
                 item: shareImage,
                 preview: SharePreview(
-                    Text("Your year", comment: "Annual report share preview title"),
+                    Text(
+                        "Your year", bundle: .module, comment: "Annual report share preview title"),
                     image: shareImage)
             ) {
                 Image(systemName: AlohaSymbol.share)
@@ -492,17 +500,23 @@ public struct AnnualReportView: View {
         case .lurker:
             String(
                 localized: "A quiet year — you read more than you wrote.",
-                comment: "Annual archetype")
+                bundle: .module, comment: "Annual archetype")
         case .booster:
-            String(localized: "A year of passing things on.", comment: "Annual archetype")
+            String(
+                localized: "A year of passing things on.", bundle: .module,
+                comment: "Annual archetype")
         case .pollster:
-            String(localized: "A year of asking.", comment: "Annual archetype")
+            String(localized: "A year of asking.", bundle: .module, comment: "Annual archetype")
         case .replier:
-            String(localized: "A year of answering other people.", comment: "Annual archetype")
+            String(
+                localized: "A year of answering other people.", bundle: .module,
+                comment: "Annual archetype")
         case .oracle:
-            String(localized: "A year of writing, and of being read.", comment: "Annual archetype")
+            String(
+                localized: "A year of writing, and of being read.", bundle: .module,
+                comment: "Annual archetype")
         case .unknownCase:
-            String(localized: "Your year.", comment: "Annual archetype")
+            String(localized: "Your year.", bundle: .module, comment: "Annual archetype")
         }
     }
 
@@ -548,7 +562,9 @@ public struct AnnualReportView: View {
             guard !Task.isCancelled, loadID == request else { return }
             errorMessage =
                 (error as? APIError)?.errorDescription
-                ?? String(localized: "Your annual report could not be loaded. Please try again.")
+                ?? String(
+                    localized: "Your annual report could not be loaded. Please try again.",
+                    bundle: .module)
         }
     }
 

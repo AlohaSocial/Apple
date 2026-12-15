@@ -26,7 +26,7 @@ struct PeekSheet<Content: View>: View {
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
                         Button(action: onClose) {
-                            Text("Done", comment: "Dismisses a peek at a post")
+                            Text("Done", bundle: .module, comment: "Dismisses a peek at a post")
                         }
                         .keyboardShortcut(.space, modifiers: [])
                     }

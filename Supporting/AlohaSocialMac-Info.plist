@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- The Mac App Store refuses a build without a category. -->
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.social-networking</string>
 	<!-- Both follow ALOHA_SHARED_CONTAINER (Supporting/Aloha.xcconfig), the
 	     same switch that picks this target's entitlements, so the flags
 	     cannot claim a group the signature lacks or miss one it has. -->
@@ -21,7 +24,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>social.aloha.client.mac</string>
+			<string>social.aloha.client</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>alohasocial</string>

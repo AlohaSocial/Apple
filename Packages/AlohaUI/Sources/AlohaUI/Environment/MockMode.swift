@@ -60,8 +60,8 @@ import Foundation
             CommandLine.arguments.contains(launchArgument)
         }
 
-        /// Mock server, but no account and no accepted terms — the first-run
-        /// screens, which are otherwise only reachable through real OAuth.
+        /// Mock server, but no account — the sign-in screen, which is
+        /// otherwise only reachable before a real OAuth sign-in.
         public static var startsSignedOut: Bool {
             CommandLine.arguments.contains("-AlohaMockNoAccount")
         }
@@ -99,14 +99,6 @@ import Foundation
                 where key.hasPrefix("aloha.hint.") {
                     UserDefaults.standard.removeObject(forKey: key)
                 }
-            }
-            // Screen tours skip the optional first-account choice; its own test
-            // requests it explicitly so launch behaviour is independent of test order.
-            if CommandLine.arguments.contains("-AlohaMockModeSelection") {
-                UserDefaults.standard.removeObject(forKey: "aloha.chosenModes")
-            } else {
-                UserDefaults.standard.set(
-                    FeedMode.offered.map(\.rawValue), forKey: "aloha.chosenModes")
             }
             guard !startsSignedOut else { return }
             TermsGate.recordAcceptance()

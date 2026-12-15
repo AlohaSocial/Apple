@@ -225,11 +225,27 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
             {
                 resolved.notificationID = found.id
                 resolved.kind = found.type
-                if let decoded = NotificationPayload.decode(NotificationPayload.encode(found)) {
+                // The account's synced filters, as the notifications list
+                // applies them: one small read of the store this extension
+                // already has open, read-only.
+                let filters = await FilterScreen.load(
+                    accountID: snapshot.id, context: .notifications
+                ).filters
+                if let decoded = NotificationPayload.decode(
+                    NotificationPayload.encode(found, filters: filters))
+                {
                     resolved.body = decoded.body
                     resolved.statusID = decoded.statusID
                     resolved.isDirect = decoded.isDirect
                     if resolved.title.isEmpty { resolved.title = decoded.title }
+                    // A post a hide filter covers is left out of the list, so
+                    // nothing is shown: an alert with no title and no body is
+                    // not presented, as with a withdrawal.
+                    if decoded.isHiddenByFilter {
+                        resolved.title = ""
+                        resolved.body = ""
+                        resolved.subtitle = nil
+                    }
                 }
                 NotificationAlert.notePushAnnounced(found.id, accountID: snapshot.id)
             }

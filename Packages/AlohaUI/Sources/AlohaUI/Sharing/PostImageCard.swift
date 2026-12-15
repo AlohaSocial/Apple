@@ -207,9 +207,12 @@ struct PostImageCard: View {
                         .strokeBorder(quiet.opacity(0.25))
                 )
             }
-            Text("^[\(poll.votes) vote](inflect: true)", comment: "Shared post image: poll total")
-                .font(.caption)
-                .foregroundStyle(quiet)
+            Text(
+                "^[\(poll.votes) vote](inflect: true)", bundle: .module,
+                comment: "Shared post image: poll total"
+            )
+            .font(.caption)
+            .foregroundStyle(quiet)
         }
     }
 
@@ -225,9 +228,12 @@ struct PostImageCard: View {
                 Text(verbatim: host)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(ink)
-                Text("Aloha Social", comment: "Shared post image: app name in the footer")
-                    .font(.caption2)
-                    .foregroundStyle(quiet)
+                Text(
+                    "Aloha Social", bundle: .module,
+                    comment: "Shared post image: app name in the footer"
+                )
+                .font(.caption2)
+                .foregroundStyle(quiet)
             }
             Spacer(minLength: 0)
             if let code {

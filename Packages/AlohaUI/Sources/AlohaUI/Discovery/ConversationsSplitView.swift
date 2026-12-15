@@ -43,14 +43,14 @@ import SwiftUI
                             Label {
                                 Text(
                                     "No conversation selected",
-                                    comment: "Direct messages placeholder")
+                                    bundle: .module, comment: "Direct messages placeholder")
                             } icon: {
                                 Image(systemName: AlohaSymbol.directMessage)
                             }
                         } description: {
                             Text(
                                 "Choose a conversation on the left, or start a new one.",
-                                comment: "Direct messages placeholder detail")
+                                bundle: .module, comment: "Direct messages placeholder detail")
                         }
                     }
                 }

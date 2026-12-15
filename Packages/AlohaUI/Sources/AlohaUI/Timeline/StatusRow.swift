@@ -305,13 +305,15 @@ public struct StatusRow: View {
         if let booster = status.booster {
             return (
                 AlohaSymbol.boost,
-                Text("Boosted by \(booster.bestDisplayName)", comment: "Timeline context line"),
+                Text(
+                    "Boosted by \(booster.bestDisplayName)", bundle: .module,
+                    comment: "Timeline context line"),
                 palette.boost
             )
         }
         if displayed.pinned {
             return (
-                AlohaSymbol.pin, Text("Pinned", comment: "Timeline context line"),
+                AlohaSymbol.pin, Text("Pinned", bundle: .module, comment: "Timeline context line"),
                 palette.secondaryLabel
             )
         }
@@ -322,14 +324,16 @@ public struct StatusRow: View {
             if replyTo == displayed.account.id {
                 return (
                     "text.append",
-                    Text("Continued thread", comment: "Timeline context line"),
+                    Text("Continued thread", bundle: .module, comment: "Timeline context line"),
                     palette.secondaryLabel
                 )
             }
             if let mention = displayed.mentions.first(where: { $0.id == replyTo }) {
                 return (
                     AlohaSymbol.reply,
-                    Text("Replying to @\(mention.acct)", comment: "Timeline context line"),
+                    Text(
+                        "Replying to @\(mention.acct)", bundle: .module,
+                        comment: "Timeline context line"),
                     palette.secondaryLabel
                 )
             }
@@ -337,7 +341,7 @@ public struct StatusRow: View {
             // saying it is a reply.
             return (
                 AlohaSymbol.reply,
-                Text("Replying", comment: "Timeline context line"),
+                Text("Replying", bundle: .module, comment: "Timeline context line"),
                 palette.secondaryLabel
             )
         }
@@ -416,7 +420,8 @@ public struct StatusRow: View {
             Image(systemName: "gearshape.2")
                 .font(.caption2)
                 .foregroundStyle(palette.tertiaryLabel)
-                .accessibilityLabel(Text("Automated account", comment: "Bot badge"))
+                .accessibilityLabel(
+                    Text("Automated account", bundle: .module, comment: "Bot badge"))
         }
     }
 
@@ -444,7 +449,7 @@ public struct StatusRow: View {
             Image(systemName: AlohaSymbol.edit)
                 .font(.caption2)
                 .foregroundStyle(palette.tertiaryLabel)
-                .accessibilityLabel(Text("Edited", comment: "Edited badge"))
+                .accessibilityLabel(Text("Edited", bundle: .module, comment: "Edited badge"))
         }
 
         // A label the post carries about itself — by a hashtag, or by a
@@ -454,8 +459,10 @@ public struct StatusRow: View {
             Image(systemName: "wand.and.sparkles")
                 .font(.caption2)
                 .foregroundStyle(palette.tertiaryLabel)
-                .accessibilityLabel(Text("Made with AI", comment: "AI-generated badge"))
-                .help(Text("Made with AI", comment: "AI-generated badge"))
+                .accessibilityLabel(
+                    Text("Made with AI", bundle: .module, comment: "AI-generated badge")
+                )
+                .help(Text("Made with AI", bundle: .module, comment: "AI-generated badge"))
         }
 
         visibilityBadge
@@ -533,7 +540,9 @@ public struct StatusRow: View {
             }
 
             if displayed.mediaAttachments.isEmpty, let card = displayed.card, card.url != nil {
-                StatusLinkCard(card: card) { onAction(.openCard(card)) }
+                StatusLinkCard(card: card, isSensitive: displayed.sensitive, policy: policy) {
+                    onAction(.openCard(card))
+                }
             }
 
             if let quoted = displayed.quotedStatus ?? fetchedQuote {
@@ -550,7 +559,7 @@ public struct StatusRow: View {
             }
 
             if displayed.quote?.state == "revoked" || displayed.quote?.state == "rejected" {
-                Text("The quoted post was withdrawn.", comment: "Quote state")
+                Text("The quoted post was withdrawn.", bundle: .module, comment: "Quote state")
                     .font(AlohaType.meta)
                     .foregroundStyle(palette.tertiaryLabel)
             }
@@ -629,7 +638,7 @@ public struct StatusRow: View {
                 count: displayed.dislikesCount,
                 label: Text(
                     "^[\(displayed.dislikesCount) dislike](inflect: true) elsewhere",
-                    comment: "Read-only dislike count on a federated video"))
+                    bundle: .module, comment: "Read-only dislike count on a federated video"))
         }
 
         // Mastodon 4.5's quote count. A link rather than a number: the
@@ -641,7 +650,7 @@ public struct StatusRow: View {
                     count: quotes,
                     label: Text(
                         "^[\(quotes) quote](inflect: true)",
-                        comment: "Quote count on a post, opens the quotes"))
+                        bundle: .module, comment: "Quote count on a post, opens the quotes"))
             }
             .buttonStyle(.plain)
         }
@@ -654,7 +663,7 @@ public struct StatusRow: View {
                 count: views,
                 label: Text(
                     "^[\(views) view](inflect: true)",
-                    comment: "View count on your own post"))
+                    bundle: .module, comment: "View count on your own post"))
         }
     }
 
@@ -670,13 +679,16 @@ public struct StatusRow: View {
                 .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
-        .accessibilityLabel(Text("More actions", comment: "Status action"))
+        .accessibilityLabel(Text("More actions", bundle: .module, comment: "Status action"))
         .accessibilityInputLabels([
-            Text("More actions", comment: "Status action"),
-            Text("More", comment: "Voice Control name for the post's More actions menu"),
+            Text("More actions", bundle: .module, comment: "Status action"),
+            Text(
+                "More", bundle: .module,
+                comment: "Voice Control name for the post's More actions menu"),
         ])
         .alohaLargeContentViewer(
-            symbol: AlohaSymbol.more, label: Text("More actions", comment: "Status action"))
+            symbol: AlohaSymbol.more,
+            label: Text("More actions", bundle: .module, comment: "Status action"))
     }
 
     private func placeChip(_ place: Status.StatusPlace) -> some View {
@@ -694,12 +706,14 @@ public struct StatusRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(
-            Text("Place: \(place.label)", comment: "Accessibility label for a place chip"))
+            Text(
+                "Place: \(place.label)", bundle: .module,
+                comment: "Accessibility label for a place chip"))
     }
 
     private var archivedBadge: some View {
         Label {
-            Text("Archived", comment: "Status badge")
+            Text("Archived", bundle: .module, comment: "Status badge")
         } icon: {
             Image(systemName: "archivebox")
         }
@@ -727,14 +741,14 @@ public struct StatusRow: View {
         HStack(spacing: AlohaMetrics.space3) {
             Image(systemName: AlohaSymbol.sensitive)
                 .foregroundStyle(palette.secondaryLabel)
-            Text("Filtered: \(title)", comment: "Row hidden by a keyword filter")
+            Text("Filtered: \(title)", bundle: .module, comment: "Row hidden by a keyword filter")
                 .font(.footnote)
                 .foregroundStyle(palette.secondaryLabel)
             Spacer()
             Button {
                 withAnimation { isFilterRevealed = true }
             } label: {
-                Text("Show anyway", comment: "Reveal a filtered post")
+                Text("Show anyway", bundle: .module, comment: "Reveal a filtered post")
             }
             .font(.footnote)
         }
@@ -752,27 +766,30 @@ public struct StatusRow: View {
         if displayed.hasContentWarning && !isSpoilerRevealed {
             return Text(
                 "\(name), \(when), content warning: \(displayed.spoilerText)",
-                comment: "Accessibility label for a status with a content warning")
+                bundle: .module, comment: "Accessibility label for a status with a content warning")
         }
         var parts: [String] = []
         if let booster = status.booster {
             parts.append(
                 String(
                     localized: "Boosted by \(booster.bestDisplayName)",
-                    comment: "Accessibility boost context"))
+                    bundle: .module, comment: "Accessibility boost context"))
         }
         parts.append(
-            String(localized: "\(name), \(when)", comment: "Accessibility label for a status"))
+            String(
+                localized: "\(name), \(when)", bundle: .module,
+                comment: "Accessibility label for a status"))
         if let body = spokenBody, !body.isEmpty { parts.append(body) }
         let media = displayed.mediaAttachments.count
         if media > 0 {
             parts.append(
                 String(
                     localized: "^[\(media) attachment](inflect: true)",
-                    comment: "Accessibility media count"))
+                    bundle: .module, comment: "Accessibility media count"))
         }
         if displayed.poll != nil {
-            parts.append(String(localized: "Poll", comment: "Accessibility poll marker"))
+            parts.append(
+                String(localized: "Poll", bundle: .module, comment: "Accessibility poll marker"))
         }
         return Text(verbatim: parts.joined(separator: ". "))
     }
@@ -782,32 +799,32 @@ public struct StatusRow: View {
         Button {
             onAction(.reply(status))
         } label: {
-            Text("Reply", comment: "Accessibility action")
+            Text("Reply", bundle: .module, comment: "Accessibility action")
         }
         Button {
             onAction(.boost(status))
         } label: {
-            Text("Boost", comment: "Accessibility action")
+            Text("Boost", bundle: .module, comment: "Accessibility action")
         }
         Button {
             onAction(.favourite(status))
         } label: {
-            Text("Like", comment: "Accessibility action")
+            Text("Like", bundle: .module, comment: "Accessibility action")
         }
         Button {
             onAction(.bookmark(status))
         } label: {
-            Text("Bookmark", comment: "Accessibility action")
+            Text("Bookmark", bundle: .module, comment: "Accessibility action")
         }
         Button {
             onAction(.openProfile(displayed.account))
         } label: {
-            Text("Open profile", comment: "Accessibility action")
+            Text("Open profile", bundle: .module, comment: "Accessibility action")
         }
         Button {
             onAction(.report(status))
         } label: {
-            Text("Report", comment: "Accessibility action")
+            Text("Report", bundle: .module, comment: "Accessibility action")
         }
     }
 }
@@ -840,13 +857,19 @@ struct QuotedStatusCard: View {
             // was here keeps the quoting post from reading as if it pointed
             // at nothing.
             notice(
-                Text("Quoted post hidden by a filter", comment: "Quote removed by a hide filter"))
+                Text(
+                    "Quoted post hidden by a filter", bundle: .module,
+                    comment: "Quote removed by a hide filter"))
         case .warn(let title) where !isFilterRevealed:
-            notice(Text("Filtered: \(title)", comment: "Row hidden by a keyword filter")) {
+            notice(
+                Text(
+                    "Filtered: \(title)", bundle: .module, comment: "Row hidden by a keyword filter"
+                )
+            ) {
                 Button {
                     withAnimation { isFilterRevealed = true }
                 } label: {
-                    Text("Show anyway", comment: "Reveal a filtered post")
+                    Text("Show anyway", bundle: .module, comment: "Reveal a filtered post")
                 }
                 .font(.footnote)
             }
@@ -941,7 +964,7 @@ struct QuotedStatusCard: View {
         .accessibilityLabel(
             Text(
                 "Quoted post by \(status.account.bestDisplayName)",
-                comment: "Accessibility label for a quote card"))
+                bundle: .module, comment: "Accessibility label for a quote card"))
     }
 }
 

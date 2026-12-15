@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import AlohaHTML
+import AlohaMedia
 import AlohaModels
 import AlohaNetwork
 import AlohaStore
@@ -69,10 +70,12 @@ public enum WidgetSnapshotWriter {
             return
         }
 
-        let fetched = await fetch(
+        var fetched = await fetch(
             client: session.client, serverAccountID: session.snapshot.serverAccountID,
             sources: sources)
         guard !Task.isCancelled else { return }
+        fetched.filters =
+            (try? await session.supportStore.activeFilters(accountID: session.id)) ?? []
 
         var snapshot = merge(
             fetched, into: previous, accountID: session.id,
@@ -118,6 +121,10 @@ public enum WidgetSnapshotWriter {
         var photos: [String: [Status]] = [:]
         /// What the widgets asked for, so a failed request keeps its old set.
         var wantedSources: [String] = []
+        /// The account's synced filters. The lists apply them as they draw,
+        /// and the Home Screen is no place for a post they hide: with the
+        /// server's own verdict, they leave such a post out of the widgets.
+        var filters: [Filter] = []
     }
 
     private static func fetch(
@@ -198,6 +205,12 @@ public enum WidgetSnapshotWriter {
             let shown = status.displayed
             return shown.spoilerText.isEmpty ? parser.plainText(shown.content) : shown.spoilerText
         }
+        // Direct messages are read in the thread context, which Mastodon
+        // calls "Conversations".
+        func decision(_ status: Status) -> FilterEvaluator.Decision {
+            FilterEvaluator.decision(
+                for: status, filters: fetched.filters, context: .thread, now: now)
+        }
 
         var snapshot = WidgetSnapshot(accountID: accountID, handle: handle, writtenAt: now)
 
@@ -205,18 +218,28 @@ public enum WidgetSnapshotWriter {
             fetched.conversations.map { conversations in
                 WidgetSnapshot.Messages(
                     unread: conversations.filter(\.unread).count,
-                    conversations: conversations.prefix(conversationLimit).map { conversation in
-                        let others = conversation.accounts.filter { $0.id != serverAccountID }
-                        return WidgetSnapshot.ConversationRow(
-                            id: conversation.id,
-                            names: others.isEmpty
-                                ? handle : others.map(\.bestDisplayName).joined(separator: ", "),
-                            text: conversation.lastStatus.map(text(of:)) ?? "",
-                            date: conversation.lastStatus?.createdAt ?? now,
-                            unread: conversation.unread,
-                            lastStatusID: conversation.lastStatus?.id,
-                            avatarFile: nil)
-                    })
+                    conversations:
+                        conversations
+                        .filter { $0.lastStatus.map(decision) != .hide }
+                        .prefix(conversationLimit)
+                        .map { conversation in
+                            let others = conversation.accounts.filter { $0.id != serverAccountID }
+                            let last = conversation.lastStatus
+                            return WidgetSnapshot.ConversationRow(
+                                id: conversation.id,
+                                names: others.isEmpty
+                                    ? handle
+                                    : others.map(\.bestDisplayName).joined(separator: ", "),
+                                text: last.flatMap {
+                                    FilterEvaluator.preview(of: $0, decision: decision($0)) {
+                                        parser.plainText($0.displayed.content)
+                                    }
+                                } ?? "",
+                                date: last?.createdAt ?? now,
+                                unread: conversation.unread,
+                                lastStatusID: last?.id,
+                                avatarFile: nil)
+                        })
             } ?? previous?.messages
 
         snapshot.scheduled =
@@ -325,8 +348,16 @@ public enum WidgetSnapshotWriter {
             }
             var photos: [WidgetSnapshot.Photo] = []
             var seen = Set<String>()
-            for status in statuses.map(\.displayed) where seen.insert(status.id).inserted {
-                guard let image = Self.picture(of: status),
+            let context = photoContext(snapshot.photoSets[index].sourceKey)
+            for original in statuses {
+                let status = original.displayed
+                guard seen.insert(status.id).inserted else { continue }
+                // A picture is the whole of a photo widget's post: one a
+                // filter warns about has nothing else to stand in for it.
+                guard
+                    FilterEvaluator.decision(
+                        for: original, filters: fetched.filters, context: context) == .show,
+                    let image = Self.picture(of: status),
                     let file = picture(image.previewURL ?? image.url, pixels: photoPixels)
                 else { continue }
                 photos.append(
@@ -338,6 +369,17 @@ public enum WidgetSnapshotWriter {
             snapshot.photoSets[index].photos = photos
         }
         return wanted
+    }
+
+    /// The context a photo source's posts are read in, as the app reads
+    /// that timeline.
+    nonisolated static func photoContext(_ sourceKey: String) -> FilterContext {
+        switch WidgetPhotoSource(key: sourceKey) {
+        case .hashtag(let name): FilterVerdicts.context(for: .hashtag(name: name))
+        case .account(let id):
+            FilterVerdicts.context(for: .account(id: id, includeReplies: false, onlyMedia: true))
+        case .home, .list, nil: .home
+        }
     }
 
     /// The first picture of a post, unless it is behind a warning: a Home
@@ -366,13 +408,24 @@ public enum WidgetSnapshotWriter {
         }
     }
 
+    /// The app's image settings rather than `URLSession.shared`: no shared
+    /// disk cache keeps the pictures after their account is removed. It
+    /// does not wait for a connection: offline, the snapshot goes without
+    /// pictures instead of holding the background run open.
+    nonisolated private static let session: URLSession = {
+        let configuration = URLSessionConfiguration.imageLoading
+        configuration.waitsForConnectivity = false
+        return URLSession(configuration: configuration)
+    }()
+
+    /// Read within the image loader's size limit: the snapshot is written
+    /// in the background, where a huge response would cost the most.
     nonisolated private static func fetchPicture(_ picture: Picture) async -> Data? {
         var request = URLRequest(url: picture.url)
         request.timeoutInterval = 15
-        guard let fetched = try? await URLSession.shared.data(for: request),
-            let http = fetched.1 as? HTTPURLResponse, (200..<300).contains(http.statusCode)
+        guard let data = await ImageLoader.boundedImageData(for: request, session: session)
         else { return nil }
-        return jpeg(from: fetched.0, pixels: picture.pixels)
+        return jpeg(from: data, pixels: picture.pixels)
     }
 
     /// Shrunk once here, so the widget decodes a few kilobytes.

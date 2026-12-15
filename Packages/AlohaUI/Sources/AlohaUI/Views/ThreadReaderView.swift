@@ -64,7 +64,7 @@ public struct ThreadReaderView: View {
         .overlay {
             if isLoading && posts.isEmpty { ProgressView() }
         }
-        .navigationTitle(Text("Thread", comment: "Thread reader screen title"))
+        .navigationTitle(Text("Thread", bundle: .module, comment: "Thread reader screen title"))
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -73,7 +73,7 @@ public struct ThreadReaderView: View {
                 ToolbarItem(placement: .primaryAction) {
                     ShareLink(item: url) {
                         Label {
-                            Text("Share thread", comment: "Thread reader action")
+                            Text("Share thread", bundle: .module, comment: "Thread reader action")
                         } icon: {
                             Image(systemName: AlohaSymbol.share)
                         }
@@ -116,11 +116,11 @@ public struct ThreadReaderView: View {
                 Text(verbatim: "·").accessibilityHidden(true)
                 Text(
                     "^[\(posts.count) post](inflect: true)",
-                    comment: "Thread reader: how many posts the thread has")
+                    bundle: .module, comment: "Thread reader: how many posts the thread has")
                 Text(verbatim: "·").accessibilityHidden(true)
                 Text(
                     "^[\(readingMinutes) minute](inflect: true) to read",
-                    comment: "Thread reader: estimated reading time")
+                    bundle: .module, comment: "Thread reader: estimated reading time")
             }
             .font(AlohaType.meta)
             .foregroundStyle(palette.secondaryLabel)
@@ -139,6 +139,7 @@ public struct ThreadReaderView: View {
             .accessibilityLabel(
                 Text(
                     "Part \(number) of \(posts.count)",
+                    bundle: .module,
                     comment: "Thread reader: heading before each post after the first")
             )
             .accessibilityAddTraits(.isHeader)
@@ -170,7 +171,10 @@ public struct ThreadReaderView: View {
                     }
                 }
                 if post.mediaAttachments.isEmpty, let card = post.card, card.url != nil {
-                    LinkCardView(card: card) { onAction(.openCard(card)) }
+                    LinkCardView(
+                        card: card, isSensitive: post.sensitive,
+                        policy: session.settings.sensitiveMediaPolicy
+                    ) { onAction(.openCard(card)) }
                 }
             }
         }
@@ -205,8 +209,12 @@ public struct ThreadReaderView: View {
         .buttonStyle(.plain)
         .accessibilityHint(
             isOpen
-                ? Text("Hides this part again", comment: "Thread reader content warning hint")
-                : Text("Shows this part", comment: "Thread reader content warning hint"))
+                ? Text(
+                    "Hides this part again", bundle: .module,
+                    comment: "Thread reader content warning hint")
+                : Text(
+                    "Shows this part", bundle: .module,
+                    comment: "Thread reader content warning hint"))
     }
 
     /// The way back to the conversation, where the replies this page left out
@@ -216,7 +224,9 @@ public struct ThreadReaderView: View {
         if let last = posts.last {
             NavigationLink(value: Route.thread(statusID: last.id)) {
                 Label {
-                    Text("Read the replies", comment: "Thread reader: open the full conversation")
+                    Text(
+                        "Read the replies", bundle: .module,
+                        comment: "Thread reader: open the full conversation")
                 } icon: {
                     Image(systemName: AlohaSymbol.reply)
                 }
@@ -262,7 +272,7 @@ public struct ThreadReaderView: View {
                 (error as? APIError)?.errorDescription
                 ?? String(
                     localized: "This thread could not be loaded. Please try again.",
-                    comment: "Thread reader load failure")
+                    bundle: .module, comment: "Thread reader load failure")
         }
     }
 }

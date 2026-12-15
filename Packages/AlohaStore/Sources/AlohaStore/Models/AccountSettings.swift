@@ -74,6 +74,13 @@ public struct AccountSettings: Codable, Sendable, Hashable {
     /// person's own server.
     public var syncsDraftsThroughNextcloud = true
 
+    // Wellbeing
+    /// Minutes of continuous use before the break reminder, `0` for none
+    /// (docs/05 §12). Each person's own choice: on Aloha Social it is the
+    /// server's preference, read into here and written back from Settings,
+    /// so it is the same on every device; anywhere else it lives only here.
+    public var breakReminderMinutes = BreakReminderMinutes.defaultValue
+
     public enum PollFrequency: String, Codable, Sendable, Hashable, CaseIterable {
         case frequent, normal, batterySaver, manual
 
@@ -198,6 +205,7 @@ public struct AccountSettings: Codable, Sendable, Hashable {
             digestTimes: value(.digestTimes, defaults.digestTimes))
         syncsDraftsThroughNextcloud = value(
             .syncsDraftsThroughNextcloud, defaults.syncsDraftsThroughNextcloud)
+        breakReminderMinutes = value(.breakReminderMinutes, defaults.breakReminderMinutes)
     }
 
     /// Adopts what the server says this account's own defaults are. A client
@@ -211,6 +219,9 @@ public struct AccountSettings: Codable, Sendable, Hashable {
         if let language = preferences.defaultLanguage { defaultLanguage = language }
         if let policy = preferences.expandMedia, !policy.isUnknown {
             sensitiveMediaPolicy = policy
+        }
+        if let minutes = preferences.breakReminderMinutes {
+            breakReminderMinutes = max(0, minutes)
         }
     }
 
