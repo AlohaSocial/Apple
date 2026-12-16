@@ -104,6 +104,11 @@
         /// has its own, as on a real server, so `verify_credentials` can say
         /// which of them is asking.
         public static let secondAccountToken = "mock-access-token-bob"
+        /// Whether the mock shows the numbers (its counts setting starts with
+        /// `hide: false`). The real server and the app both hide them until
+        /// asked, but the screen tours photograph rows with their numbers on;
+        /// the mock's seeded accounts start from this too (`MockMode`).
+        public static let showsCountsByDefault = true
 
         public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
             guard let url = request.url else { throw APIError.invalidResponse }
