@@ -73,13 +73,15 @@ final class VideoPlaybackTests: XCTestCase {
     }
 
     /// The picture moves, so the file decoded and the display is ticking.
-    private func assertPlaying(_ message: String) {
-        // Readiness and the first frames take a moment even on loopback.
+    private func assertPlaying(_ message: String, within patience: TimeInterval = 25) {
+        // Readiness and the first frames take a moment even on loopback. Timed
+        // rather than counted: a hosted runner's screenshots are slow enough
+        // that six tries could end before a slow start had moved at all.
         var motion: Double = 0
-        for _ in 0..<6 {
+        let deadline = Date().addingTimeInterval(patience)
+        repeat {
             motion = pictureMotion()
-            if motion > 0.01 { break }
-        }
+        } while motion <= 0.01 && Date() < deadline
         XCTAssertFalse(
             failureCard.exists, "\(message): the failure card is up — \(visibleText)")
         XCTAssertGreaterThan(motion, 0.01, "\(message): the picture never moved")
@@ -205,7 +207,11 @@ final class VideoPlaybackTests: XCTestCase {
     func testLadderPlaysWhenTheFileNeverAnswers() {
         launch(["-AlohaMockMediaStallFile"])
         openVideoPost()
-        assertPlaying("ladder after the file stalled")
+        // The ladder is only tried once the file has been silent for the
+        // player's stall deadline (12 s, `PlaybackReadiness.stallDeadline`),
+        // so the picture cannot move before then; on a hosted runner that
+        // used up the whole wait (run 49515429711).
+        assertPlaying("ladder after the file stalled", within: 45)
         shoot("64-video-ladder-after-stall")
     }
 
