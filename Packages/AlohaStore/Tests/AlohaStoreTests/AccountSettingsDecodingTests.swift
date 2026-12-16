@@ -20,16 +20,22 @@ struct AccountSettingsDecodingTests {
         let settings = try decode(
             """
             {"defaultVisibility":"private","defaultSensitive":true,
-             "showPopularityCounts":false,"enabledModes":["photos","audio"],
+             "showPopularityCounts":true,"enabledModes":["photos","audio"],
              "digestTimes":[7,19]}
             """)
         #expect(settings.defaultVisibility == .private)
         #expect(settings.defaultSensitive)
-        #expect(!settings.showPopularityCounts)
+        #expect(settings.showPopularityCounts)
         #expect(settings.enabledModes == [.photos, .audio])
         #expect(settings.digestTimes == [7, 19])
         #expect(settings.leadingSwipeAction == .reply)
         #expect(settings.trailingSwipeAction == .favourite)
+    }
+
+    @Test("The numbers are off until the reader switches them on")
+    func countsOffByDefault() throws {
+        #expect(!AccountSettings().showPopularityCounts)
+        #expect(!(try decode(#"{"defaultSensitive":true}"#)).showPopularityCounts)
     }
 
     @Test("Swipe actions survive a round trip")
@@ -53,9 +59,9 @@ struct AccountSettingsDecodingTests {
 
     @Test("A blob from before the break reminder gets thirty minutes and keeps the rest")
     func breakReminderDefault() throws {
-        let settings = try decode(#"{"showPopularityCounts":false}"#)
+        let settings = try decode(#"{"showPopularityCounts":true}"#)
         #expect(settings.breakReminderMinutes == 30)
-        #expect(!settings.showPopularityCounts)
+        #expect(settings.showPopularityCounts)
 
         var chosen = AccountSettings()
         chosen.breakReminderMinutes = 0

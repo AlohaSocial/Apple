@@ -175,7 +175,9 @@ public struct PhotosModeView: View {
         Binding(
             get: { session.settings.showPopularityCounts },
             set: { value in
-                Task { await session.updateSettings { $0.showPopularityCounts = value } }
+                // The server's switch too, as in Settings, so the next
+                // refresh does not put it back.
+                Task { await session.setShowsCounts(value) }
             })
     }
 

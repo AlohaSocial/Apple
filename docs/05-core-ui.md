@@ -382,11 +382,12 @@ exist undocumented.
   action and a push-notification action to mute (or unmute) the conversation.
   The post menu reads "Unmute conversation" when the conversation is already
   muted.
-- **"Show numbers" switch** (Settings → Notifications) — hides reply/boost/
-  favourite counts on posts, follower/following/post counts on profiles, the
-  "and N others" tail of grouped notifications, story view counts, and the
-  follower figures in the year-in-review. Poll results, unread counts and
-  character limits stay.
+- **"Show numbers" switch** (Settings → Notifications) — **off by default**,
+  like Aloha Social's own `show_counts`. Off, it hides reply/boost/
+  favourite counts on posts, follower/following/post counts on profiles and
+  in the Mac hover card, the "and N others" tail of grouped notifications,
+  story view counts, and the follower figures in the year-in-review. Poll
+  results, unread counts and character limits stay.
 
 ## 7. Search and Explore
 
@@ -550,7 +551,7 @@ every server, with a small mockup that can be played with (`WelcomeView`):
    photos and videos, each in a feed made for it. The mockup's tab bar is
    `FeedMode.offered`, so it cannot show more feeds than the app offers.
 2. **Calm and private by design.** Sensitive media covered until tapped,
-   counts that can be switched off (they show by default), no ads, no
+   counts that appear only when switched on (off by default), no ads, no
    tracking, nothing collected (docs/11 §3). The mockup's two switches work.
 
 Rules the tour keeps:

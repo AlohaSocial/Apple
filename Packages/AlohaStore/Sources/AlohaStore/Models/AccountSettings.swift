@@ -27,8 +27,10 @@ public struct AccountSettings: Codable, Sendable, Hashable {
     /// Show the popularity numbers on posts, profiles and media: reply,
     /// boost and favourite counts, follower and post counts, view and
     /// seen counts, and the "and N others" tail of a grouped notification.
-    /// On by default, because a number is sometimes information — but
-    /// comparing oneself is the most consistent harm social media does.
+    /// Off by default, because comparing oneself is the most consistent
+    /// harm social media does; a number is sometimes information, so the
+    /// reader can switch them on. Aloha Social hides them by default too
+    /// (`show_counts`), so both agree on a new account.
     public var showPopularityCounts: Bool
     /// What a swipe across a post does, from each edge — Mail's model, where
     /// the person decides rather than the app. `.none` turns an edge off.
@@ -110,7 +112,7 @@ public struct AccountSettings: Codable, Sendable, Hashable {
         showReplies: Bool = true,
         restoreTimelinePosition: Bool = true,
         showNewPostsPill: Bool = true,
-        showPopularityCounts: Bool = true,
+        showPopularityCounts: Bool = false,
         leadingSwipeAction: SwipeAction = .reply,
         trailingSwipeAction: SwipeAction = .favourite,
         enabledModes: [FeedMode] = FeedMode.defaultEnabled,

@@ -9,10 +9,13 @@ extension View {
     /// On the Mac, resting the pointer on a face shows who it is: banner,
     /// name, a few lines about them and their numbers, without leaving the
     /// timeline. Nothing on the platforms without a pointer that rests.
+    /// The numbers only when the reader shows them (`showPopularityCounts`).
     @ViewBuilder
-    func profilePeek(_ account: Account, onOpen: @escaping () -> Void) -> some View {
+    func profilePeek(
+        _ account: Account, showsCounts: Bool, onOpen: @escaping () -> Void
+    ) -> some View {
         #if os(macOS)
-            modifier(ProfilePeek(account: account, onOpen: onOpen))
+            modifier(ProfilePeek(account: account, showsCounts: showsCounts, onOpen: onOpen))
         #else
             self
         #endif
@@ -22,6 +25,7 @@ extension View {
 #if os(macOS)
     private struct ProfilePeek: ViewModifier {
         let account: Account
+        let showsCounts: Bool
         let onOpen: () -> Void
 
         @State private var isShown = false
@@ -36,7 +40,7 @@ extension View {
                     settle()
                 }
                 .popover(isPresented: $isShown, arrowEdge: .leading) {
-                    ProfilePeekCard(account: account) {
+                    ProfilePeekCard(account: account, showsCounts: showsCounts) {
                         isShown = false
                         onOpen()
                     }
@@ -67,6 +71,7 @@ extension View {
         @Environment(\.alohaPalette) private var palette
 
         let account: Account
+        let showsCounts: Bool
         let onOpen: () -> Void
 
         @State private var about: String?
@@ -108,18 +113,20 @@ extension View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
-                    HStack(spacing: AlohaMetrics.space4) {
-                        count(
-                            account.statusesCount,
-                            Text("Posts", bundle: .module, comment: "Profile count"))
-                        count(
-                            account.followingCount,
-                            Text("Following", bundle: .module, comment: "Profile count"))
-                        count(
-                            account.followersCount,
-                            Text("Followers", bundle: .module, comment: "Profile count"))
+                    if showsCounts {
+                        HStack(spacing: AlohaMetrics.space4) {
+                            count(
+                                account.statusesCount,
+                                Text("Posts", bundle: .module, comment: "Profile count"))
+                            count(
+                                account.followingCount,
+                                Text("Following", bundle: .module, comment: "Profile count"))
+                            count(
+                                account.followersCount,
+                                Text("Followers", bundle: .module, comment: "Profile count"))
+                        }
+                        .font(.caption)
                     }
-                    .font(.caption)
 
                     Button(action: onOpen) {
                         Text("Open profile", bundle: .module, comment: "Profile hover card action")
