@@ -46,6 +46,13 @@ public struct ComposerView: View {
         @Environment(\.horizontalSizeClass) var horizontalSizeClass
         @Environment(\.dynamicTypeSize) var dynamicTypeSize
     #endif
+    /// What a share handed over, by the attachment it became: the bytes are
+    /// still here, so moving the post to another account can send them
+    /// again (`switchAccount`).
+    @State var handedOver: [String: PrefilledAttachment] = [:]
+    @State var isSwitchingAccount = false
+    /// Why the last move to another account did not happen.
+    @State var accountSwitchError: String?
     @State private var isShowingHeldNotice = false
     @State private var isShowingScheduledNotice = false
     @State private var didPrefill = false
@@ -167,6 +174,15 @@ public struct ComposerView: View {
 
                 #if os(macOS)
                     macHeader
+                #else
+                    if showsAccountChooser {
+                        HStack {
+                            accountChooser
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, AlohaMetrics.space4)
+                        .padding(.top, AlohaMetrics.space2)
+                    }
                 #endif
 
                 editor
@@ -189,6 +205,7 @@ public struct ComposerView: View {
                 if let message = model.uploader.errorMessage { uploadError(message) }
                 if let message = model.errorMessage { uploadError(message) }
                 if let message = nowPlayingMessage { uploadError(message) }
+                if let message = accountSwitchError { uploadError(message) }
                 if let scheduledAt = model.scheduledAt { scheduleBanner(scheduledAt) }
                 if !model.attachments.isEmpty { mediaStrip }
                 if !model.threadSegments.isEmpty { threadEditor }
@@ -460,19 +477,13 @@ public struct ComposerView: View {
                 }
                 await model.prepare()
                 guard isFirstRun else { return }
+                // The hand-over files stay until the share ends — its host
+                // removes them (`SharePayload.removeFiles`) — so a move to
+                // another account can send them again.
+                let uploader = model.uploader
                 for attachment in prefilledAttachments {
-                    switch attachment.source {
-                    case .data(let data):
-                        await model.uploader.add(
-                            data: data, filename: attachment.filename,
-                            mimeType: attachment.mimeType)
-                    case .file(let url):
-                        await model.uploader.add(
-                            fileAt: url, filename: attachment.filename,
-                            mimeType: attachment.mimeType)
-                        // The hand-over copy; the server has its own now, or
-                        // the upload has said why not.
-                        try? FileManager.default.removeItem(at: url)
+                    if let id = await Self.upload(attachment, with: uploader) {
+                        handedOver[id] = attachment
                     }
                 }
             }
