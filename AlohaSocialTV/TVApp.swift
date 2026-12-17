@@ -1,15 +1,13 @@
 // SPDX-License-Identifier: MIT
 
-import AVKit
 import AlohaDesign
-import AlohaMedia
 import AlohaModels
-import AlohaNetwork
 import AlohaStore
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 
-/// Video only: Video mode and Shorts mode, nothing else (docs/09 §5).
+/// Video only: Video mode and Shorts mode, nothing else, and search to find
+/// more of it (docs/09 §5).
 @main
 struct AlohaSocialTVApp: App {
     @State private var model = TVModel()
@@ -24,12 +22,15 @@ struct AlohaSocialTVApp: App {
 
 struct TVRootView: View {
     @Environment(TVModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         @Bindable var model = model
         Group {
             if model.client == nil {
                 TVSignInView()
+            } else if model.isSignedOut {
+                TVSignedOutView()
             } else {
                 TabView {
                     Tab {
@@ -37,12 +38,7 @@ struct TVRootView: View {
                         // with no stack around it does nothing when selected.
                         NavigationStack {
                             TVBrowseView()
-                                .navigationDestination(for: TVPlayback.self) { playback in
-                                    TVPlayerView(status: playback.status, startAt: playback.startAt)
-                                        // The player has the screen; the tab
-                                        // bar would only float over the video.
-                                        .toolbar(.hidden, for: .tabBar)
-                                }
+                                .tvDestinations()
                         }
                     } label: {
                         Label {
@@ -60,14 +56,62 @@ struct TVRootView: View {
                             Image(systemName: "play.square.stack")
                         }
                     }
+                    Tab(role: .search) {
+                        NavigationStack {
+                            TVSearchView()
+                                .tvDestinations()
+                        }
+                    }
                 }
             }
         }
+        .overlay(alignment: .bottom) {
+            if let notice = model.notice {
+                Text(notice)
+                    .font(.callout)
+                    .padding(.horizontal, 28)
+                    .padding(.vertical, 14)
+                    .background(.regularMaterial, in: .capsule)
+                    .padding(.bottom, 60)
+                    .transition(.opacity)
+            }
+        }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: model.notice)
         .serverTint(model.serverTheme)
         .task { await model.restore() }
         .onOpenURL { url in Task { await model.open(url) } }
         .fullScreenCover(item: $model.presentedVideo) { video in
             TVPlayerView(status: video.status, startAt: video.position)
+        }
+    }
+}
+
+/// What a card opens: the video, and where to pick it up. Only a Continue
+/// Watching card carries a position; everything else starts at the
+/// beginning.
+struct TVPlayback: Hashable {
+    var status: Status
+    var startAt: Double?
+}
+
+/// The other screens a search result opens: the videos of one person or one
+/// hashtag.
+enum TVRoute: Hashable {
+    case account(Account)
+    case hashtag(String)
+}
+
+extension View {
+    /// Where the Video and Search tabs' links go.
+    func tvDestinations() -> some View {
+        navigationDestination(for: TVPlayback.self) { playback in
+            TVPlayerView(status: playback.status, startAt: playback.startAt)
+                // The player has the screen; the tab bar would only float
+                // over the video.
+                .toolbar(.hidden, for: .tabBar)
+        }
+        .navigationDestination(for: TVRoute.self) { route in
+            TVFeedGridView(route: route)
         }
     }
 }
@@ -83,6 +127,7 @@ struct TVSignInView: View {
 
     @State private var host = ""
     @State private var code = ""
+    @State private var isWorking = false
 
     var body: some View {
         VStack(spacing: 32) {
@@ -99,11 +144,15 @@ struct TVSignInView: View {
                 .frame(maxWidth: 600)
 
                 Button {
-                    Task { await model.beginSignIn(host: host) }
+                    Task {
+                        isWorking = true
+                        await model.beginSignIn(host: host)
+                        isWorking = false
+                    }
                 } label: {
                     Text("Continue", comment: "tvOS sign-in action")
                 }
-                .disabled(host.isEmpty)
+                .disabled(host.isEmpty || isWorking)
             } else {
                 VStack(spacing: 16) {
                     Text(
@@ -135,12 +184,31 @@ struct TVSignInView: View {
                     .autocorrectionDisabled()
                     .frame(maxWidth: 900)
 
-                    Button {
-                        Task { await model.finishSignIn(code: code) }
-                    } label: {
-                        Text("Sign in", comment: "tvOS sign-in action")
+                    HStack(spacing: 40) {
+                        Button {
+                            Task {
+                                isWorking = true
+                                await model.finishSignIn(code: code)
+                                isWorking = false
+                            }
+                        } label: {
+                            Text("Sign in", comment: "tvOS sign-in action")
+                        }
+                        .disabled(code.isEmpty || isWorking)
+
+                        // Back to the server field: the address had a typo,
+                        // or it was the wrong server. What was typed stays,
+                        // so a typo is one edit away.
+                        Button {
+                            code = ""
+                            model.cancelSignIn()
+                        } label: {
+                            Text("Use a different server", comment: "tvOS sign-in action")
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                        .buttonStyle(.borderless)
                     }
-                    .disabled(code.isEmpty)
                 }
             }
 
@@ -152,185 +220,30 @@ struct TVSignInView: View {
     }
 }
 
-/// What a shelf card opens: the video, and where to pick it up. Only a
-/// Continue Watching card carries a position; everything else starts at the
-/// beginning.
-struct TVPlayback: Hashable {
-    var status: Status
-    var startAt: Double?
-}
-
-/// Focus-driven shelves, with a preview that starts muted after a moment.
-struct TVBrowseView: View {
+/// After a 401: the server no longer takes this sign-in. Shelves would only
+/// fail one by one, so the whole app says it once.
+struct TVSignedOutView: View {
     @Environment(TVModel.self) private var model
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 48) {
-                if !model.continueWatching.isEmpty {
-                    shelf(
-                        title: String(localized: "Continue watching", comment: "tvOS shelf"),
-                        items: model.continueWatching.compactMap { item in
-                            item.status.map { TVPlayback(status: $0, startAt: item.position) }
-                        })
-                }
-                shelf(
-                    title: String(localized: "Following", comment: "tvOS shelf"),
-                    items: model.home.map { TVPlayback(status: $0) })
-                shelf(
-                    title: String(localized: "Everywhere", comment: "tvOS shelf"),
-                    items: model.federated.map { TVPlayback(status: $0) })
+        ContentUnavailableView {
+            Label {
+                Text("You're signed out", comment: "tvOS signed-out title")
+            } icon: {
+                Image(systemName: "person.crop.circle.badge.exclamationmark")
+                    .foregroundStyle(.secondary)
             }
-            .padding(60)
-        }
-        .task { await model.loadVideo() }
-    }
-
-    private func shelf(title: String, items: [TVPlayback]) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text(title).font(.title2.weight(.semibold))
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 32) {
-                    ForEach(items, id: \.status.id) { item in
-                        NavigationLink(value: item) {
-                            TVCard(status: item.status)
-                        }
-                        .buttonStyle(.card)
-                    }
-                }
-                .padding(.vertical, 24)
-            }
-            // A focused card grows and lifts; clipped to the scroll view, its
-            // top and shadow were cut off at the shelf's edge.
-            .scrollClipDisabled()
-        }
-        // Moving down from the far end of a long shelf onto a short one has
-        // no card directly below to land on. As a section, the shelf takes
-        // the focus anyway and hands it to its nearest card.
-        .focusSection()
-    }
-}
-
-struct TVCard: View {
-    let status: Status
-
-    var body: some View {
-        let attachment = status.displayed.mediaAttachments.first
-        VStack(alignment: .leading, spacing: 8) {
-            AsyncImage(url: attachment?.previewURL) { image in
-                image.resizable().aspectRatio(contentMode: .fill)
-            } placeholder: {
-                Rectangle().fill(.quaternary)
-            }
-            .frame(width: 420, height: 236)
-            .clipped()
-
-            Text(status.displayed.account.bestDisplayName)
-                .font(.caption)
-                .lineLimit(1)
-                .frame(width: 420, alignment: .leading)
-        }
-    }
-}
-
-struct TVPlayerView: View {
-    @Environment(TVModel.self) private var model
-    let status: Status
-    /// Seconds in, for a video picked up where it was left.
-    var startAt: Double?
-
-    @State private var player: AVPlayer?
-    @State private var ticker: Any?
-
-    var body: some View {
-        VideoPlayer(player: player)
-            .ignoresSafeArea()
-            .task { await prepare() }
-            .onDisappear { finish() }
-    }
-
-    /// Leaving the player says where it stopped, then redraws the Continue
-    /// Watching shelf and the Top Shelf, so the video just watched is offered
-    /// back from there (docs/09 §5).
-    private func finish() {
-        guard let player else { return }
-        player.pause()
-        if let ticker { player.removeTimeObserver(ticker) }
-        ticker = nil
-        let position = player.currentTime().seconds
-        let duration = player.currentItem?.duration.seconds ?? .nan
-        let statusID = status.displayed.id
-        Task {
-            await model.reportWatched(
-                statusID: statusID, position: position, duration: duration, isFinal: true)
-            await model.loadContinueWatching()
-        }
-    }
-
-    /// Reports as the video goes, as the phone does, so a TV switched off
-    /// mid-film still left a position behind.
-    private func startReporting(_ player: AVPlayer) {
-        let statusID = status.displayed.id
-        let model = model
-        ticker = player.addPeriodicTimeObserver(
-            forInterval: CMTime(
-                seconds: WatchPositionRules.reportInterval, preferredTimescale: 600),
-            queue: .main
-        ) { [weak player] time in
-            let duration = player?.currentItem?.duration.seconds ?? .nan
-            _ = MainActor.assumeIsolated {
-                Task {
-                    await model.reportWatched(
-                        statusID: statusID, position: time.seconds, duration: duration)
-                }
+        } description: {
+            Text(
+                "The server no longer accepts this sign-in. Sign in again to keep watching.",
+                comment: "tvOS signed-out detail")
+        } actions: {
+            Button {
+                model.signInAgain()
+            } label: {
+                Text("Sign in again", comment: "tvOS signed-out action")
             }
         }
-    }
-
-    private func prepare() async {
-        guard let attachment = status.displayed.mediaAttachments.first,
-            let base = model.apiBase
-        else { return }
-
-        // The same three-step ladder the phone uses, and the same rule: never
-        // point the player at a federated video's origin host.
-        let sources = VideoSourceResolver.sources(
-            for: attachment, statusID: status.displayed.id, apiBase: base,
-            isRemote: VideoSourceResolver.isRemote(attachment))
-        guard let first = sources.first else { return }
-
-        let created = AVPlayer(url: first.url)
-        player = created
-        if let startAt, startAt > 0 {
-            await created.seek(to: CMTime(seconds: startAt, preferredTimescale: 600))
-        }
-        startReporting(created)
-        created.play()
-    }
-}
-
-struct TVShortsView: View {
-    @Environment(TVModel.self) private var model
-    @State private var index = 0
-
-    var body: some View {
-        Group {
-            if model.shorts.isEmpty {
-                ContentUnavailableView {
-                    Text("No shorts yet", comment: "tvOS empty shorts")
-                } description: {
-                    Text("Short vertical clips appear here.", comment: "tvOS empty shorts detail")
-                }
-            } else {
-                TabView(selection: $index) {
-                    ForEach(Array(model.shorts.enumerated()), id: \.element.id) { offset, status in
-                        TVPlayerView(status: status).tag(offset)
-                    }
-                }
-                .tabViewStyle(.page)
-            }
-        }
-        .task { await model.loadShorts() }
     }
 }
 
