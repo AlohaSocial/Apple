@@ -944,6 +944,9 @@ public struct StoryPlayer: View {
     @State private var notice: String?
     @State private var listSheet: ListSheet?
     @State private var isConfirmingDelete = false
+    /// Starts as the Start muted setting says, and holds across the stories
+    /// of this viewer once the person changes it.
+    @State private var isMuted: Bool
     @FocusState private var isReplying: Bool
 
     enum ListSheet: Identifiable {
@@ -964,6 +967,7 @@ public struct StoryPlayer: View {
         self.session = session
         self.onDeleted = onDeleted
         _index = State(initialValue: startIndex)
+        _isMuted = State(initialValue: session.settings.startMuted)
     }
 
     private var current: Story? { stories.indices.contains(index) ? stories[index] : nil }
@@ -1059,7 +1063,8 @@ public struct StoryPlayer: View {
     private func media(_ story: Story) -> some View {
         if story.type.isPlayable, let url = story.url {
             StoryVideoSurface(
-                url: url, preview: story.previewURL, isPaused: isPaused, session: session
+                url: url, preview: story.previewURL, isPaused: isPaused, isMuted: isMuted,
+                session: session
             )
             .ignoresSafeArea()
         } else {
@@ -1111,6 +1116,23 @@ public struct StoryPlayer: View {
                     .opacity(0.8)
             }
             Spacer()
+            if story.type.isPlayable {
+                // Small and beside Close: without it, a story video under
+                // Start muted could never be heard.
+                Button {
+                    isMuted.toggle()
+                } label: {
+                    Image(systemName: isMuted ? AlohaSymbol.mute : AlohaSymbol.unmute)
+                        .font(.subheadline.weight(.semibold))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(
+                    isMuted
+                        ? Text("Unmute", bundle: .module, comment: "Story action")
+                        : Text("Mute", bundle: .module, comment: "Story action"))
+            }
             Button {
                 dismiss()
             } label: {
@@ -1350,6 +1372,7 @@ struct StoryVideoSurface: View {
     let url: URL
     let preview: URL?
     let isPaused: Bool
+    let isMuted: Bool
     let session: AccountSession
 
     @State private var player: AVPlayer?
@@ -1377,6 +1400,7 @@ struct StoryVideoSurface: View {
             let headers = await session.client.mediaRequestHeaders(for: url)
             switch await PlaybackReadiness.open(url: url, headers: headers) {
             case .playable(let newPlayer, let item, let ready):
+                newPlayer.isMuted = isMuted
                 player = newPlayer
                 isReady = ready
                 if !isPaused { newPlayer.play() }
@@ -1393,6 +1417,7 @@ struct StoryVideoSurface: View {
         .onChange(of: isPaused) { _, paused in
             if paused { player?.pause() } else { player?.play() }
         }
+        .onChange(of: isMuted) { _, muted in player?.isMuted = muted }
         .onDisappear {
             watcher?.cancel()
             watcher = nil

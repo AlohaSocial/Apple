@@ -177,11 +177,14 @@ unit tests over a fixture corpus. It is the single place the rule lives.
 
 - Full-screen vertical pager, one short per page, edge to edge, ignoring safe
   areas except for the action rail and the caption.
-- Autoplay on appear, loop, **start muted with a persistent mute toggle whose
-  state is remembered** across sessions and modes.
-- Preload: the next **3** items' first segments and the previous 1. At most 3
-  live `AVPlayer` instances (the `VideoPlayerCoordinator` pool); everything
-  else is a poster image.
+- Autoplay on appear, loop, and **start muted while the Start muted setting is
+  on** (the default). An unmute is remembered for the rest of the app's run,
+  per account, until the setting changes.
+- Preload: the next **3** items' posters and the previous 1 (one ahead under
+  Low Power or Low Data). Only the current short has a live `AVPlayer`;
+  preloading players for neighbouring pages was turned off because an item
+  prepared for a page never reached tied up a player and could fail by the
+  time it was taken.
 - Gestures: vertical swipe advances, double-tap favourites (with a heart burst
   that respects Reduce Motion), long-press pauses and reveals the scrubber,
   horizontal swipe from the right edge opens the author's profile.
@@ -219,6 +222,9 @@ from it:
   ABR is left to choose the rung, with
   `AVPlayerItem.preferredPeakBitRateForExpensiveNetworks` set on a cellular or
   hotspot path so the same video plays at a smaller rung rather than not at all.
+  Under Low Data Mode, which AVFoundation does not act on by itself,
+  `preferredPeakBitRate` is capped lower and the forward buffer kept short.
+  Every player is opened through `PlaybackReadiness.open`, which applies this.
   A video with no ladder plays its single file.
 - **Preload stays bounded** so "always on" does not mean "always downloading":
   at most 3 items ahead and 1 behind in Shorts, and only the visible card in
@@ -228,8 +234,12 @@ from it:
   visible video still autoplays.
 - **Sensitive media is still not autoplayed** under the `default` or `hide_all`
   reading policy — that is a consent decision, not a network one, and it stands.
-- **Audio never starts unmuted.** Autoplay means picture; sound is the person's
-  choice, and the mute state persists across sessions and modes.
+- **Audio never starts unmuted** while Start muted is on (the default), in
+  Shorts, stories, the media viewer and the watch page alike. Autoplay means
+  picture; sound is the person's choice. An audio file opened in the viewer
+  is the exception: with nothing to look at, it starts with sound.
+- **Image prefetch adapts too.** The timeline fetches images 10 rows ahead
+  on Wi-Fi, 5 on an expensive path or under Low Power, 3 under Low Data.
 
 The settings screen states the cost in one line under the toggle: "Videos play
 automatically, including on cellular."
@@ -353,7 +363,10 @@ a persistent mini-player docked above the tab bar / in the sidebar footer,
 background playback, `MPNowPlayingInfoCenter` metadata (title from the status
 body's first line, artist from the author, artwork from the attachment preview
 or the author's avatar), lock-screen and CarPlay-less remote commands, and a
-playback queue built from the visible list.
+playback queue built from the visible list. A small menu in the mini-player
+sets the **speed** (0.75×–2×, remembered, reported to Now Playing) and a
+**sleep timer** (15–60 minutes, which fades out and pauses, or the end of the
+current track, after which the next one waits paused).
 
 ## 8. The shared media viewer
 

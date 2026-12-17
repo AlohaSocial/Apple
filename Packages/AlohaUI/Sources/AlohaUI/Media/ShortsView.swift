@@ -22,6 +22,7 @@ public struct ShortsView: View {
     @Environment(\.alohaPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.shellUsesTabBar) private var shellUsesTabBar
+    @Environment(\.displayScale) private var displayScale
 
     private let session: AccountSession
     /// The shell's models, kept across a shell swap with the feed chosen and
@@ -65,7 +66,12 @@ public struct ShortsView: View {
     @State private var feed: Feed
     @State private var model: TimelineModel
     @State private var currentID: String?
-    @AppStorage("aloha.shorts.muted") private var isMuted = true
+    /// Starts as the Start muted setting says (`ShortsSound`).
+    @State private var isMuted: Bool
+    /// The size of one page, which is the size a poster is drawn at — what
+    /// the posters ahead are fetched at, so they land in the cache entry the
+    /// page will ask for.
+    @State private var pageSize: CGSize = .zero
     /// Whether the current short is held still. Each short starts playing
     /// only when Autoplay video is on (docs/06 §4); otherwise it waits for a
     /// tap, and every short after it does the same.
@@ -97,6 +103,9 @@ public struct ShortsView: View {
         let initial = kept ?? Feed.initial(offersForYou: offersForYou)
         _feed = State(initialValue: initial)
         _isPaused = State(initialValue: !session.settings.autoplayVideo)
+        _isMuted = State(
+            initialValue: ShortsSound.startsMuted(
+                accountID: session.id, setting: session.settings.startMuted))
         let model = TimelineModel.kept(
             for: TimelineKey(mode: .shorts, source: initial.source), session: session, in: models)
         _model = State(initialValue: model)
@@ -184,7 +193,13 @@ public struct ShortsView: View {
                     // window rather than becoming a letterboxed sprawl, the
                     // way TikTok and Reels do on an iPad.
                     .frame(
-                        maxWidth: PlatformBehavior.shortsColumnWidth(fullScreen: shellUsesTabBar))
+                        maxWidth: PlatformBehavior.shortsColumnWidth(fullScreen: shellUsesTabBar)
+                    )
+                    .onGeometryChange(for: CGSize.self) {
+                        $0.size
+                    } action: { size in
+                        pageSize = size
+                    }
                 }
 
                 VStack(spacing: AlohaMetrics.space2) {
@@ -249,12 +264,50 @@ public struct ShortsView: View {
             if position >= shorts.count - 3 {
                 Task { await model.loadOlder() }
             }
+            prefetchPosters(around: position)
+        }
+        .onChange(of: isMuted) { _, muted in
+            ShortsSound.remember(
+                muted: muted, accountID: session.id, setting: session.settings.startMuted)
+        }
+        .onChange(of: session.settings.startMuted) { _, startMuted in
+            // A change in Settings is the person deciding again.
+            isMuted = startMuted
         }
     }
 
     private func start() async {
         await model.appear()
         if currentID == nil { currentID = shorts.first?.id }
+        if let currentID, let position = shorts.firstIndex(where: { $0.id == currentID }) {
+            prefetchPosters(around: position)
+        }
+    }
+
+    /// The posters of the shorts around this one, so a swipe lands on a
+    /// picture rather than a blurhash while its player opens. As many ahead
+    /// as the playback policy allows — three, or one under Low Power or Low
+    /// Data — and one behind (docs/06 §4). Posters only: preloading the
+    /// players themselves was turned off because an item prepared for a page
+    /// that was never reached tied up a player and could fail by the time it
+    /// was taken.
+    private func prefetchPosters(around position: Int) {
+        guard pageSize.width > 0, pageSize.height > 0, shorts.indices.contains(position) else {
+            return
+        }
+        let ahead = MediaNetworkPath.shared.policy().shortsPreloadCount()
+        let lower = max(0, position - 1)
+        let upper = min(shorts.count - 1, position + ahead)
+        guard lower <= upper else { return }
+        let urls = (lower...upper).compactMap { index -> URL? in
+            guard index != position else { return nil }
+            return shorts[index].displayed.mediaAttachments.first(where: { $0.isVideo })?
+                .previewURL
+        }
+        guard !urls.isEmpty else { return }
+        let size = pageSize
+        let scale = displayScale
+        Task { await ImageLoader.shared.prefetch(urls, targetSize: size, scale: scale) }
     }
 
     // MARK: - Chrome
@@ -966,7 +1019,9 @@ struct ShortPlayer: View {
 
     /// Lifts the poster the moment there is a frame behind it — a rung can
     /// open before it has parsed far enough to draw — and drops the player if
-    /// the file collapses after having opened.
+    /// the file collapses after having opened. It keeps listening after
+    /// `readyToPlay` for that late failure; the status is observed, so
+    /// listening costs nothing while nothing changes.
     private func watch(_ item: AVPlayerItem, at rung: Int) {
         watcher = Task { @MainActor in
             for await status in PlaybackReadiness.statuses(item) {
@@ -1056,5 +1111,34 @@ struct ShortPlayer: View {
         isReady = false
         if let looper { NotificationCenter.default.removeObserver(looper) }
         looper = nil
+    }
+}
+
+/// Whether Shorts start with their sound off.
+///
+/// The Start muted setting decides. Unmuting while watching is remembered
+/// for the rest of this run of the app, per account, so leaving Shorts for a
+/// moment does not silence them again — but only for as long as the setting
+/// is what it was when the person chose, and never across a relaunch.
+enum ShortsSound {
+    struct Choice: Equatable, Sendable {
+        /// The setting when the person chose.
+        let setting: Bool
+        let muted: Bool
+    }
+
+    private static var remembered: [UUID: Choice] = [:]
+
+    nonisolated static func startsMuted(setting: Bool, remembered: Choice?) -> Bool {
+        guard let remembered, remembered.setting == setting else { return setting }
+        return remembered.muted
+    }
+
+    static func startsMuted(accountID: UUID, setting: Bool) -> Bool {
+        startsMuted(setting: setting, remembered: remembered[accountID])
+    }
+
+    static func remember(muted: Bool, accountID: UUID, setting: Bool) {
+        remembered[accountID] = Choice(setting: setting, muted: muted)
     }
 }

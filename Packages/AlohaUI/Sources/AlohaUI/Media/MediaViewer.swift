@@ -202,7 +202,8 @@ public struct MediaViewer: View {
         if attachment.type.isPlayable {
             VideoAttachmentPlayer(
                 attachment: attachment, statusID: statusID, apiBase: apiBase, autoplay: autoplay,
-                startsMuted: false, session: session)
+                startsMuted: VideoAttachmentPlayer.startsMuted(attachment, session: session),
+                session: session)
         } else {
             #if os(visionOS)
                 if let shown = inDepth(attachment) {
@@ -655,8 +656,8 @@ public struct VideoAttachmentPlayer: View {
     @State private var showControls = true
     @State private var controlsHideTask: Task<Void, Never>?
 
-    /// Autoplay never starts unmuted (docs/06 §4); a watch page the person
-    /// chose to open is the one place sound is on from the start.
+    /// Sound starts off unless the person turned Start muted off
+    /// (`startsMuted(_:session:)`); the player's own controls turn it on.
     public init(
         attachment: MediaAttachment, statusID: String, apiBase: URL, autoplay: Bool,
         startsMuted: Bool = true, seekRequest: Binding<Double?> = .constant(nil),
@@ -675,6 +676,18 @@ public struct VideoAttachmentPlayer: View {
         VideoSourceResolver.sources(
             for: attachment, statusID: statusID, apiBase: apiBase,
             isRemote: VideoSourceResolver.isRemote(attachment))
+    }
+
+    /// Whether this attachment starts without sound: the account's Start
+    /// muted setting, on unless the person turned it off. An audio file is
+    /// the exception — with nothing to look at, starting it muted would
+    /// only look broken.
+    static func startsMuted(_ attachment: MediaAttachment, session: AccountSession?) -> Bool {
+        startsMuted(type: attachment.type, setting: session?.settings.startMuted ?? true)
+    }
+
+    nonisolated static func startsMuted(type: AttachmentKind, setting: Bool) -> Bool {
+        type == .audio ? false : setting
     }
 
     @Environment(\.alohaPalette) private var palette

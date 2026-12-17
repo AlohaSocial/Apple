@@ -1004,19 +1004,19 @@ public final class TimelineModel {
 
     // MARK: - Prefetching
 
-    /// Ten rows ahead, and cancel what is now behind. Bounded rather than
+    /// Rows ahead, and cancel what is now behind. Bounded rather than
     /// greedy: the point is that the next screenful is ready, not that the
-    /// whole timeline is downloaded (docs/05 §3).
-    private static let prefetchDistance = 10
+    /// whole timeline is downloaded (docs/05 §3). How far ahead is the
+    /// playback policy's: ten on Wi-Fi, fewer on a data plan, under Low
+    /// Power, and fewest under Low Data Mode.
     private var lastPrefetchIndex = 0
 
     public func prefetchMedia(around rowID: String) {
         guard let index = rows.firstIndex(where: { $0.id == rowID }) else { return }
 
-        let ahead = rows[index..<min(index + Self.prefetchDistance, rows.count)]
-        let behind =
-            index > Self.prefetchDistance
-            ? Array(rows[0..<(index - Self.prefetchDistance)]) : []
+        let distance = MediaNetworkPath.shared.policy().timelinePrefetchDistance()
+        let ahead = rows[index..<min(index + distance, rows.count)]
+        let behind = index > distance ? Array(rows[0..<(index - distance)]) : []
 
         let isScrollingDown = index >= lastPrefetchIndex
         lastPrefetchIndex = index
