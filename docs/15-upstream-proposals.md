@@ -92,9 +92,6 @@ it names the limit. Remove the "where … accepts" hedge from doc 07.
 
 **Yes, and the code is shown on a page.** But it is **60 characters**, not six.
 
-Apple TV support has since been removed, and with it the only client that
-used `oob`; what follows is kept as the record of what the server does.
-
 - `POST /api/v1/apps` (`lib/Controller/OAuthController.php:159`) splits
   `redirect_uris` on newlines and stores them as given (`:171–190`).
   `ClientService::createApp()` (`lib/Service/ClientService.php:69–82`) checks
@@ -115,11 +112,12 @@ used `oob`; what follows is kept as the record of what the server does.
 The catch: the code is `token(60)` (`ClientService.php:127`) from
 `[A-Za-z0-9]` (`lib/Tools/Traits/TStringTools.php:29–39`), valid for
 **10 minutes** (`TIME_CODE_TTL = 600`, `:35`). [03-auth-and-accounts.md](03-auth-and-accounts.md)
-§7 and the Apple TV app's sign-in screen both said "six characters". Nobody types
+§7 and the Apple TV app's sign-in screen once said "six characters"; both say sixty now. Nobody types
 60 mixed-case characters with a Siri Remote in ten minutes.
 
-**Client change: none any more.** The options that were weighed for the tvOS
-sign-in, best first, kept for the record:
+**Client change: the tvOS sign-in.** The options, best first. The Apple TV app
+ships option 3 today: a QR code opens the authorise page on a phone, and the
+code is pasted with the iPhone's Apple TV keyboard.
 
 1. **Phone as relay.** The TV registers its app with *two* redirect URIs,
    `alohasocial://oauth` and `oob`, generates the PKCE verifier and `state`, and
@@ -240,14 +238,15 @@ and `MediaAttachment.duration` falls back to `meta.duration`
 
 ### 1.8 Summary
 
-Every client change in the last column is made. The tvOS phone relay was
-never built; Apple TV support was removed instead, so nothing needs it.
+Every client change in the last column is made, except the tvOS phone relay:
+the TV shows a QR code and the code is pasted with the iPhone's Apple TV
+keyboard, which is good enough until the relay is built.
 
 | # | Question | Answer | Client change |
 |---|---|---|---|
 | 1 | `Idempotency-Key` | Honoured, 1 h; not a claim, skips scheduled and held posts | Serialise retries; pre-flight against own recent statuses / scheduled list; held = final |
 | 2 | `scheduled_at` | Accepted; ≥ 5 min, caps, 422 on bad input | Drop the hedge in doc 07 |
-| 3 | `oob` | Accepted; code shown on a page, 60 chars, 10 min | None since Apple TV support was removed |
+| 3 | `oob` | Accepted; code shown on a page, 60 chars, 10 min | tvOS sign-in by QR code and pasted code; phone relay not built |
 | 5 | narrowing params | Implemented; unknown params ignored, never 422 | Remove probe; gate on software name |
 | 6 | `avatar: ""` | Still happens; `header` reuses avatar | None; treat `header == avatar` as none |
 | 7 | attachment shape | Fixed; client API unaffected | None; strike from doc 14 |

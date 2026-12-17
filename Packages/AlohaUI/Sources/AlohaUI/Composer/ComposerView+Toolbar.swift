@@ -5,7 +5,7 @@ import AlohaIntelligence
 import AlohaModels
 import SwiftUI
 
-#if canImport(ImagePlayground) && !os(watchOS)
+#if canImport(ImagePlayground) && !os(tvOS) && !os(watchOS)
     import ImagePlayground
 #endif
 
@@ -423,7 +423,7 @@ extension ComposerView {
                 .help(Text("Post as", bundle: .module, comment: "Composer action"))
             }
 
-            #if canImport(ImagePlayground) && !os(watchOS)
+            #if canImport(ImagePlayground) && !os(tvOS) && !os(watchOS)
                 if supportsImagePlayground {
                     Button {
                         isShowingImagePlayground = true
@@ -504,7 +504,7 @@ extension ComposerView {
         .composerPicker(isPresented: $isShowingEmojiPicker) {
             EmojiPicker(session: model.session) { insertAtCursor(":\($0.shortcode):") }
         }
-        #if canImport(ImagePlayground) && !os(watchOS)
+        #if canImport(ImagePlayground) && !os(tvOS) && !os(watchOS)
             .imagePlaygroundSheet(
                 isPresented: $isShowingImagePlayground,
                 concepts: model.text.isEmpty ? [] : [.extracted(from: model.text, title: nil)]
