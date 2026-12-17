@@ -50,7 +50,12 @@ struct MockScenarioTests {
         #expect(markers.notifications?.lastReadID == "8989")
         let activities = try await client.decode(
             LossyArray<MastodonNotification>.self, from: Endpoint.notifications.flat(limit: 40))
-        #expect(activities.elements.count == 12)
+        // Twelve about posts, eleven of them above the marker, then the
+        // activities about no post, all below it.
+        #expect(
+            activities.elements.count
+                == 12 + Fixtures.eventNotifications(host: "cloud.example.test").count)
+        #expect(activities.elements.filter { $0.id > "8989" }.count == 11)
         // Other people wrote what was missed; below the marker is as before.
         let home = try await client.decode(
             LossyArray<Status>.self, from: Endpoint.timelines.timeline(.home, limit: 40))

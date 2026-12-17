@@ -1087,30 +1087,33 @@
                     "status": status,
                 ]
             }
-            return posts + eventNotifications(host: host)
+            return posts + eventNotifications(host: host, below: 9000 - statuses.count)
         }
 
         /// One of each activity that is not about a post — a follow request,
         /// the year in review, a moderation warning, lost follows, and an
         /// administrator's sign-up and report — a day older than the post
-        /// activities, so those stay on top.
-        public static func eventNotifications(host: String) -> [[String: Any]] {
+        /// activities, so those stay on top. Their ids count down from just
+        /// below the post activities' (`below`), so the two never share one.
+        public static func eventNotifications(
+            host: String, below: Int = 8991
+        ) -> [[String: Any]] {
             let year = Calendar.current.component(.year, from: Date()) - 1
             let carol = account(id: "4", username: "carol", host: host)
             let mallory = account(id: "3", username: "mallory", host: host)
             let alice = account(id: "1", username: "alice", host: host)
             return [
                 [
-                    "id": "8990", "type": "follow_request",
+                    "id": String(below - 1), "type": "follow_request",
                     "created_at": "2026-09-19T18:00:00.000Z", "account": carol,
                 ],
                 [
-                    "id": "8989", "type": "annual_report",
+                    "id": String(below - 2), "type": "annual_report",
                     "created_at": "2026-09-19T17:00:00.000Z", "account": alice,
                     "annual_report": ["year": year],
                 ],
                 [
-                    "id": "8988", "type": "moderation_warning",
+                    "id": String(below - 3), "type": "moderation_warning",
                     "created_at": "2026-09-19T16:00:00.000Z", "account": alice,
                     "moderation_warning": [
                         "id": "77", "action": "mark_statuses_as_sensitive",
@@ -1120,7 +1123,7 @@
                     ],
                 ],
                 [
-                    "id": "8987", "type": "severed_relationships",
+                    "id": String(below - 4), "type": "severed_relationships",
                     "created_at": "2026-09-19T15:00:00.000Z", "account": alice,
                     "event": [
                         "id": "12", "type": "domain_block", "purged": false,
@@ -1129,11 +1132,11 @@
                     ],
                 ],
                 [
-                    "id": "8986", "type": "admin.sign_up",
+                    "id": String(below - 5), "type": "admin.sign_up",
                     "created_at": "2026-09-19T14:00:00.000Z", "account": carol,
                 ],
                 [
-                    "id": "8985", "type": "admin.report",
+                    "id": String(below - 6), "type": "admin.report",
                     "created_at": "2026-09-19T13:00:00.000Z", "account": alice,
                     "report": [
                         "id": "1", "action_taken": false, "category": "spam",
@@ -1168,7 +1171,9 @@
                 ]
             }
             // The same events as the flat list, as groups of one.
-            let events: [[String: Any]] = eventNotifications(host: host).map { event in
+            let events: [[String: Any]] = eventNotifications(
+                host: host, below: 9000 - statuses.count
+            ).map { event in
                 let id = event["id"] as? String ?? ""
                 var group: [String: Any] = [
                     "group_key": "ungrouped-\(id)", "notifications_count": 1,
