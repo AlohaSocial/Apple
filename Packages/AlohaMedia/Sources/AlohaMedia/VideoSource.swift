@@ -131,10 +131,41 @@ public struct PlaybackPolicy: Sendable, Hashable {
         return 3
     }
 
-    /// Set on the player item so a cellular connection plays a smaller rung
-    /// rather than nothing at all.
-    public var preferredPeakBitRateForExpensiveNetworks: Double {
-        isExpensiveNetwork ? 2_000_000 : 0
+    /// The cap AVFoundation applies by itself whenever the path is expensive
+    /// (cellular, a personal hotspot), through the item's
+    /// `preferredPeakBitRateForExpensiveNetworks`: the same video plays at a
+    /// smaller rung rather than not at all. Set on every item, whatever the
+    /// path is now, so a walk out of Wi-Fi range mid-video is covered too.
+    public static let expensiveNetworkPeakBitRate: Double = 2_000_000
+
+    /// The cap under Low Data Mode, which AVFoundation does not apply on its
+    /// own. Low enough for a 480p rung of a ladder; a progressive file has a
+    /// single bitrate and is unaffected.
+    public static let constrainedNetworkPeakBitRate: Double = 800_000
+
+    /// What to put in the item's `preferredPeakBitRate`; 0 leaves the choice
+    /// to the player's own adaptive logic. Only Low Data Mode sets one here:
+    /// an expensive path is the job of `expensiveNetworkPeakBitRate`, which
+    /// lifts again by itself when the path does.
+    public var preferredPeakBitRate: Double {
+        isConstrainedNetwork ? Self.constrainedNetworkPeakBitRate : 0
+    }
+
+    /// Seconds of video to buffer ahead; 0 is the player's own choice, which
+    /// on a fast network can be minutes of a video nobody finishes. Low Data
+    /// Mode keeps it short.
+    public var preferredForwardBufferDuration: Double {
+        isConstrainedNetwork ? 10 : 0
+    }
+
+    /// How many timeline rows ahead images are fetched before they scroll
+    /// into view. Ten keeps the next screenful ready on Wi-Fi; a data plan or
+    /// Low Power Mode gets half that, and Low Data Mode only what the next
+    /// flick is likely to reveal (docs/05 §3).
+    public func timelinePrefetchDistance() -> Int {
+        if isConstrainedNetwork { return 3 }
+        if isExpensiveNetwork || isLowPowerMode { return 5 }
+        return 10
     }
 
     public static let maximumLivePlayers = 3

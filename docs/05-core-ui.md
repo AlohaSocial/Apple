@@ -47,7 +47,8 @@ regular wide but compact tall, and keeps the tab bar.
 - *Account menu*: My profile, Follow requests, Liked posts, Bookmarks, Archived
   posts, Statistics, Blocking, Settings, and the other accounts to switch to.
   For you's own settings — what the server has learned, and the learning
-  switches — are in Settings → Home feed, as the web app's Settings → Reading.
+  switches — are in Settings → Feeds → Reading, as the web app's Settings →
+  Reading.
   What For you learns from reading — how long a post stays on screen,
   which are scrolled past, which are opened — is collected and sent
   (`POST /api/v1/interests/signals`) only while the server says it learns
@@ -120,7 +121,8 @@ it. Reduce Transparency is the system's to apply to all of it.
 
 Every animation respects `accessibilityReduceMotion`, which replaces slides and
 scales with cross-fades and disables the Shorts auto-advance animation. Haptics
-respect the system setting and have a separate app toggle.
+follow the app's own Vibrate switch only: Reduce Motion is about what moves on
+screen, and the system does not tie haptics to it either.
 
 **The action signatures.** Favouriting bounces the heart and throws a ring and
 a fan of small hearts; boosting turns the arrows once round; bookmarking
@@ -461,6 +463,14 @@ than what it does.
 
 Grouped, searchable (on platforms with settings search).
 
+On iPhone, iPad and Vision Pro, Settings opens with the accounts and seven
+rows — **Your account, Appearance, Feeds, Posting, Notifications, Content,
+About** — each a page of the sections below that belong together
+(`SettingsGroup`). The Mac's Settings window lists the same sections down its
+sidebar, grouped the same way and in the same order, so a setting is in the
+same place on every device. A search on the root shows every section it finds,
+in place, whichever page it lives on.
+
 - **Accounts** — list, add, reorder, sign out, per-account settings.
 - **Appearance** — theme, app icon, text size offset, line spacing, serif body,
   avatar shape (circle/rounded square), compact/comfortable/spacious density,
@@ -487,9 +497,13 @@ Grouped, searchable (on platforms with settings search).
   rather than left out, because the server leaves what it is not told about
   alone. Saving refreshes the local store too, so a new filter takes effect over
   cached content immediately.
-- **Sound & touch** — a tick on a like, a breath of air on a post, a two-note
-  chime for a direct message, and a tap in the hand. Device-local, never sent to
-  the server. Sound is off until it is turned on; touch follows Reduce Motion.
+- **Sound & touch** — a tick on a like, a breath of air when a post goes out
+  (the composer, a quick reply, or the offline queue draining), a chime when a
+  direct message arrives while the app is in front, and a tap in the hand — on
+  the Mac, the system's named sounds and the Force Touch trackpad. Device-local,
+  never sent to the server. Sound is off until it is turned on; touch answers
+  to its own switch only. With sounds on, a foreground direct-message alert
+  leaves its sound to the app's chime, so it does not ring twice.
 - **Moderation** — the moderator's screens, where the account is an
   administrator of the Nextcloud. See
   [11-safety-privacy-appstore.md](11-safety-privacy-appstore.md) §7.
@@ -538,7 +552,10 @@ Every list has three non-default states and each is designed, not a spinner:
 ## 11. First launch
 
 Before any account, the window is the sign-in screen: one field, one
-Continue, then the server's own web login (docs/03 §8). Continuing is also
+Continue, then the server's own web login (docs/03 §8). Under it, small and
+muted, "What's a server?" explains, and "Don't have an account yet?" opens a
+short sheet: find a server in the Aloha Directory (directory.aloha.social)
+first, or a Mastodon server (joinmastodon.org/servers). Continuing is also
 the agreement to the community rules (docs/11 §1.5), and every feed the
 server supports starts on. There are no intro pages, terms sheet or feed
 choice in front of it.
@@ -566,6 +583,31 @@ Rules the tour keeps:
   and the pages scroll rather than truncate; Reduce Motion turns the page
   transition into a cut; every control in a mockup is a labelled button or
   switch.
+
+**Getting started.** A new account lands on an empty Home. Once per account,
+when it follows two people or fewer (`verify_credentials`'s
+`following_count`), Home opens a short flow over itself (`GettingStartedView`,
+`Route.gettingStarted`). Each step is left out where the server cannot take
+it, so a plain Mastodon gets what it can do and no dead ends:
+
+1. **What are you into?** Trending hashtags as chips that follow and unfollow
+   the tag (`/api/v1/trends/tags`, `/api/v1/tags/:name/follow`).
+2. **People to follow.** The server's suggestions (`/api/v2/suggestions`) as
+   follow rows (`FollowableAccountRow`, with the follow settling as everywhere
+   else), and on Aloha Social its starter packs, each opening the pack's own
+   screen.
+3. **Bring your people.** On Aloha Social only: the move-in tools
+   (`MigrationView` — another account, Instagram) and, where Bluesky is set
+   up, its follow-from.
+
+A server with none of these gets one page pointing at Discover. **Skip** is a
+small button in the bar on every step; Back, "Step n of m" and Continue/Done
+sit at the foot. Shown, finished, skipped, or found not needed (the account
+already follows people), the decision is remembered per account and Home stops
+asking; a failed request decides nothing. The empty Home keeps a quiet "Get
+started" link under "Find people to follow". The mock's seeded accounts are
+marked as decided; `-AlohaMockFirstRun` leaves it open and makes the mock's
+account follow nobody.
 
 ## 12. Break reminder
 

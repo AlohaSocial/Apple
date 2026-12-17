@@ -36,9 +36,9 @@ struct MigrationImportsSection: View {
             if !shown.isEmpty || errorMessage != nil {
                 Section {
                     if let errorMessage {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(palette.destructive)
+                        AlohaErrorStrip(message: errorMessage) {
+                            Task { await poll() }
+                        }
                     }
                     ForEach(shown) { job in
                         row(job)

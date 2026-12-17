@@ -17,6 +17,7 @@ struct EmojiPicker: View {
     @State private var query = ""
     @State private var emoji: [CustomEmoji] = []
     @State private var isLoading = true
+    @State private var errorMessage: String?
 
     private let columns = [GridItem(.adaptive(minimum: 52), spacing: AlohaMetrics.space2)]
 
@@ -38,6 +39,12 @@ struct EmojiPicker: View {
             ScrollView {
                 if isLoading {
                     ProgressView().padding(.top, AlohaMetrics.space5)
+                } else if let errorMessage, emoji.isEmpty {
+                    // A failed load is not "this server hasn't published any".
+                    AlohaErrorStrip(message: errorMessage, style: .placeholder) {
+                        Task { await load() }
+                    }
+                    .padding(.top, AlohaMetrics.space5)
                 } else if emoji.isEmpty {
                     ContentUnavailableView {
                         Text("No custom emoji", bundle: .module, comment: "Emoji picker empty")
@@ -107,8 +114,15 @@ struct EmojiPicker: View {
     private func load() async {
         isLoading = true
         defer { isLoading = false }
-        emoji =
-            (try? await session.client.decode(
-                LossyArray<CustomEmoji>.self, from: Endpoint.instance.customEmojis))?.elements ?? []
+        do {
+            emoji = try await session.client.decode(
+                LossyArray<CustomEmoji>.self, from: Endpoint.instance.customEmojis
+            ).elements
+            errorMessage = nil
+        } catch {
+            guard let message = LoadFailure.message(for: error) else { return }
+            await session.handle(error)
+            errorMessage = message
+        }
     }
 }

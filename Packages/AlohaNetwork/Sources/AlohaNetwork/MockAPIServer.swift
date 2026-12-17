@@ -51,18 +51,64 @@
         private(set) public var requestLog: [(method: String, path: String)] = []
         var statusFixtures: [[String: Any]]
 
+        /// Situations a tour can ask the server to be in, beyond its shape.
+        public struct Scenario: OptionSet, Sendable, Hashable {
+            public let rawValue: Int
+            public init(rawValue: Int) { self.rawValue = rawValue }
+
+            /// The signed-in account follows nobody yet, so the getting
+            /// started flow offers itself (docs/05 §11).
+            public static let newAccount = Scenario(rawValue: 1 << 0)
+            /// The reader has been away: the home marker sits well down the
+            /// timeline and a dozen activities wait above the notifications
+            /// marker, so "Catch me up" is offered (docs/10 §5).
+            public static let awayForAWhile = Scenario(rawValue: 1 << 1)
+        }
+
+        public let scenario: Scenario
+        /// The home marker where a scenario sets one. Without a scenario the
+        /// server keeps none, as before, so no tour finds a divider it did
+        /// not ask for.
+        private var homeMarker: String?
+        /// How many activities the notification routes list.
+        private let activityCount: Int
+
         public init(
             configuration: Configuration,
             host: String = "cloud.example.test",
             scheme: String = "https",
-            statusCount: Int = 20
+            statusCount: Int = 20,
+            scenario: Scenario = []
         ) {
             self.configuration = configuration
             self.host = host
             self.scheme = scheme
+            self.scenario = scenario
             // With the host, not without: a fixture that carries the default
             // domain points every media URL at a name that does not resolve.
             self.statusFixtures = (0..<statusCount).map { Fixtures.status(index: $0, host: host) }
+            if scenario.contains(.awayForAWhile) {
+                // Twenty-four posts above the marker, eleven activities above
+                // theirs (`Fixtures.status` counts ids down from 1000, the
+                // activities from 9000).
+                let unread = min(24, max(0, statusCount - 1))
+                homeMarker = String(1000 - unread)
+                activityCount = 12
+                notificationsMarker = String(9000 - 11)
+                // The fixtures are mostly the signed-in account's own posts,
+                // which nobody needs caught up on; while away, other people
+                // wrote them.
+                let people = ["carol", "dave", "erin"]
+                for index in 0..<unread
+                where (statusFixtures[index]["account"] as? [String: Any])?["id"] as? String == "1"
+                {
+                    let name = people[index % people.count]
+                    statusFixtures[index]["account"] = Fixtures.account(
+                        id: String(3 + index % people.count), username: name, host: host)
+                }
+            } else {
+                activityCount = 3
+            }
         }
 
         public var loggedPaths: [String] { requestLog.map(\.path) }
@@ -368,9 +414,17 @@
                 let accounts = [("1", "alice"), ("2", "bob")]
                     .filter { q.isEmpty || $0.1.contains(q) }
                     .map { Fixtures.account(id: $0.0, username: $0.1, host: host) }
-                let statuses = statusFixtures.prefix(6).filter {
-                    (($0["content"] as? String) ?? "").lowercased().contains(q)
+                // A post's own address finds it too, the way `resolve=true`
+                // looks a post up from another account's server.
+                let byAddress = statusFixtures.filter { status in
+                    [status["uri"], status["url"]].contains { ($0 as? String)?.lowercased() == q }
                 }
+                let statuses =
+                    byAddress.isEmpty
+                    ? Array(
+                        statusFixtures.prefix(6).filter {
+                            (($0["content"] as? String) ?? "").lowercased().contains(q)
+                        }) : Array(byAddress.prefix(1))
                 let tags = ["nextcloud", "fediverse", "photography"].filter { $0.contains(q) }
                 var json: [String: Any] = [
                     "accounts": accounts, "statuses": Array(statuses),
@@ -482,22 +536,28 @@
                 return respond(url: url, status: 200, body: "[]")
 
             case "api/v1/markers":
-                if method == "POST", let id = formFields(body)["notifications[last_read_id]"] {
+                let fields = method == "POST" ? formFields(body) : [:]
+                if let id = fields["notifications[last_read_id]"] {
                     if notificationsMarker.map({ Self.isNewer(id, than: $0) }) ?? true {
                         notificationsMarker = id
                     }
                 }
-                guard let notificationsMarker else {
-                    return respond(url: url, status: 200, body: "{}")
+                if let id = fields["home[last_read_id]"], let current = homeMarker,
+                    Self.isNewer(id, than: current)
+                {
+                    homeMarker = id
                 }
-                return respond(
-                    url: url, status: 200,
-                    json: [
-                        "notifications": [
-                            "last_read_id": notificationsMarker, "version": 1,
-                            "updated_at": "2026-09-20T12:00:00.000Z",
-                        ]
-                    ])
+                var markers: [String: Any] = [:]
+                for (timeline, marker) in [
+                    ("notifications", notificationsMarker), ("home", homeMarker),
+                ] {
+                    guard let marker else { continue }
+                    markers[timeline] = [
+                        "last_read_id": marker, "version": 1,
+                        "updated_at": "2026-09-20T12:00:00.000Z",
+                    ]
+                }
+                return respond(url: url, status: 200, json: markers)
 
             case let route where route.hasPrefix("api/v1/polls/"):
                 var poll = Fixtures.poll()
@@ -555,10 +615,9 @@
                 return respond(url: url, status: 200, body: "{}")
 
             case "api/v1/accounts/verify_credentials":
-                return respond(
-                    url: url, status: 200,
-                    json: Fixtures.account(
-                        id: "1", username: "alice", host: host))
+                var account = Fixtures.account(id: "1", username: "alice", host: host)
+                if scenario.contains(.newAccount) { account["following_count"] = 0 }
+                return respond(url: url, status: 200, json: account)
 
             case "api/v1/apps/verify_credentials":
                 return respond(
@@ -620,7 +679,7 @@
                     return respond(
                         url: url, status: 200,
                         json: Fixtures.groupedNotifications(
-                            statuses: Array(statusFixtures.prefix(3)), host: host))
+                            statuses: Array(statusFixtures.prefix(activityCount)), host: host))
                 }
                 let body = route == "api/v2/filters" ? "[]" : #"{"for_not_following":"accept"}"#
                 return respond(url: url, status: 200, body: body)
@@ -630,7 +689,7 @@
                 // is how the badge is counted where `unread_count` is missing.
                 let newerThan = query.first { $0.name == "min_id" || $0.name == "since_id" }?.value
                 let page = Fixtures.flatNotifications(
-                    statuses: Array(statusFixtures.prefix(3)), host: host
+                    statuses: Array(statusFixtures.prefix(activityCount)), host: host
                 ).filter { notification in
                     guard let newerThan, let id = notification["id"] as? String else {
                         return true
@@ -748,10 +807,11 @@
                     return answered
                 }
                 let parts = route.dropFirst("api/v1/accounts/".count).split(separator: "/")
-                guard let id = parts.first.map(String.init), ["1", "2"].contains(id) else {
+                // Carol (4) is the follow request in Activities.
+                guard let id = parts.first.map(String.init), ["1", "2", "4"].contains(id) else {
                     return respond(url: url, status: 404, body: #"{"error":"Record not found"}"#)
                 }
-                let username = id == "1" ? "alice" : "bob"
+                let username = ["1": "alice", "2": "bob", "4": "carol"][id] ?? "bob"
                 switch parts.dropFirst().first {
                 case nil:
                     return respond(
@@ -1018,15 +1078,79 @@
             statuses: [[String: Any]], host: String
         ) -> [[String: Any]] {
             let kinds = ["favourite", "reblog", "mention"]
-            return statuses.enumerated().map { offset, status in
+            let posts: [[String: Any]] = statuses.enumerated().map { offset, status in
                 [
                     "id": String(9000 - offset),
                     "type": kinds[offset % kinds.count],
-                    "created_at": "2026-09-20T12:0\(offset):00.000Z",
+                    "created_at": "2026-09-20T12:\(Self.minutes(offset)):00.000Z",
                     "account": account(id: "2", username: "bob", host: host),
                     "status": status,
                 ]
             }
+            return posts + eventNotifications(host: host, below: 9000 - statuses.count)
+        }
+
+        /// One of each activity that is not about a post — a follow request,
+        /// the year in review, a moderation warning, lost follows, and an
+        /// administrator's sign-up and report — a day older than the post
+        /// activities, so those stay on top. Their ids count down from just
+        /// below the post activities' (`below`), so the two never share one.
+        public static func eventNotifications(
+            host: String, below: Int = 8991
+        ) -> [[String: Any]] {
+            let year = Calendar.current.component(.year, from: Date()) - 1
+            let carol = account(id: "4", username: "carol", host: host)
+            let mallory = account(id: "3", username: "mallory", host: host)
+            let alice = account(id: "1", username: "alice", host: host)
+            return [
+                [
+                    "id": String(below - 1), "type": "follow_request",
+                    "created_at": "2026-09-19T18:00:00.000Z", "account": carol,
+                ],
+                [
+                    "id": String(below - 2), "type": "annual_report",
+                    "created_at": "2026-09-19T17:00:00.000Z", "account": alice,
+                    "annual_report": ["year": year],
+                ],
+                [
+                    "id": String(below - 3), "type": "moderation_warning",
+                    "created_at": "2026-09-19T16:00:00.000Z", "account": alice,
+                    "moderation_warning": [
+                        "id": "77", "action": "mark_statuses_as_sensitive",
+                        "text": "Please add a content warning to graphic photos.",
+                        "status_ids": ["1000"], "target_account": alice,
+                        "appeal": NSNull(), "created_at": "2026-09-19T16:00:00.000Z",
+                    ],
+                ],
+                [
+                    "id": String(below - 4), "type": "severed_relationships",
+                    "created_at": "2026-09-19T15:00:00.000Z", "account": alice,
+                    "event": [
+                        "id": "12", "type": "domain_block", "purged": false,
+                        "target_name": "spam.example", "followers_count": 2,
+                        "following_count": 1, "created_at": "2026-09-19T15:00:00.000Z",
+                    ],
+                ],
+                [
+                    "id": String(below - 5), "type": "admin.sign_up",
+                    "created_at": "2026-09-19T14:00:00.000Z", "account": carol,
+                ],
+                [
+                    "id": String(below - 6), "type": "admin.report",
+                    "created_at": "2026-09-19T13:00:00.000Z", "account": alice,
+                    "report": [
+                        "id": "1", "action_taken": false, "category": "spam",
+                        "comment": "Posting the same link under every hashtag.",
+                        "forwarded": false, "created_at": "2026-09-19T13:00:00.000Z",
+                        "status_ids": [], "rule_ids": [], "target_account": mallory,
+                    ],
+                ],
+            ]
+        }
+
+        /// Two digits, so a dozen activities still have valid times.
+        static func minutes(_ offset: Int) -> String {
+            offset < 10 ? "0\(offset)" : String(offset % 60)
         }
 
         public static func groupedNotifications(
@@ -1041,15 +1165,39 @@
                     "most_recent_notification_id": String(9000 - offset),
                     "page_min_id": String(9000 - offset),
                     "page_max_id": String(9000 - offset),
-                    "latest_page_notification_at": "2026-09-20T12:0\(offset):00.000Z",
+                    "latest_page_notification_at": "2026-09-20T12:\(Self.minutes(offset)):00.000Z",
                     "sample_account_ids": ["2"],
                     "status_id": status["id"] as? String ?? "",
                 ]
             }
+            // The same events as the flat list, as groups of one.
+            let events: [[String: Any]] = eventNotifications(
+                host: host, below: 9000 - statuses.count
+            ).map { event in
+                let id = event["id"] as? String ?? ""
+                var group: [String: Any] = [
+                    "group_key": "ungrouped-\(id)", "notifications_count": 1,
+                    "type": event["type"] ?? "", "most_recent_notification_id": id,
+                    "page_min_id": id, "page_max_id": id,
+                    "latest_page_notification_at": event["created_at"] ?? "",
+                    "sample_account_ids": [
+                        (event["account"] as? [String: Any])?["id"] as? String ?? ""
+                    ],
+                    "status_id": NSNull(),
+                ]
+                for key in ["annual_report", "moderation_warning", "event", "report"] {
+                    if let value = event[key] { group[key] = value }
+                }
+                return group
+            }
             return [
-                "accounts": [account(id: "2", username: "bob", host: host)],
+                "accounts": [
+                    account(id: "1", username: "alice", host: host),
+                    account(id: "2", username: "bob", host: host),
+                    account(id: "4", username: "carol", host: host),
+                ],
                 "statuses": statuses,
-                "notification_groups": groups,
+                "notification_groups": groups + events,
             ]
         }
 

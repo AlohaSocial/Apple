@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+import AlohaIntelligence
 import AlohaModels
 import AlohaNetwork
 import AlohaStore
@@ -72,11 +73,40 @@ import Foundation
             CommandLine.arguments.contains("-AlohaMockFailing")
         }
 
+        /// The seeded account follows nobody, so the getting started flow
+        /// offers itself once, as it would to a new account (docs/05 §11).
+        /// Without it the seeded accounts are past it, and no tour meets it.
+        public static var isFirstRun: Bool {
+            CommandLine.arguments.contains("-AlohaMockFirstRun")
+        }
+
+        /// The reader has been away: the home and notifications markers sit
+        /// well below the newest, and the on-device model is the mock one,
+        /// so "Catch me up" is offered on Home and Activities (docs/10 §5).
+        public static var isAway: Bool {
+            CommandLine.arguments.contains("-AlohaMockCatchUp")
+        }
+
+        /// The fixed on-device model (`MockIntelligence`), so the
+        /// Intelligence features can be seen on a simulator without Apple
+        /// Intelligence. Implied by `-AlohaMockCatchUp`.
+        public static var usesMockIntelligence: Bool {
+            isAway || CommandLine.arguments.contains("-AlohaMockIntelligence")
+        }
+
         public static func makeTransport() -> any HTTPTransport {
             startMediaServerIfNeeded()
+            var scenario: MockAPIServer.Scenario = []
+            if isFirstRun { scenario.insert(.newAccount) }
+            if isAway { scenario.insert(.awayForAWhile) }
             return MockAPIServer(
                 configuration: isFailing ? .timelinesUnavailable : .nextcloudSocialWithRewrite,
-                host: activeHost, scheme: activeScheme, statusCount: 40)
+                host: activeHost, scheme: activeScheme, statusCount: 40, scenario: scenario)
+        }
+
+        /// The device's own model, unless a tour asked for the mock one.
+        public static func makeIntelligence() -> any IntelligenceProviding {
+            usesMockIntelligence ? MockIntelligence() : OnDeviceIntelligence()
         }
 
         /// Seeds one signed-in account so the shell lands on Home.
@@ -107,6 +137,7 @@ import Foundation
                     $0.enabledModes = FeedMode.defaultEnabled
                     $0.showPopularityCounts = MockAPIServer.showsCountsByDefault
                 }
+                settleGettingStarted(for: session)
             }
             guard environment.sessions.isEmpty else { return }
 
@@ -144,6 +175,7 @@ import Foundation
                     await session.updateSettings {
                         $0.showPopularityCounts = MockAPIServer.showsCountsByDefault
                     }
+                    settleGettingStarted(for: session)
                 } catch {
                     // Loud on purpose: a silent seed failure looked like a
                     // working app that happened to have no account.
@@ -154,6 +186,16 @@ import Foundation
             if let first = environment.sessions.first {
                 environment.setActiveAccount(first.id)
             }
+        }
+
+        /// The seeded accounts follow people, and the flow would not offer
+        /// itself to them anyway; recording it as done also spares every
+        /// tour the profile request that decides it. `-AlohaMockFirstRun`
+        /// leaves it to be decided, against an account that follows nobody.
+        @MainActor
+        private static func settleGettingStarted(for session: AccountSession) {
+            guard !isFirstRun else { return }
+            GettingStarted.markSettled(accountID: session.id)
         }
     }
 #endif

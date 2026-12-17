@@ -51,6 +51,7 @@
 		EEWL02000000000000EE /* AlohaNetwork in Frameworks */ = {isa = PBXBuildFile; productRef = AA200200000000000000AA /* AlohaNetwork */; };
 		EEWZ00000000000000EE /* AlohaWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = EEWP00000000000000EE /* AlohaWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		FFMZ00000000000000FF /* AlohaShareExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = BBSP000000000000000BB /* AlohaShareExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		FFNZ00000000000000FF /* AlohaNotificationService.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = DDNP00000000000000DD /* AlohaNotificationService.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		GGTL000000000000000GG /* AlohaModels in Frameworks */ = {isa = PBXBuildFile; productRef = AA200000000000000000AA /* AlohaModels */; };
 		GGTL020000000000000GG /* AlohaNetwork in Frameworks */ = {isa = PBXBuildFile; productRef = AA200200000000000000AA /* AlohaNetwork */; };
 		GGTL030000000000000GG /* AlohaStore in Frameworks */ = {isa = PBXBuildFile; productRef = AA200300000000000000AA /* AlohaStore */; };
@@ -107,6 +108,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = BBST000000000000000BB;
 			remoteInfo = AlohaShareExtension;
+		};
+		FFNY00000000000000FF /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 56A4A90A306020030052D930 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = DDNT00000000000000DD;
+			remoteInfo = AlohaNotificationService;
 		};
 		GGTY00000000000000GG /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -177,6 +185,7 @@
 			files = (
 				MACWZ0000000000000MA /* AlohaWidgets.appex in Embed Foundation Extensions */,
 				FFMZ00000000000000FF /* AlohaShareExtension.appex in Embed Foundation Extensions */,
+				FFNZ00000000000000FF /* AlohaNotificationService.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 		};
@@ -634,6 +643,7 @@
 			dependencies = (
 				MACWX0000000000000MA /* PBXTargetDependency */,
 				FFMX00000000000000FF /* PBXTargetDependency */,
+				FFNX00000000000000FF /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				MACG00000000000000MA /* AlohaSocialMac */,
@@ -851,6 +861,11 @@
 			isa = PBXTargetDependency;
 			target = BBST000000000000000BB /* AlohaShareExtension */;
 			targetProxy = FFMY00000000000000FF /* PBXContainerItemProxy */;
+		};
+		FFNX00000000000000FF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = DDNT00000000000000DD /* AlohaNotificationService */;
+			targetProxy = FFNY00000000000000FF /* PBXContainerItemProxy */;
 		};
 		GGTX00000000000000GG /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -1333,19 +1348,21 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "Supporting/AlohaNotificationService$(ALOHA_ENTITLEMENTS_SUFFIX).entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Supporting/AlohaNotificationServiceMac$(ALOHA_ENTITLEMENTS_SUFFIX).entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Supporting/AlohaNotificationService-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Aloha Social";
 				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(ALOHA_APP_BUNDLE_IDENTIFIER).notificationservice";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
 				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
@@ -1357,19 +1374,21 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = "Supporting/AlohaNotificationService$(ALOHA_ENTITLEMENTS_SUFFIX).entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = "Supporting/AlohaNotificationServiceMac$(ALOHA_ENTITLEMENTS_SUFFIX).entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "Supporting/AlohaNotificationService-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = "Aloha Social";
 				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MACOSX_DEPLOYMENT_TARGET = 27.0;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "$(ALOHA_APP_BUNDLE_IDENTIFIER).notificationservice";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
 				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;

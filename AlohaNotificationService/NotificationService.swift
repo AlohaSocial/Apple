@@ -237,7 +237,13 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
                     resolved.body = decoded.body
                     resolved.statusID = decoded.statusID
                     resolved.isDirect = decoded.isDirect
-                    if resolved.title.isEmpty { resolved.title = decoded.title }
+                    // Nextcloud's own sentence wins; without one, the
+                    // kinds that are not about a post get the app's
+                    // sentence rather than only a name.
+                    if resolved.title.isEmpty {
+                        resolved.title =
+                            decoded.summary(for: found.type, who: decoded.title) ?? decoded.title
+                    }
                     // A post a hide filter covers is left out of the list, so
                     // nothing is shown: an alert with no title and no body is
                     // not presented, as with a withdrawal.

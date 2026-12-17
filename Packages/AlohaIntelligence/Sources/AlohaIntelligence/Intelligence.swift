@@ -52,6 +52,17 @@ public protocol IntelligenceProviding: Sendable {
     func rewrite(_ text: String, style: RewriteStyle, maximumCharacters: Int) async throws -> String
     func describeImage(_ imageData: Data) async throws -> String
     func summarise(_ passages: [String]) async throws -> String
+    /// A few short points about what was missed — Home since the marker, or
+    /// the activities since the notifications marker — each pointing at the
+    /// items it is about (docs/10 §5).
+    func catchUp(_ items: [CatchUpItem], kind: CatchUpKind) async throws -> CatchUpDigest
+}
+
+extension IntelligenceProviding {
+    /// Unavailable unless a provider says otherwise.
+    public func catchUp(_ items: [CatchUpItem], kind: CatchUpKind) async throws -> CatchUpDigest {
+        throw IntelligenceError.unavailable
+    }
 }
 
 public enum RewriteStyle: String, Sendable, CaseIterable, Identifiable {
@@ -301,6 +312,34 @@ public struct OnDeviceIntelligence: IntelligenceProviding {
                 })
             do {
                 return try await summariser.summarise(passages)
+            } catch {
+                throw IntelligenceError.classify(error)
+            }
+        #else
+            throw IntelligenceError.unavailable
+        #endif
+    }
+
+    /// The same measuring and packing as a thread summary, with the items
+    /// numbered so each point can link back to them (docs/10 §5).
+    public func catchUp(_ items: [CatchUpItem], kind: CatchUpKind) async throws -> CatchUpDigest {
+        guard availability.isAvailable else { throw IntelligenceError.unavailable }
+        #if canImport(FoundationModels)
+            let model = SystemLanguageModel.default
+            let measure: @Sendable (String) async throws -> Int = { text in
+                (try? await model.tokenCount(for: text))
+                    ?? ThreadSummariser.estimatedTokens(text)
+            }
+            let instructionsCost = try await measure(CatchUpSummariser.instructions(for: kind))
+            let summariser = CatchUpSummariser(
+                budget: ThreadSummariser.budget(
+                    contextSize: model.contextSize, instructionsCost: instructionsCost),
+                measure: measure,
+                respond: { instructions, prompt in
+                    try await Self.generate(instructions: instructions, prompt: prompt)
+                })
+            do {
+                return try await summariser.digest(items, kind: kind)
             } catch {
                 throw IntelligenceError.classify(error)
             }

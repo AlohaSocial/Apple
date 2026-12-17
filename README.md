@@ -6,77 +6,87 @@ watchOS 27 / tvOS 27 and nothing older.
 
 Aloha Social speaks the Mastodon client API, so it works with Mastodon,
 GoToSocial, Akkoma and anything else that serves that protocol. Its primary
-target is [Nextcloud](https://nextcloud.com), and it goes
-further there: photo, video, short-video, news and story experiences built on
-the extensions that server publishes alongside the Mastodon surface.
+target is the [Aloha Social server](https://github.com/AlohaSocial/social) on
+[Nextcloud](https://nextcloud.com), and it goes further there: photo, video,
+short-video, audio, news and story experiences, Bluesky and Eurosky through the
+AT Protocol bridge, and Nextcloud Files and Talk, built on the extensions that
+server publishes alongside the Mastodon surface. Every extension sits behind a
+capability check, so the app stays fully usable on a plain Mastodon server.
 
 Text posts. Photos, the way Pixelfed does them. Long video, the way PeerTube
 does it. Short vertical video, the way Loops does it. Audio. One app, one
 account list, six platforms.
 
 Six platforms, but not six identical apps, and deliberately so
-([docs/00 §3](docs/00-overview.md)): iPhone, iPad, Mac and Vision Pro get the
-full feature set. **Apple Watch is a companion** — home timeline,
-notifications, quick actions, short replies; it never authenticates on its own.
-**Apple TV is video only** — Video and Shorts modes, and no composer.
+([docs/00 §3](docs/00-overview.md)):
 
-**Status: implemented, pre-release.** All nine phases of
-[docs/13](docs/13-implementation-plan.md) are built: ~57,000 lines of Swift in
-eight local packages, 294 package tests plus 62 UI tests, and every platform
-target building in Release with warnings as errors. Everything below `docs/` is
-the contract the implementation satisfies, and
+| Platform | What it is |
+|---|---|
+| iPhone, iPad | The full app. Tabs on iPhone, a sidebar on iPad, iPhone Duo aware. |
+| Mac | A native Mac app: sidebar, menus and keyboard shortcuts, several windows, a menu bar extra, its own Settings window. |
+| Apple Vision Pro | The full app, plus media in their own windows and spatial photos. |
+| Apple Watch | A companion: home timeline, notifications, quick actions, short replies, complications. It never signs in on its own; the phone hands over the account. |
+| Apple TV | Video only: Video and Shorts shelves, search, and a Top Shelf. No composer. Signs in with a QR code. |
+
+## What is in it
+
+**Reading.** Home, Local, Federated, lists, hashtags, links and trends, with
+your place kept across devices through the server's read markers and a
+"You're caught up" divider. Threads, quote posts, polls, edit history,
+translation (on the server or on the device), content warnings and filters.
+Counts of likes, boosts and followers stay hidden until you switch them on.
+
+**Media modes.** Photos as a feed or a grid, long video with a watch page,
+Shorts, an audio player with a queue, lock-screen controls, playback speed and
+a sleep timer, a reader for news and long posts, and stories with their own
+camera. Watch Together uses SharePlay. Low Data Mode and cellular lower the
+video bit rate and the image prefetch.
+
+**Posting.** One composer for text, photos (with filters, focal point and alt
+text, including "Describe all" on the device), video with trimming, polls,
+threads, scheduled posts, drafts that sync through Nextcloud Files, custom
+emoji, GIFs, places and the song that is playing. Pick which of your accounts
+posts, in the app and in the share extension.
+
+**People and safety.** Profiles, follow requests (accept or reject right in
+Notifications), lists, muted and blocked accounts, filtered notifications,
+reports, and a moderation view for admins.
+
+**On-device intelligence.** Thread summaries and "Catch me up" for the posts
+you missed, alt-text suggestions and rewriting help, all with Apple's
+Foundation Models on the device. Nothing is ranked: timelines stay in order.
+
+**Getting started.** One sign-in screen, a short way to find a server if you
+have no account yet, and a skippable first run that helps a new account find
+people through interests, suggestions and starter packs.
+
+**Aloha Social server extras.** Memories, "Your year", statistics, stories,
+channels, collections, Nextcloud Files browsing and saving, Talk calls, account
+backup and migration from other networks, and the Bluesky / Eurosky bridge.
+
+**Well-being.** A gentle "Time for a break?" reminder after a stretch of
+scrolling, with the time set per account (or off).
+
+**System integration.** Widgets (unread, mentions, messages, latest posts,
+photo frame, quick compose), Control Center controls, Live Activities for
+uploads, poll endings and scheduled posts, Shortcuts and Siri through App
+Intents, Spotlight, Handoff, a Focus filter, push notifications with reply and
+quick actions on iPhone, iPad and Mac, and the share extension.
+
+## Status
+
+**1.0 in TestFlight.** Builds for iOS (with watchOS), macOS (universal
+purchase with iOS), visionOS and tvOS are being tested through TestFlight and
+run against real Aloha Social and Mastodon servers.
+
+About 145,000 lines of Swift, 108,000 of them in eight local packages, with
+about 1,440 package tests and 83 UI tests. Every platform target
+builds in Release with warnings as errors, and CI runs on every pull request:
+the package tests on macOS and on an iOS simulator, a build for each platform,
+the UI screen tours, strict swift-format and a licence check.
+
+Everything below `docs/` is the contract the implementation satisfies, and
 [docs/14 §6](docs/14-open-questions.md) records where it deliberately differs.
-
-What it has **not** had is a real server. Every Nextcloud-specific route is
-exercised against `MockAPIServer`, which was written from the same
-specification — so it agrees with this client by construction. The open
-questions in [docs/14 §3](docs/14-open-questions.md) are the ones a running
-instance has to answer before 1.0.
-
-## Recent additions (PR #6)
-
-This follow-up PR (draft) adds the following features and fixes on top of the
-base PR (#1):
-
-- **Video privacy fix**: Federated videos whose `url` still points at the
-  origin server are never handed to the player; the proxied playlist route is
-  used instead (docs/06 §3).
-- **Timeline race fix**: A confirmed like/boost can no longer be reverted by a
-  stale page fetch; confirmations are timestamped and take precedence over the
-  page's older copy.
-- **Private-network server support**: Typed `http://192.168.x.x:8080` addresses
-  keep their port and scheme through sign-in, re-probe, NodeInfo, and "open in
-  browser" links. ATS blanket exception documented (docs/11 §5).
-- **Notification policy screen**: Five `for_*` pickers (Accept/Filter/Drop)
-  with a link to the filtered-notifications inbox; reachable from Settings
-  and the Notifications screen.
-- **Conversation mute**: "Mute conversation" / "Unmute conversation" in the
-  post menu, in the in-app notification row context menu, and as a push
-  notification action for mentions and replies.
-- **"Show numbers" switch**: Hides reply/boost/favourite counts on posts,
-  follower/post counts on profiles, "and N others" in grouped notifications,
-  story view counts, and year-in-review follower figures.
-- **"You're caught up" divider**: Home timeline and Notifications show a
-  divider at the server-side marker; scrolling past it advances the marker
-  (docs/08 §7).
-- **Notification digests**: Per-account delivery mode "As they arrive" /
-  "In a digest" (1–4 hours); quiet hours UI; DMs and mentions from followed
-  accounts always break through; LocalNotifier schedules at digest times
-  with `UNCalendarNotificationTrigger`.
-- **Repository links corrected**: All self-references now point at
-  `AlohaSocial/Apple` and `AlohaSocial/social`; OAuth website and User-Agent
-  updated.
-- **ATS exception on tvOS/watchOS**: Dedicated Info.plist files with the
-  blanket exception so the new HTTP private-network sign-in works on all
-  platforms.
-- **App Group safe defaults**: Each target opts in through its Info.plist,
-  and keychain sharing is gated independently, so a build without the
-  entitlements works alone. The group is on for every shipped target again —
-  see `Supporting/README.md`.
-- **OAuth origin comparison hardened**: Case-insensitive, default-port-aware,
-  discarded endpoints logged.
-- **OAuth/http scheme persistence**: Re-probe, NodeInfo, Nextcloud connect,
-  and "open in browser" all read the scheme/port from the stored API base.
 
 ## Building
 
@@ -85,9 +95,25 @@ platform is pinned to the 27 line. Open `AlohaSocial.xcodeproj`, set a signing
 team, and run. There are no dependencies to fetch — the eight packages are
 `path:` siblings and there is no third-party code.
 
+| Scheme | Builds |
+|---|---|
+| `AlohaSocial` | iPhone and iPad, with the watch app, widgets, and the share and notification extensions; visionOS with `-destination 'generic/platform=visionOS'` |
+| `AlohaSocialMac` | The Mac app (product name `Aloha Social.app`) |
+| `AlohaSocialWatch` | The watch app on its own |
+| `AlohaSocialTV` | The Apple TV app and its Top Shelf |
+
 `-AlohaMockServer` as a launch argument boots straight into a populated
 timeline against the in-process mock, skipping OAuth. It is how the screen
-tours run, and the fastest way to see the app without an account.
+tours run, and the fastest way to see the app without an account. Add
+`-AlohaMockFirstRun` to see the first run of a new account, or
+`-AlohaMockCatchUp` to come back to unread posts and activities with
+"Catch me up" on offer.
+
+Before a pull request, run what CI runs: `swift test` in each package under
+`Packages/`, `xcrun swift-format lint --strict --configuration .swift-format`
+on the Swift files you changed, and `python3 tools/check-localisation.py`.
+[CONTRIBUTING.md](CONTRIBUTING.md) has the commit rules and how translations
+work (Transifex).
 
 ## Reading order
 
@@ -101,13 +127,15 @@ tours run, and the fastest way to see the app without an account.
 | [docs/05-core-ui.md](docs/05-core-ui.md) | Timelines, threads, profiles, notifications, search, settings |
 | [docs/06-media-modes.md](docs/06-media-modes.md) | Photos, Video, Shorts, Audio, News, Stories, the media viewer |
 | [docs/07-composer.md](docs/07-composer.md) | Posting: text, media, alt text, polls, threads, drafts, scheduling |
-| [docs/08-notifications-sync.md](docs/08-notifications-sync.md) | Polling engine, background refresh, streaming/WebPush upgrade path |
+| [docs/08-notifications-sync.md](docs/08-notifications-sync.md) | Polling engine, background refresh, streaming, push |
 | [docs/09-platforms-integrations.md](docs/09-platforms-integrations.md) | Per-platform UI, widgets, App Intents, share extension, Handoff |
 | [docs/10-ai-features.md](docs/10-ai-features.md) | On-device Foundation Models and Translation framework features |
 | [docs/11-safety-privacy-appstore.md](docs/11-safety-privacy-appstore.md) | Moderation UI, privacy manifest, App Store review requirements |
 | [docs/12-conventions-quality.md](docs/12-conventions-quality.md) | Coding standards, testing, accessibility, localisation, CI |
 | [docs/13-implementation-plan.md](docs/13-implementation-plan.md) | Phased work packages with acceptance criteria |
 | [docs/14-open-questions.md](docs/14-open-questions.md) | Decisions deliberately left open, and assumptions made |
+| [docs/15-ios-quality.md](docs/15-ios-quality.md) | The October 2026 iPhone and iPad quality pass |
+| [docs/15-upstream-proposals.md](docs/15-upstream-proposals.md) | Server questions answered from the Social app's source, and proposals for it |
 
 ## Licence
 

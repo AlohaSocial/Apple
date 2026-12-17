@@ -42,10 +42,11 @@ extension ThemedAppShell {
             .statistics:
             ownProfileDestination(route, session: session)
         case .thread, .profile, .hashtag, .notifications,
-            .explore, .search, .lists, .filters, .timeline, .threadReader:
+            .explore, .search, .lists, .filters, .timeline, .threadReader, .gettingStarted:
             timelineDestination(route, session: session)
         case .safety, .conversations, .conversation, .video,
-            .notificationRequests, .notificationPolicy, .followRequests, .handle, .settings:
+            .notificationRequests, .notificationPolicy, .followRequests, .handle, .settings,
+            .settingsGroup:
             conversationDestination(route, session: session)
         case .interests, .memories, .starterPacks, .starterPack, .place,
             .collections, .followers, .following, .tagged, .annualReport:
@@ -88,6 +89,9 @@ extension ThemedAppShell {
                 .readerColumn
         case .explore:
             ExploreView(session: session) { handle($0, session: session) }
+        case .gettingStarted:
+            GettingStartedView(session: session) { handle($0, session: session) }
+                .readerColumn
         case .search(let query):
             SearchView(session: session, initialQuery: query) { handle($0, session: session) }
                 .readerColumn
@@ -113,6 +117,9 @@ extension ThemedAppShell {
         switch route {
         case .settings:
             SettingsView(onAddAccount: { presentSignIn() })
+                .readerColumn
+        case .settingsGroup(let group):
+            SettingsView(group: group, onAddAccount: { presentSignIn() })
                 .readerColumn
         case .safety:
             SafetyListsView(session: session)

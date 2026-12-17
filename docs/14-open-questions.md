@@ -534,9 +534,11 @@ key for the bundle id, and either the community proxy or a self-hosted one
 (`customerpush.nextcloud.com` for Enterprise, as the official client's
 commented-out default shows).
 
-**`aps-environment` is deliberately absent from the checked-in entitlements.**
-Adding it breaks every build whose profile lacks the Push Notifications
-capability, and a build signed with an entitlement its profile does not grant
-misbehaves at launch rather than failing cleanly. Enable the capability in Xcode
-when the App ID has it; until then the app polls, which is the documented
-baseline anyway. See `Supporting/README.md`.
+**The push entitlement is only in the `-Shared` entitlements** of the iOS and
+Mac apps, which only the team that owns the app group signs (Release, and
+Debug with the switch on). A build signed with an entitlement its profile does
+not grant misbehaves at launch rather than failing cleanly, so the plain files,
+which any Apple ID signs, leave it out; such a build polls, which is the
+documented baseline anyway. The Mac registers and decrypts exactly like iOS,
+with the notification service embedded in the Mac app. See
+`Supporting/README.md`.

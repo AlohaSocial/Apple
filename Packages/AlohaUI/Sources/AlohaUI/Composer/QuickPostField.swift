@@ -213,6 +213,7 @@ import SwiftUI
                 errorMessage = nil
                 isFocused = false
                 session.notePosted(sent)
+                Senses.shared.feel(.post)
                 onPosted(sent)
             } catch {
                 await session.handle(error)

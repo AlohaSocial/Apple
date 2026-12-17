@@ -10,7 +10,9 @@ import SwiftUI
 #if os(watchOS)
     import WatchKit
 #endif
-#if canImport(AudioToolbox) && !os(watchOS)
+#if os(macOS)
+    import AppKit
+#elseif canImport(AudioToolbox) && !os(watchOS)
     import AudioToolbox
 #endif
 
@@ -22,9 +24,10 @@ import SwiftUI
 /// live in `UserDefaults` beside the theme rather than in the account.
 ///
 /// **Sound is off until it is turned on**, which is the web's rule and the
-/// right one for an app somebody opens on a train. Touch follows the system:
-/// Reduce Motion turns it off whatever this says, because a haptic is motion
-/// somebody asked not to have.
+/// right one for an app somebody opens on a train. Touch answers to its own
+/// switch only. It used to go quiet under Reduce Motion as well, but the
+/// system does not tie the two together — Reduce Motion is about what moves
+/// on screen — so a person who wanted the taps had no way to keep them.
 @MainActor
 @Observable
 public final class Senses {
@@ -42,8 +45,8 @@ public final class Senses {
     /// through them all would be its own kind of noise.
     public static let shared = Senses()
 
-    private static let soundKey = "aloha.senses.sound"
-    private static let hapticKey = "aloha.senses.haptics"
+    nonisolated private static let soundKey = "aloha.senses.sound"
+    nonisolated private static let hapticKey = "aloha.senses.haptics"
 
     public init() {
         // Sound off by default; touch on, because a phone taps for everything
@@ -67,6 +70,8 @@ public final class Senses {
         /// Something did not work.
         case failure
 
+        /// iOS's system sound for the cue. These IDs mean nothing on the
+        /// Mac, where `AudioServicesPlaySystemSound` with them is silent.
         var systemSoundID: UInt32 {
             switch self {
             case .like, .interact: 1103  // Tink
@@ -75,6 +80,24 @@ public final class Senses {
             case .failure: 1053
             }
         }
+
+        /// The Mac's named system sound for the cue — the ones in System
+        /// Settings → Sound, which every Mac has.
+        var macSoundName: String {
+            switch self {
+            case .like, .interact: "Tink"
+            case .post: "Blow"
+            case .directMessage: "Glass"
+            case .failure: "Basso"
+            }
+        }
+    }
+
+    /// The sound switch as stored, for code that cannot wait for the main
+    /// actor: the notification centre asks off it whether a foreground alert
+    /// should make its own sound.
+    nonisolated static var storedSoundsEnabled: Bool {
+        UserDefaults.standard.bool(forKey: soundKey)
     }
 
     /// Plays whichever of the two the reader has asked for. Safe to call from
@@ -87,26 +110,26 @@ public final class Senses {
     /// The sound on its own, for the Listen button in Settings — somebody
     /// should be able to hear what they are turning on before they turn it on.
     public func play(_ cue: Cue) {
-        #if canImport(AudioToolbox) && !os(watchOS)
+        #if os(macOS)
+            // A named sound is one shared instance: a second like while the
+            // first tick still rings would otherwise be swallowed.
+            guard let sound = NSSound(named: NSSound.Name(cue.macSoundName)) else { return }
+            sound.stop()
+            sound.play()
+        #elseif canImport(AudioToolbox) && !os(watchOS)
             AudioServicesPlaySystemSound(SystemSoundID(cue.systemSoundID))
         #endif
     }
 
-    /// Whether a haptic may play: the app's switch, and the system's Reduce
-    /// Motion, which turns them off whatever the switch says. The one rule
-    /// both haptic paths — `feel` and `alohaSensoryFeedback` — answer to.
-    nonisolated static func allowsHaptics(enabled: Bool, reduceMotion: Bool) -> Bool {
-        enabled && !reduceMotion
+    /// Whether a haptic may play: the app's own switch, nothing else. The one
+    /// rule both haptic paths — `feel` and `alohaSensoryFeedback` — answer to.
+    nonisolated static func allowsHaptics(enabled: Bool) -> Bool {
+        enabled
     }
 
     private func buzz(_ cue: Cue) {
+        guard Self.allowsHaptics(enabled: hapticsEnabled) else { return }
         #if os(iOS)
-            // Reduce Motion is the system's word for "no more movement than
-            // necessary", and a haptic is movement.
-            guard
-                Self.allowsHaptics(
-                    enabled: hapticsEnabled, reduceMotion: UIAccessibility.isReduceMotionEnabled)
-            else { return }
             switch cue {
             case .failure:
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
@@ -122,22 +145,30 @@ public final class Senses {
             case .directMessage: WKInterfaceDevice.current().play(.notification)
             default: WKInterfaceDevice.current().play(.click)
             }
+        #elseif os(macOS)
+            // A Force Touch trackpad taps back while a finger rests on it, the
+            // way it does when a window snaps into place; elsewhere this does
+            // nothing at all.
+            let pattern: NSHapticFeedbackManager.FeedbackPattern =
+                switch cue {
+                case .like, .interact: .alignment
+                case .post, .directMessage, .failure: .levelChange
+                }
+            NSHapticFeedbackManager.defaultPerformer.perform(pattern, performanceTime: .now)
         #endif
     }
 }
 
-/// `sensoryFeedback` that answers to the app's Haptics switch and to Reduce
-/// Motion, as `Senses.feel` does. The plain modifier answered to neither, so
-/// switching haptics off in Settings left nine places still tapping.
+/// `sensoryFeedback` that answers to the app's Haptics switch, as
+/// `Senses.feel` does. The plain modifier did not, so switching haptics off in
+/// Settings left nine places still tapping.
 private struct GatedSensoryFeedback<Trigger: Equatable>: ViewModifier {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let feedback: SensoryFeedback
     let trigger: Trigger
     let condition: (Trigger, Trigger) -> Bool
 
     func body(content: Content) -> some View {
-        let allowed = Senses.allowsHaptics(
-            enabled: Senses.shared.hapticsEnabled, reduceMotion: reduceMotion)
+        let allowed = Senses.allowsHaptics(enabled: Senses.shared.hapticsEnabled)
         let condition = condition
         content.sensoryFeedback(feedback, trigger: trigger) { old, new in
             allowed && condition(old, new)

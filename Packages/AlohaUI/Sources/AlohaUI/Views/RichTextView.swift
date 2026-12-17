@@ -37,6 +37,9 @@ public struct RichTextView: View {
     /// content it was parsed from so an edit is not drawn with the old words.
     @State private var deferred: (key: RenderKey, entry: Rendered)?
     @State private var translated: Rendered?
+    /// The emoji pictures this post draws, kept while it is on screen. Not
+    /// observed: holding them changes nothing that is drawn.
+    @State private var emojiHold = EmojiImages.Hold()
 
     public init(
         status: Status, lineLimit: Int? = nil, isSelectable: Bool = false,
@@ -103,24 +106,39 @@ public struct RichTextView: View {
         }
         .onChange(of: renderKey, initial: true) {
             if let rendered {
-                let emojis = rendered.layout.emojis
-                if !emojis.isEmpty { EmojiImages.shared.load(emojis) }
+                holdEmojis(rendered.layout.emojis)
                 return
             }
             let key = renderKey
             let status = status
+            let hold = emojiHold
             Task {
                 let parsed = await RichTextCache.shared.parsedEntry(for: status)
-                EmojiImages.shared.load(parsed.layout.emojis)
+                EmojiImages.shared.load(parsed.layout.emojis, holding: hold)
                 deferred = (key, parsed)
             }
         }
+        // A row scrolled away lets its pictures go, so memory is bounded by
+        // what is on screen; one scrolled back takes them again.
+        .onAppear {
+            guard emojiHold.isEmpty, !displayed.emojis.isEmpty else { return }
+            if let emojis = rendered?.layout.emojis { holdEmojis(emojis) }
+        }
+        .onDisappear { emojiHold.release() }
         .task(id: translation) {
             guard let translation else {
                 translated = nil
                 return
             }
             translated = Rendered(Self.parse(translation, of: displayed))
+        }
+    }
+
+    private func holdEmojis(_ emojis: [CustomEmoji]) {
+        if emojis.isEmpty {
+            emojiHold.release()
+        } else {
+            EmojiImages.shared.load(emojis, holding: emojiHold)
         }
     }
 
@@ -371,6 +389,8 @@ public struct RichTextView: View {
 /// account or the post names; without this they read as raw shortcodes.
 public struct EmojiLabel: View {
     @ScaledMetric private var emojiSize: CGFloat
+    /// The pictures this label draws, kept while it is on screen.
+    @State private var emojiHold = EmojiImages.Hold()
 
     private let text: String
     private let emojis: [CustomEmoji]
@@ -411,7 +431,8 @@ public struct EmojiLabel: View {
     public var body: some View {
         label
             .lineLimit(lineLimit)
-            .task(id: emojis) { EmojiImages.shared.load(usedEmojis) }
+            .task(id: emojis) { EmojiImages.shared.load(usedEmojis, holding: emojiHold) }
+            .onDisappear { emojiHold.release() }
             // The words, not the pictures: a shortcode is what a screen
             // reader would otherwise spell out letter by letter.
             .accessibilityLabel(Text(verbatim: text))

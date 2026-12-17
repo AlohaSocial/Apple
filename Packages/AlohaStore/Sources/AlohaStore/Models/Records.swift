@@ -91,7 +91,7 @@ public final class StatusRecord {
     public init(accountID: UUID, status: Status, contentKind: ContentKind, plainText: String) {
         self.accountID = accountID
         self.serverID = status.id
-        self.payload = (try? AlohaJSON.encoder.encode(status)) ?? Data()
+        self.payload = (try? Self.payloadEncoder.encode(status)) ?? Data()
         self.createdAt = status.createdAt
         self.cachedAt = Date()
         self.contentKindRaw = contentKind.rawValue
@@ -106,8 +106,27 @@ public final class StatusRecord {
         ContentKind(rawValue: contentKindRaw) ?? .text
     }
 
+    /// The app's encoder with its keys sorted, so one status always encodes
+    /// to the same bytes and a copy arriving again can be told unchanged by
+    /// comparing them (`TimelineStore.upsert`). Without, the order of keys
+    /// differs from one encoding to the next.
+    static let payloadEncoder: JSONEncoder = {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = AlohaJSON.encoder.dateEncodingStrategy
+        encoder.outputFormatting = [.sortedKeys]
+        return encoder
+    }()
+
     public func update(status: Status, contentKind: ContentKind, plainText: String) {
-        self.payload = (try? AlohaJSON.encoder.encode(status)) ?? payload
+        update(
+            status: status, payload: (try? Self.payloadEncoder.encode(status)) ?? Data(),
+            contentKind: contentKind, plainText: plainText)
+    }
+
+    /// With the payload already encoded — by a caller that encoded it to
+    /// tell whether anything changed.
+    func update(status: Status, payload: Data, contentKind: ContentKind, plainText: String) {
+        if !payload.isEmpty { self.payload = payload }
         self.createdAt = status.createdAt
         self.cachedAt = Date()
         self.contentKindRaw = contentKind.rawValue

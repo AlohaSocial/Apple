@@ -35,13 +35,25 @@ public final class TimelineModel {
     /// New content never moves the scroll position; it waits behind this
     /// (docs/05 §3).
     public private(set) var pendingNewCount = 0
-    private var pendingRows: [TimelineRow] = []
+    /// The rows waiting behind the pill. Readable for the catch-up, which
+    /// summarises them with the rest of what arrived (`postsSinceMarker`).
+    private(set) var pendingRows: [TimelineRow] = []
 
     public let key: TimelineKey
     private let session: AccountSession
     private var nextCursor: URL?
     private var refreshTask: Task<Void, Never>?
+    /// Whether the refresh under way fetches only what is newer than the
+    /// newest post (`refreshNewPosts`), which a full refresh cannot wait for.
+    @ObservationIgnored private var refreshTaskIsIncremental = false
     private var lastRefresh: Date?
+    /// When the head of the timeline was last fetched in full — the only
+    /// fetch that brings edits, deletions and moved counts of posts already
+    /// on screen (see `refreshAnchor`).
+    @ObservationIgnored private var lastFullRefresh: Date?
+    /// The newest post any refresh has fetched, filtered out here or not:
+    /// where the next poll asks the server to start (`since_id`).
+    @ObservationIgnored private var newestFetchedID: String?
     /// Set by a gap on a timeline that pages only by link: the next refresh
     /// reloads from the top instead of merging (see `fillGap`).
     @ObservationIgnored private var replacesCacheOnNextRefresh = false
@@ -416,7 +428,8 @@ public final class TimelineModel {
     /// responses never carry existing posts whose counts, flags or text have
     /// changed, and statuses are cached per id and shared between timelines,
     /// so the head is how an edited post or another source's copy of a
-    /// shared one is put right.
+    /// shared one is put right. Polls are the exception: between two full
+    /// fetches they ask only for what is new (`refreshAnchor`).
     ///
     /// The merge is what differs. With rows to keep it is `.newer`, even on a
     /// model's first fetch: the head goes on top of the cache and a gap opens
@@ -440,24 +453,72 @@ public final class TimelineModel {
         return .newer
     }
 
+    /// How long polls may fetch only what is new before one fetches the
+    /// whole head again, to bring edits, deletions and counts.
+    nonisolated static let reconcileInterval: TimeInterval = 300
+
+    /// Where a refresh asks the server to start.
+    ///
+    /// A poll, or a post announced over the socket, wants only what is
+    /// newer than the newest post fetched (`since_id`): the head again, every
+    /// thirty seconds, was forty posts downloaded and decoded to find none
+    /// or two. A full page back means there may be more between it and the
+    /// rows, and the merge opens a gap there, as it does for a head page
+    /// that does not reach the rows.
+    ///
+    /// Everything else — a pull, coming back to the app, a first fetch — and
+    /// a poll once `reconcileInterval` has passed since the last full fetch
+    /// fetches the head, because only the head carries the posts already on
+    /// screen with their edits and counts.
+    nonisolated static func refreshAnchor(
+        wantsOnlyNewPosts: Bool, direction: TimelineMerge.Direction, pagesOnlyByLink: Bool,
+        newestKnownID: String?, lastFullRefresh: Date?, now: Date
+    ) -> PageAnchor {
+        guard wantsOnlyNewPosts, direction == .newer, !pagesOnlyByLink,
+            let newestKnownID, let lastFullRefresh,
+            now.timeIntervalSince(lastFullRefresh) < reconcileInterval
+        else { return .cold }
+        return .immediatelyAfter(newestKnownID)
+    }
+
     /// One refresh in flight per timeline; a second coalesces onto the first.
     ///
     /// - Parameter revealingArrivals: a pull to refresh. The pull happens at
     ///   the top, and the reader asked for what is new, so new posts go
     ///   straight into the list rather than behind the pill.
     public func refresh(revealingArrivals: Bool = false) async {
-        if let refreshTask {
-            await refreshTask.value
-            if revealingArrivals { revealPendingRows() }
-            return
-        }
-        let task = Task { await performRefresh(revealingArrivals: revealingArrivals) }
-        refreshTask = task
-        await task.value
-        refreshTask = nil
+        await refresh(revealingArrivals: revealingArrivals, onlyNewPosts: false)
     }
 
-    private func performRefresh(revealingArrivals: Bool) async {
+    /// What a poll or a streamed post asks for: the posts newer than the
+    /// newest one fetched, and the whole head only now and then
+    /// (`refreshAnchor`).
+    public func refreshNewPosts() async {
+        await refresh(revealingArrivals: false, onlyNewPosts: true)
+    }
+
+    private func refresh(revealingArrivals: Bool, onlyNewPosts: Bool) async {
+        while let running = refreshTask {
+            // A refresh fetching only new posts does not answer one that
+            // wants the head; that one runs after it.
+            let answers = !refreshTaskIsIncremental || onlyNewPosts
+            await running.value
+            if refreshTask == running { refreshTask = nil }
+            if answers {
+                if revealingArrivals { revealPendingRows() }
+                return
+            }
+        }
+        let task = Task {
+            await performRefresh(revealingArrivals: revealingArrivals, onlyNewPosts: onlyNewPosts)
+        }
+        refreshTask = task
+        refreshTaskIsIncremental = onlyNewPosts
+        await task.value
+        if refreshTask == task { refreshTask = nil }
+    }
+
+    private func performRefresh(revealingArrivals: Bool, onlyNewPosts: Bool) async {
         isRefreshing = true
         defer {
             isRefreshing = false
@@ -471,24 +532,58 @@ public final class TimelineModel {
             replacesCache: replacesCacheOnNextRefresh)
         replacesCacheOnNextRefresh = false
         if direction == .cold { hasMoreOlderPosts = true }
+        let anchor = Self.refreshAnchor(
+            wantsOnlyNewPosts: onlyNewPosts, direction: direction,
+            pagesOnlyByLink: key.source.pagesOnlyByLink,
+            newestKnownID: newestFetchedID ?? mergeBase.lazy.compactMap(\.status).first?.id,
+            lastFullRefresh: lastFullRefresh, now: Date())
 
         do {
-            // When the page was asked for: an interaction confirmed after this
-            // instant may not be in it, however late the page arrives.
-            let requestedAt = Date()
-            let harvest = try await fetch(anchor: .cold)
+            // Another window on the same timeline may be fetching the same
+            // page; then this one waits for it rather than asking again, and
+            // that one has written it to the store.
+            let shared = try await session.timelineRefreshes.run(
+                timelineKey: storageKey, anchor: anchor, replacesCache: direction == .cold
+            ) { [self] in
+                // When the page was asked for: an interaction confirmed after
+                // this instant may not be in it, however late it arrives.
+                let requestedAt = Date()
+                let harvest = try await fetch(anchor: anchor)
+                if !harvest.statuses.isEmpty || direction == .cold {
+                    // A like the reader can see must survive a page that was
+                    // already on the wire: confirmed after the page was asked
+                    // for, or still on its way to the server. Their copies
+                    // stay, in the store and here.
+                    let protected = protectedStatusIDs(
+                        in: harvest.statuses.map(\.displayed.id), since: requestedAt)
+                    await persist(harvest, direction: direction, preserving: protected)
+                }
+                return TimelineRefreshCoordinator.Result(
+                    harvest: harvest, requestedAt: requestedAt)
+            }.result
+            let harvest = shared.harvest
+            let requestedAt = shared.requestedAt
             errorMessage = nil
             isOffline = false
             lastRefresh = Date()
+            if harvest.wasHeadFetch {
+                lastFullRefresh = lastRefresh
+            } else if harvest.pageWasFull && harvest.statuses.isEmpty {
+                // A media mode filtered here: a whole page of new posts and
+                // none of them for it leaves no row to hang a gap under. The
+                // next poll fetches the head, over-fetching as it does.
+                lastFullRefresh = nil
+            }
+            if let newest = harvest.newestID {
+                newestFetchedID = newest
+            } else if direction == .cold {
+                newestFetchedID = nil
+            }
 
             guard !harvest.statuses.isEmpty || direction == .cold else { return }
 
-            // A like the reader can see must survive a page that was already
-            // on the wire: confirmed after the page was asked for, or still on
-            // its way to the server. Their copies stay, in the store and here.
             let protected = protectedStatusIDs(
                 in: harvest.statuses.map(\.displayed.id), since: requestedAt)
-            await persist(harvest, direction: direction, preserving: protected)
             await verdicts.warm(harvest.statuses)
             await indexLinks(harvest.statuses)
             // Merged after the awaits, into the rows as they are now: an
@@ -590,7 +685,7 @@ public final class TimelineModel {
             guard status.mediaAttachments.contains(where: { $0.isVideo }) else { return }
         case .news, .audio: return
         }
-        _ = try? await session.timelineStore.apply(
+        try? await session.timelineStore.write(
             page: [status], accountID: session.id, timelineKey: storageKey,
             direction: .newer, pageWasFull: false)
         commit([.status(status)] + rows)
@@ -640,7 +735,7 @@ public final class TimelineModel {
         _ harvest: Harvest, direction: TimelineMerge.Direction, preserving: Set<String> = []
     ) async {
         do {
-            _ = try await session.timelineStore.apply(
+            try await session.timelineStore.write(
                 page: harvest.statuses, accountID: session.id, timelineKey: storageKey,
                 direction: direction, pageWasFull: harvest.pageWasFull, preserving: preserving)
         } catch {
@@ -912,24 +1007,36 @@ public final class TimelineModel {
 
     // MARK: - Fetching
 
-    private struct Harvest {
+    struct Harvest: Sendable {
         var statuses: [Status]
         var pageWasFull: Bool
         var nextCursor: URL?
+        /// The newest post the server sent, before filtering here.
+        var newestID: String?
+        /// Whether this was the head of the timeline, fetched in full.
+        var wasHeadFetch = false
     }
 
     /// Where the server cannot narrow, the client filters and over-fetches —
     /// bounded at five upstream pages per user-visible page, stopping early on
     /// a short page so no rows are skipped (docs/06 §2).
+    ///
+    /// Except on a poll for new posts (`since_id`): what is newer than the
+    /// newest post is one page, and a full one opens a gap rather than
+    /// chasing further pages every thirty seconds.
     private func fetch(anchor: PageAnchor) async throws -> Harvest {
         let serverFilters = TimelineFilters.forMode(key.mode, capabilities: session.capabilities)
         let limit = pageLimit
         let needsClientFiltering = key.mode != .home && serverFilters.isEmpty
         // A page from `min_id` runs upwards, while the server's `next` link
         // always points further down: following it would fetch the posts
-        // under the gap all over again.
+        // under the gap all over again. A page from `since_id` is a poll,
+        // which takes one page and leaves the rest to a gap.
         var isUpward = false
-        if case .newerThan = anchor { isUpward = true }
+        switch anchor {
+        case .newerThan, .immediatelyAfter: isUpward = true
+        case .cold, .olderThan, .url: break
+        }
         let budget =
             needsClientFiltering && !isUpward
             ? min(
@@ -946,6 +1053,7 @@ public final class TimelineModel {
         var cursor: URL? = { if case .url(let url) = anchor { return url } else { return nil } }()
         var lastPageWasFull = false
         var pagesFetched = 0
+        var newestID: String?
 
         while pagesFetched < budget {
             let page: Paginated<LossyArray<Status>>
@@ -960,6 +1068,7 @@ public final class TimelineModel {
             }
 
             pagesFetched += 1
+            if pagesFetched == 1 { newestID = page.value.elements.first?.id }
             lastPageWasFull = page.rawCount >= limit
             cursor = page.link.next
             collected.append(
@@ -971,7 +1080,9 @@ public final class TimelineModel {
         }
 
         let kept = needsClientFiltering ? matching(collected) : collected
-        return Harvest(statuses: kept, pageWasFull: lastPageWasFull, nextCursor: cursor)
+        return Harvest(
+            statuses: kept, pageWasFull: lastPageWasFull, nextCursor: cursor, newestID: newestID,
+            wasHeadFetch: anchor == .cold)
     }
 
     /// Forty on your own home feed — the most Mastodon serves of it, and
@@ -1004,19 +1115,19 @@ public final class TimelineModel {
 
     // MARK: - Prefetching
 
-    /// Ten rows ahead, and cancel what is now behind. Bounded rather than
+    /// Rows ahead, and cancel what is now behind. Bounded rather than
     /// greedy: the point is that the next screenful is ready, not that the
-    /// whole timeline is downloaded (docs/05 §3).
-    private static let prefetchDistance = 10
+    /// whole timeline is downloaded (docs/05 §3). How far ahead is the
+    /// playback policy's: ten on Wi-Fi, fewer on a data plan, under Low
+    /// Power, and fewest under Low Data Mode.
     private var lastPrefetchIndex = 0
 
     public func prefetchMedia(around rowID: String) {
         guard let index = rows.firstIndex(where: { $0.id == rowID }) else { return }
 
-        let ahead = rows[index..<min(index + Self.prefetchDistance, rows.count)]
-        let behind =
-            index > Self.prefetchDistance
-            ? Array(rows[0..<(index - Self.prefetchDistance)]) : []
+        let distance = MediaNetworkPath.shared.policy().timelinePrefetchDistance()
+        let ahead = rows[index..<min(index + distance, rows.count)]
+        let behind = index > distance ? Array(rows[0..<(index - distance)]) : []
 
         let isScrollingDown = index >= lastPrefetchIndex
         lastPrefetchIndex = index

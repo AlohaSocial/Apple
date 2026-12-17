@@ -64,7 +64,8 @@ struct AlohaSocialMacApp: App {
                 return AppEnvironment(
                     container: StoreContainer.make(inMemory: true),
                     transport: MockMode.makeTransport(),
-                    credentials: CredentialStore(inMemory: true))
+                    credentials: CredentialStore(inMemory: true),
+                    intelligence: MockMode.makeIntelligence())
             }
         #endif
         return AppEnvironment(container: StoreContainer.make())
@@ -231,18 +232,32 @@ struct AlohaSocialMacAppIntents: AppIntentsPackage {
     static var includedPackages: [any AppIntentsPackage.Type] { [AlohaUIAppIntents.self] }
 }
 
-/// The Mac's notification delegate.
+/// The Mac's notification delegate, and its push registration.
 ///
 /// The shell raises the same local notifications here as on iOS and registers
 /// the same actions, but without a delegate a click only brought the app
 /// forward and Reply, Favourite and Boost did nothing. What each one does is
 /// `NotificationResponder`'s, shared with the iOS app delegate.
+///
+/// The APNs token goes the iOS way too: `AppEnvironment.setDeviceToken`
+/// registers it with Nextcloud's push proxy for every account connected to
+/// its Nextcloud, and the notification service extension embedded in the
+/// app decrypts what arrives.
 final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDelegate {
     /// Held for the life of the app: AppKit keeps no reference of its own.
     private let services = MacServiceProvider()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         UNUserNotificationCenter.current().delegate = self
+        // Before any window: a push can arrive, and be answered, while the
+        // app runs with every window closed, and its Reply, Like and Boost
+        // need their category. The shell registers them again; it is the
+        // same set.
+        AlohaSocialMacApp.environment.notifier.registerCategories()
+        // Without the Push Notifications entitlement (a Debug build, or one
+        // signed by a team without the capability) this fails, and polling
+        // carries on as before.
+        NSApplication.shared.registerForRemoteNotifications()
         NSApplication.shared.servicesProvider = services
         // Add Account or Sign In Again from the Settings window, with every
         // main window closed: one opens to show the sign-in sheet.
@@ -266,10 +281,30 @@ final class MacAppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationC
         return .terminateLater
     }
 
+    // MARK: - Push
+
+    func application(
+        _ application: NSApplication,
+        didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data
+    ) {
+        Task { @MainActor in
+            await AlohaSocialMacApp.environment.setDeviceToken(deviceToken)
+        }
+    }
+
+    func application(
+        _ application: NSApplication,
+        didFailToRegisterForRemoteNotificationsWithError error: any Error
+    ) {
+        // Nothing to do: polling never stopped, so this is a degradation
+        // rather than a failure.
+    }
+
     /// Closing the last window leaves the app running, in the Dock and — if
     /// it is switched on — in the menu bar, so the sync engine keeps polling
-    /// and notifications keep coming: the Mac has no push from the server
-    /// (docs/09 §2). Clicking the Dock icon opens a window again.
+    /// and notifications keep coming, also where no push arrives — an account
+    /// without its Nextcloud connected, or a build without the push
+    /// entitlement (docs/09 §2). Clicking the Dock icon opens a window again.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }

@@ -79,6 +79,9 @@ struct WatchNotificationGroup: Identifiable {
     var kind: NotificationKind
     var accounts: [Account]
     var status: Status?
+    /// The report, warning, lost follows or year a notification about no
+    /// post carries (`NotificationSummary`).
+    var details = NotificationDetails()
 
     static func collapse(_ notifications: [MastodonNotification]) -> [WatchNotificationGroup] {
         var groups: [WatchNotificationGroup] = []
@@ -88,7 +91,8 @@ struct WatchNotificationGroup: Identifiable {
                 groups.append(
                     WatchNotificationGroup(
                         id: notification.id, kind: notification.type,
-                        accounts: [notification.account], status: notification.status))
+                        accounts: [notification.account], status: notification.status,
+                        details: notification.details))
                 continue
             }
             let key = "\(notification.type.rawValue)|\(notification.status?.id ?? "")"
@@ -114,6 +118,8 @@ struct WatchNotificationGroup: Identifiable {
         case .reblog, .blueskyRepostReposted: AlohaSymbol.boost
         case .follow: "person.badge.plus"
         case .followRequest: "person.badge.clock"
+        case .moderationWarning, .severedRelationships: AlohaSymbol.warning
+        case .annualReport: "calendar"
         case .poll: AlohaSymbol.poll
         case .update: AlohaSymbol.edit
         case .status: AlohaSymbol.reply
@@ -133,6 +139,11 @@ struct WatchNotificationGroup: Identifiable {
             : String(
                 localized: "\(name) and \(others) others",
                 comment: "Watch, grouped notification participants")
+        // A follow request, a warning, lost follows, the year in review: the
+        // phone's own sentences (`NotificationSummary`).
+        if let special = NotificationSummary.title(for: kind, who: who, details: details) {
+            return special
+        }
         switch kind {
         case .mention:
             return String(localized: "\(who) mentioned you", comment: "Watch notification summary")
@@ -144,9 +155,6 @@ struct WatchNotificationGroup: Identifiable {
                 localized: "\(who) boosted your post", comment: "Watch notification summary")
         case .follow:
             return String(localized: "\(who) followed you", comment: "Watch notification summary")
-        case .followRequest:
-            return String(
-                localized: "\(who) asked to follow you", comment: "Watch notification summary")
         case .poll:
             return String(localized: "A poll has ended", comment: "Watch notification summary")
         case .update:
@@ -195,6 +203,14 @@ struct WatchNotificationRow: View {
                     WatchWarningLabel(warning: warning)
                         .lineLimit(2)
                 }
+            } else if let detail = NotificationSummary.detail(
+                for: group.kind, details: group.details)
+            {
+                // What the moderator did, or how many follows went.
+                Text(verbatim: detail)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
             }
         }
     }

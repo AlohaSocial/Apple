@@ -46,9 +46,9 @@ struct FilesCommentsRow: View {
                 }
                 .disabled(isSaving)
             } else if let errorMessage {
-                Label(errorMessage, systemImage: AlohaSymbol.warning)
-                    .font(.footnote)
-                    .foregroundStyle(palette.secondaryLabel)
+                AlohaErrorStrip(message: errorMessage) {
+                    Task { await load() }
+                }
             }
         }
         .task { await load() }
@@ -64,8 +64,9 @@ struct FilesCommentsRow: View {
             // A server without the switch: nothing to draw.
             enabled = nil
         } catch {
+            guard let message = LoadFailure.message(for: error) else { return }
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = message
         }
     }
 

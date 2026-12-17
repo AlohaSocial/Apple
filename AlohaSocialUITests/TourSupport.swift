@@ -265,15 +265,23 @@ extension XCUICoordinate {
             return self
         }
 
-        /// Opens Settings and taps one of its rows by title.
+        /// Opens Settings, then the group a row is on, and taps the row by
+        /// title.
+        ///
+        /// Settings opens with the accounts and a short list of groups, the
+        /// Mac's panes; every other row is a page further in. `group` is the
+        /// group row's title ("Your account", "Content", "About", …).
         ///
         /// A **button**, not any element with the label: the Moderation section
         /// header reads "Moderation" too, and tapping a header does nothing —
         /// which looked exactly like a broken row.
         @discardableResult
-        func openSettingsRow(_ title: String) -> Bool {
+        func openSettingsRow(_ title: String, in group: String) -> Bool {
             guard openSettingsFromBrowseMenu() else { return false }
             guard navigationBars["Settings"].waitForExistence(timeout: 8) else { return false }
+            guard tapRow(group), navigationBars[group].waitForExistence(timeout: 8) else {
+                return false
+            }
             return tapRow(title)
         }
 

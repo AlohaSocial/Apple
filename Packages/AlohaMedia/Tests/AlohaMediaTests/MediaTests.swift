@@ -160,12 +160,39 @@ struct PlaybackPolicyTests {
         #expect(PlaybackPolicy(isConstrainedNetwork: true).shortsPreloadCount() == 1)
     }
 
-    @Test("An expensive network caps the peak bitrate instead of refusing")
+    @Test("Low Data Mode caps the peak bitrate instead of refusing")
     func bitrateAdapts() {
+        #expect(PlaybackPolicy(isConstrainedNetwork: true).preferredPeakBitRate > 0)
         #expect(
-            PlaybackPolicy(isExpensiveNetwork: true).preferredPeakBitRateForExpensiveNetworks > 0)
-        #expect(
-            PlaybackPolicy(isExpensiveNetwork: false).preferredPeakBitRateForExpensiveNetworks == 0)
+            PlaybackPolicy(isConstrainedNetwork: true).preferredPeakBitRate
+                < PlaybackPolicy.expensiveNetworkPeakBitRate)
+        // An expensive path is AVFoundation's to cap, and it lifts again when
+        // the path does; a fixed cap here would outlive the walk home.
+        #expect(PlaybackPolicy(isExpensiveNetwork: true).preferredPeakBitRate == 0)
+        #expect(PlaybackPolicy().preferredPeakBitRate == 0)
+        #expect(PlaybackPolicy.expensiveNetworkPeakBitRate > 0)
+    }
+
+    @Test("Low Data Mode keeps the forward buffer short")
+    func bufferAdapts() {
+        #expect(PlaybackPolicy(isConstrainedNetwork: true).preferredForwardBufferDuration > 0)
+        #expect(PlaybackPolicy(isExpensiveNetwork: true).preferredForwardBufferDuration == 0)
+        #expect(PlaybackPolicy().preferredForwardBufferDuration == 0)
+    }
+
+    @Test("Image prefetch reaches less far on a costly or constrained path")
+    func prefetchDistanceAdapts() {
+        let wifi = PlaybackPolicy().timelinePrefetchDistance()
+        let cellular = PlaybackPolicy(isExpensiveNetwork: true).timelinePrefetchDistance()
+        let lowPower = PlaybackPolicy(isLowPowerMode: true).timelinePrefetchDistance()
+        let lowData = PlaybackPolicy(
+            isConstrainedNetwork: true, isExpensiveNetwork: true
+        ).timelinePrefetchDistance()
+        #expect(wifi == 10)
+        #expect(cellular < wifi)
+        #expect(lowPower < wifi)
+        #expect(lowData < cellular)
+        #expect(lowData >= 1)
     }
 }
 

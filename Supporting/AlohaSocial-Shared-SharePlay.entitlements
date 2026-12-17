@@ -23,6 +23,12 @@
     <array>
         <string>$(AppIdentifierPrefix)social.aloha.app</string>
     </array>
+    <!-- Push (Supporting/README.md, "Push notifications"): only in the
+         -Shared files, which only the team that ships can sign anyway.
+         Xcode signs an App Store export with the profile's production
+         value. -->
+    <key>aps-environment</key>
+    <string>development</string>
     <!-- ALOHA_SHAREPLAY = YES (Supporting/README.md): SharePlay, which needs
          the Group Activities capability on the App ID. Otherwise the same as
          the file without -SharePlay; keep them in step. -->

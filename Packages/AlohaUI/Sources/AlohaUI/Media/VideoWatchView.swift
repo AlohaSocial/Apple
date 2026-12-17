@@ -66,10 +66,14 @@ public struct VideoWatchView: View {
                 }
 
                 if let errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote)
-                        .foregroundStyle(palette.destructive)
-                        .padding(AlohaMetrics.space3)
+                    // Nothing loaded is the whole screen failing; a refresh
+                    // that failed over a video already showing is a strip.
+                    AlohaErrorStrip(
+                        message: errorMessage, style: status == nil ? .placeholder : .strip
+                    ) {
+                        Task { await load() }
+                    }
+                    .padding(AlohaMetrics.space3)
                 }
             }
         }
@@ -142,7 +146,8 @@ public struct VideoWatchView: View {
                         attachment: attachment, statusID: target.id,
                         apiBase: session.capabilities.apiBase,
                         autoplay: true,
-                        startsMuted: false,
+                        startsMuted: VideoAttachmentPlayer.startsMuted(
+                            attachment, session: session),
                         seekRequest: $seekRequest,
                         session: session)
                 }
@@ -665,8 +670,9 @@ public struct VideoWatchView: View {
             await resumeWhereTheyLeftOff()
             await loadRelationship(loaded.displayed.account)
         } catch {
+            guard let message = LoadFailure.message(for: error) else { return }
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = message
         }
     }
 

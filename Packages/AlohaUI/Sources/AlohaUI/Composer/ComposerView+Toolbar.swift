@@ -4,6 +4,11 @@ import AlohaDesign
 import AlohaIntelligence
 import AlohaModels
 import SwiftUI
+import UniformTypeIdentifiers
+
+#if canImport(UIKit)
+    import UIKit
+#endif
 
 #if canImport(ImagePlayground) && !os(tvOS) && !os(watchOS)
     import ImagePlayground
@@ -14,14 +19,23 @@ import SwiftUI
 extension ComposerView {
     var toolbar: some View {
         HStack(spacing: AlohaMetrics.space3) {
+            // Five tools always in reach and the rest, labelled, behind
+            // More. A longer strip that scrolled without showing it put its
+            // last tools — More among them — off a phone's screen. The
+            // scroll view stays for the largest text sizes, where even five
+            // can overflow.
             ScrollView(.horizontal) {
-                HStack(spacing: 8) {
-                    toolbarButtons
+                HStack(spacing: isWideToolbar ? 8 : 4) {
+                    ForEach(inlineTools, id: \.self) { tool in
+                        toolButton(tool)
+                    }
+                    moreMenu
                 }
                 .buttonStyle(ComposerToolStyle())
                 .padding(.vertical, 2)
             }
             .scrollIndicators(.hidden)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
 
             #if os(macOS)
                 Button {
@@ -38,10 +52,7 @@ extension ComposerView {
                 #if os(macOS)
                     CharacterRing(remaining: remaining, limit: model.limits.maxStatusCharacters)
                         .fixedSize()
-                        .accessibilityLabel(
-                            Text(
-                                "^[\(remaining) character](inflect: true) left",
-                                bundle: .module, comment: "Composer counter"))
+                        .accessibilityLabel(Self.counterLabel(remaining))
                 #else
                     Text(remaining, format: .number)
                         .font(.caption.monospacedDigit())
@@ -49,62 +60,148 @@ extension ComposerView {
                             remaining < 0 ? palette.destructive : palette.secondaryLabel
                         )
                         .fixedSize()
-                        .accessibilityLabel(
-                            Text(
-                                "^[\(remaining) character](inflect: true) left",
-                                bundle: .module, comment: "Composer counter"))
+                        .accessibilityLabel(Self.counterLabel(remaining))
                 #endif
             }
         }
         .font(.title3)
         .padding(.horizontal, AlohaMetrics.space4)
         .padding(.vertical, AlohaMetrics.space3)
+        #if os(iOS)
+            .onAppear { refreshPasteboard() }
+            .onReceive(
+                NotificationCenter.default.publisher(for: UIPasteboard.changedNotification)
+            ) { _ in refreshPasteboard() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { refreshPasteboard() }
+            }
+        #endif
     }
 
-    @ViewBuilder
-    private var toolbarButtons: some View {
-        Button {
-            model.isShowingMediaPicker = true
-        } label: {
-            Image(systemName: AlohaSymbol.media)
+    /// What the counter says to VoiceOver: "5 characters left", and past the
+    /// limit "5 characters over" rather than "-5 characters left".
+    static func counterLabel(_ remaining: Int) -> Text {
+        if remaining < 0 {
+            let over = -remaining
+            return Text(
+                "^[\(over) character](inflect: true) over", bundle: .module,
+                comment: "Composer counter, past the server's limit")
         }
-        .disabled(!model.canAddMedia)
-        .accessibilityLabel(Text("Add media", bundle: .module, comment: "Composer action"))
-        .help(Text("Add media", bundle: .module, comment: "Composer action"))
+        return Text(
+            "^[\(remaining) character](inflect: true) left", bundle: .module,
+            comment: "Composer counter")
+    }
 
-        #if os(iOS)
-            if CameraCapture.isAvailable, !isInAppExtension {
-                Button {
-                    isShowingCamera = true
-                } label: {
-                    Image(systemName: "camera")
-                }
-                .disabled(!model.canAddMedia)
-                .accessibilityLabel(
-                    Text("Take a photo or video", bundle: .module, comment: "Composer action")
-                )
-                .help(Text("Take a photo or video", bundle: .module, comment: "Composer action"))
-            }
+    /// Whether there is room for every tool in the row: a Mac, Vision Pro,
+    /// or an iPad at a regular width and a text size that leaves room.
+    var isWideToolbar: Bool {
+        #if os(macOS) || os(visionOS)
+            true
+        #elseif os(iOS)
+            horizontalSizeClass == .regular && !dynamicTypeSize.isAccessibilitySize
+        #else
+            false
         #endif
+    }
 
-        #if os(iOS) || os(macOS) || os(visionOS)
-            // The system's paste button reads the pasteboard only when tapped,
-            // so a copied picture is attached without the "allow paste"
-            // prompt, and it greys itself out when nothing pasteable is there.
-            PasteButton(payloadType: DroppedMedia.self) { items in
-                Task { await attach(items) }
+    /// The tools in the row, the rest being in More.
+    var inlineTools: [ComposerTool] {
+        ComposerTool.inline(isWide: isWideToolbar, hasPasteableMedia: pasteboardHasMedia)
+            .filter(isAvailable)
+    }
+
+    /// Whether `tool` exists here at all: the camera on an iPhone or iPad
+    /// app, the Finder's files on a Mac app, paste where there is a system
+    /// paste button. The share extension's sandbox has neither the camera
+    /// nor the open panel.
+    func isAvailable(_ tool: ComposerTool) -> Bool {
+        switch tool {
+        case .camera:
+            #if os(iOS)
+                CameraCapture.isAvailable && !isInAppExtension
+            #else
+                false
+            #endif
+        case .files:
+            #if os(macOS)
+                !isInAppExtension
+            #else
+                false
+            #endif
+        case .paste:
+            #if os(iOS) || os(macOS) || os(visionOS)
+                true
+            #else
+                false
+            #endif
+        case .media, .poll, .contentWarning, .visibility, .emoji:
+            true
+        }
+    }
+
+    /// Whether `tool` is in More rather than the row.
+    func isInMore(_ tool: ComposerTool) -> Bool {
+        isAvailable(tool) && !inlineTools.contains(tool)
+    }
+
+    #if os(iOS)
+        /// Whether a picture or a video is waiting on the pasteboard. Asked
+        /// by type only, which shows no "allow paste" prompt; the contents
+        /// are read by the system paste button, when it is pressed.
+        func refreshPasteboard() {
+            let pasteboard = UIPasteboard.general
+            pasteboardHasMedia =
+                pasteboard.hasImages
+                || pasteboard.contains(pasteboardTypes: [
+                    UTType.movie.identifier, UTType.mpeg4Movie.identifier,
+                    UTType.quickTimeMovie.identifier,
+                ])
+        }
+    #endif
+
+    @ViewBuilder
+    func toolButton(_ tool: ComposerTool) -> some View {
+        switch tool {
+        case .media:
+            Button {
+                model.isShowingMediaPicker = true
+            } label: {
+                Image(systemName: AlohaSymbol.media)
             }
-            .labelStyle(.iconOnly)
-            .buttonBorderShape(.circle)
             .disabled(!model.canAddMedia)
-        #endif
+            .accessibilityLabel(Text("Add media", bundle: .module, comment: "Composer action"))
+            .help(Text("Add media", bundle: .module, comment: "Composer action"))
 
-        #if os(macOS)
-            // Photos is not where a Mac keeps most of its pictures: a file
-            // from the Finder, the way every Mac app attaches one. Not in the
-            // share extension, whose sandbox has no user-selected-files
-            // entitlement for the open panel to work with.
-            if !isInAppExtension {
+        case .camera:
+            Button {
+                isShowingCamera = true
+            } label: {
+                Image(systemName: "camera")
+            }
+            .disabled(!model.canAddMedia)
+            .accessibilityLabel(
+                Text("Take a photo or video", bundle: .module, comment: "Composer action")
+            )
+            .help(Text("Take a photo or video", bundle: .module, comment: "Composer action"))
+
+        case .paste:
+            #if os(iOS) || os(macOS) || os(visionOS)
+                // The system's paste button reads the pasteboard only when
+                // tapped, so a copied picture is attached without the "allow
+                // paste" prompt, and it greys itself out when nothing
+                // pasteable is there.
+                PasteButton(payloadType: DroppedMedia.self) { items in
+                    Task { await attach(items) }
+                }
+                .labelStyle(.iconOnly)
+                .buttonBorderShape(.circle)
+                .disabled(!model.canAddMedia)
+            #endif
+
+        case .files:
+            #if os(macOS)
+                // Photos is not where a Mac keeps most of its pictures: a
+                // file from the Finder, the way every Mac app attaches one.
                 Button {
                     isImportingFiles = true
                 } label: {
@@ -115,19 +212,53 @@ extension ComposerView {
                     Text("Attach Files…", bundle: .module, comment: "Composer action")
                 )
                 .help(Text("Attach Files…", bundle: .module, comment: "Composer action"))
+            #endif
+
+        case .poll:
+            Button {
+                if !model.hasPoll { model.togglePoll() }
+                isShowingPollEditor = true
+            } label: {
+                Image(systemName: AlohaSymbol.poll)
             }
-        #endif
+            .disabled(!model.attachments.isEmpty)
+            .accessibilityLabel(Text("Add a poll", bundle: .module, comment: "Composer action"))
+            .help(Text("Add a poll", bundle: .module, comment: "Composer action"))
 
-        Button {
-            if !model.hasPoll { model.togglePoll() }
-            isShowingPollEditor = true
-        } label: {
-            Image(systemName: AlohaSymbol.poll)
+        case .contentWarning:
+            Button {
+                model.showsContentWarningField.toggle()
+            } label: {
+                Image(
+                    systemName: model.showsContentWarningField
+                        ? "exclamationmark.triangle.fill" : AlohaSymbol.warning)
+            }
+            .accessibilityLabel(
+                Text("Add content warning", bundle: .module, comment: "Composer action")
+            )
+            .accessibilityAddTraits(model.showsContentWarningField ? .isSelected : [])
+            .help(Text("Add content warning", bundle: .module, comment: "Composer action"))
+
+        case .visibility:
+            visibilityMenu
+
+        case .emoji:
+            Button {
+                isShowingEmojiPicker = true
+            } label: {
+                Image(systemName: "face.smiling")
+            }
+            .accessibilityLabel(
+                Text("Add a custom emoji", bundle: .module, comment: "Composer action")
+            )
+            .help(Text("Add a custom emoji", bundle: .module, comment: "Composer action"))
+            .composerPicker(isPresented: $isShowingEmojiPicker) {
+                EmojiPicker(session: model.session) { insertAtCursor(":\($0.shortcode):") }
+            }
         }
-        .disabled(!model.attachments.isEmpty)
-        .accessibilityLabel(Text("Add a poll", bundle: .module, comment: "Composer action"))
-        .help(Text("Add a poll", bundle: .module, comment: "Composer action"))
+    }
 
+    private var visibilityMenu: some View {
         Menu {
             Picker(selection: $model.visibility) {
                 Label {
@@ -159,7 +290,10 @@ extension ComposerView {
         }
         .accessibilityLabel(Text("Who can see this", bundle: .module, comment: "Composer action"))
         .help(Text("Who can see this", bundle: .module, comment: "Composer action"))
+    }
 
+    /// Everything not in the row, each with its name.
+    private var moreMenu: some View {
         Menu {
             if model.canBeCard {
                 Button {
@@ -179,19 +313,20 @@ extension ComposerView {
                         ? Text("Expanded", bundle: .module, comment: "Accessibility state")
                         : Text("Collapsed", bundle: .module, comment: "Accessibility state"))
             }
-            Button {
-                model.showsContentWarningField.toggle()
-            } label: {
-                Label {
-                    Text("Add content warning", bundle: .module, comment: "Composer action")
-                } icon: {
-                    Image(systemName: AlohaSymbol.warning)
+            // The camera, when the row has no room for it. (The content
+            // warning is always in the row now.)
+            if isInMore(.camera) {
+                Button {
+                    isShowingCamera = true
+                } label: {
+                    Label {
+                        Text("Take a photo or video", bundle: .module, comment: "Composer action")
+                    } icon: {
+                        Image(systemName: "camera")
+                    }
                 }
+                .disabled(!model.canAddMedia)
             }
-            .accessibilityLabel(
-                Text("Add content warning", bundle: .module, comment: "Composer action")
-            )
-            .help(Text("Add content warning", bundle: .module, comment: "Composer action"))
 
             Button {
                 model.addThreadSegment()
@@ -275,19 +410,17 @@ extension ComposerView {
                 .help(Text("Add a place", bundle: .module, comment: "Composer action"))
             }
 
-            Button {
-                isShowingEmojiPicker = true
-            } label: {
-                Label {
-                    Text("Add a custom emoji", bundle: .module, comment: "Composer action")
-                } icon: {
-                    Image(systemName: "face.smiling")
+            if isInMore(.emoji) {
+                Button {
+                    isShowingEmojiPickerFromMore = true
+                } label: {
+                    Label {
+                        Text("Add a custom emoji", bundle: .module, comment: "Composer action")
+                    } icon: {
+                        Image(systemName: "face.smiling")
+                    }
                 }
             }
-            .accessibilityLabel(
-                Text("Add a custom emoji", bundle: .module, comment: "Composer action")
-            )
-            .help(Text("Add a custom emoji", bundle: .module, comment: "Composer action"))
 
             #if os(iOS) || os(visionOS)
                 // Asks for Apple Music access, which the share extension has
@@ -501,7 +634,7 @@ extension ComposerView {
                 Task { await model.attachLibraryPicture(entry) }
             }
         }
-        .composerPicker(isPresented: $isShowingEmojiPicker) {
+        .composerPicker(isPresented: $isShowingEmojiPickerFromMore) {
             EmojiPicker(session: model.session) { insertAtCursor(":\($0.shortcode):") }
         }
         #if canImport(ImagePlayground) && !os(tvOS) && !os(watchOS)
@@ -559,5 +692,25 @@ extension View {
                 .presentationCompactAdaptation(.sheet)
                 .presentationDetents([.medium, .large])
         }
+    }
+}
+
+/// A tool the composer's row can show.
+enum ComposerTool: Hashable, CaseIterable {
+    case media, camera, paste, files, poll, contentWarning, visibility, emoji
+
+    /// The tools in the row, in order; the rest are in More. Five where room
+    /// is short — media, poll, content warning, audience, emoji — and a
+    /// picture or video waiting on the pasteboard takes the emoji's place,
+    /// since the paste button cannot live in a menu. Where there is room,
+    /// the camera, paste and a Mac's files join them.
+    static func inline(isWide: Bool, hasPasteableMedia: Bool) -> [ComposerTool] {
+        if isWide {
+            return [.media, .camera, .paste, .files, .poll, .contentWarning, .visibility, .emoji]
+        }
+        if hasPasteableMedia {
+            return [.media, .paste, .poll, .contentWarning, .visibility]
+        }
+        return [.media, .poll, .contentWarning, .visibility, .emoji]
     }
 }

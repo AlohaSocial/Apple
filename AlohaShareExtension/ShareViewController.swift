@@ -30,9 +30,12 @@ import UniformTypeIdentifiers
 /// than the account's server lets one post carry.
 @MainActor
 enum ShareExtensionRoot {
-    /// The composer for the active account, or the no-account screen. `end`
-    /// finishes the extension's request: `true` once posted, `false` when
-    /// the person backs out.
+    /// The composer, opened as the active account, or the no-account
+    /// screen. With more than one account signed in, the composer's own
+    /// chooser moves the share to another one, sending the shared files
+    /// again under it (`ComposerView.switchAccount`) — which is why they stay
+    /// on disk until `end`. `end` finishes the extension's request: `true`
+    /// once posted, `false` when the person backs out.
     static func make(
         context: NSExtensionContext?, environment: AppEnvironment, lifecycle: ShareLifecycle,
         end: @escaping @MainActor (_ posted: Bool) -> Void
@@ -51,7 +54,8 @@ enum ShareExtensionRoot {
         return AnyView(
             ShareLifecycleScope(lifecycle: lifecycle) {
                 ShareComposerView(session: session, payload: payload) { outcome in
-                    // The hand-over files, for whatever did not go up.
+                    // The hand-over files, kept until now in case the share
+                    // moved to another account.
                     payload.removeFiles()
                     end(outcome == .posted)
                 }

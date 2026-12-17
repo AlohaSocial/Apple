@@ -216,30 +216,8 @@ public struct SummarySheet: View {
         do {
             summary = try await intelligence.summarise(passages)
         } catch {
-            switch IntelligenceError.classify(error) {
-            case .cancelled:
-                // The sheet closed before the summary was ready.
-                return
-            case .refused:
-                errorMessage = String(
-                    localized: "Apple Intelligence didn't want to summarize this.",
-                    bundle: .module, comment: "Summary refused by the on-device model's guardrails")
-            case .contextExceeded:
-                errorMessage = String(
-                    localized: "This is too long to summarize on this device.",
-                    bundle: .module, comment: "Summary input exceeded the on-device model's context"
-                )
-            case .unavailable:
-                errorMessage = String(
-                    localized: "Summaries aren't available on this device.",
-                    bundle: .module, comment: "Summary unavailable")
-            case let other:
-                errorMessage =
-                    IntelligenceMessages.transient(other)
-                    ?? String(
-                        localized: "Couldn't summarize that.", bundle: .module,
-                        comment: "Summary failed")
-            }
+            // Nil when the sheet closed before the summary was ready.
+            errorMessage = IntelligenceMessages.summaryFailure(error)
         }
     }
 }
@@ -247,6 +225,32 @@ public struct SummarySheet: View {
 /// The failures that are about the moment rather than the text, worded the
 /// same for every feature that meets them.
 enum IntelligenceMessages {
+    /// What a summary — of a thread, a post, or what was missed — says when
+    /// it could not be written. Nil for a cancellation, which says nothing.
+    static func summaryFailure(_ error: any Error) -> String? {
+        switch IntelligenceError.classify(error) {
+        case .cancelled:
+            nil
+        case .refused:
+            String(
+                localized: "Apple Intelligence didn't want to summarize this.",
+                bundle: .module, comment: "Summary refused by the on-device model's guardrails")
+        case .contextExceeded:
+            String(
+                localized: "This is too long to summarize on this device.",
+                bundle: .module, comment: "Summary input exceeded the on-device model's context")
+        case .unavailable:
+            String(
+                localized: "Summaries aren't available on this device.",
+                bundle: .module, comment: "Summary unavailable")
+        case let other:
+            transient(other)
+                ?? String(
+                    localized: "Couldn't summarize that.", bundle: .module,
+                    comment: "Summary failed")
+        }
+    }
+
     static func transient(_ error: IntelligenceError) -> String? {
         switch error {
         case .modelUnavailable:

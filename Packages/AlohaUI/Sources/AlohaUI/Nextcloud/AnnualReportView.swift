@@ -60,9 +60,16 @@ public struct AnnualReportView: View {
     /// The current card drawn as a picture, ready for the share button.
     @State private var shareImage: Image?
 
-    public init(session: AccountSession, onAction: @escaping (StatusRowAction) -> Void) {
+    /// - Parameter year: the year to open on — the one an `annual_report`
+    ///   notification announced. Without it, or where the server has no
+    ///   report for it, the newest.
+    public init(
+        session: AccountSession, year: Int? = nil,
+        onAction: @escaping (StatusRowAction) -> Void
+    ) {
         self.session = session
         self.onAction = onAction
+        _selectedYear = State(initialValue: year)
     }
 
     private var reports: [AnnualReport] {

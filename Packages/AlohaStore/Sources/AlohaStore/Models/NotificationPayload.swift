@@ -24,6 +24,11 @@ public struct NotificationPayload: Codable, Sendable, Hashable {
     /// leaves such a notification out, so an alert, the mentions widget and
     /// the menu bar leave it out too. Optional, so older bytes still decode.
     public var hiddenByFilter: Bool?
+    /// The year an `annual_report` notification is about, so its alert says
+    /// which year is ready. Optional, so older bytes still decode.
+    public var year: Int?
+    /// Who an `admin.report` reported, for "Alice reported Bob".
+    public var reportTarget: String?
 
     /// Whether the post is a direct message.
     public var isDirect: Bool { visibility == .direct }
@@ -33,7 +38,8 @@ public struct NotificationPayload: Codable, Sendable, Hashable {
 
     public init(
         title: String, body: String, avatarURL: URL?, accountHandle: String,
-        statusID: String?, visibility: Visibility? = nil, hiddenByFilter: Bool? = nil
+        statusID: String?, visibility: Visibility? = nil, hiddenByFilter: Bool? = nil,
+        year: Int? = nil, reportTarget: String? = nil
     ) {
         self.title = title
         self.body = body
@@ -42,6 +48,15 @@ public struct NotificationPayload: Codable, Sendable, Hashable {
         self.statusID = statusID
         self.visibility = visibility
         self.hiddenByFilter = hiddenByFilter
+        self.year = year
+        self.reportTarget = reportTarget
+    }
+
+    /// The headline for the kinds that are not about a post — a follow
+    /// request, a warning, lost follows, the year in review, a sign-up or a
+    /// report — or nil for the rest, which their callers word.
+    public func summary(for kind: NotificationKind, who: String) -> String? {
+        NotificationSummary.title(for: kind, who: who, year: year, reportTarget: reportTarget)
     }
 
     /// - Parameter filters: the account's synced filters, read in the
@@ -54,12 +69,15 @@ public struct NotificationPayload: Codable, Sendable, Hashable {
         let preview = Self.preview(notification.status, filters: filters, now: now)
         let payload = NotificationPayload(
             title: notification.account.bestDisplayName,
-            body: preview ?? "",
+            body: Self.body(
+                preview: preview, kind: notification.type, details: notification.details),
             avatarURL: notification.account.preferredAvatarURL,
             accountHandle: notification.account.acct,
             statusID: notification.status?.id,
             visibility: notification.status?.displayed.visibility,
-            hiddenByFilter: preview == nil ? true : nil)
+            hiddenByFilter: preview == nil ? true : nil,
+            year: notification.annualReport?.year,
+            reportTarget: notification.report?.targetAccount?.bestDisplayName)
         return (try? AlohaJSON.encoder.encode(payload)) ?? Data()
     }
 
@@ -72,13 +90,25 @@ public struct NotificationPayload: Codable, Sendable, Hashable {
         let preview = Self.preview(status, filters: filters, now: now)
         let payload = NotificationPayload(
             title: first?.bestDisplayName ?? "",
-            body: preview ?? "",
+            body: Self.body(preview: preview, kind: group.type, details: group.details),
             avatarURL: first?.preferredAvatarURL,
             accountHandle: first?.acct ?? "",
             statusID: group.statusID,
             visibility: status?.displayed.visibility,
-            hiddenByFilter: preview == nil ? true : nil)
+            hiddenByFilter: preview == nil ? true : nil,
+            year: group.annualReport?.year,
+            reportTarget: group.report?.targetAccount?.bestDisplayName)
         return (try? AlohaJSON.encoder.encode(payload)) ?? Data()
+    }
+
+    /// The post's line, or — for a notification about no post — what the
+    /// moderator did or how many follows went (`NotificationSummary.detail`).
+    private static func body(
+        preview: String?, kind: NotificationKind, details: NotificationDetails
+    ) -> String {
+        guard let preview else { return "" }
+        guard preview.isEmpty else { return preview }
+        return NotificationSummary.detail(for: kind, details: details) ?? ""
     }
 
     public static func decode(_ data: Data) -> NotificationPayload? {

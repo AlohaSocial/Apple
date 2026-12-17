@@ -21,6 +21,8 @@ public struct CollectionsView: View {
     @State private var renaming: Collection?
     @State private var draftTitle = ""
     @State private var errorMessage: String?
+    /// Why the collections themselves did not load, which Retry can mend.
+    @State private var loadError: String?
 
     /// Only your own collections can be changed; somebody else's are read.
     private var isOwn: Bool {
@@ -40,10 +42,16 @@ public struct CollectionsView: View {
 
     public var body: some View {
         ScrollView {
+            if let loadError {
+                AlohaErrorStrip(
+                    message: loadError, style: collections.isEmpty ? .placeholder : .strip
+                ) {
+                    Task { await load() }
+                }
+                .padding(.horizontal, AlohaMetrics.space3)
+            }
             if let errorMessage {
-                Text(errorMessage)
-                    .font(.footnote)
-                    .foregroundStyle(palette.destructive)
+                AlohaErrorStrip(message: errorMessage)
                     .padding(.horizontal, AlohaMetrics.space3)
             }
 
@@ -86,7 +94,7 @@ public struct CollectionsView: View {
             }
             .padding(AlohaMetrics.space3)
 
-            if collections.isEmpty && !isLoading {
+            if collections.isEmpty && !isLoading && loadError == nil {
                 ContentUnavailableView {
                     Text("No collections", bundle: .module, comment: "Empty collections")
                 } description: {
@@ -234,10 +242,18 @@ public struct CollectionsView: View {
 
         let endpoint =
             accountID.map { Endpoint.collections.forAccount($0) } ?? Endpoint.collections.all
-        collections =
-            (try? await session.client.decode(LossyArray<Collection>.self, from: endpoint))?
-            .elements
-            ?? []
+        // A failed load read as "No collections", which is a different
+        // thing to be told.
+        do {
+            collections = try await session.client.decode(
+                LossyArray<Collection>.self, from: endpoint
+            ).elements
+            loadError = nil
+        } catch {
+            guard let message = LoadFailure.message(for: error) else { return }
+            await session.handle(error)
+            loadError = message
+        }
     }
 }
 

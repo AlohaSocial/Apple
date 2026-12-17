@@ -91,24 +91,34 @@ import SwiftUI
 
         public var body: some View {
             NavigationSplitView {
+                // The same groups, in the same order, as the rows the phone's
+                // Settings opens with (`SettingsGroup`): a setting is in the
+                // same place on every device.
                 List(selection: optionalSelection) {
-                    group([.accounts, .yourAccount])
-                    Section {
-                        row(.appearance)
-                        ForEach(panes.filter(matches)) { pane in
-                            Label {
-                                Text(verbatim: pane.title)
-                            } icon: {
-                                IconTile(
-                                    pane.symbolName, isSelected: selection == .pane(pane.id),
-                                    size: 24)
+                    group([.accounts])
+                    ForEach(SettingsGroup.allCases, id: \.self) { settingsGroup in
+                        if settingsGroup == .appearance {
+                            Section {
+                                row(.appearance)
+                                ForEach(panes.filter(matches)) { pane in
+                                    Label {
+                                        Text(verbatim: pane.title)
+                                    } icon: {
+                                        IconTile(
+                                            pane.symbolName,
+                                            isSelected: selection == .pane(pane.id),
+                                            size: 24)
+                                    }
+                                    .tag(Selection.pane(pane.id))
+                                }
+                                ForEach(settingsGroup.sections.dropFirst(), id: \.self) {
+                                    row($0)
+                                }
                             }
-                            .tag(Selection.pane(pane.id))
+                        } else {
+                            group(settingsGroup.sections)
                         }
                     }
-                    group([.feeds, .timeline, .media, .posting, .content])
-                    group([.notifications, .soundAndTouch, .intelligence, .nextcloud])
-                    group([.storage, .moderation, .deleteAccount, .about])
                 }
                 .listStyle(.sidebar)
                 .searchable(
@@ -208,7 +218,7 @@ import SwiftUI
                 case .pane(let id): panes.contains { $0.id == id && matches($0) }
                 }
             guard !isStillListed else { return }
-            if let section = SettingsSection.allCases.first(where: isListed) {
+            if let section = SettingsSection.groupedOrder.first(where: isListed) {
                 selection = .section(section)
             } else if let pane = panes.first(where: matches) {
                 selection = .pane(pane.id)

@@ -79,8 +79,11 @@ Native SwiftUI on AppKit. **Not Catalyst.**
 - Sidebar with disclosure groups, drag-to-reorder for lists and hashtags.
 - **Running without windows.** Closing the last window leaves the app running,
   in the Dock and (optional) the menu bar, so the sync engine keeps polling
-  and notifications keep arriving; there is no push from the server to the
-  Mac. Settings ▸ Login has Open at Login (`SMAppService.mainApp`).
+  and notifications keep arriving. Push reaches the Mac the iOS way: the app
+  registers with APNs, hands the token to Nextcloud's push proxy for every
+  account with its Nextcloud connected, and the notification service
+  extension embedded in the Mac app decrypts what arrives. Settings ▸ Login
+  has Open at Login (`SMAppService.mainApp`).
 - Menu bar extra (optional, off by default): unread count and a compact
   notifications popover. Its latest posts come from the cache, and are asked
   of the server at most every five minutes.
@@ -222,15 +225,34 @@ without the app being opened.
 Video only. Video mode and Shorts mode, nothing else.
 
 - Sign-in by out-of-band code (see [03-auth-and-accounts.md](03-auth-and-accounts.md) §7).
-- Browse UI: shelves for Continue Watching, Following, Local, Global,
-  Trending. Focus-driven, with a preview that starts muted after 1.2 s of focus.
+  While the QR code shows, *Use a different server* goes back to the address
+  field. A 401 from anywhere means the token was revoked: the app shows one
+  *You're signed out* screen, and *Sign in again* forgets the account (here,
+  in the app's legacy stores and on the Top Shelf) and returns to sign-in.
+- Browse UI: shelves for Continue Watching, Following, Local, Global
+  ("Everywhere"), Trending. Trending is `trends/statuses` narrowed to video;
+  trending links are left out, since they are cards for other sites' pages,
+  which the TV cannot play. Each shelf pages on (`Link` header, else
+  `max_id`, `offset` for trends) as focus nears its end, and hides while
+  empty. A shelf that failed says so quietly with *Try again*; when every
+  shelf failed, the screen says it once. Focus-driven, with a preview that
+  starts muted after 1.2 s of focus: one card at a time, stopped when focus
+  leaves, and never where video autoplay is turned off in Accessibility or
+  the network is in Low Data Mode.
 - Full-screen player with the standard tvOS transport, subtitle and audio
   selection, and watch-position reporting.
-- Shorts mode as a full-screen pager driven by swipe-up/down on the remote.
-- Actions limited to favourite, boost and follow. No composer, no text entry
-  beyond search.
+- Shorts mode as a full-screen pager driven by swipe-up/down on the remote:
+  a vertical, paging scroll view of focusable full-screen pages. Only the
+  short on screen has a player, so neighbours never play at once; Play/Pause
+  pauses it, select opens the full player.
+- Actions limited to favourite, boost and follow: in the player's transport
+  bar, and in the context menu (long press) of a card or a short. No
+  composer, no text entry beyond search.
 - Search via the system keyboard and dictation, backed by `/api/v2/search`
-  narrowed to statuses with video.
+  narrowed to statuses with video. People and hashtags in the results open
+  a grid of that account's or tag's videos.
+- Every card, shelf, short and the Top Shelf leave out posts with sensitive
+  media or a content warning (`TVVideoRules`).
 - **Top Shelf** (`AlohaTopShelf`, `social.aloha.client.topshelf`): when the
   app sits in the top row, the shelf shows *Continue watching* (with each
   video's progress) and the newest videos from *Following*. The TV app writes

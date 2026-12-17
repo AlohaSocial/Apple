@@ -36,6 +36,31 @@ struct ShellPolishTests {
         #expect(!SettingsSection.storage.matches("dark"))
     }
 
+    @Test("Every section but Accounts is on exactly one group's page")
+    func everySectionHasOneGroup() {
+        let grouped = SettingsGroup.allCases.flatMap(\.sections)
+        #expect(grouped.count == Set(grouped).count)
+        #expect(Set(grouped) == Set(SettingsSection.allCases).subtracting([.accounts]))
+        #expect(SettingsSection.groupedOrder.count == SettingsSection.allCases.count)
+        #expect(SettingsSection.groupedOrder.first == .accounts)
+        // A short list: the review asked for about seven rows, not eighteen.
+        #expect(SettingsGroup.allCases.count <= 8)
+    }
+
+    @Test("A group is named after its first pane and found by any of its sections")
+    func groupsShareTheMacNames() {
+        for group in SettingsGroup.allCases {
+            #expect(group.title == group.sections[0].title)
+            #expect(group.symbolName == group.sections[0].tileSymbolName)
+            for section in group.sections {
+                #expect(group.matches(section.title))
+            }
+        }
+        #expect(SettingsGroup.about.matches("cache"))
+        #expect(!SettingsGroup.about.matches("autoplay"))
+        #expect(SettingsGroup.feeds.matches("autoplay"))
+    }
+
     // MARK: - ⌘1… order
 
     @Test("The menu bar numbers places in the sidebar's order")
@@ -80,11 +105,18 @@ struct ShellPolishTests {
 
     // MARK: - Haptics
 
-    @Test("Haptics play only when switched on and Reduce Motion is off")
+    @Test("Haptics follow the app's own switch, not Reduce Motion")
     func hapticsGate() {
-        #expect(Senses.allowsHaptics(enabled: true, reduceMotion: false))
-        #expect(!Senses.allowsHaptics(enabled: false, reduceMotion: false))
-        #expect(!Senses.allowsHaptics(enabled: true, reduceMotion: true))
-        #expect(!Senses.allowsHaptics(enabled: false, reduceMotion: true))
+        #expect(Senses.allowsHaptics(enabled: true))
+        #expect(!Senses.allowsHaptics(enabled: false))
+    }
+
+    @Test("Every cue has a Mac sound, since iOS sound IDs are silent there")
+    func macSoundNames() {
+        for cue in Senses.Cue.allCases {
+            #expect(!cue.macSoundName.isEmpty)
+        }
+        #expect(Senses.Cue.like.macSoundName == "Tink")
+        #expect(Senses.Cue.post.macSoundName != Senses.Cue.directMessage.macSoundName)
     }
 }

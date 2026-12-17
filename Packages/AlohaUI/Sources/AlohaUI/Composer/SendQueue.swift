@@ -62,7 +62,12 @@ public final class SendQueue {
             sent += await Self.drain(session: session)
         }
         lastSentCount = sent
-        if sent > 0 { logger.info("sent \(sent, privacy: .public) queued posts") }
+        if sent > 0 {
+            logger.info("sent \(sent, privacy: .public) queued posts")
+            // Once for the pass, not once per post: a queue of five going
+            // out when the train leaves the tunnel is one moment.
+            Senses.shared.feel(.post)
+        }
     }
 
     /// One account's queue. Returns how many posts went out.
