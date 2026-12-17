@@ -26,10 +26,12 @@ struct GIFPicker: View {
         NavigationStack {
             ScrollView {
                 if let errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote)
-                        .foregroundStyle(palette.destructive)
-                        .padding(AlohaMetrics.space3)
+                    AlohaErrorStrip(
+                        message: errorMessage, style: library == nil ? .placeholder : .strip
+                    ) {
+                        Task { await load() }
+                    }
+                    .padding(AlohaMetrics.space3)
                 }
 
                 LazyVGrid(columns: columns, spacing: AlohaMetrics.space2) {
@@ -108,9 +110,9 @@ struct GIFPicker: View {
             library = page
             errorMessage = nil
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled, let message = LoadFailure.message(for: error) else { return }
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = message
         }
     }
 }

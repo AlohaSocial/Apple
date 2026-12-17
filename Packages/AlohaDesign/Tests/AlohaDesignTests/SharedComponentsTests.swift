@@ -33,6 +33,17 @@ struct SharedComponentsTests {
         #expect(render(view))
     }
 
+    /// A screen that failed as a whole shows the same component centred,
+    /// with or without a title and a retry.
+    @Test("A placeholder error draws with and without a title and retry")
+    func placeholderDraws() {
+        let bare = AlohaErrorStrip(message: "Something failed", style: .placeholder)
+        let full = AlohaErrorStrip(
+            message: "Something failed", title: "Couldn't load this", style: .placeholder
+        ) {}
+        #expect(render(bare) && render(full))
+    }
+
     // MARK: - Skeleton
 
     /// A zero or negative count would draw nothing at all, which is worse than

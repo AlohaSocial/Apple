@@ -37,9 +37,9 @@ struct DirectMessageAudienceSection: View {
                     Text("Who can message you", bundle: .module, comment: "Settings item")
                 }
             } else if let errorMessage {
-                Label(errorMessage, systemImage: AlohaSymbol.warning)
-                    .font(.footnote)
-                    .foregroundStyle(palette.secondaryLabel)
+                AlohaErrorStrip(message: errorMessage) {
+                    Task { await load() }
+                }
             } else {
                 ProgressView()
             }
@@ -60,8 +60,9 @@ struct DirectMessageAudienceSection: View {
             ).from
             errorMessage = nil
         } catch {
+            guard let message = LoadFailure.message(for: error) else { return }
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = message
         }
     }
 
@@ -109,9 +110,9 @@ struct SharedModerationListsSection: View {
                     .foregroundStyle(palette.secondaryLabel)
                 } else {
                     if let errorMessage {
-                        Label(errorMessage, systemImage: AlohaSymbol.warning)
-                            .font(.footnote)
-                            .foregroundStyle(palette.destructive)
+                        AlohaErrorStrip(message: errorMessage) {
+                            Task { await load() }
+                        }
                     }
                     ForEach(lists) { list in
                         row(list)
@@ -201,8 +202,9 @@ struct SharedModerationListsSection: View {
         } catch APIError.notFound {
             isUnavailable = true
         } catch {
+            guard let message = LoadFailure.message(for: error) else { return }
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = message
         }
     }
 

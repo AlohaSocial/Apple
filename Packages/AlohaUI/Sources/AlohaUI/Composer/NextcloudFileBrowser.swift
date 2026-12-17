@@ -55,9 +55,10 @@ public struct NextcloudFileBrowser: View {
                 }
 
                 if let errorMessage {
-                    Text(errorMessage)
-                        .font(.footnote)
-                        .foregroundStyle(palette.destructive)
+                    AlohaErrorStrip(message: errorMessage) {
+                        Task { await load() }
+                    }
+                    .listRowSeparator(.hidden)
                 }
 
                 if visibleEntries.isEmpty && !isLoading && errorMessage == nil {
@@ -248,6 +249,7 @@ public struct NextcloudFileBrowser: View {
                 localized: "That folder isn't there any more.", bundle: .module,
                 comment: "WebDAV 404")
         } catch {
+            guard !LoadFailure.isCancellation(error) else { return }
             errorMessage = String(
                 localized: "Couldn't read your files.", bundle: .module, comment: "WebDAV failure")
         }

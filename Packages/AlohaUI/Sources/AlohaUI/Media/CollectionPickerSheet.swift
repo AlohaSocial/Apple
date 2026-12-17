@@ -67,9 +67,11 @@ public struct CollectionPickerSheet: View {
 
                 Section {
                     if let errorMessage {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(palette.destructive)
+                        // With nothing listed the failure was the load, and
+                        // loading again is the way back.
+                        AlohaErrorStrip(
+                            message: errorMessage,
+                            retry: collections.isEmpty ? { Task { await load() } } : nil)
                     }
                     ForEach(collections) { collection in
                         row(collection)
@@ -158,8 +160,9 @@ public struct CollectionPickerSheet: View {
             ).elements
             errorMessage = nil
         } catch {
+            guard let message = LoadFailure.message(for: error) else { return }
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = message
             return
         }
         // Which collections already hold this post.
