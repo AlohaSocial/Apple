@@ -436,13 +436,19 @@ public struct SettingsView: View {
                     get: { Senses.shared.hapticsEnabled },
                     set: { Senses.shared.hapticsEnabled = $0 })
             ) {
-                Text("Vibrate", bundle: .module, comment: "Settings item")
+                #if os(macOS)
+                    Text(
+                        "Trackpad feedback", bundle: .module,
+                        comment: "Settings item: the Force Touch trackpad taps back at moments")
+                #else
+                    Text("Vibrate", bundle: .module, comment: "Settings item")
+                #endif
             }
         } header: {
             Text("Sound & touch", bundle: .module, comment: "Settings section")
         } footer: {
             Text(
-                "A soft tick when you like something, a breath of air when a post goes out, and a two-note chime for a direct message. Off until you turn it on. A tap in the hand follows your Reduce Motion setting.",
+                "A soft tick when you like something, a breath of air when a post goes out, and a chime when a direct message arrives while the app is open. Sounds are off until you turn them on.",
                 bundle: .module, comment: "Senses explanation")
         }
     }

@@ -87,10 +87,20 @@ public enum NotificationResponder {
     /// Centre: the person is already reading the app, and a banner over the
     /// timeline for a favourite is the interruption the digest exists to avoid
     /// (docs/08 §8).
+    ///
+    /// A direct message keeps its banner but drops the system sound when the
+    /// app's own sounds are on: the app plays its chime for it (`SyncEngine`),
+    /// and both at once rang twice.
     public nonisolated static func presentationOptions(
-        forCategory category: String
+        forCategory category: String, appPlaysSounds: Bool? = nil
     ) -> UNNotificationPresentationOptions {
-        NotificationAlert.isConversation(category: category) ? [.banner, .list, .sound] : [.list]
+        guard NotificationAlert.isConversation(category: category) else { return [.list] }
+        if appPlaysSounds ?? Senses.storedSoundsEnabled,
+            category == NotificationAlert.directMessageCategory
+        {
+            return [.banner, .list]
+        }
+        return [.banner, .list, .sound]
     }
 
     /// Where a tap lands: the post the notification is about, or the

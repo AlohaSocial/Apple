@@ -80,11 +80,18 @@ struct ShellPolishTests {
 
     // MARK: - Haptics
 
-    @Test("Haptics play only when switched on and Reduce Motion is off")
+    @Test("Haptics follow the app's own switch, not Reduce Motion")
     func hapticsGate() {
-        #expect(Senses.allowsHaptics(enabled: true, reduceMotion: false))
-        #expect(!Senses.allowsHaptics(enabled: false, reduceMotion: false))
-        #expect(!Senses.allowsHaptics(enabled: true, reduceMotion: true))
-        #expect(!Senses.allowsHaptics(enabled: false, reduceMotion: true))
+        #expect(Senses.allowsHaptics(enabled: true))
+        #expect(!Senses.allowsHaptics(enabled: false))
+    }
+
+    @Test("Every cue has a Mac sound, since iOS sound IDs are silent there")
+    func macSoundNames() {
+        for cue in Senses.Cue.allCases {
+            #expect(!cue.macSoundName.isEmpty)
+        }
+        #expect(Senses.Cue.like.macSoundName == "Tink")
+        #expect(Senses.Cue.post.macSoundName != Senses.Cue.directMessage.macSoundName)
     }
 }

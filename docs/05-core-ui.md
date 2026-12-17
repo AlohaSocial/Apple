@@ -120,7 +120,8 @@ it. Reduce Transparency is the system's to apply to all of it.
 
 Every animation respects `accessibilityReduceMotion`, which replaces slides and
 scales with cross-fades and disables the Shorts auto-advance animation. Haptics
-respect the system setting and have a separate app toggle.
+follow the app's own Vibrate switch only: Reduce Motion is about what moves on
+screen, and the system does not tie haptics to it either.
 
 **The action signatures.** Favouriting bounces the heart and throws a ring and
 a fan of small hearts; boosting turns the arrows once round; bookmarking
@@ -487,9 +488,13 @@ Grouped, searchable (on platforms with settings search).
   rather than left out, because the server leaves what it is not told about
   alone. Saving refreshes the local store too, so a new filter takes effect over
   cached content immediately.
-- **Sound & touch** — a tick on a like, a breath of air on a post, a two-note
-  chime for a direct message, and a tap in the hand. Device-local, never sent to
-  the server. Sound is off until it is turned on; touch follows Reduce Motion.
+- **Sound & touch** — a tick on a like, a breath of air when a post goes out
+  (the composer, a quick reply, or the offline queue draining), a chime when a
+  direct message arrives while the app is in front, and a tap in the hand — on
+  the Mac, the system's named sounds and the Force Touch trackpad. Device-local,
+  never sent to the server. Sound is off until it is turned on; touch answers
+  to its own switch only. With sounds on, a foreground direct-message alert
+  leaves its sound to the app's chime, so it does not ring twice.
 - **Moderation** — the moderator's screens, where the account is an
   administrator of the Nextcloud. See
   [11-safety-privacy-appstore.md](11-safety-privacy-appstore.md) §7.

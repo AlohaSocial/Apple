@@ -1040,6 +1040,9 @@ public final class ComposerModel {
             self.redrafting = nil
         }
         UploadActivityController.shared.posted()
+        // The breath of air Settings → Sound & touch promises. An edit
+        // changes a post that is already out, so it goes quietly.
+        if editingStatus == nil { Senses.shared.feel(.post) }
     }
 
     /// A scheduled post does not exist until its time, so the rest of a

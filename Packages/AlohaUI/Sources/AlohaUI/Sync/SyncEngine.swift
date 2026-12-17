@@ -605,6 +605,7 @@ public final class SyncEngine {
             guard isLive(session.id) else { return }
             let arrived = try await session.supportStore.storeNotifications(
                 arrivals, accountID: session.id)
+            chimeForDirectMessage(in: arrived, session: session)
             // What quiet hours or a Focus held back on an earlier poll is
             // offered again with what just arrived, for the last twelve hours.
             let fresh = try await session.supportStore.pendingAnnouncements(
@@ -639,6 +640,34 @@ public final class SyncEngine {
         } catch {
             guard isLive(session.id) else { return }
             await session.handle(error)
+        }
+    }
+
+    /// The two-note chime Settings → Sound & touch promises for a direct
+    /// message, while the app is in front and somebody is there to hear it.
+    /// In the background the alert itself makes the sound, and quiet hours
+    /// hold the chime back as they hold back the alert.
+    private func chimeForDirectMessage(
+        in arrived: [StoredNotification], session: AccountSession
+    ) {
+        guard hasForegroundScene, !isUnattended, Self.bringsDirectMessage(arrived) else {
+            return
+        }
+        let quiet = QuietHours(
+            startHour: session.settings.quietHoursStart,
+            endHour: session.settings.quietHoursEnd)
+        guard !quiet.isQuiet(at: Date()) else { return }
+        Senses.shared.feel(.directMessage)
+    }
+
+    /// Whether what just arrived holds a direct message worth a chime: a
+    /// direct mention no hide filter covers.
+    nonisolated static func bringsDirectMessage(_ arrived: [StoredNotification]) -> Bool {
+        arrived.contains { notification in
+            guard notification.kind == .mention,
+                let payload = NotificationPayload.decode(notification.payload)
+            else { return false }
+            return payload.isDirect && !payload.isHiddenByFilter
         }
     }
 
