@@ -79,8 +79,11 @@ Native SwiftUI on AppKit. **Not Catalyst.**
 - Sidebar with disclosure groups, drag-to-reorder for lists and hashtags.
 - **Running without windows.** Closing the last window leaves the app running,
   in the Dock and (optional) the menu bar, so the sync engine keeps polling
-  and notifications keep arriving; there is no push from the server to the
-  Mac. Settings ▸ Login has Open at Login (`SMAppService.mainApp`).
+  and notifications keep arriving. Push reaches the Mac the iOS way: the app
+  registers with APNs, hands the token to Nextcloud's push proxy for every
+  account with its Nextcloud connected, and the notification service
+  extension embedded in the Mac app decrypts what arrives. Settings ▸ Login
+  has Open at Login (`SMAppService.mainApp`).
 - Menu bar extra (optional, off by default): unread count and a compact
   notifications popover. Its latest posts come from the cache, and are asked
   of the server at most every five minutes.

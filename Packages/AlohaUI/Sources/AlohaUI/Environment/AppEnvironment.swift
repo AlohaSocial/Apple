@@ -203,6 +203,11 @@ public final class AppEnvironment {
             let connected = nextcloud != nil
             if connected, nextcloudRegistration(for: session.id) != nil {
                 await session.setPushActive(true)
+            } else if connected, deviceToken != nil {
+                // The APNs token can arrive before the accounts are read —
+                // at launch on the Mac and on iOS alike — and was then
+                // registered for nobody until the next launch.
+                Task { await registerForNextcloudPush(session: session) }
             }
 
             Task { await refreshCapabilitiesIfStale(session) }
