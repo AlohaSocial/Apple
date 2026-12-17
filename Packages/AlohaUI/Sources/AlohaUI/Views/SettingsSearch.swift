@@ -199,7 +199,7 @@ enum SettingsSection: CaseIterable, Sendable {
 /// sidebar groups, named after their first pane, so a setting is in the same
 /// place on every device. Accounts stay at the top of the root, outside any
 /// group, as before.
-enum SettingsGroup: CaseIterable, Hashable, Sendable {
+public enum SettingsGroup: String, CaseIterable, Codable, Hashable, Sendable {
     case yourAccount, appearance, feeds, posting, notifications, content, about
 
     /// The sections on the group's page, in the order the page shows them.
@@ -211,7 +211,7 @@ enum SettingsGroup: CaseIterable, Hashable, Sendable {
         case .posting: [.posting, .intelligence]
         case .notifications: [.notifications]
         case .content: [.content, .moderation]
-        case .about: [.storage, .about]
+        case .about: [.about, .storage]
         }
     }
 

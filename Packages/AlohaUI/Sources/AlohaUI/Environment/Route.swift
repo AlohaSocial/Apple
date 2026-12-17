@@ -17,6 +17,10 @@ public enum Route: Codable, Hashable, Sendable {
     case bookmarks
     case favourites
     case settings
+    /// One group of Settings on iPhone, iPad and Vision Pro. A route, not a
+    /// view pushed by itself, so a link on the group's page (Filtered words,
+    /// Moderation) adds to the stack instead of replacing the page.
+    case settingsGroup(SettingsGroup)
     case drafts
     /// Posts waiting for their time, which can be moved or cancelled.
     case scheduledPosts

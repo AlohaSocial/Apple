@@ -1166,9 +1166,7 @@ extension SettingsView {
     private var groupRows: some View {
         Section {
             ForEach(SettingsGroup.allCases.filter(isAvailable), id: \.self) { group in
-                NavigationLink {
-                    SettingsView(group: group, onAddAccount: onAddAccount)
-                } label: {
+                NavigationLink(value: Route.settingsGroup(group)) {
                     Label {
                         Text(verbatim: group.title)
                     } icon: {

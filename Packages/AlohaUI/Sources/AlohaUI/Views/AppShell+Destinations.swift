@@ -45,7 +45,8 @@ extension ThemedAppShell {
             .explore, .search, .lists, .filters, .timeline, .threadReader, .gettingStarted:
             timelineDestination(route, session: session)
         case .safety, .conversations, .conversation, .video,
-            .notificationRequests, .notificationPolicy, .followRequests, .handle, .settings:
+            .notificationRequests, .notificationPolicy, .followRequests, .handle, .settings,
+            .settingsGroup:
             conversationDestination(route, session: session)
         case .interests, .memories, .starterPacks, .starterPack, .place,
             .collections, .followers, .following, .tagged, .annualReport:
@@ -116,6 +117,9 @@ extension ThemedAppShell {
         switch route {
         case .settings:
             SettingsView(onAddAccount: { presentSignIn() })
+                .readerColumn
+        case .settingsGroup(let group):
+            SettingsView(group: group, onAddAccount: { presentSignIn() })
                 .readerColumn
         case .safety:
             SafetyListsView(session: session)
