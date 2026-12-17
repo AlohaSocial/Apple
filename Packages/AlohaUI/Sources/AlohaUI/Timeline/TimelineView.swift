@@ -110,10 +110,11 @@ public struct TimelineView: View {
         // for: the sync engine says when the home timeline is due — a poll, or
         // a streamed post where there is a socket — and the timeline on
         // screen fetches. New posts still wait behind the pill unless the
-        // reader is at the very top (docs/08 §2, docs/05 §3).
+        // reader is at the very top (docs/08 §2, docs/05 §3). Only what is
+        // newer than the newest post is fetched, the whole head now and then.
         .onChange(of: environment.sync.timelineRefreshRequests[session.id]) { _, _ in
             guard isOnScreen, followsHomeTimeline else { return }
-            Task { await model.refresh() }
+            Task { await model.refreshNewPosts() }
         }
         // Back in the foreground, the timeline catches up by itself rather
         // than waiting for a pull. Here rather than in the shell, so only the
