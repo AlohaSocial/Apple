@@ -91,15 +91,18 @@ import XCTest
             XCTAssertTrue(
                 app.navigationBars["Post"].waitForExistence(timeout: 15), "Thread did not open")
             let reply = app.labelled("Reply 1 to that")
-            var found = reply.waitForExistence(timeout: 45)
             // A List realizes only the rows near the viewport, and the focused
-            // post plus its footer fill the phone; on a slow runner the replies
-            // below them are not in the tree until they are scrolled into it.
+            // post plus its footer fill the phone, so the replies below them
+            // are usually not in the tree until they are scrolled into it.
+            // Scroll early rather than wait: a 45-second wait before the first
+            // swipe ran out every time, and on a hosted runner it pushed the
+            // test past its 300-second allowance (run 49895389446).
+            var found = reply.waitForExistence(timeout: 10)
             var scrolls = 0
-            while !found && scrolls < 4 {
+            while !found && scrolls < 6 {
                 app.swipeUp()
                 scrolls += 1
-                found = reply.waitForExistence(timeout: 5)
+                found = reply.waitForExistence(timeout: 8)
             }
             XCTAssertTrue(found, "The thread has no replies to audit")
             try audit("Thread")
