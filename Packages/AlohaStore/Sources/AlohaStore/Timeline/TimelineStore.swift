@@ -99,6 +99,10 @@ public actor TimelineStore {
     /// Applies a fetched page. Returns the resulting rows so the caller can
     /// render without a second read.
     ///
+    /// The read-back decodes every row of the timeline — up to five hundred
+    /// statuses. A caller that merges its own rows in memory has no use for
+    /// it and writes with `write(page:…)` instead.
+    ///
     /// - Parameter preserving: statuses whose cached copy is newer than the
     ///   page's — an interaction confirmed, or still in flight, after the page
     ///   was asked for. Their cached copy is kept, in the store and in the
@@ -113,6 +117,59 @@ public actor TimelineStore {
         pageWasFull: Bool,
         preserving: Set<String> = []
     ) throws -> [TimelineRow] {
+        let written = try merge(
+            page: page, accountID: accountID, timelineKey: timelineKey,
+            direction: direction, pageWasFull: pageWasFull, preserving: preserving)
+
+        let statusesByID = Dictionary(
+            written.pageCopies.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+        let cached = try statuses(
+            accountID: accountID,
+            ids: written.plan.slots.filter { !$0.isGapMarker }.map(\.statusID))
+
+        return written.slots.compactMap { slot in
+            if slot.isGapMarker { return .gap(id: slot.statusID) }
+            if let status = statusesByID[slot.statusID] ?? cached[slot.statusID] {
+                return .status(status)
+            }
+            return nil
+        }
+    }
+
+    /// Writes a fetched page exactly as `apply` does, without reading the
+    /// timeline back: for the timeline on screen, which merges the same page
+    /// into its own rows (`TimelineModel.merging`).
+    ///
+    /// - Parameter now: when the write happens; a test moves it.
+    public func write(
+        page: [Status],
+        accountID: UUID,
+        timelineKey: String,
+        direction: TimelineMerge.Direction,
+        pageWasFull: Bool,
+        preserving: Set<String> = [],
+        now: Date = Date()
+    ) throws {
+        _ = try merge(
+            page: page, accountID: accountID, timelineKey: timelineKey,
+            direction: direction, pageWasFull: pageWasFull, preserving: preserving, now: now)
+    }
+
+    private struct Written {
+        var plan: TimelineMerge.Plan
+        var slots: [TimelineMerge.Slot]
+        var pageCopies: [Status]
+    }
+
+    private func merge(
+        page: [Status],
+        accountID: UUID,
+        timelineKey: String,
+        direction: TimelineMerge.Direction,
+        pageWasFull: Bool,
+        preserving: Set<String>,
+        now: Date = Date()
+    ) throws -> Written {
         let existing = try slots(accountID: accountID, timelineKey: timelineKey)
         let plan = TimelineMerge.plan(
             existing: existing,
@@ -152,48 +209,67 @@ public actor TimelineStore {
 
         // Statuses are stored once and shared; a timeline only points at them.
         // A new one below the cap would be an orphan the moment it was saved.
-        for status in pageCopies where inserted.contains(status.id) && keptIDs.contains(status.id) {
-            try upsert(status: status, accountID: accountID)
-        }
         // A status already cached may have been edited or had its counts move.
-        for status in pageCopies where !inserted.contains(status.id) {
-            try upsert(status: status, accountID: accountID)
-        }
+        try upsert(
+            statuses: pageCopies.filter { !inserted.contains($0.id) || keptIDs.contains($0.id) },
+            accountID: accountID, now: now)
 
         try replaceEntries(accountID: accountID, timelineKey: timelineKey, slots: slots)
         try modelContext.save()
 
         assert(TimelineMerge.isWellFormed(slots), "timeline merge produced a malformed order")
-
-        let statusesByID = Dictionary(
-            pageCopies.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
-        let cached = try statuses(
-            accountID: accountID,
-            ids: plan.slots.filter { !$0.isGapMarker }.map(\.statusID))
-
-        return slots.compactMap { slot in
-            if slot.isGapMarker { return .gap(id: slot.statusID) }
-            if let status = statusesByID[slot.statusID] ?? cached[slot.statusID] {
-                return .status(status)
-            }
-            return nil
-        }
+        return Written(plan: plan, slots: slots, pageCopies: pageCopies)
     }
 
     public func upsert(status: Status, accountID: UUID) throws {
-        let serverID = status.id
-        let descriptor = FetchDescriptor<StatusRecord>(
-            predicate: #Predicate { $0.accountID == accountID && $0.serverID == serverID }
-        )
-        let kind = ContentClassifier.classify(status)
-        let plain = Self.parser.plainText(status.displayed.content)
+        try upsert(statuses: [status], accountID: accountID)
+    }
 
-        if let existing = try modelContext.fetch(descriptor).first {
-            existing.update(status: status, contentKind: kind, plainText: plain)
-        } else {
-            modelContext.insert(
-                StatusRecord(
-                    accountID: accountID, status: status, contentKind: kind, plainText: plain))
+    /// How stale a cached copy's `cachedAt` may grow before an unchanged
+    /// copy arriving again refreshes it. Only the orphan sweep reads it, in
+    /// days (`CachePolicy.orphanStatusLifetime`); touching it on every poll
+    /// rewrote forty rows every thirty seconds for nothing.
+    static let cachedAtRefreshInterval: TimeInterval = 3_600
+
+    /// Every status's cached copy, looked up in one fetch rather than one per
+    /// status. A copy whose payload has not changed — most of every refresh:
+    /// the head of a timeline, fetched again — is left alone, without
+    /// re-classifying it or parsing its HTML for the plain text again.
+    func upsert(statuses: [Status], accountID: UUID, now: Date = Date()) throws {
+        guard !statuses.isEmpty else { return }
+        let wanted = Set(statuses.map(\.id))
+        let descriptor = FetchDescriptor<StatusRecord>(
+            predicate: #Predicate {
+                $0.accountID == accountID && wanted.contains($0.serverID)
+            }
+        )
+        var records = Dictionary(
+            try modelContext.fetch(descriptor).map { ($0.serverID, $0) },
+            uniquingKeysWith: { first, _ in first })
+
+        for status in statuses {
+            let payload = (try? StatusRecord.payloadEncoder.encode(status)) ?? Data()
+            if let existing = records[status.id] {
+                if !payload.isEmpty, existing.payload == payload {
+                    if now.timeIntervalSince(existing.cachedAt) > Self.cachedAtRefreshInterval {
+                        existing.cachedAt = now
+                    }
+                    continue
+                }
+                existing.update(
+                    status: status, payload: payload,
+                    contentKind: ContentClassifier.classify(status),
+                    plainText: Self.parser.plainText(status.displayed.content))
+            } else {
+                let record = StatusRecord(
+                    accountID: accountID, status: status,
+                    contentKind: ContentClassifier.classify(status),
+                    plainText: Self.parser.plainText(status.displayed.content))
+                modelContext.insert(record)
+                // A page can list a post twice; the second listing updates
+                // the row the first one inserted rather than adding another.
+                records[status.id] = record
+            }
         }
     }
 

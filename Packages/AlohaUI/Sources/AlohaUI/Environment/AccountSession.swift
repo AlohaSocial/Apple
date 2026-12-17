@@ -147,6 +147,11 @@ public final class AccountSession: Identifiable {
     public var timelineStore: TimelineStore { timelines }
     public var supportStore: SupportStore { support }
 
+    /// Refreshes of this account's timelines under way, shared between the
+    /// windows showing the same one: on a Mac with three windows on Home, a
+    /// poll fetches and writes the head once, not three times.
+    @ObservationIgnored let timelineRefreshes = TimelineRefreshCoordinator()
+
     // MARK: - Mutation
 
     public func updateSettings(_ transform: @Sendable (inout AccountSettings) -> Void) async {
