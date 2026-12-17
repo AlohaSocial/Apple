@@ -51,18 +51,64 @@
         private(set) public var requestLog: [(method: String, path: String)] = []
         var statusFixtures: [[String: Any]]
 
+        /// Situations a tour can ask the server to be in, beyond its shape.
+        public struct Scenario: OptionSet, Sendable, Hashable {
+            public let rawValue: Int
+            public init(rawValue: Int) { self.rawValue = rawValue }
+
+            /// The signed-in account follows nobody yet, so the getting
+            /// started flow offers itself (docs/05 §11).
+            public static let newAccount = Scenario(rawValue: 1 << 0)
+            /// The reader has been away: the home marker sits well down the
+            /// timeline and a dozen activities wait above the notifications
+            /// marker, so "Catch me up" is offered (docs/10 §5).
+            public static let awayForAWhile = Scenario(rawValue: 1 << 1)
+        }
+
+        public let scenario: Scenario
+        /// The home marker where a scenario sets one. Without a scenario the
+        /// server keeps none, as before, so no tour finds a divider it did
+        /// not ask for.
+        private var homeMarker: String?
+        /// How many activities the notification routes list.
+        private let activityCount: Int
+
         public init(
             configuration: Configuration,
             host: String = "cloud.example.test",
             scheme: String = "https",
-            statusCount: Int = 20
+            statusCount: Int = 20,
+            scenario: Scenario = []
         ) {
             self.configuration = configuration
             self.host = host
             self.scheme = scheme
+            self.scenario = scenario
             // With the host, not without: a fixture that carries the default
             // domain points every media URL at a name that does not resolve.
             self.statusFixtures = (0..<statusCount).map { Fixtures.status(index: $0, host: host) }
+            if scenario.contains(.awayForAWhile) {
+                // Twenty-four posts above the marker, eleven activities above
+                // theirs (`Fixtures.status` counts ids down from 1000, the
+                // activities from 9000).
+                let unread = min(24, max(0, statusCount - 1))
+                homeMarker = String(1000 - unread)
+                activityCount = 12
+                notificationsMarker = String(9000 - 11)
+                // The fixtures are mostly the signed-in account's own posts,
+                // which nobody needs caught up on; while away, other people
+                // wrote them.
+                let people = ["carol", "dave", "erin"]
+                for index in 0..<unread
+                where (statusFixtures[index]["account"] as? [String: Any])?["id"] as? String == "1"
+                {
+                    let name = people[index % people.count]
+                    statusFixtures[index]["account"] = Fixtures.account(
+                        id: String(3 + index % people.count), username: name, host: host)
+                }
+            } else {
+                activityCount = 3
+            }
         }
 
         public var loggedPaths: [String] { requestLog.map(\.path) }
@@ -490,22 +536,28 @@
                 return respond(url: url, status: 200, body: "[]")
 
             case "api/v1/markers":
-                if method == "POST", let id = formFields(body)["notifications[last_read_id]"] {
+                let fields = method == "POST" ? formFields(body) : [:]
+                if let id = fields["notifications[last_read_id]"] {
                     if notificationsMarker.map({ Self.isNewer(id, than: $0) }) ?? true {
                         notificationsMarker = id
                     }
                 }
-                guard let notificationsMarker else {
-                    return respond(url: url, status: 200, body: "{}")
+                if let id = fields["home[last_read_id]"], let current = homeMarker,
+                    Self.isNewer(id, than: current)
+                {
+                    homeMarker = id
                 }
-                return respond(
-                    url: url, status: 200,
-                    json: [
-                        "notifications": [
-                            "last_read_id": notificationsMarker, "version": 1,
-                            "updated_at": "2026-09-20T12:00:00.000Z",
-                        ]
-                    ])
+                var markers: [String: Any] = [:]
+                for (timeline, marker) in [
+                    ("notifications", notificationsMarker), ("home", homeMarker),
+                ] {
+                    guard let marker else { continue }
+                    markers[timeline] = [
+                        "last_read_id": marker, "version": 1,
+                        "updated_at": "2026-09-20T12:00:00.000Z",
+                    ]
+                }
+                return respond(url: url, status: 200, json: markers)
 
             case let route where route.hasPrefix("api/v1/polls/"):
                 var poll = Fixtures.poll()
@@ -563,10 +615,9 @@
                 return respond(url: url, status: 200, body: "{}")
 
             case "api/v1/accounts/verify_credentials":
-                return respond(
-                    url: url, status: 200,
-                    json: Fixtures.account(
-                        id: "1", username: "alice", host: host))
+                var account = Fixtures.account(id: "1", username: "alice", host: host)
+                if scenario.contains(.newAccount) { account["following_count"] = 0 }
+                return respond(url: url, status: 200, json: account)
 
             case "api/v1/apps/verify_credentials":
                 return respond(
@@ -628,7 +679,7 @@
                     return respond(
                         url: url, status: 200,
                         json: Fixtures.groupedNotifications(
-                            statuses: Array(statusFixtures.prefix(3)), host: host))
+                            statuses: Array(statusFixtures.prefix(activityCount)), host: host))
                 }
                 let body = route == "api/v2/filters" ? "[]" : #"{"for_not_following":"accept"}"#
                 return respond(url: url, status: 200, body: body)
@@ -638,7 +689,7 @@
                 // is how the badge is counted where `unread_count` is missing.
                 let newerThan = query.first { $0.name == "min_id" || $0.name == "since_id" }?.value
                 let page = Fixtures.flatNotifications(
-                    statuses: Array(statusFixtures.prefix(3)), host: host
+                    statuses: Array(statusFixtures.prefix(activityCount)), host: host
                 ).filter { notification in
                     guard let newerThan, let id = notification["id"] as? String else {
                         return true
@@ -1031,7 +1082,7 @@
                 [
                     "id": String(9000 - offset),
                     "type": kinds[offset % kinds.count],
-                    "created_at": "2026-09-20T12:0\(offset):00.000Z",
+                    "created_at": "2026-09-20T12:\(Self.minutes(offset)):00.000Z",
                     "account": account(id: "2", username: "bob", host: host),
                     "status": status,
                 ]
@@ -1094,6 +1145,11 @@
             ]
         }
 
+        /// Two digits, so a dozen activities still have valid times.
+        static func minutes(_ offset: Int) -> String {
+            offset < 10 ? "0\(offset)" : String(offset % 60)
+        }
+
         public static func groupedNotifications(
             statuses: [[String: Any]], host: String
         ) -> [String: Any] {
@@ -1106,7 +1162,7 @@
                     "most_recent_notification_id": String(9000 - offset),
                     "page_min_id": String(9000 - offset),
                     "page_max_id": String(9000 - offset),
-                    "latest_page_notification_at": "2026-09-20T12:0\(offset):00.000Z",
+                    "latest_page_notification_at": "2026-09-20T12:\(Self.minutes(offset)):00.000Z",
                     "sample_account_ids": ["2"],
                     "status_id": status["id"] as? String ?? "",
                 ]

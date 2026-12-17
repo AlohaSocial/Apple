@@ -100,11 +100,25 @@ struct ThreadSummariser: Sendable {
     /// budget. A passage that alone exceeds it is cut to fit rather than
     /// dropped: the opening of a very long post still says what it is about.
     func pack(_ passages: [String]) async throws -> [String] {
-        var chunks: [String] = []
+        try await packChunks(passages).map(\.text)
+    }
+
+    /// One chunk of a packing: its text, and which passages it holds.
+    struct Chunk: Sendable, Hashable {
+        /// Positions in the passages handed to `packChunks`.
+        let passages: Range<Int>
+        let text: String
+    }
+
+    /// The packing `pack` does, keeping which passages went into each chunk,
+    /// for a caller that has to point back at them (`CatchUpSummariser`).
+    func packChunks(_ passages: [String]) async throws -> [Chunk] {
+        var chunks: [Chunk] = []
         var current: [String] = []
+        var start = 0
         var used = 0
 
-        for passage in passages {
+        for (index, passage) in passages.enumerated() {
             try Task.checkCancellation()
             var text = passage
             var cost = try await measure(text)
@@ -114,15 +128,22 @@ struct ThreadSummariser: Sendable {
             }
             let joined = current.isEmpty ? cost : used + Self.separatorCost + cost
             if joined > budget, !current.isEmpty {
-                chunks.append(current.joined(separator: Self.separator))
+                chunks.append(
+                    Chunk(passages: start..<index, text: current.joined(separator: Self.separator)))
                 current = [text]
+                start = index
                 used = cost
             } else {
                 current.append(text)
                 used = joined
             }
         }
-        if !current.isEmpty { chunks.append(current.joined(separator: Self.separator)) }
+        if !current.isEmpty {
+            chunks.append(
+                Chunk(
+                    passages: start..<passages.count,
+                    text: current.joined(separator: Self.separator)))
+        }
         return chunks
     }
 

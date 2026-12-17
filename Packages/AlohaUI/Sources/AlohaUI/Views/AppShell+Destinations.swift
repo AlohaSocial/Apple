@@ -42,7 +42,7 @@ extension ThemedAppShell {
             .statistics:
             ownProfileDestination(route, session: session)
         case .thread, .profile, .hashtag, .notifications,
-            .explore, .search, .lists, .filters, .timeline, .threadReader:
+            .explore, .search, .lists, .filters, .timeline, .threadReader, .gettingStarted:
             timelineDestination(route, session: session)
         case .safety, .conversations, .conversation, .video,
             .notificationRequests, .notificationPolicy, .followRequests, .handle, .settings:
@@ -88,6 +88,9 @@ extension ThemedAppShell {
                 .readerColumn
         case .explore:
             ExploreView(session: session) { handle($0, session: session) }
+        case .gettingStarted:
+            GettingStartedView(session: session) { handle($0, session: session) }
+                .readerColumn
         case .search(let query):
             SearchView(session: session, initialQuery: query) { handle($0, session: session) }
                 .readerColumn
