@@ -149,6 +149,11 @@ import XCTest
                 "\(theme): timeline never arrived")
 
             XCTAssertTrue(app.openSettingsFromBrowseMenu(), "\(theme): Settings not reachable")
+            // The theme is on the Appearance page, one row in from the root.
+            XCTAssertTrue(app.tapRow("Appearance"), "\(theme): no Appearance row")
+            XCTAssertTrue(
+                app.navigationBars["Appearance"].waitForExistence(timeout: 5),
+                "\(theme): Appearance did not open")
             let picker = app.buttons.matching(
                 NSPredicate(format: "label BEGINSWITH 'Theme'")
             ).firstMatch
@@ -172,7 +177,12 @@ import XCTest
                 XCTAssertTrue(home.waitForExistence(timeout: 5), "Sidebar did not remain available")
                 home.tap()
             } else {
-                app.navigationBars.buttons.firstMatch.tap()
+                // Back from Appearance, then back from Settings.
+                app.navigationBars["Appearance"].buttons.firstMatch.tap()
+                let settings = app.navigationBars["Settings"]
+                if settings.waitForExistence(timeout: 5) {
+                    settings.buttons.firstMatch.tap()
+                }
             }
             XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 8))
             sleep(1)

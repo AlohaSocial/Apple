@@ -24,12 +24,15 @@ enum SettingsSection: CaseIterable, Sendable {
         case .yourAccount:
             String(localized: "Your account", bundle: .module, comment: "Settings section")
         case .feeds: String(localized: "Feeds", bundle: .module, comment: "Settings section")
-        case .timeline: String(localized: "My Feed", bundle: .module, comment: "Settings section")
+        // "Reading", as the web app's Settings names the same switches. It
+        // was "My Feed", one line below "Feeds", and nobody could tell which
+        // of the two held what.
+        case .timeline: String(localized: "Reading", bundle: .module, comment: "Settings section")
         case .nextcloud:
             String(localized: "Nextcloud", bundle: .module, comment: "Settings section")
         case .media: String(localized: "Media", bundle: .module, comment: "Settings section")
         case .notifications:
-            String(localized: "When to tell you", bundle: .module, comment: "Settings section")
+            String(localized: "Notifications", bundle: .module, comment: "Settings section")
         case .posting: String(localized: "Posting", bundle: .module, comment: "Settings section")
         case .intelligence:
             String(localized: "Intelligence", bundle: .module, comment: "Settings section")
@@ -66,7 +69,7 @@ enum SettingsSection: CaseIterable, Sendable {
         case .yourAccount:
             String(
                 localized:
-                    "profile edit name bio avatar header fields featured hashtags channels migration export import move alias authorized apps tokens",
+                    "profile edit name bio avatar header fields featured hashtags channels migration export import move alias authorized apps tokens year wrapped on this day memories looking back recap nextcloud backup",
                 bundle: .module,
                 comment:
                     "Settings search keywords for the Your account section, separated by spaces. Translate into the words people in your language would type."
@@ -81,10 +84,10 @@ enum SettingsSection: CaseIterable, Sendable {
         case .timeline:
             String(
                 localized:
-                    "timeline feed boosts replies pill position restore numbers swipe for you interests",
+                    "reading my feed timeline boosts replies pill position restore swipe links browser for you interests",
                 bundle: .module,
                 comment:
-                    "Settings search keywords for the Timeline section, separated by spaces. Translate into the words people in your language would type."
+                    "Settings search keywords for the Reading section (how feeds behave), separated by spaces. Translate into the words people in your language would type."
             )
         case .nextcloud:
             String(
@@ -102,7 +105,8 @@ enum SettingsSection: CaseIterable, Sendable {
             )
         case .notifications:
             String(
-                localized: "notifications push digest quiet hours delivery sounds",
+                localized:
+                    "notifications when to tell you push digest quiet hours delivery check sync often battery wi-fi data live activities",
                 bundle: .module,
                 comment:
                     "Settings search keywords for the Notifications section, separated by spaces. Translate into the words people in your language would type."
@@ -131,7 +135,7 @@ enum SettingsSection: CaseIterable, Sendable {
         case .content:
             String(
                 localized:
-                    "content filter filters language translate translation mute block memories recap looking back on this day break reminder pause wellbeing scrolling",
+                    "content filter filters language translate translation mute block break reminder pause wellbeing scrolling",
                 bundle: .module,
                 comment:
                     "Settings search keywords for the Content section, separated by spaces. Translate into the words people in your language would type."
@@ -161,7 +165,7 @@ enum SettingsSection: CaseIterable, Sendable {
         case .about:
             String(
                 localized:
-                    "about licence license version source code developer contact server peers activity federation keyboard shortcuts year wrapped",
+                    "about licence license version source code developer contact server peers activity federation keyboard shortcuts introduction tour",
                 bundle: .module,
                 comment:
                     "Settings search keywords for the About section, separated by spaces. Translate into the words people in your language would type."
@@ -183,5 +187,52 @@ enum SettingsSection: CaseIterable, Sendable {
         return texts.contains {
             $0.range(of: needle, options: [.caseInsensitive, .diacriticInsensitive]) != nil
         }
+    }
+}
+
+/// The few rows Settings opens with on iPhone, iPad and Vision Pro, each
+/// leading to a page of the sections that belong together.
+///
+/// The phone's Settings used to be every section in one scroll — eighteen
+/// headers, some thirty switches and pickers, sixteen links — while the Mac
+/// already split the same sections into panes. These groups are the Mac's
+/// sidebar groups, named after their first pane, so a setting is in the same
+/// place on every device. Accounts stay at the top of the root, outside any
+/// group, as before.
+enum SettingsGroup: CaseIterable, Hashable, Sendable {
+    case yourAccount, appearance, feeds, posting, notifications, content, about
+
+    /// The sections on the group's page, in the order the page shows them.
+    var sections: [SettingsSection] {
+        switch self {
+        case .yourAccount: [.yourAccount, .nextcloud, .deleteAccount]
+        case .appearance: [.appearance, .soundAndTouch]
+        case .feeds: [.feeds, .timeline, .media]
+        case .posting: [.posting, .intelligence]
+        case .notifications: [.notifications]
+        case .content: [.content, .moderation]
+        case .about: [.storage, .about]
+        }
+    }
+
+    /// The name of its first pane, so the row and the Mac's sidebar agree.
+    var title: String { lead.title }
+
+    /// The same symbol the first pane wears on the Mac.
+    var symbolName: String { lead.tileSymbolName }
+
+    private var lead: SettingsSection { sections[0] }
+
+    /// Whether the search finds anything in the group.
+    func matches(_ query: String) -> Bool {
+        sections.contains { $0.matches(query) }
+    }
+}
+
+extension SettingsSection {
+    /// Every section in the order the groups list them, Accounts first: the
+    /// Mac's sidebar order and the order a search shows results in.
+    static var groupedOrder: [SettingsSection] {
+        [.accounts] + SettingsGroup.allCases.flatMap(\.sections)
     }
 }

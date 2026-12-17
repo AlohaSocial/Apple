@@ -14,21 +14,30 @@ public struct SettingsView: View {
     @Environment(\.signInAgain) private var signInAgain
     @AppStorage(LinkOpening.externalKey) private var opensLinksExternally = false
 
-    /// Eight sections in one scroll is a lot to read through for one switch.
+    /// Finds a switch without knowing which page it is on.
     @State private var settingsQuery = ""
 
-    /// Whether the search finds `section` — its title or the words somebody
-    /// might type looking for it, in their own language ("dark" finds
-    /// Appearance, and so does "dunkel"). See `SettingsSection`.
+    /// Whether the form shows `section` now. The root shows only the
+    /// accounts, with a row for each group below them; a search shows every
+    /// section it finds — its title or the words somebody might type looking
+    /// for it, in their own language ("dark" finds Appearance, and so does
+    /// "dunkel"). See `SettingsSection`.
     private func shows(_ section: SettingsSection) -> Bool {
-        if let onlySection { return section == onlySection }
+        if let shownSections { return shownSections.contains(section) }
+        if settingsQuery.isEmpty { return section == .accounts }
         return section.matches(settingsQuery)
     }
 
-    /// The one section this form shows, where each has a pane of its own —
-    /// the Mac's Settings window (`SettingsWindowView`). `nil` is the whole
-    /// form in one scroll, with its search field.
-    private let onlySection: SettingsSection?
+    /// The sections this form shows: one, as a pane of the Mac's Settings
+    /// window (`SettingsWindowView`), or a group's, as the page its row on
+    /// the root opens. `nil` is the root, with its search field.
+    private let shownSections: Set<SettingsSection>?
+
+    /// The group whose page this is, if it is one.
+    private let group: SettingsGroup?
+
+    /// Whether this is the root: the accounts, the group rows, the search.
+    private var isRoot: Bool { shownSections == nil }
 
     private var hasAnyMatch: Bool {
         SettingsSection.allCases.contains(where: shows)
@@ -71,24 +80,36 @@ public struct SettingsView: View {
 
     public init(onAddAccount: @escaping () -> Void) {
         self.onAddAccount = onAddAccount
-        self.onlySection = nil
+        self.shownSections = nil
+        self.group = nil
     }
 
     init(section: SettingsSection, onAddAccount: @escaping () -> Void) {
         self.onAddAccount = onAddAccount
-        self.onlySection = section
+        self.shownSections = [section]
+        self.group = nil
+    }
+
+    init(group: SettingsGroup, onAddAccount: @escaping () -> Void) {
+        self.onAddAccount = onAddAccount
+        self.shownSections = Set(group.sections)
+        self.group = group
     }
 
     public var body: some View {
         @Bindable var environment = environment
 
         Form {
-            if let session = environment.activeSession, session.needsAccountSetup {
+            if group == nil, let session = environment.activeSession, session.needsAccountSetup {
                 AccountSetupBanner(session: session)
             }
 
             if shows(.accounts) {
                 accountsSection
+            }
+
+            if isRoot && settingsQuery.isEmpty {
+                groupRows
             }
 
             if shows(.appearance) {
@@ -201,15 +222,6 @@ public struct SettingsView: View {
                     if let session = environment.activeSession {
                         BreakReminderSettingsRow(session: session)
                     }
-                    if environment.activeSession?.capabilities.isNextcloudSocial == true {
-                        NavigationLink(value: Route.memories) {
-                            Label {
-                                Text("Looking back", bundle: .module, comment: "Settings item")
-                            } icon: {
-                                Image(systemName: "calendar.badge.clock")
-                            }
-                        }
-                    }
                 } header: {
                     Text("Content", bundle: .module, comment: "Settings section")
                 }
@@ -316,8 +328,11 @@ public struct SettingsView: View {
         }
         .formStyle(.grouped)
         .alohaGround(palette)
-        .modifier(SettingsSearchField(query: $settingsQuery, isShown: onlySection == nil))
-        .navigationTitle(Text("Settings", bundle: .module, comment: "Screen title"))
+        .modifier(SettingsSearchField(query: $settingsQuery, isShown: isRoot))
+        .navigationTitle(
+            group.map { Text(verbatim: $0.title) }
+                ?? Text("Settings", bundle: .module, comment: "Screen title")
+        )
         .sheet(isPresented: $isShowingShortcuts) { ShortcutHelpView() }
         .sheet(isPresented: $isShowingIntroduction) {
             // The introduction, as a tour of what the app is: adding an
@@ -394,6 +409,16 @@ public struct SettingsView: View {
                         Text("Your year", bundle: .module, comment: "Settings item")
                     } icon: {
                         Image(systemName: "calendar")
+                    }
+                }
+                // Beside Your year, and named as the web app names it: as
+                // "Looking back" under Content it read like a second name
+                // for the same thing.
+                NavigationLink(value: Route.memories) {
+                    Label {
+                        Text("On this day", bundle: .module, comment: "Settings item")
+                    } icon: {
+                        Image(systemName: "calendar.badge.clock")
                     }
                 }
             }
@@ -524,7 +549,8 @@ public struct SettingsView: View {
         }
     }
 
-    /// What your home feed shows.
+    /// How the feeds read: what your home feed shows, where a refresh leaves
+    /// you, what a swipe does. "Reading", as the web app's Settings calls it.
     ///
     /// These preferences were stored and read by the timeline but had no
     /// screen: `showBoosts`, `showReplies`, `restoreTimelinePosition` and
@@ -617,7 +643,7 @@ public struct SettingsView: View {
                 Task { await session.updateSettings { $0.trailingSwipeAction = value } }
             }
         } header: {
-            Text("My Feed", bundle: .module, comment: "Settings section")
+            Text("Reading", bundle: .module, comment: "Settings section")
         } footer: {
             Text(
                 "Off, the new-posts pill disappears and every refresh scrolls to the top instead of holding your place.",
@@ -1133,6 +1159,31 @@ extension SettingsView {
         case .news: String(localized: "News", bundle: .module, comment: "Feed mode")
         case .audio: String(localized: "Audio", bundle: .module, comment: "Feed mode")
         }
+    }
+
+    /// A row for each group, under the accounts: the Mac's panes, a page
+    /// each, instead of every switch in one scroll.
+    private var groupRows: some View {
+        Section {
+            ForEach(SettingsGroup.allCases.filter(isAvailable), id: \.self) { group in
+                NavigationLink {
+                    SettingsView(group: group, onAddAccount: onAddAccount)
+                } label: {
+                    Label {
+                        Text(verbatim: group.title)
+                    } icon: {
+                        IconTile(group.symbolName, size: 28)
+                    }
+                }
+                .accessibilityIdentifier("settings.group.\(group)")
+            }
+        }
+    }
+
+    /// A group with nothing to show right now — signed out, most of them —
+    /// has no row rather than a page that is empty.
+    private func isAvailable(_ group: SettingsGroup) -> Bool {
+        group.sections.contains { $0.isAvailable(in: environment) }
     }
 
     private func signOutMessage(for session: AccountSession) -> String {

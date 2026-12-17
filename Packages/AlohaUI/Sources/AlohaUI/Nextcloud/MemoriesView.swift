@@ -6,8 +6,9 @@ import AlohaModels
 import AlohaNetwork
 import SwiftUI
 
-/// "Looking back": what you posted on this day in other years, and how this
-/// week compares with the last — with the switch that turns the recap on.
+/// "On this day", as the web app names it: what you posted on this day in
+/// other years, and how this week compares with the last — with the switch
+/// that turns the recap on.
 public struct MemoriesView: View {
     @Environment(\.alohaPalette) private var palette
 
@@ -75,7 +76,7 @@ public struct MemoriesView: View {
                 SkeletonListRow(person: 3)
             }
         }
-        .navigationTitle(Text("Looking back", bundle: .module, comment: "Screen title"))
+        .navigationTitle(Text("On this day", bundle: .module, comment: "Screen title"))
         .task { await load() }
         .alohaRefreshable { await load() }
     }

@@ -132,7 +132,8 @@ import XCTest
         // way a person reaches it, so a row that stops working fails here too.
 
         func testFiltersAreAccessible() throws {
-            XCTAssertTrue(app.openSettingsRow("Filtered words"), "Filters not reachable")
+            XCTAssertTrue(
+                app.openSettingsRow("Filtered words", in: "Content"), "Filters not reachable")
             XCTAssertTrue(app.navigationBars["Filtered words"].waitForExistence(timeout: 8))
             try audit("Filters")
 
@@ -142,25 +143,29 @@ import XCTest
         }
 
         func testAnnualReportIsAccessible() throws {
-            XCTAssertTrue(app.openSettingsRow("Your year"), "Your year not reachable")
+            XCTAssertTrue(
+                app.openSettingsRow("Your year", in: "Your account"), "Your year not reachable")
             XCTAssertTrue(app.labelled("A year of").waitForExistence(timeout: 10))
             try audit("Your year")
         }
 
         func testServerInfoIsAccessible() throws {
-            XCTAssertTrue(app.openSettingsRow("About this server"), "Server info not reachable")
+            XCTAssertTrue(
+                app.openSettingsRow("About this server", in: "About"), "Server info not reachable")
             XCTAssertTrue(app.labelled("Servers it has heard of").waitForExistence(timeout: 10))
             try audit("About this server")
         }
 
         func testShortcutHelpIsAccessible() throws {
-            XCTAssertTrue(app.openSettingsRow("Keyboard shortcuts"), "Shortcuts not reachable")
+            XCTAssertTrue(
+                app.openSettingsRow("Keyboard shortcuts", in: "About"), "Shortcuts not reachable")
             XCTAssertTrue(app.labelled("Next post").waitForExistence(timeout: 8))
             try audit("Keyboard shortcuts")
         }
 
         func testModerationScreensAreAccessible() throws {
-            XCTAssertTrue(app.openSettingsRow("Moderation"), "Moderation not reachable")
+            XCTAssertTrue(
+                app.openSettingsRow("Moderation", in: "Content"), "Moderation not reachable")
             XCTAssertTrue(app.navigationBars["Moderation"].waitForExistence(timeout: 8))
             try audit("Moderation")
 
@@ -175,7 +180,8 @@ import XCTest
 
         func testDeleteAccountIsAccessible() throws {
             XCTAssertTrue(
-                app.openSettingsRow("Delete my Social account"), "Deletion not reachable")
+                app.openSettingsRow("Delete my Social account", in: "Your account"),
+                "Deletion not reachable")
             XCTAssertTrue(app.labelled("It cannot be undone").waitForExistence(timeout: 8))
             try audit("Delete account")
         }

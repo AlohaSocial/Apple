@@ -85,7 +85,8 @@ import XCTest
 
         func testFiltersOpenAndEdit() {
             XCTAssertTrue(
-                app.openSettingsRow("Filtered words"), "Filters not reachable from Settings")
+                app.openSettingsRow("Filtered words", in: "Content"),
+                "Filters not reachable from Settings")
             XCTAssertTrue(
                 app.navigationBars["Filtered words"].waitForExistence(timeout: 8),
                 "Filters screen did not open")
@@ -102,7 +103,8 @@ import XCTest
         }
 
         func testAnnualReportOpens() {
-            XCTAssertTrue(app.openSettingsRow("Your year"), "Your year not reachable")
+            XCTAssertTrue(
+                app.openSettingsRow("Your year", in: "Your account"), "Your year not reachable")
             // The year plays full screen once the report has loaded, so the
             // navigation bar is only there while it loads and is no proof of
             // anything. The mock always serves last year's report, and the
@@ -117,7 +119,8 @@ import XCTest
         }
 
         func testServerInfoOpens() {
-            XCTAssertTrue(app.openSettingsRow("About this server"), "Server info not reachable")
+            XCTAssertTrue(
+                app.openSettingsRow("About this server", in: "About"), "Server info not reachable")
             XCTAssertTrue(
                 app.navigationBars["About this server"].waitForExistence(timeout: 8),
                 "Server info did not open")
@@ -128,7 +131,8 @@ import XCTest
         }
 
         func testShortcutHelpOpens() {
-            XCTAssertTrue(app.openSettingsRow("Keyboard shortcuts"), "Shortcuts not reachable")
+            XCTAssertTrue(
+                app.openSettingsRow("Keyboard shortcuts", in: "About"), "Shortcuts not reachable")
             XCTAssertTrue(
                 app.navigationBars["Keyboard shortcuts"].waitForExistence(timeout: 8),
                 "Shortcut sheet did not open")
@@ -141,7 +145,8 @@ import XCTest
 
         func testDeleteAccountScreenWarnsBeforeItOffers() {
             XCTAssertTrue(
-                app.openSettingsRow("Delete my Social account"), "Deletion not reachable")
+                app.openSettingsRow("Delete my Social account", in: "Your account"),
+                "Deletion not reachable")
             XCTAssertTrue(
                 app.navigationBars["Delete account"].waitForExistence(timeout: 8),
                 "Delete account screen did not open")
@@ -154,7 +159,8 @@ import XCTest
         // MARK: - Moderation
 
         func testModerationScreens() {
-            XCTAssertTrue(app.openSettingsRow("Moderation"), "Moderation not reachable")
+            XCTAssertTrue(
+                app.openSettingsRow("Moderation", in: "Content"), "Moderation not reachable")
             XCTAssertTrue(
                 app.navigationBars["Moderation"].waitForExistence(timeout: 8),
                 "Moderation hub did not open")
@@ -181,7 +187,8 @@ import XCTest
         }
 
         func testModerationAccountsAndTrends() {
-            XCTAssertTrue(app.openSettingsRow("Moderation"), "Moderation not reachable")
+            XCTAssertTrue(
+                app.openSettingsRow("Moderation", in: "Content"), "Moderation not reachable")
             XCTAssertTrue(app.navigationBars["Moderation"].waitForExistence(timeout: 8))
 
             XCTAssertTrue(app.tapRow("Accounts"), "Accounts row not reachable")

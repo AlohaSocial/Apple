@@ -47,7 +47,8 @@ regular wide but compact tall, and keeps the tab bar.
 - *Account menu*: My profile, Follow requests, Liked posts, Bookmarks, Archived
   posts, Statistics, Blocking, Settings, and the other accounts to switch to.
   For you's own settings — what the server has learned, and the learning
-  switches — are in Settings → Home feed, as the web app's Settings → Reading.
+  switches — are in Settings → Feeds → Reading, as the web app's Settings →
+  Reading.
   What For you learns from reading — how long a post stays on screen,
   which are scrolled past, which are opened — is collected and sent
   (`POST /api/v1/interests/signals`) only while the server says it learns
@@ -461,6 +462,14 @@ than what it does.
 ## 9. Settings
 
 Grouped, searchable (on platforms with settings search).
+
+On iPhone, iPad and Vision Pro, Settings opens with the accounts and seven
+rows — **Your account, Appearance, Feeds, Posting, Notifications, Content,
+About** — each a page of the sections below that belong together
+(`SettingsGroup`). The Mac's Settings window lists the same sections down its
+sidebar, grouped the same way and in the same order, so a setting is in the
+same place on every device. A search on the root shows every section it finds,
+in place, whichever page it lives on.
 
 - **Accounts** — list, add, reorder, sign out, per-account settings.
 - **Appearance** — theme, app icon, text size offset, line spacing, serif body,
