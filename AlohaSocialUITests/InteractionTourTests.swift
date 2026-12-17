@@ -386,7 +386,7 @@ import XCTest
             // What a server is, without leaving the screen.
             app.buttons["sign-in-what-is-a-server"].tap()
             XCTAssertTrue(
-                app.labelled("no account of its own").waitForExistence(timeout: 5),
+                app.labelled("Accounts are created on the server").waitForExistence(timeout: 5),
                 "The server explanation did not open")
             shoot("sign-in-what-is-a-server")
             let dismissRegion = app.otherElements["PopoverDismissRegion"]
@@ -395,6 +395,21 @@ import XCTest
             } else {
                 app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
             }
+
+            // Somebody with no account anywhere is told where to get one: the
+            // Aloha Directory first, a Mastodon server second.
+            app.buttons["sign-in-no-account"].tap()
+            XCTAssertTrue(
+                app.navigationBars["Get an account"].waitForExistence(timeout: 5),
+                "Where to get an account did not open")
+            XCTAssertTrue(
+                app.descendants(matching: .any)["sign-in-find-aloha-server"].exists,
+                "No Aloha Directory link")
+            XCTAssertTrue(
+                app.descendants(matching: .any)["sign-in-find-mastodon-server"].exists,
+                "No Mastodon link")
+            shoot("sign-in-no-account")
+            app.navigationBars["Get an account"].buttons["Done"].tap()
 
             // A server that does not answer: one line under the field, the
             // field kept, and the escape hatches tucked under it.
