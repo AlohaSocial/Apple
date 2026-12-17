@@ -11,15 +11,20 @@ import SwiftUI
         /// is rather than a globe among the tools.
         var macHeader: some View {
             HStack(spacing: AlohaMetrics.space3) {
-                AvatarView(account: model.session.snapshot.asAccount, size: 36)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: model.session.snapshot.bestDisplayName)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                    Text(verbatim: model.session.snapshot.qualifiedHandle)
-                        .font(.caption)
-                        .foregroundStyle(palette.secondaryLabel)
-                        .lineLimit(1)
+                // With more than one account signed in, the face and name
+                // are the menu that picks which one posts.
+                if showsAccountChooser {
+                    accountMenu {
+                        HStack(spacing: AlohaMetrics.space2) {
+                            macIdentity
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.caption2)
+                                .foregroundStyle(palette.tertiaryLabel)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                } else {
+                    macIdentity
                 }
                 Spacer(minLength: AlohaMetrics.space2)
                 Menu {
@@ -55,6 +60,23 @@ import SwiftUI
             }
             .padding(.horizontal, AlohaMetrics.space4)
             .padding(.top, AlohaMetrics.space3)
+        }
+
+        private var macIdentity: some View {
+            HStack(spacing: AlohaMetrics.space3) {
+                AvatarView(account: model.session.snapshot.asAccount, size: 36)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: model.session.snapshot.bestDisplayName)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                    Text(verbatim: model.session.snapshot.qualifiedHandle)
+                        .font(.caption)
+                        .foregroundStyle(palette.secondaryLabel)
+                        .lineLimit(1)
+                }
+                if isSwitchingAccount { ProgressView().controlSize(.mini) }
+            }
+            .contentShape(Rectangle())
         }
 
         private var audienceTitle: Text {

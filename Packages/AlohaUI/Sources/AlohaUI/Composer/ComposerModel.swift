@@ -369,6 +369,14 @@ public final class ComposerModel {
     /// defaults that `prepare()` applies to a fresh post would overwrite it.
     private var isRestored = false
     private var isPrepared = false
+    /// What `prepare()` chose from the account's defaults, so moving the post
+    /// to another account can tell a choice the person made from a default
+    /// that should become the other account's.
+    private var preparedVisibility: Visibility?
+    private var preparedLanguage: String??
+    /// Set once the post has moved to another of the person's accounts: this
+    /// composer is done with, and has no draft left to save.
+    private var hasMovedAway = false
 
     public init(session: AccountSession, replyTo: Status? = nil, quoting: Status? = nil) {
         self.session = session
@@ -608,6 +616,8 @@ public final class ComposerModel {
 
         showsContentWarningField = session.settings.alwaysShowContentWarningField
         language = session.settings.defaultLanguage
+        preparedVisibility = visibility
+        preparedLanguage = .some(language)
 
         // Before anything waits on the network, and only into an empty box:
         // by the time the teams answer the person may have started typing,
@@ -1201,7 +1211,7 @@ public final class ComposerModel {
     public func saveDraftIfNeeded(queued: Bool = false) async {
         // An edit is not a draft: the post exists, and a "draft" of it would
         // post a second copy when reopened. Nor is a post that went out.
-        guard editingStatus == nil, !hasPosted else { return }
+        guard editingStatus == nil, !hasPosted, !hasMovedAway else { return }
         guard await !sendQueueTookDraft() else { return }
         var snapshot = draftSnapshot
         snapshot.queuedForSend = queued
@@ -1266,5 +1276,155 @@ public final class ComposerModel {
     public func preserveDraft() async {
         guard !isPosting else { return }
         await saveDraftIfNeeded(queued: isQueuedForSend)
+    }
+
+    // MARK: - Posting from another account
+
+    /// Why the post cannot move to another of the person's accounts just now.
+    public enum AccountSwitchBlock: Sendable, Equatable {
+        /// An edit or a redraft belongs to the post it started from.
+        case boundToPost
+        /// Uploads went to this account's server, and the other server cannot
+        /// use them.
+        case media
+        /// Something is on its way: the post, an upload, the rest of a thread,
+        /// or the post a reopened draft answers.
+        case busy
+    }
+
+    /// Nil when the post can move to another account. `reuploadable` names
+    /// attachments the composer still has the bytes of and can send again
+    /// to the other server — what a share brought in.
+    public func accountSwitchBlock(reuploadable: Set<String> = []) -> AccountSwitchBlock? {
+        if editingStatus != nil || redrafting != nil { return .boundToPost }
+        if isPosting || isUploading || threadProgress != nil || isQueuedForSend { return .busy }
+        if (replyTo == nil && restoredReplyToID != nil)
+            || (quoting == nil && restoredQuotedID != nil)
+        {
+            return .busy
+        }
+        if !attachmentIDs.allSatisfy(reuploadable.contains) { return .media }
+        return nil
+    }
+
+    /// Why a move to another account did not happen.
+    public enum AccountSwitchError: Error, Equatable {
+        /// The post this one answers or quotes cannot be found from the
+        /// other account's server — a followers-only post, say, or a server
+        /// that blocks the other one.
+        case contextNotFound
+    }
+
+    /// The same post, written as `target`'s account, in a composer of its
+    /// own. The post it answers or quotes is looked up through the other
+    /// server first: an id is only an id on the server that gave it. What
+    /// the person chose comes along; what was only this account's default
+    /// becomes the other account's. Uploads do not: the caller sends again
+    /// what it can (`accountSwitchBlock`).
+    public func moved(to target: AccountSession) async throws -> ComposerModel {
+        let reply = try await Self.resolve(replyTo, on: target)
+        let quote = try await Self.resolve(quoting, on: target)
+
+        let next = ComposerModel(session: target, replyTo: reply, quoting: quote)
+        // Before `prepare()`, which writes a reply's mentions into an empty
+        // box only. A handle without a server was this server's person, and
+        // must say so on the other one.
+        next.text = Self.qualifyingMentions(in: text, from: session, to: target)
+        next.threadSegments = threadSegments.map {
+            Self.qualifyingMentions(in: $0, from: session, to: target)
+        }
+        await next.prepare()
+        // Again, for whatever was typed while the other server answered —
+        // unless the box is empty and `prepare()` has just addressed a reply.
+        if !text.isEmpty {
+            next.text = Self.qualifyingMentions(in: text, from: session, to: target)
+        }
+        next.threadSegments = threadSegments.map {
+            Self.qualifyingMentions(in: $0, from: session, to: target)
+        }
+
+        next.spoilerText = spoilerText
+        next.showsContentWarningField =
+            next.showsContentWarningField || showsContentWarningField || !spoilerText.isEmpty
+        if preparedVisibility.map({ $0 != visibility }) ?? true {
+            next.visibility = reply?.replyVisibility(default: visibility) ?? visibility
+        }
+        if preparedLanguage.map({ $0 != language }) ?? true {
+            next.language = language
+        }
+        next.pollOptions = pollOptions
+        next.pollMultiple = pollMultiple
+        next.pollHideTotals = pollHideTotals
+        if hasPoll {
+            next.pollExpiresIn = PollRules.closestDuration(to: pollExpiresIn, within: next.limits)
+        }
+        next.scheduledAt = scheduledAt
+        next.quotePolicy = quotePolicy
+        next.replyPolicy = replyPolicy
+        next.marksAsAIGenerated = marksAsAIGenerated
+        next.cardBackgroundID = cardBackgroundID
+        next.videoTitle = videoTitle
+        // A place the server knows is that server's; a new name is anybody's.
+        if case .new = place { next.place = place }
+        return next
+    }
+
+    /// Lets go of this composer once its post has moved to another account:
+    /// the draft it saved here goes, or the old account's Drafts would keep
+    /// a copy of a post that is now somebody else's to send.
+    public func abandonAfterMove() async {
+        hasMovedAway = true
+        OpenComposers.forget(self)
+        if hasSavedDraft {
+            try? await session.supportStore.deleteDraft(id: draftID)
+            hasSavedDraft = false
+        }
+    }
+
+    /// `status` as `target`'s server knows it, looked up by its address.
+    static func resolve(_ status: Status?, on target: AccountSession) async throws -> Status? {
+        guard let status else { return nil }
+        let address = status.displayed.url?.absoluteString ?? status.displayed.uri
+        let results: SearchResults
+        do {
+            results = try await target.client.decode(
+                SearchResults.self,
+                from: Endpoint.search.search(address, type: "statuses", resolve: true, limit: 1))
+        } catch APIError.notFound {
+            throw AccountSwitchError.contextNotFound
+        }
+        guard let found = results.statuses.first else { throw AccountSwitchError.contextNotFound }
+        return found
+    }
+
+    /// A bare `@name` names somebody on the writer's own server. Moved to an
+    /// account elsewhere it would name a stranger there, so it gains the old
+    /// server's domain. Handles with a domain, and links, are left alone.
+    nonisolated static func qualifyingMentions(
+        in text: String, fromDomain: String, toDomain: String
+    ) -> String {
+        guard !fromDomain.isEmpty, fromDomain.lowercased() != toDomain.lowercased(),
+            let expression = try? NSRegularExpression(
+                pattern:
+                    #"(^|[\s(])@([A-Za-z0-9_][A-Za-z0-9_.\-]*[A-Za-z0-9_]|[A-Za-z0-9_])(?![@\w\-]|\.\w)"#,
+                options: .anchorsMatchLines)
+        else { return text }
+        let range = NSRange(text.startIndex..., in: text)
+        return expression.stringByReplacingMatches(
+            in: text, range: range,
+            withTemplate: "$1@$2@" + NSRegularExpression.escapedTemplate(for: fromDomain))
+    }
+
+    private static func qualifyingMentions(
+        in text: String, from source: AccountSession, to target: AccountSession
+    ) -> String {
+        qualifyingMentions(
+            in: text, fromDomain: domain(of: source), toDomain: domain(of: target))
+    }
+
+    /// The domain in an account's handle, which may differ from the host
+    /// its API answers on.
+    private static func domain(of session: AccountSession) -> String {
+        String(session.snapshot.qualifiedHandle.split(separator: "@").last ?? "")
     }
 }

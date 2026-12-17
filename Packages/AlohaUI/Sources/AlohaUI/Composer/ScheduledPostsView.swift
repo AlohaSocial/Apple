@@ -45,10 +45,14 @@ public struct ScheduledPostsView: View {
             }
 
             if let errorMessage {
-                Text(errorMessage).font(.footnote).foregroundStyle(palette.destructive)
+                // An action that failed says so; a list that never came is
+                // loaded again from here.
+                AlohaErrorStrip(
+                    message: errorMessage,
+                    retry: scheduled.isEmpty ? { Task { await load() } } : nil)
             }
 
-            if scheduled.isEmpty && !isLoading {
+            if scheduled.isEmpty && !isLoading && errorMessage == nil {
                 ProfileSectionNote(
                     text: Text(
                         "Posts you schedule from the composer wait here until they go out.",
@@ -158,8 +162,9 @@ public struct ScheduledPostsView: View {
             ).elements
             errorMessage = nil
         } catch {
+            guard let message = LoadFailure.message(for: error) else { return }
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = message
         }
     }
 

@@ -46,9 +46,12 @@ public struct StatisticsView: View {
             }
 
             if let errorMessage {
-                Text(errorMessage)
-                    .font(.footnote)
-                    .foregroundStyle(palette.destructive)
+                // Retry reloads the page; an export that failed is tried
+                // again from the menu it came from.
+                AlohaErrorStrip(
+                    message: errorMessage,
+                    retry: statistics == nil || loadedDays != days
+                        ? { Task { await load() } } : nil)
             }
 
             if isLoading && (statistics == nil || loadedDays != days) {

@@ -33,6 +33,9 @@ public struct ProfileView: View {
     /// Which half of Saved is showing: Favorites or Bookmarks.
     @State private var savedKind: SavedKind
     @State private var errorMessage: String?
+    /// Whether the profile is on its way. Starts true so the skeleton shows
+    /// until the first load has had its say.
+    @State private var isLoading = true
     @State private var noteDraft = ""
     @State private var isEditingNote = false
     @State private var isConfirmingDomainBlock = false
@@ -99,17 +102,32 @@ public struct ProfileView: View {
             if let account {
                 content(account)
             } else if let errorMessage {
-                ContentUnavailableView {
-                    Text(
-                        "Couldn't load this profile", bundle: .module,
-                        comment: "Profile error title")
-                } description: {
-                    Text(errorMessage)
+                AlohaErrorStrip(
+                    message: errorMessage,
+                    title: String(
+                        localized: "Couldn't load this profile", bundle: .module,
+                        comment: "Profile error title"),
+                    style: .placeholder
+                ) {
+                    Task { await load() }
                 }
-            } else {
+                .frame(maxHeight: .infinity)
+            } else if isLoading {
                 // The profile arriving is the shape of a profile.
                 SkeletonListRow(person: 3)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            } else {
+                // The load was called off before anything came back: not an
+                // error, but not a skeleton that never ends either.
+                AlohaErrorStrip(
+                    message: String(
+                        localized: "This profile didn't finish loading.", bundle: .module,
+                        comment: "Profile load was interrupted before anything arrived"),
+                    style: .placeholder
+                ) {
+                    Task { await load() }
+                }
+                .frame(maxHeight: .infinity)
             }
         }
         .navigationTitle(account?.bestDisplayName ?? "")
@@ -1249,6 +1267,8 @@ public struct ProfileView: View {
     // MARK: - Loading
 
     private func load() async {
+        isLoading = true
+        defer { isLoading = false }
         do {
             async let accountTask = session.client.decode(
                 Account.self, from: Endpoint.accounts.account(accountID))
@@ -1260,8 +1280,11 @@ public struct ProfileView: View {
             relationship = try await relationshipsTask.elements.first
             errorMessage = nil
         } catch {
+            // Cancelled: whatever was on screen stays, and with nothing on
+            // screen the body offers to load it again.
+            guard let message = LoadFailure.message(for: error) else { return }
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = message
         }
         await loadExtras()
     }
@@ -1415,10 +1438,10 @@ struct ProfileStatusList: View {
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 0) {
             if let errorMessage = model.errorMessage {
-                Text(errorMessage)
-                    .font(.footnote)
-                    .foregroundStyle(palette.destructive)
-                    .padding(AlohaMetrics.space4)
+                AlohaErrorStrip(message: errorMessage) {
+                    Task { await model.refresh() }
+                }
+                .padding(AlohaMetrics.space4)
             }
 
             ForEach(statuses) { status in

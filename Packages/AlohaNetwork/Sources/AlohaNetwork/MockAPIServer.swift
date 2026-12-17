@@ -368,9 +368,17 @@
                 let accounts = [("1", "alice"), ("2", "bob")]
                     .filter { q.isEmpty || $0.1.contains(q) }
                     .map { Fixtures.account(id: $0.0, username: $0.1, host: host) }
-                let statuses = statusFixtures.prefix(6).filter {
-                    (($0["content"] as? String) ?? "").lowercased().contains(q)
+                // A post's own address finds it too, the way `resolve=true`
+                // looks a post up from another account's server.
+                let byAddress = statusFixtures.filter { status in
+                    [status["uri"], status["url"]].contains { ($0 as? String)?.lowercased() == q }
                 }
+                let statuses =
+                    byAddress.isEmpty
+                    ? Array(
+                        statusFixtures.prefix(6).filter {
+                            (($0["content"] as? String) ?? "").lowercased().contains(q)
+                        }) : Array(byAddress.prefix(1))
                 let tags = ["nextcloud", "fediverse", "photography"].filter { $0.contains(q) }
                 var json: [String: Any] = [
                     "accounts": accounts, "statuses": Array(statuses),
