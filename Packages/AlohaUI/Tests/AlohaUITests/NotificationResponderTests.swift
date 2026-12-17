@@ -87,6 +87,45 @@ struct NotificationResponderTests {
             ).contains(.banner))
     }
 
+    @Test("With the app's sounds on, a direct message's banner leaves the sound to the app")
+    func directMessageSoundIsTheApps() {
+        let direct = NotificationAlert.directMessageCategory
+        #expect(
+            NotificationResponder.presentationOptions(forCategory: direct, appPlaysSounds: false)
+                .contains(.sound))
+        let quiet = NotificationResponder.presentationOptions(
+            forCategory: direct, appPlaysSounds: true)
+        #expect(quiet.contains(.banner))
+        #expect(!quiet.contains(.sound))
+        // A mention that is not direct has no chime of the app's own.
+        #expect(
+            NotificationResponder.presentationOptions(forCategory: "mention", appPlaysSounds: true)
+                .contains(.sound))
+    }
+
+    @Test("Only an unfiltered direct mention brings the chime")
+    func directMessageChime() throws {
+        func arrival(
+            _ kind: NotificationKind, visibility: Visibility?, hidden: Bool = false
+        ) throws -> StoredNotification {
+            let payload = NotificationPayload(
+                title: "", body: "", avatarURL: nil, accountHandle: "", statusID: "42",
+                visibility: visibility, hiddenByFilter: hidden)
+            return StoredNotification(
+                serverID: UUID().uuidString, isGroup: false, kind: kind, createdAt: Date(),
+                groupCount: 1, payload: try AlohaJSON.encoder.encode(payload),
+                statusServerID: "42")
+        }
+        #expect(SyncEngine.bringsDirectMessage([try arrival(.mention, visibility: .direct)]))
+        #expect(!SyncEngine.bringsDirectMessage([try arrival(.mention, visibility: .public)]))
+        #expect(!SyncEngine.bringsDirectMessage([try arrival(.favourite, visibility: .direct)]))
+        #expect(
+            !SyncEngine.bringsDirectMessage([
+                try arrival(.mention, visibility: .direct, hidden: true)
+            ]))
+        #expect(!SyncEngine.bringsDirectMessage([]))
+    }
+
     @Test("A direct message wears its own category; other mentions the mention one")
     func directMessageCategory() {
         #expect(NotificationAlert.category(for: .mention, isDirect: true) == "direct")

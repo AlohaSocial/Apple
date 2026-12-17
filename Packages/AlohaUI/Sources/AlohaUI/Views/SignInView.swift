@@ -23,6 +23,7 @@ public struct SignInView: View {
     @State private var typed: String
     @State private var isShowingRules = false
     @State private var isExplainingServers = false
+    @State private var isShowingAccountHelp = false
     @FocusState private var isFieldFocused: Bool
     /// The account this attempt renews, when it is "sign in again" rather
     /// than "add account".
@@ -102,6 +103,25 @@ public struct SignInView: View {
             }
             #if os(macOS)
                 .frame(minWidth: 420, idealWidth: 480, minHeight: 440, idealHeight: 560)
+            #endif
+        }
+        .sheet(isPresented: $isShowingAccountHelp) {
+            NavigationStack {
+                AccountHelp()
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button {
+                                isShowingAccountHelp = false
+                            } label: {
+                                Text("Done", bundle: .module, comment: "Sheet action")
+                            }
+                        }
+                    }
+            }
+            #if os(macOS)
+                .frame(minWidth: 380, idealWidth: 420, minHeight: 280, idealHeight: 320)
+            #elseif os(iOS)
+                .presentationDetents([.medium, .large])
             #endif
         }
     }
@@ -201,7 +221,11 @@ public struct SignInView: View {
     private var field: some View {
         TextField(
             text: $typed,
-            prompt: Text(verbatim: "cloud.example.com or @you@cloud.example.com")
+            prompt: Text(
+                "\(Self.exampleHost) or \(Self.exampleHandle)", bundle: .module,
+                comment:
+                    "Sign-in field placeholder: an example server address, or an example account address. Only “or” needs translating."
+            )
         ) {
             Text("Your server", bundle: .module, comment: "Sign-in field label")
         }
@@ -357,6 +381,18 @@ public struct SignInView: View {
                 ServerExplanation()
                     .presentationCompactAdaptation(.popover)
             }
+
+            // The way on for somebody with no account anywhere yet: the
+            // explanation above says what a server is, not where to find one.
+            Button {
+                isShowingAccountHelp = true
+            } label: {
+                Text(
+                    "Don't have an account yet?", bundle: .module,
+                    comment: "Sign-in help action: opens where to get an account")
+            }
+            .modifier(TertiaryAction())
+            .accessibilityIdentifier("sign-in-no-account")
         }
         .font(.footnote)
         .foregroundStyle(palette.secondaryLabel)
@@ -364,6 +400,10 @@ public struct SignInView: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
     }
+
+    /// The placeholder's examples: addresses, the same in every language.
+    private static let exampleHost = "cloud.example.com"
+    private static let exampleHandle = "@you@cloud.example.com"
 
     private var rulesLink: Text {
         Text(
@@ -444,16 +484,112 @@ public struct SignInView: View {
 }
 
 /// Small, muted text buttons: the screen's one prominent action is Continue.
+///
+/// The text stays small; the target does not. A frame put on the button
+/// from outside only moved its neighbours — the tappable part was still the
+/// text, about 18 points tall — so the room goes on the label, inside the
+/// button, where it is part of what a tap can hit.
 private struct TertiaryAction: ViewModifier {
-    @Environment(\.alohaPalette) private var palette
+    /// In the accent colour rather than muted: the first of two choices.
+    var isEmphasised = false
 
     func body(content: Content) -> some View {
-        content
+        content.buttonStyle(TertiaryButtonStyle(isEmphasised: isEmphasised))
+    }
+}
+
+private struct TertiaryButtonStyle: ButtonStyle {
+    let isEmphasised: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        TertiaryButtonLabel(configuration: configuration, isEmphasised: isEmphasised)
+    }
+}
+
+private struct TertiaryButtonLabel: View {
+    @Environment(\.alohaPalette) private var palette
+    @Environment(\.isEnabled) private var isEnabled
+    let configuration: ButtonStyleConfiguration
+    let isEmphasised: Bool
+
+    var body: some View {
+        configuration.label
             .font(.footnote)
-            .foregroundStyle(palette.secondaryLabel)
-            .buttonStyle(.borderless)
-            .frame(minHeight: 32)
+            .foregroundStyle(isEmphasised ? palette.accent : palette.secondaryLabel)
+            .opacity(configuration.isPressed || !isEnabled ? 0.55 : 1)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
+            #if os(iOS) || os(visionOS)
+                .hoverEffect(.highlight)
+            #endif
+    }
+}
+
+/// Where to get an account, for somebody who has none anywhere yet. The
+/// project's own way first — the Aloha Directory, which the website points
+/// newcomers to as well — and the wider fediverse second.
+private struct AccountHelp: View {
+    @Environment(\.alohaPalette) private var palette
+
+    private static let directory = URL(string: "https://directory.aloha.social/")!
+    private static let mastodonServers = URL(string: "https://joinmastodon.org/servers")!
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
+                Text(
+                    "Many Aloha Social servers welcome new people and offer free accounts. Find a friendly one in the Aloha Directory, create your account there, then come back and sign in.",
+                    bundle: .module, comment: "Sign-in: where to get an account"
+                )
+                .font(.subheadline)
+                .foregroundStyle(palette.label)
+                .fixedSize(horizontal: false, vertical: true)
+
+                VStack(alignment: .leading, spacing: 0) {
+                    Link(destination: Self.directory) {
+                        Label {
+                            Text(
+                                "Find a server in the Aloha Directory", bundle: .module,
+                                comment: "Sign-in help link to directory.aloha.social")
+                        } icon: {
+                            Image(systemName: "house")
+                        }
+                    }
+                    .modifier(TertiaryAction(isEmphasised: true))
+                    .accessibilityIdentifier("sign-in-find-aloha-server")
+
+                    Link(destination: Self.mastodonServers) {
+                        Label {
+                            Text(
+                                "Find a Mastodon server", bundle: .module,
+                                comment: "Sign-in help link to joinmastodon.org/servers")
+                        } icon: {
+                            Image(systemName: "globe")
+                        }
+                    }
+                    .modifier(TertiaryAction())
+                    .accessibilityIdentifier("sign-in-find-mastodon-server")
+                }
+
+                Text(
+                    "Either works with this app. Your account lives on the server you pick, and you can move it later.",
+                    bundle: .module, comment: "Sign-in: where to get an account, footnote"
+                )
+                .font(.footnote)
+                .foregroundStyle(palette.secondaryLabel)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: 420, alignment: .leading)
+            .padding(AlohaMetrics.space5)
+            .frame(maxWidth: .infinity)
+        }
+        .background(palette.background.ignoresSafeArea())
+        .navigationTitle(
+            Text("Get an account", bundle: .module, comment: "Sign-in help sheet title")
+        )
+        #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+        #endif
     }
 }
 
@@ -464,14 +600,11 @@ private struct ServerExplanation: View {
     var body: some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
             Text(
-                "A server is where your account lives. It can be a Nextcloud with Social, a Mastodon instance, or any server that speaks the Mastodon API.",
+                "A server is where your account lives. It can be a Nextcloud with Aloha Social, a Mastodon server, or any server that speaks the Mastodon API.",
                 bundle: .module, comment: "Sign-in server explanation")
             Text(
                 "Accounts are created on the server, not in this app.",
                 bundle: .module, comment: "Sign-in server explanation")
-            Text(
-                "Aloha Social has no account of its own.", bundle: .module,
-                comment: "Sign-in server explanation")
         }
         .font(.footnote)
         .foregroundStyle(palette.secondaryLabel)
