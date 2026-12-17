@@ -9,10 +9,20 @@ public struct MastodonNotification: Codable, Sendable, Hashable, Identifiable {
     public var createdAt: Date
     public var account: Account
     public var status: Status?
+    /// `admin.report`: the report filed.
+    public var report: AdminReport?
+    /// `severed_relationships`: what was cut off.
+    public var event: RelationshipSeveranceEvent?
+    /// `moderation_warning`: what a moderator did to the reader's account.
+    public var moderationWarning: AccountWarning?
+    /// `annual_report`: the year that is ready.
+    public var annualReport: AnnualReportEvent?
 
     enum CodingKeys: String, CodingKey {
-        case id, type, account, status
+        case id, type, account, status, report, event
         case createdAt = "created_at"
+        case moderationWarning = "moderation_warning"
+        case annualReport = "annual_report"
     }
 
     public init(from decoder: any Decoder) throws {
@@ -22,17 +32,25 @@ public struct MastodonNotification: Codable, Sendable, Hashable, Identifiable {
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
         account = try c.decode(Account.self, forKey: .account)
         status = try? c.decodeIfPresent(Status.self, forKey: .status)
+        report = try? c.decodeIfPresent(AdminReport.self, forKey: .report)
+        event = try? c.decodeIfPresent(RelationshipSeveranceEvent.self, forKey: .event)
+        moderationWarning = try? c.decodeIfPresent(AccountWarning.self, forKey: .moderationWarning)
+        annualReport = try? c.decodeIfPresent(AnnualReportEvent.self, forKey: .annualReport)
     }
 
     public init(
         id: String, type: NotificationKind, createdAt: Date = Date(),
-        account: Account, status: Status? = nil
+        account: Account, status: Status? = nil, details: NotificationDetails = .init()
     ) {
         _id = .init(wrappedValue: id)
         self.type = type
         self.createdAt = createdAt
         self.account = account
         self.status = status
+        report = details.report
+        event = details.event
+        moderationWarning = details.moderationWarning
+        annualReport = details.annualReport
     }
 }
 
@@ -84,11 +102,18 @@ public struct NotificationGroup: Codable, Sendable, Hashable, Identifiable {
     public var latestPageNotificationAt: Date?
     public var sampleAccountIDs: [String]
     @FlexibleOptionalID public var statusID: String?
+    /// The same extras a v1 notification carries (`MastodonNotification`).
+    public var report: AdminReport?
+    public var event: RelationshipSeveranceEvent?
+    public var moderationWarning: AccountWarning?
+    public var annualReport: AnnualReportEvent?
 
     public var id: String { groupKey }
 
     enum CodingKeys: String, CodingKey {
-        case type
+        case type, report, event
+        case moderationWarning = "moderation_warning"
+        case annualReport = "annual_report"
         case groupKey = "group_key"
         case notificationsCount = "notifications_count"
         case mostRecentNotificationID = "most_recent_notification_id"
@@ -114,13 +139,17 @@ public struct NotificationGroup: Codable, Sendable, Hashable, Identifiable {
             (try? c.decode(LossyArray<FlexibleID>.self, forKey: .sampleAccountIDs))?.elements.map(
                 \.wrappedValue) ?? []
         _statusID = try c.decode(FlexibleOptionalID.self, forKey: .statusID)
+        report = try? c.decodeIfPresent(AdminReport.self, forKey: .report)
+        event = try? c.decodeIfPresent(RelationshipSeveranceEvent.self, forKey: .event)
+        moderationWarning = try? c.decodeIfPresent(AccountWarning.self, forKey: .moderationWarning)
+        annualReport = try? c.decodeIfPresent(AnnualReportEvent.self, forKey: .annualReport)
     }
 
     public init(
         groupKey: String, notificationsCount: Int, type: NotificationKind,
         mostRecentNotificationID: String, pageMinID: String? = nil, pageMaxID: String? = nil,
         latestPageNotificationAt: Date? = nil, sampleAccountIDs: [String] = [],
-        statusID: String? = nil
+        statusID: String? = nil, details: NotificationDetails = .init()
     ) {
         self.groupKey = groupKey
         _notificationsCount = .init(wrappedValue: notificationsCount)
@@ -131,6 +160,10 @@ public struct NotificationGroup: Codable, Sendable, Hashable, Identifiable {
         self.latestPageNotificationAt = latestPageNotificationAt
         self.sampleAccountIDs = sampleAccountIDs
         _statusID = .init(wrappedValue: statusID)
+        report = details.report
+        event = details.event
+        moderationWarning = details.moderationWarning
+        annualReport = details.annualReport
     }
 }
 

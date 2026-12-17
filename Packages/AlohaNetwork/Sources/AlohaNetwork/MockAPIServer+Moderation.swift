@@ -34,6 +34,23 @@
                         action: fields["filter_action"] ?? "warn")
                 )
 
+            // MARK: Follow requests
+
+            // Carol, who also asks in Activities; answering either place
+            // returns the relationship, as Mastodon does.
+            case ("api/v1/follow_requests", "GET"):
+                return respond(
+                    url: url, status: 200,
+                    json: [Fixtures.account(id: "4", username: "carol", host: host)])
+
+            case (let route, "POST")
+            where route.hasPrefix("api/v1/follow_requests/")
+                && (route.hasSuffix("/authorize") || route.hasSuffix("/reject")):
+                let id =
+                    route.dropFirst("api/v1/follow_requests/".count)
+                    .split(separator: "/").first.map(String.init) ?? ""
+                return respond(url: url, status: 200, json: Fixtures.relationship(id: id))
+
             // MARK: Conversations
 
             case ("api/v1/conversations/read_all", "POST"):

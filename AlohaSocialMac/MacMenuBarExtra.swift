@@ -218,6 +218,12 @@ private struct MacNotificationRow: View {
             others == 0
             ? name
             : String(localized: "\(name) and \(others) others", comment: "Grouped notification")
+        // Worded once for every surface (`NotificationSummary`).
+        if let special = payload?.summary(for: kind, who: who)
+            ?? NotificationSummary.title(for: kind, who: who)
+        {
+            return special
+        }
         switch kind {
         case .mention:
             return String(localized: "\(who) mentioned you", comment: "Notification title")
@@ -227,8 +233,6 @@ private struct MacNotificationRow: View {
             return String(localized: "\(who) boosted your post", comment: "Notification title")
         case .follow:
             return String(localized: "\(who) followed you", comment: "Notification title")
-        case .followRequest:
-            return String(localized: "\(who) asked to follow you", comment: "Notification title")
         case .poll:
             return String(localized: "A poll has ended", comment: "Notification title")
         case .update:
