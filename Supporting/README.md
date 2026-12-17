@@ -54,7 +54,8 @@ hand. The setting drives two things, so they cannot disagree:
 
 - `CODE_SIGN_ENTITLEMENTS` names `<Target>$(ALOHA_ENTITLEMENTS_SUFFIX).entitlements`:
   the plain file when off, the `-Shared` one beside it when on. The two files
-  of a pair differ only by the two groups; keep them in step.
+  of a pair differ only by the two groups — and, for the two apps, the push
+  entitlement (below); keep them in step.
 - Each Info.plist writes `$(ALOHA_SHARED_CONTAINER)` into both keys, and
   `AppGroup` reads the string `YES` as on and anything else as off. Without
   the key, `AppGroup` stays on the process's own container rather than
@@ -66,7 +67,8 @@ hand. The setting drives two things, so they cannot disagree:
 | AlohaWidgets (iOS and Mac) | `social.aloha.client.widgets` | `AlohaWidgets` / `AlohaWidgets-Shared` | ✓ + network client (Mac) |
 | AlohaShareExtension (iOS) | `social.aloha.client.share` | `AlohaShareExtension` / `AlohaShareExtension-Shared` | — |
 | AlohaShareExtension (Mac) | `social.aloha.client.share` | `AlohaShareExtensionMac` / `AlohaShareExtensionMac-Shared` | ✓ + network client |
-| AlohaNotificationService | `social.aloha.client.notificationservice` | `AlohaNotificationService` / `AlohaNotificationService-Shared` | — |
+| AlohaNotificationService (iOS) | `social.aloha.client.notificationservice` | `AlohaNotificationService` / `AlohaNotificationService-Shared` | — |
+| AlohaNotificationService (Mac) | `social.aloha.client.notificationservice` | `AlohaNotificationServiceMac` / `AlohaNotificationServiceMac-Shared` | ✓ + network client |
 | AlohaSocialMac | `social.aloha.client` | `AlohaSocialMac` / `AlohaSocialMac-Shared` | ✓ + network client, user-selected files |
 | AlohaSocialWatch | `social.aloha.client.watch` | `AlohaSocialWatch` / `AlohaSocialWatch-Shared` | — |
 | AlohaWatchWidgets (complications) | `social.aloha.client.watch.widgets` | `AlohaWatchWidgets` / `AlohaWatchWidgets-Shared` | — |
@@ -74,7 +76,8 @@ hand. The setting drives two things, so they cannot disagree:
 | AlohaTopShelf (tvOS) | `social.aloha.client.topshelf` | `AlohaTopShelf` / `AlohaTopShelf-Shared` | — |
 
 The iOS and Mac share extensions are one target with per-SDK entitlements and
-one Info.plist; the iOS and Mac widgets are one target with one of each. Both
+one Info.plist, and so are the iOS and Mac notification services; the iOS and
+Mac widgets are one target with one of each. Both
 follow the switch like everything else, so the Mac is no longer half shared.
 
 - App group: `group.social.aloha.client`, on every platform. Since macOS 15 an
@@ -137,24 +140,30 @@ where it cannot, that Mac signs in once more.
 
 ## Push notifications
 
-`aps-environment` is **deliberately not** in `AlohaSocial.entitlements`.
+The push entitlement — `aps-environment` on iPhone, iPad and Vision,
+`com.apple.developer.aps-environment` on the Mac — is in the two apps'
+**`-Shared` files only** (`AlohaSocial-Shared`, `AlohaSocialMac-Shared` and
+their `-SharePlay` twins). The plain files stay without it.
 
-Adding it to a checked-in entitlements file breaks every build whose
-provisioning profile lacks the Push Notifications capability — which is every
-profile until somebody enables it on the App ID — and a build signed with an
-entitlement its profile does not grant misbehaves at launch rather than failing
-cleanly.
+A build signed with an entitlement its profile does not grant misbehaves at
+launch rather than failing cleanly, and a free Apple ID cannot have push at
+all. The plain files are the ones any Apple ID signs, so they leave it out;
+the `-Shared` ones are signed only by the team that owns the app group, and
+that team has Push Notifications on `social.aloha.client` — automatic signing
+adds the capability to the App ID and the profiles if it is missing. Both
+files say `development`; an App Store or TestFlight export is signed with the
+distribution profile's `production`.
 
-To turn push on:
+The iPhone and the Mac take the same path: the app registers with APNs at
+launch (`AppDelegate` on iOS, `MacAppDelegate` on the Mac), the token goes to
+`AppEnvironment.setDeviceToken`, which subscribes it at Nextcloud's push proxy
+for every account whose Nextcloud is connected, and the notification service
+extension — embedded in both apps, sandboxed on the Mac — decrypts what
+arrives with the keys in the shared Keychain group.
 
-1. Enable **Push Notifications** for `social.aloha.client` in the Apple
-   Developer portal, and let Xcode regenerate the profile.
-2. Add the capability in Xcode (Signing & Capabilities → + → Push
-   Notifications), which writes `aps-environment` for you.
-
-Until then the app runs normally and simply polls: `registerForNextcloudPush`
-never receives a device token, and `AppDelegate` treats the registration
-failure as a degradation rather than an error. Nothing else changes.
+Without the entitlement (a Debug build, or another team's) the app runs
+normally and simply polls: the registration fails, the delegate treats that
+as a degradation rather than an error, and nothing else changes.
 
 See [docs/14-open-questions.md](../docs/14-open-questions.md) §7 for the
 Nextcloud proxy flow itself.

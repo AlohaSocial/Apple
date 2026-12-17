@@ -12,6 +12,11 @@ import Testing
 
 private let base = URL(string: "https://cloud.example.test/")!
 
+/// What one page of the mock's notifications holds: three about posts, then
+/// one of each activity about no post (`Fixtures.eventNotifications`).
+private let mockEvents = Fixtures.eventNotifications(host: "cloud.example.test")
+private let mockNotificationCount = 3 + mockEvents.count
+
 /// An environment whose every request is answered by `transport`, with the
 /// network stated rather than read from the machine running the tests.
 @MainActor
@@ -104,7 +109,7 @@ struct SyncEngineTests {
         let session = try await signIn(environment)
 
         // No marker yet: every notification on the page is unread.
-        #expect(await environment.sync.poll(session) == 3)
+        #expect(await environment.sync.poll(session) == mockNotificationCount)
         #expect(environment.sync.unreadCountMissing.contains(session.id))
 
         // Read up to the second newest, elsewhere: the server's marker counts.
@@ -120,7 +125,7 @@ struct SyncEngineTests {
         let id = session.id
         let stored = try ModelContext(environment.container).fetchCount(
             FetchDescriptor<NotificationRecord>(predicate: #Predicate { $0.accountID == id }))
-        #expect(stored == 3)
+        #expect(stored == mockNotificationCount)
         let fetched = await server.loggedPaths.filter { $0.hasSuffix("api/v1/notifications") }
         #expect(fetched.count == 2)
     }
@@ -156,7 +161,7 @@ struct SyncEngineTests {
 
         _ = await environment.sync.poll(session)
 
-        #expect(alerts.raised.count == 3)
+        #expect(alerts.raised.count == mockNotificationCount)
         // Marked, so the next poll does not say it again.
         let pending = try await session.supportStore.pendingAnnouncements(
             arrived: [], accountID: session.id, since: .distantPast)
@@ -194,8 +199,9 @@ struct SyncEngineTests {
         let alerts = AlertRecorder()
         environment.sync.announcer = alerts.announce
 
+        // The server's `unread_count`, which the mock answers with 3.
         #expect(await environment.sync.performBackgroundRefresh() == 3)
-        #expect(alerts.raised.count == 3)
+        #expect(alerts.raised.count == mockNotificationCount)
     }
 
     // MARK: - The timeline

@@ -423,6 +423,16 @@ public struct LocalNotifier: Sendable {
                 localized: "\(who) and \(others) others", bundle: .module,
                 comment: "Grouped notification")
 
+        // A follow request, a warning, lost follows, the year in review and
+        // an administrator's sign-ups and reports are worded once, for the
+        // list, these alerts and a push alike.
+        if let special = NotificationSummary.title(
+            for: notification.kind, who: subject, year: payload?.year,
+            reportTarget: payload?.reportTarget)
+        {
+            return special
+        }
+
         switch notification.kind {
         case .mention:
             return String(
@@ -440,10 +450,6 @@ public struct LocalNotifier: Sendable {
             return String(
                 localized: "\(subject) followed you", bundle: .module, comment: "Notification title"
             )
-        case .followRequest:
-            return String(
-                localized: "\(subject) asked to follow you", bundle: .module,
-                comment: "Notification title")
         case .poll:
             return String(
                 localized: "A poll has ended", bundle: .module, comment: "Notification title")
@@ -454,14 +460,6 @@ public struct LocalNotifier: Sendable {
         case .status:
             return String(
                 localized: "\(subject) posted", bundle: .module, comment: "Notification title")
-        case .moderationWarning:
-            return String(
-                localized: "A moderator acted on your account", bundle: .module,
-                comment: "Notification title")
-        case .severedRelationships:
-            return String(
-                localized: "Some of your follows were cut", bundle: .module,
-                comment: "Notification title")
         case .storyReaction:
             return String(
                 localized: "\(subject) reacted to your short", bundle: .module,

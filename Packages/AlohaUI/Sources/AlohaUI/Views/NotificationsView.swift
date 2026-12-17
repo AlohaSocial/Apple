@@ -51,6 +51,13 @@ public struct NotificationsView: View {
     /// The `types[]` the list on screen was loaded with, so an older page
     /// asks for the same activities as the first did.
     @State private var loadedTypes: [String] = []
+    /// A screen an activity opens that a `Route` cannot name: "Your year"
+    /// on a given year, or one report.
+    @State private var destination: ActivityDestination?
+    /// The warning or the lost follows an activity explains.
+    @State private var sheet: ActivitySheet?
+    /// Follow requests answered from the list, by the requester's id.
+    @State private var followRequestAnswers: [String: FollowRequestAnswer] = [:]
 
     public init(session: AccountSession, onAction: @escaping (StatusRowAction) -> Void) {
         self.session = session
@@ -187,6 +194,28 @@ public struct NotificationsView: View {
                 groups.removeAll { Self.isRemoved($0, statuses: statuses, by: removal) }
             }
         }
+        .navigationDestination(item: $destination) { destination in
+            switch destination {
+            case .annualReport(let year):
+                AnnualReportView(session: session, year: year, onAction: onAction)
+            case .moderationReport(let id):
+                ModerationReportView(reportID: id, session: session, onAction: onAction)
+            case .moderationReports:
+                ModerationReportsView(session: session, onAction: onAction)
+            }
+        }
+        .sheet(item: $sheet) { sheet in
+            switch sheet {
+            case .moderationWarning(let warning):
+                ModerationWarningSheet(
+                    warning: warning,
+                    appealURL: ModerationWarningSheet.appealURL(
+                        for: warning, host: session.snapshot.instanceHost,
+                        softwareName: session.capabilities.softwareName))
+            case .severedRelationships(let event):
+                SeveredRelationshipsSheet(event: event)
+            }
+        }
     }
 
     /// An activity goes with its post, and with the person a block or mute
@@ -231,17 +260,60 @@ public struct NotificationsView: View {
         return visibleFlat.first { $0.id == id }?.status
     }
 
-    /// What a click on the activity does: its post, or else who it is from.
+    /// What a click on the activity does: its post, or else who it is from
+    /// — or, for an activity about no post, what it is about.
     private func openActivity(_ id: String) {
-        if let status = navigableStatus(id) {
-            onAction(.open(status))
-        } else if session.capabilities.groupedNotifications,
-            let group = visibleGroups.first(where: { $0.id == id }),
-            let account = group.sampleAccountIDs.first.flatMap({ accounts[$0] })
+        if session.capabilities.groupedNotifications,
+            let group = visibleGroups.first(where: { $0.id == id })
         {
-            onAction(.openProfile(account))
+            open(target(for: group))
         } else if let notification = visibleFlat.first(where: { $0.id == id }) {
-            onAction(.openProfile(notification.account))
+            open(target(for: notification))
+        }
+    }
+
+    private func target(for group: NotificationGroup) -> ActivityTarget {
+        ActivityTarget.resolve(
+            kind: group.type, status: group.statusID.flatMap { statuses[$0] },
+            account: group.sampleAccountIDs.first.flatMap { accounts[$0] },
+            details: group.details)
+    }
+
+    private func target(for notification: MastodonNotification) -> ActivityTarget {
+        ActivityTarget.resolve(
+            kind: notification.type, status: notification.status,
+            account: notification.account, details: notification.details)
+    }
+
+    private func open(_ target: ActivityTarget) {
+        switch target {
+        case .status(let status): onAction(.open(status))
+        case .profile(let account): onAction(.openProfile(account))
+        case .annualReport(let year): destination = .annualReport(year: year)
+        case .moderationWarning(let warning): sheet = .moderationWarning(warning)
+        case .severedRelationships(let event): sheet = .severedRelationships(event)
+        case .moderationReport(let id):
+            destination = id.map { .moderationReport(id: $0) } ?? .moderationReports
+        case .nothing: break
+        }
+    }
+
+    /// Accept or Decline, straight from the list. The answer shows at once;
+    /// a refusal takes it back and says why.
+    private func answerFollowRequest(_ account: Account, accept: Bool) async {
+        guard followRequestAnswers[account.id] != .sending else { return }
+        followRequestAnswers[account.id] = .sending
+        let endpoint =
+            accept
+            ? Endpoint.accounts.authoriseFollowRequest(account.id)
+            : Endpoint.accounts.rejectFollowRequest(account.id)
+        do {
+            _ = try await session.client.send(endpoint)
+            followRequestAnswers[account.id] = accept ? .accepted : .declined
+        } catch {
+            followRequestAnswers[account.id] = nil
+            await session.handle(error)
+            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
         }
     }
 
@@ -492,19 +564,16 @@ public struct NotificationsView: View {
         // message from a person that a conversation can be muted over.
         let canMuteConversation = status != nil && group.type == .mention
 
-        return Button {
-            if let status {
-                onAction(.open(status))
-            } else if let account = sample.first {
-                onAction(.openProfile(account))
-            }
-        } label: {
-            activityCard(
+        return activityRow(
+            kind: group.type, requester: sample.first, target: target(for: group)
+        ) {
+            activityContent(
                 kind: group.type,
                 accounts: sample,
                 summary: summary(
                     for: group, sample: sample,
                     showsCounts: session.settings.showPopularityCounts),
+                detail: NotificationSummary.detail(for: group.type, details: group.details),
                 status: status,
                 date: group.latestPageNotificationAt
             )
@@ -523,7 +592,6 @@ public struct NotificationsView: View {
                 }
             }
         }
-        .buttonStyle(.plain)
     }
 
     /// The grouped list with day headings in it, so a long list reads as
@@ -617,17 +685,16 @@ public struct NotificationsView: View {
     }
 
     private func flatRow(_ notification: MastodonNotification) -> some View {
-        Button {
-            if let status = notification.status {
-                onAction(.open(status))
-            } else {
-                onAction(.openProfile(notification.account))
-            }
-        } label: {
-            activityCard(
+        activityRow(
+            kind: notification.type, requester: notification.account,
+            target: target(for: notification)
+        ) {
+            activityContent(
                 kind: notification.type,
                 accounts: [notification.account],
                 summary: summary(for: notification),
+                detail: NotificationSummary.detail(
+                    for: notification.type, details: notification.details),
                 status: notification.status,
                 date: notification.createdAt
             )
@@ -649,7 +716,6 @@ public struct NotificationsView: View {
                 }
             }
         }
-        .buttonStyle(.plain)
     }
 
     private var emptyState: some View {
@@ -671,10 +737,75 @@ public struct NotificationsView: View {
     /// The card is drawn like the rest of the app's surfaces — a raised fill
     /// and a hairline — rather than as a tinted, shadowed tile of its own.
     /// The kind is carried by the badge on the avatar, where it belongs.
-    private func activityCard(
+    ///
+    /// A follow request carries Accept and Decline under it, beside the
+    /// button rather than inside it, so a tap on either answers the request
+    /// and a tap anywhere else still opens the person.
+    @ViewBuilder
+    private func activityRow<Content: View>(
+        kind: NotificationKind, requester: Account?, target: ActivityTarget,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        if kind == .followRequest, let requester {
+            VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
+                Button {
+                    open(target)
+                } label: {
+                    content()
+                }
+                .buttonStyle(.plain)
+                FollowRequestButtons(
+                    name: requester.bestDisplayName,
+                    answer: followRequestAnswers[requester.id]
+                ) { accept in
+                    Task { await answerFollowRequest(requester, accept: accept) }
+                }
+                // Under the sentence, not under the faces.
+                .padding(.leading, 54 + AlohaMetrics.space3)
+            }
+            .modifier(ActivityCardChrome(palette: palette))
+        } else {
+            // The content draws its own card (`isCard`), so the whole card
+            // is the button and a long press lifts all of it.
+            Button {
+                open(target)
+            } label: {
+                content()
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    /// Whether an activity's content draws its own card, or sits in one
+    /// with the follow request's buttons (`activityRow`).
+    private static func drawsOwnCard(_ kind: NotificationKind, requester: Account?) -> Bool {
+        kind != .followRequest || requester == nil
+    }
+
+    /// The face, what happened, a piece of the post and when.
+    private func activityContent(
         kind: NotificationKind,
         accounts: [Account],
         summary: String,
+        detail: String? = nil,
+        status: Status?,
+        date: Date?
+    ) -> some View {
+        activityContentBody(
+            kind: kind, accounts: accounts, summary: summary, detail: detail, status: status,
+            date: date
+        )
+        .modifier(
+            ActivityCardChrome(
+                palette: palette,
+                isEnabled: Self.drawsOwnCard(kind, requester: accounts.first)))
+    }
+
+    private func activityContentBody(
+        kind: NotificationKind,
+        accounts: [Account],
+        summary: String,
+        detail: String?,
         status: Status?,
         date: Date?
     ) -> some View {
@@ -698,39 +829,19 @@ public struct NotificationsView: View {
                             in: RoundedRectangle(
                                 cornerRadius: AlohaMetrics.cornerSmall, style: .continuous)
                         )
+                } else if let detail {
+                    // What the moderator did, how many follows went, or the
+                    // reporter's comment.
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(palette.secondaryLabel)
+                        .lineLimit(3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
                 if let date { activityDate(date) }
             }
         }
-        #if os(macOS)
-            // A row, not a card, on the Mac: a column of activities is a
-            // list to run an eye down, and a raised tile around each one
-            // made five of them fill a window.
-            .padding(.vertical, AlohaMetrics.space2)
-            .padding(.horizontal, AlohaMetrics.space2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .bottom) {
-                Rectangle()
-                .fill(palette.separator.opacity(0.4))
-                .frame(height: 0.5)
-            }
-        #else
-            .padding(AlohaMetrics.space3)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                palette.surfaceRaised,
-                in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
-            )
-            // A hairline so the card reads as a layer over the scroll rather than
-            // as a slightly different colour — the app's own card language.
-            .overlay(
-                RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
-                    .strokeBorder(palette.separator.opacity(0.5), lineWidth: 0.5)
-            )
-        #endif
-        .contentShape(
-            RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous))
     }
 
     /// Up to three faces, overlapped, with the kind's badge on the corner:
@@ -992,7 +1103,11 @@ public struct NotificationsView: View {
         case .mention: AlohaSymbol.reply
         case .reblog: AlohaSymbol.boost
         case .favourite: AlohaSymbol.favouriteFilled
-        case .follow, .followRequest: "person.badge.plus"
+        case .follow: "person.badge.plus"
+        case .followRequest: "person.badge.clock"
+        case .adminSignUp: "person.crop.circle.badge.plus"
+        case .adminReport: "flag"
+        case .annualReport: "calendar"
         case .poll: AlohaSymbol.poll
         case .status: AlohaSymbol.notificationsFilled
         case .update: AlohaSymbol.edit
@@ -1045,6 +1160,15 @@ public struct NotificationsView: View {
             who = String(
                 localized: "\(name) and others", bundle: .module,
                 comment: "Grouped notification participants")
+        }
+
+        // A follow request, a warning, lost follows, the year in review and
+        // an administrator's sign-ups and reports read the same here as in
+        // an alert, a push, the menu bar and on the watch.
+        if let special = NotificationSummary.title(
+            for: group.type, who: who, details: group.details)
+        {
+            return special
         }
 
         switch group.type {
@@ -1112,7 +1236,7 @@ public struct NotificationsView: View {
         summary(
             for: NotificationGroup(
                 groupKey: notification.id, notificationsCount: 1, type: notification.type,
-                mostRecentNotificationID: notification.id),
+                mostRecentNotificationID: notification.id, details: notification.details),
             sample: [notification.account])
     }
 
@@ -1206,5 +1330,50 @@ private enum ActivityDisplayRow: Identifiable {
         case .item(let group): "item-\(group.id)"
         case .caughtUp(let after): "caughtUp-\(after)"
         }
+    }
+}
+
+/// An activity drawn like the rest of the app's surfaces — a raised fill and
+/// a hairline — on iOS, and as a plain row on the Mac.
+private struct ActivityCardChrome: ViewModifier {
+    let palette: AlohaPalette
+    var isEnabled = true
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isEnabled { card(content) } else { content }
+    }
+
+    private func card(_ content: Content) -> some View {
+        content
+            #if os(macOS)
+                // A row, not a card, on the Mac: a column of activities is a
+                // list to run an eye down, and a raised tile around each one
+                // made five of them fill a window.
+                .padding(.vertical, AlohaMetrics.space2)
+                .padding(.horizontal, AlohaMetrics.space2)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .overlay(alignment: .bottom) {
+                    Rectangle()
+                    .fill(palette.separator.opacity(0.4))
+                    .frame(height: 0.5)
+                }
+            #else
+                .padding(AlohaMetrics.space3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    palette.surfaceRaised,
+                    in: RoundedRectangle(
+                        cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
+                )
+                // A hairline so the card reads as a layer over the scroll rather than
+                // as a slightly different colour — the app's own card language.
+                .overlay(
+                    RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
+                        .strokeBorder(palette.separator.opacity(0.5), lineWidth: 0.5)
+                )
+            #endif
+            .contentShape(
+                RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous))
     }
 }
