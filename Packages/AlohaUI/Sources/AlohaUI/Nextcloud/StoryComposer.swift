@@ -1424,7 +1424,9 @@ struct StoryComposerTile: View {
                     Text("Add a short", bundle: .module, comment: "Story rail action"))
             }
 
-            if let views = ownStories.compactMap(\.viewCount).max(), !ownStories.isEmpty {
+            if session.settings.showPopularityCounts,
+                let views = ownStories.compactMap(\.viewCount).max(), !ownStories.isEmpty
+            {
                 Label {
                     Text(views, format: .number)
                 } icon: {

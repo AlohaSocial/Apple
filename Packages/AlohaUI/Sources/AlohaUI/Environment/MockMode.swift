@@ -103,7 +103,10 @@ import Foundation
             guard !startsSignedOut else { return }
             TermsGate.recordAcceptance()
             for session in environment.sessions {
-                await session.updateSettings { $0.enabledModes = FeedMode.defaultEnabled }
+                await session.updateSettings {
+                    $0.enabledModes = FeedMode.defaultEnabled
+                    $0.showPopularityCounts = MockAPIServer.showsCountsByDefault
+                }
             }
             guard environment.sessions.isEmpty else { return }
 
@@ -129,11 +132,18 @@ import Foundation
 
             for account in people {
                 do {
-                    _ = try await environment.addAccount(
+                    let session = try await environment.addAccount(
                         instanceHost: activeHost, apiBase: apiBase, account: account,
                         capabilities: capabilities,
                         token: account.id == "2"
                             ? MockAPIServer.secondAccountToken : "mock-access-token")
+                    // The app hides the numbers until asked; the mock server
+                    // shows them. Agreeing from the start keeps the first
+                    // refresh from flipping the setting and redrawing every
+                    // row while a tour is already looking at the screen.
+                    await session.updateSettings {
+                        $0.showPopularityCounts = MockAPIServer.showsCountsByDefault
+                    }
                 } catch {
                     // Loud on purpose: a silent seed failure looked like a
                     // working app that happened to have no account.

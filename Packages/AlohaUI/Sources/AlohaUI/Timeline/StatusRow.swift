@@ -179,7 +179,9 @@ public struct StatusRow: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHidden(true)
-                .profilePeek(displayed.account) { onAction(.openProfile(displayed.account)) }
+                .profilePeek(displayed.account, showsCounts: showsCounts) {
+                    onAction(.openProfile(displayed.account))
+                }
 
                 VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
                     header

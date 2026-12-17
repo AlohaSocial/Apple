@@ -174,8 +174,8 @@ public struct WelcomeView: View {
     }
 
     /// What it does not do. Every sentence holds on any server: sensitive
-    /// media is covered by default, the counts can be switched off (they
-    /// show by default, `showPopularityCounts`), and the app collects
+    /// media is covered by default, the counts are off until switched on
+    /// (`showPopularityCounts`), and the app collects
     /// nothing (docs/11 §3, the privacy manifest).
     private var calmPage: some View {
         IntroPage(
@@ -184,7 +184,7 @@ public struct WelcomeView: View {
                 comment: "Onboarding title"),
             detail: String(
                 localized:
-                    "Sensitive media stays covered until you tap it, and the counts can go. No ads, no tracking: Aloha Social collects nothing about you.",
+                    "Sensitive media stays covered until you tap it, and the numbers appear only when you ask. No ads, no tracking: Aloha Social collects nothing about you.",
                 bundle: .module, comment: "Onboarding detail")
         ) {
             QuietMockup()
@@ -427,7 +427,8 @@ private struct FeedsMockup: View {
 private struct QuietMockup: View {
     @Environment(\.alohaPalette) private var palette
     @State private var blurred = true
-    @State private var numbers = true
+    /// Starts off, like the real switch (`showPopularityCounts`).
+    @State private var numbers = false
 
     var body: some View {
         IntroCard {

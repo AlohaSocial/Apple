@@ -11,10 +11,9 @@
 
     private struct SocialSettingsFixture {
         var hideAI = false
-        /// Off in the mock, although the real server hides counts by default:
-        /// the screen tours photograph rows with their numbers on, and a mock
-        /// that turned them off would change every picture they take.
-        var hideCounts = false
+        /// Off in the mock, although the real server hides counts by default
+        /// (`MockAPIServer.showsCountsByDefault`).
+        var hideCounts = !MockAPIServer.showsCountsByDefault
         var directMessagesFrom = "all"
         var breakReminderMinutes = 30
         var delivery: [String: Any] = [
