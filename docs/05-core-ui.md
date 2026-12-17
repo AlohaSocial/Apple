@@ -567,6 +567,31 @@ Rules the tour keeps:
   transition into a cut; every control in a mockup is a labelled button or
   switch.
 
+**Getting started.** A new account lands on an empty Home. Once per account,
+when it follows two people or fewer (`verify_credentials`'s
+`following_count`), Home opens a short flow over itself (`GettingStartedView`,
+`Route.gettingStarted`). Each step is left out where the server cannot take
+it, so a plain Mastodon gets what it can do and no dead ends:
+
+1. **What are you into?** Trending hashtags as chips that follow and unfollow
+   the tag (`/api/v1/trends/tags`, `/api/v1/tags/:name/follow`).
+2. **People to follow.** The server's suggestions (`/api/v2/suggestions`) as
+   follow rows (`FollowableAccountRow`, with the follow settling as everywhere
+   else), and on Aloha Social its starter packs, each opening the pack's own
+   screen.
+3. **Bring your people.** On Aloha Social only: the move-in tools
+   (`MigrationView` — another account, Instagram) and, where Bluesky is set
+   up, its follow-from.
+
+A server with none of these gets one page pointing at Discover. **Skip** is a
+small button in the bar on every step; Back, "Step n of m" and Continue/Done
+sit at the foot. Shown, finished, skipped, or found not needed (the account
+already follows people), the decision is remembered per account and Home stops
+asking; a failed request decides nothing. The empty Home keeps a quiet "Get
+started" link under "Find people to follow". The mock's seeded accounts are
+marked as decided; `-AlohaMockFirstRun` leaves it open and makes the mock's
+account follow nobody.
+
 ## 12. Break reminder
 
 After a long stretch of use without a break, a calm full-screen notice

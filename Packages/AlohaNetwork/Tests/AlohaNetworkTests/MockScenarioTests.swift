@@ -6,8 +6,8 @@ import Testing
 
 @testable import AlohaNetwork
 
-/// The situations a tour asks the mock for: a reader back from a while away
-/// for "Catch me up".
+/// The situations a tour asks the mock for: a new account for the getting
+/// started flow, and a reader back from a while away for "Catch me up".
 @Suite("Mock server scenarios")
 struct MockScenarioTests {
     private func client(_ server: MockAPIServer) throws -> APIClient {
@@ -29,6 +29,14 @@ struct MockScenarioTests {
         #expect(after.home == nil)
         let me = try await client.decode(Account.self, from: Endpoint.session.verifyCredentials)
         #expect(me.followingCount > 2)
+    }
+
+    @Test("A new account follows nobody")
+    func newAccount() async throws {
+        let client = try client(
+            MockAPIServer(configuration: .nextcloudSocialWithRewrite, scenario: .newAccount))
+        let me = try await client.decode(Account.self, from: Endpoint.session.verifyCredentials)
+        #expect(me.followingCount == 0)
     }
 
     @Test("Away for a while: markers well below the newest, and a dozen activities")

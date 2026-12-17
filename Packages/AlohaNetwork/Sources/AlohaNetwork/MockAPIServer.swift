@@ -56,6 +56,9 @@
             public let rawValue: Int
             public init(rawValue: Int) { self.rawValue = rawValue }
 
+            /// The signed-in account follows nobody yet, so the getting
+            /// started flow offers itself (docs/05 §11).
+            public static let newAccount = Scenario(rawValue: 1 << 0)
             /// The reader has been away: the home marker sits well down the
             /// timeline and a dozen activities wait above the notifications
             /// marker, so "Catch me up" is offered (docs/10 §5).
@@ -604,10 +607,9 @@
                 return respond(url: url, status: 200, body: "{}")
 
             case "api/v1/accounts/verify_credentials":
-                return respond(
-                    url: url, status: 200,
-                    json: Fixtures.account(
-                        id: "1", username: "alice", host: host))
+                var account = Fixtures.account(id: "1", username: "alice", host: host)
+                if scenario.contains(.newAccount) { account["following_count"] = 0 }
+                return respond(url: url, status: 200, json: account)
 
             case "api/v1/apps/verify_credentials":
                 return respond(

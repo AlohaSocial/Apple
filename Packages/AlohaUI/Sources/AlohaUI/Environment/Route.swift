@@ -96,6 +96,8 @@ public enum Route: Codable, Hashable, Sendable {
     /// A thread its author wrote to themselves, unrolled into one article
     /// with everybody else's replies left out (`SelfThread`).
     case threadReader(statusID: String)
+    /// The first run that helps a new account find people (docs/05 §11).
+    case gettingStarted
 }
 
 /// A Route, and the account it has to be opened under when the entry point

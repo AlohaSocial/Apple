@@ -76,8 +76,10 @@ public struct TimelineView: View {
             }
         }
         .animation(pillAnimation, value: model.pendingNewCount > 0)
-        // "Catch me up" under the pill, on your own Home (docs/10 §5).
+        // "Catch me up" under the pill, and the once-per-account first run
+        // (docs/10 §5, docs/05 §11); both only on your own Home.
         .catchUpOffer(model, session: session, onAction: onAction)
+        .offersGettingStarted(session: session, isHome: followsOwnHome)
         #if os(macOS)
             // A Mac has nothing to pull: a line under the toolbar says the
             // timeline is asking the server, and goes when it has answered.
@@ -164,6 +166,10 @@ public struct TimelineView: View {
     /// The home timeline and its media modes: what the sync engine's refresh
     /// signal is about.
     private var followsHomeTimeline: Bool { model.key.source == .home }
+
+    /// Your own Home itself, not one of its media modes.
+    private var followsOwnHome: Bool { model.key.mode == .home && model.key.source == .home }
+
     /// The pill slides in from the top; with Reduce Motion it fades.
     private var pillTransition: AnyTransition {
         reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)
@@ -545,9 +551,20 @@ public struct TimelineView: View {
             title: Text(emptyTitle),
             message: Text(emptyDetail)
         ) {
-            // A timeline with nothing in it has one useful next step.
-            NavigationLink(value: Route.explore) {
-                Text("Find people to follow", bundle: .module, comment: "Empty timeline action")
+            // A timeline with nothing in it has one useful next step, and
+            // Home the first run again, quietly under it (docs/05 §11).
+            VStack(spacing: AlohaMetrics.space2) {
+                NavigationLink(value: Route.explore) {
+                    Text("Find people to follow", bundle: .module, comment: "Empty timeline action")
+                }
+                if followsOwnHome {
+                    NavigationLink(value: Route.gettingStarted) {
+                        Text("Get started", bundle: .module, comment: "Empty Home action")
+                            .font(.footnote)
+                            .foregroundStyle(palette.secondaryLabel)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
         }
         .listRowBackground(palette.background)
