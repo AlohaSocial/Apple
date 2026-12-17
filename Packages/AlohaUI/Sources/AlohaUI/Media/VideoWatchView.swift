@@ -142,7 +142,8 @@ public struct VideoWatchView: View {
                         attachment: attachment, statusID: target.id,
                         apiBase: session.capabilities.apiBase,
                         autoplay: true,
-                        startsMuted: false,
+                        startsMuted: VideoAttachmentPlayer.startsMuted(
+                            attachment, session: session),
                         seekRequest: $seekRequest,
                         session: session)
                 }

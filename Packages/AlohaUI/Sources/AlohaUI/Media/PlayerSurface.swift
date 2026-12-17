@@ -150,10 +150,6 @@ enum PlaybackReadiness {
     /// sees the next rung rather than a poster that never changes.
     static let stallDeadline = Duration.seconds(12)
 
-    /// The poll interval. Far below anything a person can see, and cheap
-    /// enough that a rung sitting on the deadline costs nothing.
-    static let pollInterval = Duration.milliseconds(40)
-
     static func open(
         url: URL, headers: [String: String],
         deadline: Duration = PlaybackReadiness.verdictDeadline
@@ -165,6 +161,9 @@ enum PlaybackReadiness {
             url: url,
             options: headers.isEmpty ? nil : ["AVURLAssetHTTPHeaderFieldsKey": headers])
         let item = AVPlayerItem(asset: asset)
+        // A smaller rung on cellular and under Low Data Mode, before the
+        // player asks for its first segment (docs/06 §4).
+        item.adopt(MediaNetworkPath.shared.policy())
         let player = AVPlayer(playerItem: item)
         #if os(iOS)
             player.allowsExternalPlayback = true
@@ -203,32 +202,24 @@ enum PlaybackReadiness {
     /// Every status the item takes from now on, starting with the one it has
     /// right now.
     ///
-    /// Deliberately polled rather than observed. A KVO subscription reports
-    /// only changes that happen *after* it exists, and the gap between reading
-    /// a status and installing the subscription is measured in milliseconds —
-    /// which is exactly how long a small file on a fast server takes to go
-    /// from `unknown` to `readyToPlay`. Every video was losing the answer in
-    /// that gap and then waiting out a full deadline to be handed over
-    /// anyway. A read has no gap to fall through.
-    static func statuses(
-        _ item: AVPlayerItem, every interval: Duration = PlaybackReadiness.pollInterval
-    ) -> AsyncStream<AVPlayerItem.Status> {
+    /// Observed rather than polled. It used to be read every 40 ms on the
+    /// main actor for as long as a short or a story played, because a
+    /// subscription installed after reading the status could miss a change
+    /// in between — a small file on a fast server goes from `unknown` to
+    /// `readyToPlay` in milliseconds. `.initial` closes that gap: the current
+    /// status is delivered as part of registering, so nothing can slip
+    /// between reading and listening, and nothing runs while nothing
+    /// changes. A value may repeat; every consumer treats a repeat as a
+    /// no-op. The observation ends with the stream.
+    static func statuses(_ item: AVPlayerItem) -> AsyncStream<AVPlayerItem.Status> {
         AsyncStream { continuation in
-            let task = Task {
-                var last = item.status
-                continuation.yield(last)
-                while !Task.isCancelled {
-                    try? await Task.sleep(for: interval)
-                    if Task.isCancelled { break }
-                    let current = item.status
-                    if current != last {
-                        last = current
-                        continuation.yield(current)
-                    }
-                }
-                continuation.finish()
+            // The handler only reads the value it was handed and yields it;
+            // it may run on whichever thread AVFoundation changes the status.
+            let observation = item.observe(\.status, options: [.initial, .new]) {
+                @Sendable item, _ in
+                continuation.yield(item.status)
             }
-            continuation.onTermination = { _ in task.cancel() }
+            continuation.onTermination = { _ in observation.invalidate() }
         }
     }
 

@@ -45,6 +45,9 @@ struct WatchTogetherView: View {
         .task(id: together.current?.mediaURL) {
             guard let video = together.current else { return }
             let item = AVPlayerItem(url: video.mediaURL)
+            // The same caps on cellular and under Low Data as every other
+            // player (`PlaybackReadiness.open`).
+            item.adopt(MediaNetworkPath.shared.policy())
             coordinatorDelegate.name(item, video.mediaURL.absoluteString)
             player.replaceCurrentItem(with: item)
             player.play()
