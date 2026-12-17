@@ -76,6 +76,8 @@ public struct TimelineView: View {
             }
         }
         .animation(pillAnimation, value: model.pendingNewCount > 0)
+        // "Catch me up" under the pill, on your own Home (docs/10 §5).
+        .catchUpOffer(model, session: session, onAction: onAction)
         #if os(macOS)
             // A Mac has nothing to pull: a line under the toolbar says the
             // timeline is asking the server, and goes when it has answered.
@@ -162,7 +164,6 @@ public struct TimelineView: View {
     /// The home timeline and its media modes: what the sync engine's refresh
     /// signal is about.
     private var followsHomeTimeline: Bool { model.key.source == .home }
-
     /// The pill slides in from the top; with Reduce Motion it fades.
     private var pillTransition: AnyTransition {
         reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)

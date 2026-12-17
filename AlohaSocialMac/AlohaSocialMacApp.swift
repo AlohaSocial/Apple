@@ -64,7 +64,8 @@ struct AlohaSocialMacApp: App {
                 return AppEnvironment(
                     container: StoreContainer.make(inMemory: true),
                     transport: MockMode.makeTransport(),
-                    credentials: CredentialStore(inMemory: true))
+                    credentials: CredentialStore(inMemory: true),
+                    intelligence: MockMode.makeIntelligence())
             }
         #endif
         return AppEnvironment(container: StoreContainer.make())

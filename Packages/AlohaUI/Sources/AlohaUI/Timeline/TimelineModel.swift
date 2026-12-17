@@ -35,7 +35,9 @@ public final class TimelineModel {
     /// New content never moves the scroll position; it waits behind this
     /// (docs/05 §3).
     public private(set) var pendingNewCount = 0
-    private var pendingRows: [TimelineRow] = []
+    /// The rows waiting behind the pill. Readable for the catch-up, which
+    /// summarises them with the rest of what arrived (`postsSinceMarker`).
+    private(set) var pendingRows: [TimelineRow] = []
 
     public let key: TimelineKey
     private let session: AccountSession

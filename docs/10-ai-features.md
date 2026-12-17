@@ -117,6 +117,41 @@ starts with being honest about what it is.
   a "Read the full thread" action. It is never cached, never shared, and never
   shown inline in the timeline.
 
+### Catch me up
+
+What was missed, in a few short points (`CatchUpSummariser`).
+
+- **Where.** On your own Home, when 15 or more posts sit above the visit's
+  marker (on screen above the "You're caught up" divider plus those waiting
+  behind the new-posts pill), a small untinted pill — "Catch me up", with a
+  close button — floats under the new-posts pill. On Activities, when 10 or
+  more activities sit above the notifications marker and no filter chip is
+  chosen, the same offer is a quiet row at the top of the list. Neither exists
+  where the model is unavailable (§2), and neither without a marker.
+- **Once per marker.** Closing the offer, or using it, puts it away for that
+  marker (`CatchUpOffer`, per account and per place); the next visit, with a
+  new marker, offers it again. Nothing runs until it is tapped.
+- **Input.** Oldest first, each item as "[n] author: text" on one line, capped
+  at 500 characters (`CatchUpSelection`). Left out: posts with a content
+  warning, posts with sensitive media, direct messages (on Activities a mention
+  in a DM is dropped entirely, and an activity about a post behind a warning is
+  named without the post's words), posts a warn filter matched, your own posts,
+  and the second copy of a boosted post.
+- **Packing.** The thread summary's measuring and chunking (`ThreadSummariser
+  .packChunks`). At most four parts are summarised — the newest, when there are
+  more — and the sheet says how many items the points were written from.
+- **Output.** At most three bullet points per part, each ending with the
+  numbers of the items it is about; the numbers are read back into links, and a
+  number the model was not shown in that part is dropped. Points stay in the
+  order the parts came: chronological, never ranked (§7). The sheet is labelled
+  "Generated summary", each point carries small links named for the authors,
+  and a link closes the sheet and opens the post (or, for a follow, the
+  person). Never cached, never shared, never inline.
+- **Mock.** `-AlohaMockCatchUp` puts the mock server's home marker 24 posts
+  down and 11 activities above the notifications marker, and uses
+  `MockIntelligence`, which answers through the same packing and parsing.
+  `-AlohaMockIntelligence` uses the mock model alone.
+
 ## 6. Translation
 
 Two paths, and the server's comes first.

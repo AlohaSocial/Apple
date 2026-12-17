@@ -73,6 +73,14 @@ public struct NotificationsView: View {
             .listRowSeparator(.hidden)
             .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
 
+            // "Catch me up" when a lot is new, over the whole list only
+            // (docs/10 §5).
+            if selectedKinds.isEmpty {
+                ActivityCatchUpRow(
+                    session: session, unreadCount: unreadActivityCount,
+                    markerID: caughtUpDisplayID, entries: { catchUpEntries }, onAction: onAction)
+            }
+
             // The notification policy header: a link to the policy screen and,
             // when there are filtered requests, their count.
             if session.capabilities.notificationPolicy {
@@ -250,6 +258,32 @@ public struct NotificationsView: View {
             Self.matches(group.type, selected: selectedKinds)
                 && group.statusID.flatMap { statuses[$0] }.map { verdicts.isHidden($0) } != true
         }
+    }
+
+    /// How many activities sit above the marker the list opened with. Where
+    /// the marker is not among the loaded ones, every one newer than it.
+    private var unreadActivityCount: Int {
+        guard let marker = caughtUpDisplayID else { return 0 }
+        if session.capabilities.groupedNotifications {
+            let groups = visibleGroups
+            return groups.firstIndex { $0.mostRecentNotificationID == marker }
+                ?? groups.prefix { SupportStore.isNewer($0.mostRecentNotificationID, than: marker) }
+                .count
+        }
+        let flat = visibleFlat
+        return flat.firstIndex { $0.id == marker }
+            ?? flat.prefix { SupportStore.isNewer($0.id, than: marker) }.count
+    }
+
+    /// The new activities as the catch-up's input, built when it is asked for.
+    private var catchUpEntries: [ActivityCatchUpEntry] {
+        let count = unreadActivityCount
+        if session.capabilities.groupedNotifications {
+            return ActivityCatchUpInput.entries(
+                groups: Array(visibleGroups.prefix(count)), accounts: accounts,
+                statuses: statuses)
+        }
+        return ActivityCatchUpInput.entries(flat: Array(visibleFlat.prefix(count)))
     }
 
     private var visibleFlat: [MastodonNotification] {
