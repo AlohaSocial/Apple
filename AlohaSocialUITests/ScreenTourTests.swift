@@ -81,7 +81,7 @@ import XCTest
             let more = app.buttons["More options"].firstMatch
             XCTAssertTrue(more.exists, "Additional composer tools are not reachable")
             shoot("13-composer")
-            more.tap()
+            // The content warning is one of the tools always in the row.
             let warning = app.buttons["Add content warning"].firstMatch
             XCTAssertTrue(warning.waitForExistence(timeout: 5))
             warning.tap()

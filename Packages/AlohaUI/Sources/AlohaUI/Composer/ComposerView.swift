@@ -21,7 +21,7 @@ public struct ComposerView: View {
     /// In a share extension: the camera, Apple Music and the Mac's file
     /// picker need permissions only the app has (`ComposerHost.isAppExtension`).
     var isInAppExtension: Bool { host?.isAppExtension == true }
-    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.scenePhase) var scenePhase
     @State private var didSend = false
     @State var showsCardOptions = false
     @State var isShowingPollEditor = false
@@ -37,6 +37,15 @@ public struct ComposerView: View {
     @State var isShowingPlacePicker = false
     @State var isShowingGIFPicker = false
     @State var isShowingEmojiPicker = false
+    /// The same picker chosen from More, so it comes out of More.
+    @State var isShowingEmojiPickerFromMore = false
+    /// A picture or a video on the pasteboard, which earns paste a place in
+    /// a narrow tool row (`ComposerTool.inline`).
+    @State var pasteboardHasMedia = false
+    #if os(iOS)
+        @Environment(\.horizontalSizeClass) var horizontalSizeClass
+        @Environment(\.dynamicTypeSize) var dynamicTypeSize
+    #endif
     @State private var isShowingHeldNotice = false
     @State private var isShowingScheduledNotice = false
     @State private var didPrefill = false
