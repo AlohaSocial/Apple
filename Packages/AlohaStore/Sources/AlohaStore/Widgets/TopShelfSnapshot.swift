@@ -106,17 +106,14 @@ public struct TopShelfSnapshot: Codable, Sendable, Equatable {
     }
 
     static func item(for status: Status) -> Item? {
+        guard let video = TVVideoRules.video(of: status) else { return nil }
         let post = status.displayed
-        guard !post.sensitive, post.spoilerText.isEmpty,
-            let video = post.mediaAttachments.first(where: { $0.type == .video || $0.type == .gifv }
-            )
-        else { return nil }
         return Item(id: post.id, title: title(for: post), imageURL: video.previewURL)
     }
 
     /// The first line of the post, or who posted it when the post is only a
     /// video: Top Shelf shows a single line under the still.
-    static func title(for post: Status) -> String {
+    public static func title(for post: Status) -> String {
         let text = StatusHTMLParser().plainText(post.content)
         let firstLine =
             text.split(whereSeparator: \.isNewline).first.map(String.init)?

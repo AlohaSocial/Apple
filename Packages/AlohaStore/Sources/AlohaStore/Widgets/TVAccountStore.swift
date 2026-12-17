@@ -68,6 +68,18 @@ public struct TVAccountStore: Sendable {
         shared.set(account.apiBase, forKey: Self.apiBaseKey)
     }
 
+    /// Forgets the account everywhere it was kept: the shared stores and the
+    /// app's own, so a revoked sign-in is not adopted back on the next launch.
+    public func remove() {
+        for (defaults, credentials) in [(shared, sharedCredentials), (legacy, legacyCredentials)] {
+            if let raw = defaults.string(forKey: Self.accountKey), let id = UUID(uuidString: raw) {
+                try? credentials.removeToken(for: id)
+            }
+            defaults.removeObject(forKey: Self.accountKey)
+            defaults.removeObject(forKey: Self.apiBaseKey)
+        }
+    }
+
     private func read(defaults: UserDefaults, credentials: CredentialStore) -> TVAccount? {
         guard let raw = defaults.string(forKey: Self.accountKey),
             let id = UUID(uuidString: raw),
