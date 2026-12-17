@@ -23,6 +23,15 @@ public final class AudioPlayerCoordinator {
     public private(set) var isPlaying = false
     public fileprivate(set) var position: Double = 0
     public fileprivate(set) var duration: Double = 0
+    /// How fast tracks play; one of `PlaybackSpeed.options`, remembered
+    /// across launches.
+    public private(set) var playbackRate: Float
+    /// When playback stops by itself, if the person asked it to.
+    public private(set) var sleepTimer = SleepTimer()
+    @ObservationIgnored private var sleepTask: Task<Void, Never>?
+    private static let playbackRateKey = "aloha.audio.playbackRate"
+    /// How long the sound takes to fade out before a timed stop.
+    static let sleepFade: TimeInterval = 10
 
     private var player: AVPlayer?
     private var timeObserver: Any?
@@ -47,6 +56,8 @@ public final class AudioPlayerCoordinator {
         handlers: AudioPlayerCoordinator.remoteCommandHandlers())
 
     private init() {
+        playbackRate = PlaybackSpeed.sanitized(
+            UserDefaults.standard.object(forKey: Self.playbackRateKey) as? Float)
         #if os(iOS) || os(tvOS) || os(visionOS)
             // The system posts these on a queue of its own; the blocks only
             // read the notification and hop to the main actor with plain
@@ -86,7 +97,12 @@ public final class AudioPlayerCoordinator {
         #endif
     }
 
-    public func play(_ status: Status, queue: [Status] = [], session: AccountSession) {
+    /// `startPlaying: false` loads the track and leaves it paused — where a
+    /// sleep timer set for the end of the last track leaves the next one.
+    public func play(
+        _ status: Status, queue: [Status] = [], session: AccountSession,
+        startPlaying: Bool = true
+    ) {
         let target = status.displayed
         guard let attachment = target.mediaAttachments.first(where: { $0.type == .audio })
         else { return }
@@ -103,8 +119,8 @@ public final class AudioPlayerCoordinator {
         account = session
         position = 0
         duration = 0
-        wantsPlayback = true
-        isPlaying = true
+        wantsPlayback = startPlaying
+        isPlaying = startPlaying
         remoteCommands.register()
         updateNowPlaying()
 
@@ -143,6 +159,11 @@ public final class AudioPlayerCoordinator {
                     return
                 }
                 self.player = player
+                // `play()` starts at the default rate, so a resume from the
+                // lock screen keeps the chosen speed. Time-domain stretching
+                // keeps a voice at its own pitch.
+                item.audioTimePitchAlgorithm = .timeDomain
+                player.defaultRate = playbackRate
                 observe(player, item: item)
                 if wantsPlayback { player.play() }
 
@@ -189,6 +210,7 @@ public final class AudioPlayerCoordinator {
     public func stop() {
         loading?.cancel()
         loading = nil
+        cancelSleepTimer()
         teardownPlayer()
         nowPlaying = nil
         queue = []
@@ -213,6 +235,53 @@ public final class AudioPlayerCoordinator {
         // so a seek it is not told about leaves the lock screen elsewhere.
         position = seconds
         updateNowPlaying()
+    }
+
+    /// Plays at `rate` from now on, this track and every later one.
+    public func setPlaybackRate(_ rate: Float) {
+        let rate = PlaybackSpeed.sanitized(rate)
+        playbackRate = rate
+        UserDefaults.standard.set(rate, forKey: Self.playbackRateKey)
+        if let player {
+            player.defaultRate = rate
+            // A playing (or buffering) player changes speed now; a paused
+            // one picks it up from `defaultRate` when it resumes.
+            if player.rate != 0 { player.rate = rate }
+        }
+        updateNowPlaying()
+    }
+
+    /// Starts, restarts or turns off the sleep timer.
+    public func setSleepTimer(_ choice: SleepTimerChoice) {
+        cancelSleepTimer()
+        sleepTimer.set(choice)
+        guard let deadline = sleepTimer.deadline else { return }
+        sleepTask = Task { [weak self] in await self?.runSleepTimer(until: deadline) }
+    }
+
+    /// Waits for the timer, on the continuous clock so time asleep counts,
+    /// then fades the sound out over its last seconds and pauses. Paused
+    /// rather than stopped: the mini-player stays, and play carries on
+    /// where the listener drifted off.
+    private func runSleepTimer(until deadline: Date) async {
+        let untilFade = deadline.timeIntervalSinceNow - Self.sleepFade
+        if untilFade > 0 { try? await Task.sleep(for: .seconds(untilFade)) }
+        while !Task.isCancelled, !sleepTimer.isDue() {
+            player?.volume = sleepTimer.fadeVolume(over: Self.sleepFade)
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        guard !Task.isCancelled else { return }
+        sleepTask = nil
+        sleepTimer.cancel()
+        pause()
+        player?.volume = 1
+    }
+
+    private func cancelSleepTimer() {
+        sleepTask?.cancel()
+        sleepTask = nil
+        sleepTimer.cancel()
+        player?.volume = 1
     }
 
     public func next() {
@@ -306,8 +375,12 @@ public final class AudioPlayerCoordinator {
     /// the start of the next; after the last there is nothing left to show.
     private func trackEnded(_ item: ObjectIdentifier) {
         guard let current = player?.currentItem, ObjectIdentifier(current) == item else { return }
+        // The sleep timer asked for the end of this one: the next track is
+        // put up paused, ready for the morning, instead of played.
+        let carriesOn = !sleepTimer.stopsAtEndOfItem
+        if !carriesOn { cancelSleepTimer() }
         if let account, let upcoming = Self.track(after: nowPlaying, in: queue) {
-            play(upcoming, queue: queue, session: account)
+            play(upcoming, queue: queue, session: account, startPlaying: carriesOn)
         } else {
             stop()
         }
@@ -385,7 +458,10 @@ public final class AudioPlayerCoordinator {
             MPMediaItemPropertyTitle: plain.split(separator: "\n").first.map(String.init) ?? plain,
             MPMediaItemPropertyArtist: nowPlaying.account.bestDisplayName,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: position,
-            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0,
+            // The lock screen runs its clock at this rate, so it has to be
+            // the chosen speed, not 1.
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? Double(playbackRate) : 0.0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: Double(playbackRate),
         ]
         if duration > 0 { info[MPMediaItemPropertyPlaybackDuration] = duration }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
@@ -663,6 +739,8 @@ struct AudioMiniPlayer: View {
             .frame(maxWidth: .infinity, alignment: .leading)
 
             if !isInline {
+                ListeningOptionsMenu()
+
                 Button {
                     coordinator.stop()
                 } label: {
@@ -676,6 +754,120 @@ struct AudioMiniPlayer: View {
             }
         }
         .padding(.horizontal, AlohaMetrics.space3)
+    }
+}
+
+/// Speed and sleep timer, behind one small button in the mini-player. The
+/// button shows the speed when it is not normal and a moon while a timer
+/// runs, so neither is a surprise; otherwise it is a quiet ellipsis.
+struct ListeningOptionsMenu: View {
+    @Environment(\.alohaPalette) private var palette
+
+    private var coordinator: AudioPlayerCoordinator { .shared }
+
+    var body: some View {
+        Menu {
+            Picker(
+                selection: Binding(
+                    get: { coordinator.playbackRate },
+                    set: { coordinator.setPlaybackRate($0) })
+            ) {
+                ForEach(PlaybackSpeed.options, id: \.self) { rate in
+                    Text(PlaybackSpeed.label(rate)).tag(rate)
+                }
+            } label: {
+                Label {
+                    Text("Speed", bundle: .module, comment: "Audio player menu: playback speed")
+                } icon: {
+                    Image(systemName: "gauge.with.dots.needle.50percent")
+                }
+            }
+            .pickerStyle(.menu)
+
+            Section {
+                Picker(
+                    selection: Binding(
+                        get: { coordinator.sleepTimer.choice },
+                        set: { coordinator.setSleepTimer($0) })
+                ) {
+                    ForEach(SleepTimerChoice.options, id: \.self) { choice in
+                        Self.title(for: choice).tag(choice)
+                    }
+                } label: {
+                    Label {
+                        Text(
+                            "Sleep timer", bundle: .module,
+                            comment: "Audio player menu: stop playing after a while")
+                    } icon: {
+                        Image(systemName: "moon.zzz")
+                    }
+                }
+                .pickerStyle(.menu)
+            } header: {
+                if let status = timerStatus { status }
+            }
+        } label: {
+            HStack(spacing: 2) {
+                if coordinator.sleepTimer.isActive {
+                    Image(systemName: "moon.zzz.fill")
+                }
+                if coordinator.playbackRate != PlaybackSpeed.normal {
+                    Text(PlaybackSpeed.label(coordinator.playbackRate))
+                        .monospacedDigit()
+                } else if !coordinator.sleepTimer.isActive {
+                    Image(systemName: "ellipsis")
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(palette.secondaryLabel)
+            .frame(minWidth: 32, minHeight: 32)
+            .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .accessibilityLabel(
+            Text("Playback options", bundle: .module, comment: "Audio player menu button")
+        )
+        .accessibilityValue(accessibilityValue)
+    }
+
+    /// What the running timer will do, over its choices.
+    private var timerStatus: Text? {
+        let timer = coordinator.sleepTimer
+        if timer.stopsAtEndOfItem {
+            return Text(
+                "Stops at the end of this track", bundle: .module,
+                comment: "Audio sleep timer status")
+        }
+        guard let minutes = timer.minutesLeft() else { return nil }
+        return Text(
+            "Stops in \(minutes) min", bundle: .module,
+            comment: "Audio sleep timer status; the number is minutes left")
+    }
+
+    private var accessibilityValue: Text {
+        let speed = Text(
+            "Speed \(PlaybackSpeed.label(coordinator.playbackRate))", bundle: .module,
+            comment: "Audio player menu button value: the playback speed, such as 1.5×")
+        guard let status = timerStatus else { return speed }
+        return Text(
+            "\(speed), \(status)", bundle: .module,
+            comment: "Audio player menu button value: the speed, then the sleep timer status")
+    }
+
+    static func title(for choice: SleepTimerChoice) -> Text {
+        switch choice {
+        case .off:
+            Text("Off", bundle: .module, comment: "Audio sleep timer choice")
+        case .minutes(let minutes):
+            Text(
+                "\(minutes) min", bundle: .module,
+                comment: "Audio sleep timer choice; the number is minutes")
+        case .endOfItem:
+            Text("End of track", bundle: .module, comment: "Audio sleep timer choice")
+        }
     }
 }
 
