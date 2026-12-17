@@ -164,8 +164,11 @@ SwiftData model container, repositories, and the sync engine.
 ### `AlohaMedia`
 
 - `ImageLoader` — an actor. Two-tier cache: `NSCache` in memory keyed by
-  URL+target size, and a disk cache in the app group with an LRU eviction
-  policy and a hard ceiling (default 512 MB, configurable). Downsamples with
+  URL+target size, and a disk cache in the app group's `Library/Caches` (which
+  the system may empty when space runs short) with a hard ceiling (default
+  512 MB, configurable). A write that crosses the ceiling trims the least
+  recently used files, by modification date, which a read renews at most once
+  an hour. Downsamples with
   `CGImageSourceCreateThumbnailAtIndex` at decode time; full-size bitmaps are
   never held for list cells.
 - `BlurHashDecoder` — pure Swift, renders the `blurhash` field as the placeholder.

@@ -182,7 +182,7 @@ stays where it was on screen while rows land above it.
 | Stories | until `expires_at`, hard ceiling 24 h from insert |
 | Drafts | forever, until sent or deleted |
 | Watch positions | mirrored from the server; local copy 30 days |
-| Images on disk | LRU, 512 MB default ceiling |
+| Images on disk | LRU, 512 MB default ceiling, trimmed on write; in the group's `Library/Caches` |
 
 The timeline limits cap **what is persisted** for the next launch, not how far
 anybody can scroll. The timeline on screen merges each page into its own rows in
