@@ -5,28 +5,51 @@ import AlohaModels
 import AlohaNetwork
 import AlohaStore
 import Foundation
+import Network
 import Observation
 import TVServices
+import UIKit
 
 @MainActor
 @Observable
 final class TVModel {
     private(set) var client: APIClient?
     private(set) var apiBase: URL?
-    private(set) var home: [Status] = []
-    private(set) var federated: [Status] = []
-    private(set) var shorts: [Status] = []
+    /// The signed-in account, so its own posts offer no Follow.
+    private(set) var ownAccountID: String?
+    /// The shelves, in the order the spec lists them (docs/09 §5), after
+    /// Continue watching.
+    let following: TVFeedModel
+    let local: TVFeedModel
+    let everywhere: TVFeedModel
+    let trending: TVFeedModel
+    let shorts: TVFeedModel
     private(set) var continueWatching: [ContinueWatchingItem] = []
     private(set) var pendingAuthorisationURL: URL?
     private(set) var errorMessage: String?
-    /// A video a Top Shelf item asked for, and where to start it.
+    /// The server answered 401: the token was revoked. Everything stops and
+    /// the app offers to sign in again; nothing is deleted until the person
+    /// says so.
+    private(set) var isSignedOut = false
+    /// A short line after an action that did not go through. It goes away on
+    /// its own.
+    private(set) var notice: String?
+    /// The one card playing a muted preview, by the id of the post it shows.
+    var previewingID: String?
+    /// A video a Top Shelf item or a short asked for, and where to start it.
     var presentedVideo: PresentedVideo?
     /// The colour of the signed-in server, read from Nextcloud's `theming`
     /// capability exactly as the phone reads it. `nil` leaves tvOS's own focus
     /// tint, which is also what a plain Mastodon gets.
     private(set) var serverTheme: AlohaThemeModifier.ServerTheme?
 
-    private var capabilities: ServerCapabilities?
+    /// What a like, boost or follow changed, over what the post or account
+    /// said when it arrived. Keyed by the post shown (`displayed.id`) and the
+    /// account id, so every card of the same video agrees.
+    private(set) var favourited: [String: Bool] = [:]
+    private(set) var boosted: [String: Bool] = [:]
+    private(set) var follows: [String: TVFollowState] = [:]
+
     private var registration: ClientRegistration?
     private var endpoints: OAuthService.Endpoints?
     private var verifier: String?
@@ -46,11 +69,35 @@ final class TVModel {
     /// When each video last reported, so a periodic tick and the report on
     /// leaving the player never land within the server's coalescing gap.
     private var lastReported: [String: Date] = [:]
+    /// When the shelves last loaded. Coming back to the Video tab reloads
+    /// them only once they are this old, so focus and paging are not thrown
+    /// away by every return from the player.
+    private var shelvesLoadedAt: Date?
+    private static let shelfFreshness: TimeInterval = 15 * 60
+    private let network = TVNetworkPath()
+    private var noticeTask: Task<Void, Never>?
 
     struct PresentedVideo: Identifiable {
         var status: Status
         var position: Double?
         var id: String { status.id }
+    }
+
+    init() {
+        following = TVFeedModel(source: .following)
+        local = TVFeedModel(source: .local)
+        everywhere = TVFeedModel(source: .everywhere)
+        trending = TVFeedModel(source: .trending)
+        shorts = TVFeedModel(source: .shorts)
+        for feed in allFeeds { feed.owner = self }
+    }
+
+    private var allFeeds: [TVFeedModel] { [following, local, everywhere, trending, shorts] }
+
+    /// Muted card previews play only where the person lets video start on
+    /// its own, and not on a network marked Low Data (docs/09 §5).
+    var previewsAllowed: Bool {
+        UIAccessibility.isVideoAutoplayEnabled && !network.isConstrained
     }
 
     func restore() async {
@@ -65,6 +112,7 @@ final class TVModel {
             await open(pendingLink)
         }
         await loadServerTheme()
+        await loadOwnAccount()
     }
 
     /// A Top Shelf item: `alohasocial://tv/play/<id>` or `…/show/<id>`.
@@ -78,11 +126,30 @@ final class TVModel {
     }
 
     private func open(_ link: TopShelfLink) async {
-        guard let client,
-            let status = try? await client.decode(
+        guard let client else { return }
+        do {
+            let status = try await client.decode(
                 Status.self, from: Endpoint.statuses.status(link.statusID))
-        else { return }
-        presentedVideo = PresentedVideo(status: status, position: link.position)
+            presentedVideo = PresentedVideo(status: status, position: link.position)
+        } catch {
+            handle(
+                error,
+                notice: String(
+                    localized: "Couldn't open that video.", comment: "tvOS Top Shelf link failure"))
+        }
+    }
+
+    /// Who is signed in. Also the first sign of a revoked token, before any
+    /// shelf has asked.
+    private func loadOwnAccount() async {
+        guard let client else { return }
+        do {
+            ownAccountID = try await client.decode(
+                Account.self, from: Endpoint.session.verifyCredentials
+            ).id
+        } catch {
+            handle(error, notice: nil)
+        }
     }
 
     /// Public and unauthenticated, so it can run before anything else does;
@@ -102,6 +169,8 @@ final class TVModel {
             darkHex: theme.hex(onDarkBackground: true),
             textHex: theme.textHex)
     }
+
+    // MARK: - Sign-in
 
     func beginSignIn(host: String) async {
         errorMessage = nil
@@ -147,6 +216,18 @@ final class TVModel {
         }
     }
 
+    /// Back to the server field from the QR code: a typo in the address, or
+    /// the wrong server. Nothing was saved yet, so there is nothing to undo
+    /// beyond forgetting the half-made request.
+    func cancelSignIn() {
+        pendingAuthorisationURL = nil
+        registration = nil
+        endpoints = nil
+        verifier = nil
+        errorMessage = nil
+        if client == nil { apiBase = nil }
+    }
+
     func finishSignIn(code: String) async {
         guard let endpoints, let registration, let apiBase else { return }
 
@@ -162,30 +243,98 @@ final class TVModel {
             accountID = id
             client = APIClient(accountID: id, apiBase: apiBase, accessToken: token.accessToken)
             pendingAuthorisationURL = nil
+            self.registration = nil
+            self.endpoints = nil
+            verifier = nil
+            errorMessage = nil
+            isSignedOut = false
             await loadServerTheme()
+            await loadOwnAccount()
         } catch {
             errorMessage = String(
                 localized: "That code didn't work. Try again.", comment: "tvOS sign-in error")
         }
     }
 
-    func loadVideo() async {
-        guard let client else { return }
-        let filters = TimelineFilters(onlyVideo: true)
+    /// From the "signed out" screen, after a 401: forgets the revoked
+    /// account, here and on the Top Shelf, and goes back to sign-in.
+    func signInAgain() {
+        accounts.remove()
+        if let store = TopShelfSnapshotStore.shared {
+            store.remove()
+            TVTopShelfContentProvider.topShelfContentDidChange()
+        }
+        client = nil
+        accountID = nil
+        ownAccountID = nil
+        apiBase = nil
+        serverTheme = nil
+        isSignedOut = false
+        continueWatching = []
+        keepsWatchPositions = nil
+        lastReported = [:]
+        shelvesLoadedAt = nil
+        favourited = [:]
+        boosted = [:]
+        follows = [:]
+        previewingID = nil
+        presentedVideo = nil
+        for feed in allFeeds { feed.reset() }
+        cancelSignIn()
+    }
 
-        home =
-            (try? await client.decode(
-                LossyArray<Status>.self,
-                from: Endpoint.timelines.timeline(.home, filters: filters, limit: 20)))?
-            .elements.filter(hasVideo) ?? []
+    /// Every failure reports here. A 401 stops the app; anything else is
+    /// shown where it happened: as `notice` for an action, and as the
+    /// shelf's own message for a load (which passes no notice).
+    func handle(_ error: any Error, notice message: String?) {
+        switch TVLoadFailure(error) {
+        case .signedOut?:
+            isSignedOut = true
+        case .failed?:
+            if let message { show(message) }
+        case nil:
+            break
+        }
+    }
 
-        federated =
-            (try? await client.decode(
-                LossyArray<Status>.self,
-                from: Endpoint.timelines.timeline(.federated, filters: filters, limit: 20)))?
-            .elements.filter(hasVideo) ?? []
+    private func show(_ message: String) {
+        notice = message
+        noticeTask?.cancel()
+        noticeTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            self?.notice = nil
+        }
+    }
 
-        await loadContinueWatching()
+    // MARK: - Shelves
+
+    /// Loads the shelves the first time the Video tab shows, and again once
+    /// they are stale.
+    func loadVideoIfNeeded(now: Date = Date()) async {
+        guard client != nil, !isSignedOut else { return }
+        if let shelvesLoadedAt, now.timeIntervalSince(shelvesLoadedAt) < Self.shelfFreshness {
+            return
+        }
+        shelvesLoadedAt = now
+        async let followingLoad: Void = following.reload()
+        async let localLoad: Void = local.reload()
+        async let everywhereLoad: Void = everywhere.reload()
+        async let trendingLoad: Void = trending.reload()
+        async let resumeLoad: Void = loadContinueWatching()
+        _ = await (followingLoad, localLoad, everywhereLoad, trendingLoad, resumeLoad)
+        // Nothing came back at all, most likely offline: the next visit to
+        // the tab tries again rather than waiting out the freshness window.
+        if [following, local, everywhere, trending].allSatisfy({ $0.failed && $0.items.isEmpty }) {
+            shelvesLoadedAt = nil
+        }
+        updateTopShelf()
+    }
+
+    /// Every shelf again, from the top: the screen-wide Try again.
+    func reloadShelves() async {
+        shelvesLoadedAt = nil
+        await loadVideoIfNeeded()
     }
 
     /// The Continue Watching shelf and the Top Shelf it feeds. Also run when
@@ -205,7 +354,8 @@ final class TVModel {
             keepsWatchPositions = false
         } catch {
             // Offline or a server error says nothing about the route; the
-            // shelf keeps what it last showed.
+            // shelf keeps what it last showed. A 401 still signs out.
+            handle(error, notice: nil)
         }
         updateTopShelf()
     }
@@ -241,29 +391,252 @@ final class TVModel {
     private func updateTopShelf() {
         guard let accountID, let store = TopShelfSnapshotStore.shared else { return }
         let snapshot = TopShelfSnapshot.make(
-            accountID: accountID, continueWatching: continueWatching, following: home)
+            accountID: accountID, continueWatching: continueWatching, following: following.items)
         if (try? store.write(snapshot)) == true {
             TVTopShelfContentProvider.topShelfContentDidChange()
         }
     }
 
-    func loadShorts() async {
-        guard let client else { return }
-        let page =
-            (try? await client.decode(
-                LossyArray<Status>.self,
-                from: Endpoint.timelines.timeline(
-                    .federated, filters: TimelineFilters(onlyVideo: true), limit: 40)))?.elements
-            ?? []
-        shorts = page.filter { hasVideo($0) && ContentClassifier.classify($0) == .short }
+    // MARK: - Search
+
+    /// `/api/v2/search`, narrowed on the device to what the TV can play
+    /// (docs/09 §5): video posts, and the people and hashtags whose videos
+    /// open from there.
+    func search(_ query: String) async throws -> SearchResults {
+        guard let client else { return SearchResults() }
+        var results = try await client.decode(
+            SearchResults.self, from: Endpoint.search.search(query, resolve: true))
+        results.statuses = results.statuses.filter(TVVideoRules.isShowable)
+        return results
     }
 
-    /// A video post the shelves may show. Like Top Shelf (`TopShelfSnapshot.item`),
-    /// a post marked sensitive or behind a content warning is left out: the TV
-    /// has no blur and no tap-to-reveal, and other people are in the room.
-    private func hasVideo(_ status: Status) -> Bool {
-        let post = status.displayed
-        return !post.sensitive && post.spoilerText.isEmpty
-            && post.mediaAttachments.contains { $0.type == .video || $0.type == .gifv }
+    // MARK: - Like, boost, follow
+
+    func isFavourited(_ status: Status) -> Bool {
+        favourited[status.displayed.id] ?? status.displayed.favourited
+    }
+
+    func isBoosted(_ status: Status) -> Bool {
+        boosted[status.displayed.id] ?? status.displayed.reblogged
+    }
+
+    /// A followers-only or direct post cannot be boosted, by anyone.
+    func canBoost(_ status: Status) -> Bool {
+        let visibility = status.displayed.visibility
+        return visibility == .public || visibility == .unlisted
+    }
+
+    func followState(of account: Account) -> TVFollowState {
+        follows[account.id] ?? .unknown
+    }
+
+    func isOwn(_ account: Account) -> Bool {
+        account.id == ownAccountID
+    }
+
+    func toggleFavourite(_ status: Status) async {
+        let id = status.displayed.id
+        let wasOn = isFavourited(status)
+        favourited[id] = !wasOn
+        do {
+            try await client?.send(
+                Endpoint.statuses.action(id, wasOn ? .unfavourite : .favourite))
+        } catch {
+            favourited[id] = wasOn
+            handle(
+                error,
+                notice: wasOn
+                    ? String(
+                        localized: "The like could not be removed.", comment: "tvOS action failure")
+                    : String(
+                        localized: "The like did not go through.", comment: "tvOS action failure"))
+        }
+    }
+
+    func toggleBoost(_ status: Status) async {
+        let id = status.displayed.id
+        let wasOn = isBoosted(status)
+        boosted[id] = !wasOn
+        do {
+            try await client?.send(Endpoint.statuses.action(id, wasOn ? .unreblog : .reblog))
+        } catch {
+            boosted[id] = wasOn
+            handle(
+                error,
+                notice: wasOn
+                    ? String(
+                        localized: "The boost could not be undone.", comment: "tvOS action failure")
+                    : String(
+                        localized: "The boost did not go through.", comment: "tvOS action failure"))
+        }
+    }
+
+    /// Follows, or unfollows; a pending request is withdrawn the same way.
+    func toggleFollow(_ account: Account) async {
+        guard let client, !isOwn(account) else { return }
+        let before = followState(of: account)
+        let unfollow = before == .following || before == .requested
+        follows[account.id] = unfollow ? .notFollowing : .following
+        do {
+            let endpoint =
+                unfollow
+                ? Endpoint.accounts.simpleAction(account.id, "unfollow")
+                : Endpoint.accounts.follow(account.id)
+            let relationship = try await client.decode(Relationship.self, from: endpoint)
+            follows[account.id] = TVFollowState(relationship)
+        } catch {
+            follows[account.id] = before
+            handle(
+                error,
+                notice: unfollow
+                    ? String(localized: "Couldn't unfollow.", comment: "tvOS action failure")
+                    : String(localized: "Couldn't follow.", comment: "tvOS action failure"))
+        }
+    }
+
+    /// Asks once per account whether it is followed, so Follow says the right
+    /// thing before it is pressed. Called when a card has held focus long
+    /// enough to preview, and when the player or a short opens.
+    func loadFollowState(of account: Account) async {
+        guard let client, !isOwn(account), follows[account.id] == nil else { return }
+        follows[account.id] = .unknown
+        guard
+            let relationship = try? await client.decode(
+                LossyArray<Relationship>.self,
+                from: Endpoint.accounts.relationships([account.id])
+            ).elements.first
+        else {
+            follows[account.id] = nil
+            return
+        }
+        follows[account.id] = TVFollowState(relationship)
+    }
+}
+
+enum TVFollowState: Equatable {
+    case unknown, notFollowing, following, requested
+
+    init(_ relationship: Relationship) {
+        self =
+            relationship.following
+            ? .following : relationship.requested ? .requested : .notFollowing
+    }
+}
+
+/// One shelf, Shorts, or the videos of a person or hashtag: what it has
+/// loaded, whether it is loading, and whether its last load failed.
+@MainActor
+@Observable
+final class TVFeedModel {
+    let source: TVFeedSource
+    private(set) var buffer = TVFeedBuffer()
+    private(set) var isLoading = false
+    /// Set when the last load failed for a reason Try again might fix. A
+    /// revoked token is the app's to say, not the shelf's.
+    private(set) var failed = false
+    private(set) var hasLoaded = false
+    @ObservationIgnored weak var owner: TVModel?
+    /// Bumped by `reset` and `reload`, so a page that arrives for an older
+    /// request is dropped rather than added to a newer one.
+    @ObservationIgnored private var generation = 0
+
+    init(source: TVFeedSource, owner: TVModel? = nil) {
+        self.source = source
+        self.owner = owner
+    }
+
+    var items: [Status] { buffer.items }
+    var isEmptyAndSettled: Bool { hasLoaded && !isLoading && !failed && items.isEmpty }
+
+    func reset() {
+        generation += 1
+        buffer = TVFeedBuffer()
+        isLoading = false
+        failed = false
+        hasLoaded = false
+    }
+
+    /// The first page, replacing what was there.
+    func reload() async {
+        generation += 1
+        await load(from: .start, replacing: true)
+    }
+
+    /// The first page, unless one was loaded already.
+    func loadIfNeeded() async {
+        guard !hasLoaded, !isLoading else { return }
+        await reload()
+    }
+
+    /// The next page, unless one is already on its way or the feed ended.
+    func loadMore() async {
+        guard !isLoading, buffer.hasMore, hasLoaded else { return }
+        await load(from: buffer.cursor, replacing: false)
+    }
+
+    /// Called as cards appear: loads the next page while there are still a
+    /// few cards to go, so focus does not reach the end and wait. A failed
+    /// page waits for Try again instead of retrying on every card.
+    func loadMoreIfNeeded(near id: String) {
+        guard !failed, buffer.isNearEnd(id) else { return }
+        Task { await loadMore() }
+    }
+
+    /// Try again: the next page when there is something to go on from, the
+    /// first otherwise.
+    func retry() async {
+        if items.isEmpty {
+            await reload()
+        } else {
+            failed = false
+            await loadMore()
+        }
+    }
+
+    private func load(from cursor: TVFeedCursor, replacing: Bool) async {
+        guard let owner, let client = owner.client, !owner.isSignedOut else { return }
+        let started = generation
+        isLoading = true
+        failed = false
+        do {
+            let page = try await TVFeedLoader.load(source, from: cursor, client: client)
+            guard started == generation else { return }
+            if replacing {
+                buffer.replace(with: page)
+            } else {
+                buffer.append(page)
+            }
+            hasLoaded = true
+        } catch {
+            guard started == generation else { return }
+            hasLoaded = true
+            if TVLoadFailure(error) == .failed { failed = true }
+            owner.handle(error, notice: nil)
+        }
+        isLoading = false
+    }
+}
+
+/// Whether the network is one the person asked to go easy on (Low Data
+/// Mode). Card previews are a nicety and stop there; playing what was
+/// chosen does not.
+@MainActor
+@Observable
+final class TVNetworkPath {
+    private(set) var isConstrained = false
+    @ObservationIgnored private let monitor = NWPathMonitor()
+
+    init() {
+        // `@Sendable`: the monitor calls it on its own queue, and a closure
+        // isolated to the main actor called there traps.
+        monitor.pathUpdateHandler = { @Sendable [weak self] path in
+            let constrained = path.isConstrained
+            Task { @MainActor in
+                guard let self, self.isConstrained != constrained else { return }
+                self.isConstrained = constrained
+            }
+        }
+        // Never cancelled: the model that owns this lives as long as the app.
+        monitor.start(queue: DispatchQueue(label: "social.aloha.tv.network-path"))
     }
 }
