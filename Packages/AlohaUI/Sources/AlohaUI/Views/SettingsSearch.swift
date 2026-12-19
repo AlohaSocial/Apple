@@ -165,7 +165,7 @@ enum SettingsSection: CaseIterable, Sendable {
         case .about:
             String(
                 localized:
-                    "about licence license version source code developer contact server peers activity federation keyboard shortcuts introduction tour",
+                    "about licence license version source code developer contact server peers activity federation keyboard shortcuts introduction tour privacy policy",
                 bundle: .module,
                 comment:
                     "Settings search keywords for the About section, separated by spaces. Translate into the words people in your language would type."
