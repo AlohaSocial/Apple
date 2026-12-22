@@ -665,21 +665,21 @@ public struct StatusMenu: View {
             }
         }
 
-        Divider()
-
         // Report, block and mute are never more than two taps away, on every
-        // status and every profile (docs/11 §1.2).
-        Button(role: .destructive) {
-            onAction(.report(status))
-        } label: {
-            Label {
-                Text("Report post", bundle: .module, comment: "Status menu item")
-            } icon: {
-                Image(systemName: AlohaSymbol.report)
-            }
-        }
-
+        // status and every profile of somebody else (docs/11 §1.2).
         if !isOwn {
+            Divider()
+
+            Button(role: .destructive) {
+                onAction(.report(status))
+            } label: {
+                Label {
+                    Text("Report post", bundle: .module, comment: "Status menu item")
+                } icon: {
+                    Image(systemName: AlohaSymbol.report)
+                }
+            }
+
             Button(role: .destructive) {
                 onAction(.block(status.displayed.account))
             } label: {

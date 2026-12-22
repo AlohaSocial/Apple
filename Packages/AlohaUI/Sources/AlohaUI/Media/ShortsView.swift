@@ -684,13 +684,13 @@ public struct ShortsView: View {
                 symbol: displayed.favourited ? AlohaSymbol.favouriteFilled : AlohaSymbol.favourite,
                 tint: displayed.favourited ? palette.favourite : .white,
                 count: session.settings.showPopularityCounts ? displayed.favouritesCount : nil,
-                label: Text("Like", bundle: .module, comment: "Shorts action")
+                label: Text(verbatim: StatusActionNames.like(isOn: displayed.favourited))
             ) { onAction(.favourite(status)) }
 
             railButton(
                 symbol: AlohaSymbol.boost, tint: displayed.reblogged ? palette.boost : .white,
                 count: session.settings.showPopularityCounts ? displayed.reblogsCount : nil,
-                label: Text("Boost", bundle: .module, comment: "Shorts action")
+                label: Text(verbatim: StatusActionNames.boost(isOn: displayed.reblogged))
             ) { onAction(.boost(status)) }
 
             railButton(
@@ -703,7 +703,7 @@ public struct ShortsView: View {
                 symbol: displayed.bookmarked ? AlohaSymbol.bookmarkFilled : AlohaSymbol.bookmark,
                 tint: displayed.bookmarked ? palette.bookmark : .white,
                 count: nil,
-                label: Text("Bookmark", bundle: .module, comment: "Shorts action")
+                label: Text(verbatim: StatusActionNames.bookmark(isOn: displayed.bookmarked))
             ) { onAction(.bookmark(status)) }
 
             StatusShareLink(status: status) {
