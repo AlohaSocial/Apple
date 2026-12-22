@@ -1,5 +1,606 @@
 {
   "sourceLanguage" : "en",
-  "strings" : {},
+  "strings" : {
+    "%@ and %lld others" : {
+      "comment" : "Grouped notification",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ und %lld weitere"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ and %2$lld others"
+          }
+        }
+      }
+    },
+    "%@ and 1 other" : {
+      "comment" : "Grouped notification",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ und 1 weitere Person"
+          }
+        }
+      }
+    },
+    "%@ boosted your post" : {
+      "comment" : "Notification title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat deinen Beitrag geteilt"
+          }
+        }
+      }
+    },
+    "%@ edited a post" : {
+      "comment" : "Notification title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat einen Beitrag bearbeitet"
+          }
+        }
+      }
+    },
+    "%@ followed you" : {
+      "comment" : "Notification title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ folgt dir jetzt"
+          }
+        }
+      }
+    },
+    "%@ liked your post" : {
+      "comment" : "Notification title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gefällt dein Beitrag"
+          }
+        }
+      }
+    },
+    "%@ mentioned you" : {
+      "comment" : "Notification title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat dich erwähnt"
+          }
+        }
+      }
+    },
+    "%@ posted" : {
+      "comment" : "Notification title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat etwas veröffentlicht"
+          }
+        }
+      }
+    },
+    "A link without a picture fetches one from the page it leads to. That site learns that somebody looked." : {
+      "comment" : "Mac setting detail",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für einen Link ohne Bild wird eines von der verlinkten Seite geladen. Diese Website erfährt dabei, dass jemand sie aufgerufen hat."
+          }
+        }
+      }
+    },
+    "A poll has ended" : {
+      "comment" : "Notification title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Umfrage ist beendet"
+          }
+        }
+      }
+    },
+    "Activities" : {
+      "comment" : "Menu bar panel title\nMenu item",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivitäten"
+          }
+        }
+      }
+    },
+    "All Activities" : {
+      "comment" : "Menu bar panel action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Aktivitäten"
+          }
+        }
+      }
+    },
+    "Allow Aloha Social in Login Items to finish." : {
+      "comment" : "Mac setting: login item waiting for approval",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube Aloha Social in den Anmeldeobjekten, um das abzuschließen."
+          }
+        }
+      }
+    },
+    "Aloha Social" : {
+      "comment" : "App name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aloha Social"
+          }
+        }
+      }
+    },
+    "Aloha Social starts when you log in, so notifications arrive without opening it first." : {
+      "comment" : "Mac setting detail",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aloha Social startet, wenn du dich am Mac anmeldest. So kommen Benachrichtigungen an, ohne dass du die App erst öffnen musst."
+          }
+        }
+      }
+    },
+    "Aloha Social, %lld unread" : {
+      "comment" : "Menu bar extra with unread count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aloha Social, %lld ungelesen"
+          }
+        }
+      }
+    },
+    "Closing the last window keeps Aloha Social running, so notifications keep coming. Quit it with ⌘Q." : {
+      "comment" : "Mac setting footer",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aloha Social läuft weiter, wenn du das letzte Fenster schließt, damit weiter Benachrichtigungen ankommen. Mit ⌘Q beendest du die App."
+          }
+        }
+      }
+    },
+    "Custom" : {
+      "comment" : "Reading column width",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene"
+          }
+        }
+      }
+    },
+    "Direct messages" : {
+      "comment" : "Menu item",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direktnachrichten"
+          }
+        }
+      }
+    },
+    "Discover" : {
+      "comment" : "Menu item",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entdecken"
+          }
+        }
+      }
+    },
+    "Dock icon" : {
+      "comment" : "Mac setting",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dock-Symbol"
+          }
+        }
+      }
+    },
+    "Icon" : {
+      "comment" : "Mac Settings section",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Symbol"
+          }
+        }
+      }
+    },
+    "Layout" : {
+      "comment" : "Mac Settings section",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Layout"
+          }
+        }
+      }
+    },
+    "Links" : {
+      "comment" : "Mac Settings section",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Links"
+          }
+        }
+      }
+    },
+    "Load pictures for links" : {
+      "comment" : "Mac setting",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder für Links laden"
+          }
+        }
+      }
+    },
+    "Login" : {
+      "comment" : "Mac Settings pane",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldung"
+          }
+        }
+      }
+    },
+    "login startup open launch background notifications quit" : {
+      "comment" : "Settings search keywords for the Mac's Login pane, separated by spaces. Translate into the words people in your language would type.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "anmeldung anmelden login start starten autostart öffnen hintergrund benachrichtigungen mitteilungen beenden"
+          }
+        }
+      }
+    },
+    "Medium" : {
+      "comment" : "Reading column width",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mittel"
+          }
+        }
+      }
+    },
+    "Menu Bar" : {
+      "comment" : "Mac Settings pane",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menüleiste"
+          }
+        }
+      }
+    },
+    "menu bar extra status unread icon" : {
+      "comment" : "Settings search keywords for the Mac's Menu Bar pane, separated by spaces. Translate into the words people in your language would type.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "menüleiste menü leiste status ungelesen symbol icon"
+          }
+        }
+      }
+    },
+    "Mini Timeline" : {
+      "comment" : "Mac window title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mini-Timeline"
+          }
+        }
+      }
+    },
+    "My Feed" : {
+      "comment" : "Timeline source",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mein Feed"
+          }
+        }
+      }
+    },
+    "My Feed, Activities and Local side by side, each scrolling by itself." : {
+      "comment" : "Mac setting detail",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mein Feed, Aktivitäten und Lokal nebeneinander, jede Spalte scrollt für sich."
+          }
+        }
+      }
+    },
+    "Narrow" : {
+      "comment" : "Reading column width",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schmal"
+          }
+        }
+      }
+    },
+    "New Post" : {
+      "comment" : "Menu item",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Beitrag"
+          }
+        }
+      }
+    },
+    "Nothing new." : {
+      "comment" : "Menu bar panel, no notifications",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts Neues."
+          }
+        }
+      }
+    },
+    "Open at login" : {
+      "comment" : "Mac setting",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei der Anmeldung öffnen"
+          }
+        }
+      }
+    },
+    "Open Login Items…" : {
+      "comment" : "Mac setting action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldeobjekte öffnen …"
+          }
+        }
+      }
+    },
+    "Reading column" : {
+      "comment" : "Mac setting",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lesespalte"
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "comment" : "Screen title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
+          }
+        }
+      }
+    },
+    "Several columns" : {
+      "comment" : "Mac setting",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Spalten"
+          }
+        }
+      }
+    },
+    "Show in menu bar" : {
+      "comment" : "Mac setting",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Menüleiste anzeigen"
+          }
+        }
+      }
+    },
+    "Shown while Aloha Social is running; the Finder keeps the app's own." : {
+      "comment" : "Mac setting detail",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird angezeigt, solange Aloha Social läuft. Im Finder bleibt das Originalsymbol der App."
+          }
+        }
+      }
+    },
+    "Sign in to see your activities." : {
+      "comment" : "Menu bar panel, signed out",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich an, um deine Aktivitäten zu sehen."
+          }
+        }
+      }
+    },
+    "Someone" : {
+      "comment" : "Unknown account",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jemand"
+          }
+        }
+      }
+    },
+    "That did not work: %@" : {
+      "comment" : "Mac setting: open at login failed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das hat nicht geklappt: %@"
+          }
+        }
+      }
+    },
+    "The unread count, your newest activities and New Post, from anywhere." : {
+      "comment" : "Mac setting detail",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Zahl der ungelesenen und deine neuesten Aktivitäten sowie „Neuer Beitrag“, von überall aus."
+          }
+        }
+      }
+    },
+    "There was no text or link to post." : {
+      "comment" : "Services menu error",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es gab keinen Text oder Link zum Posten."
+          }
+        }
+      }
+    },
+    "Trending hashtags, suggested people and your lists in a column of their own. The toolbar has a button to show and hide it." : {
+      "comment" : "Mac setting detail",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angesagte Hashtags, vorgeschlagene Personen und deine Listen in einer eigenen Spalte. Über eine Taste in der Symbolleiste blendest du sie ein und aus."
+          }
+        }
+      }
+    },
+    "Trends beside the feed" : {
+      "comment" : "Mac setting",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trends neben dem Feed"
+          }
+        }
+      }
+    },
+    "Wide" : {
+      "comment" : "Reading column width",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Breit"
+          }
+        }
+      }
+    },
+    "Window" : {
+      "comment" : "Mac Settings pane",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fenster"
+          }
+        }
+      }
+    },
+    "window translucent transparent blur desktop glass" : {
+      "comment" : "Settings search keywords for the Mac's Window pane, separated by spaces. Translate into the words people in your language would type.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "fenster durchscheinend transparent durchsichtig unscharf weichzeichnen schreibtisch glas"
+          }
+        }
+      }
+    },
+    "You can also drag the column's right edge." : {
+      "comment" : "Mac setting detail",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du kannst auch den rechten Rand der Spalte ziehen."
+          }
+        }
+      }
+    }
+  },
   "version" : "1.0"
 }

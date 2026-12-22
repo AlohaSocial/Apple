@@ -1,6 +1,17 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Cancel upload" : {
+      "comment" : "Live Activity intent title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload abbrechen"
+          }
+        }
+      }
+    },
     "Images on your server have to be under %@." : {
       "comment" : "Upload too large",
       "localizations" : {
@@ -8,6 +19,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bilder müssen auf deinem Server kleiner als %@ sein."
+          }
+        }
+      }
+    },
+    "That image couldn't be converted." : {
+      "comment" : "Upload failure",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Bild konnte nicht konvertiert werden."
+          }
+        }
+      }
+    },
+    "This spatial photo is over your server's limit of %@. Making it smaller would lose its depth, so it wasn't added." : {
+      "comment" : "Upload refused: a spatial (3D) photo larger than the server allows",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses räumliche Foto überschreitet das Limit deines Servers von %@. Beim Verkleinern ginge die Tiefe verloren, deshalb wurde es nicht hinzugefügt."
           }
         }
       }

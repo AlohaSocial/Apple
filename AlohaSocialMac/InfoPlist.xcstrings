@@ -7,7 +7,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aloha Social verbindet sich mit deinem Server, wenn er in deinem lokalen Netzwerk ist."
           }
         },

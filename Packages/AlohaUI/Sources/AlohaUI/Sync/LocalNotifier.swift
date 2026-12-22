@@ -225,10 +225,7 @@ public struct LocalNotifier: Sendable {
             totals
             .sorted { $0.key < $1.key }
             .compactMap { NotificationKind(rawValue: $0.key) }
-            .map { kind in
-                let label = kindName(kind)
-                return "\(totals[kind.rawValue] ?? 0) \(label)"
-            }
+            .map { Self.digestPart($0, count: totals[$0.rawValue] ?? 0) }
             .joined(separator: " · ")
         // A summary is not a conversation, so it does not need a sound and
         // does not interrupt: it is the day's mail, not a message.
@@ -266,43 +263,87 @@ public struct LocalNotifier: Sendable {
         }
     }
 
-    /// A notification kind as it reads in a summary line: "5 favourites".
-    private func kindName(_ kind: NotificationKind) -> String {
-        switch kind {
-        case .mention: String(localized: "mention", bundle: .module, comment: "Digest summary kind")
-        case .reblog: String(localized: "boost", bundle: .module, comment: "Digest summary kind")
-        case .favourite: String(localized: "like", bundle: .module, comment: "Digest summary kind")
-        case .follow: String(localized: "follow", bundle: .module, comment: "Digest summary kind")
-        case .followRequest:
-            String(localized: "request", bundle: .module, comment: "Digest summary kind")
-        case .poll: String(localized: "poll", bundle: .module, comment: "Digest summary kind")
-        case .status: String(localized: "reply", bundle: .module, comment: "Digest summary kind")
-        case .update: String(localized: "update", bundle: .module, comment: "Digest summary kind")
-        case .adminSignUp:
-            String(localized: "sign-up", bundle: .module, comment: "Digest summary kind")
-        case .adminReport:
-            String(localized: "report", bundle: .module, comment: "Digest summary kind")
-        case .moderationWarning:
-            String(localized: "warning", bundle: .module, comment: "Digest summary kind")
-        case .severedRelationships:
-            String(localized: "separation", bundle: .module, comment: "Digest summary kind")
-        case .annualReport:
-            String(localized: "report", bundle: .module, comment: "Digest summary kind")
-        case .storyReaction:
-            String(localized: "reaction", bundle: .module, comment: "Digest summary kind")
-        case .storyComment:
-            String(localized: "short reply", bundle: .module, comment: "Digest summary kind")
-        case .tagged:
-            String(localized: "photo tag", bundle: .module, comment: "Digest summary kind")
-        case .blueskyRepostLiked, .blueskyRepostReposted, .blueskyVerified,
-            .blueskyUnverified, .blueskyStarterPackJoined:
-            String(localized: "Bluesky update", bundle: .module, comment: "Digest summary kind")
-        default:
-            // Everything this app has no name for — the kinds a newer server
-            // can add — reads as the server's own raw value rather than being
-            // dropped by a switch that must be exhaustive.
-            kind.rawValue
-        }
+    /// A notification kind as it reads in a summary line: "5 likes".
+    static func digestPart(_ kind: NotificationKind, count: Int) -> String {
+        // Agreement is only applied to attributed text.
+        let text =
+            switch kind {
+            case .mention:
+                AttributedString(
+                    localized: "^[\(count) mention](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .reblog:
+                AttributedString(
+                    localized: "^[\(count) boost](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .favourite:
+                AttributedString(
+                    localized: "^[\(count) like](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .follow:
+                AttributedString(
+                    localized: "^[\(count) follow](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .followRequest:
+                AttributedString(
+                    localized: "^[\(count) request](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .poll:
+                AttributedString(
+                    localized: "^[\(count) poll](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .status:
+                AttributedString(
+                    localized: "^[\(count) reply](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .update:
+                AttributedString(
+                    localized: "^[\(count) update](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .adminSignUp:
+                AttributedString(
+                    localized: "^[\(count) sign-up](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .adminReport:
+                AttributedString(
+                    localized: "^[\(count) report](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .moderationWarning:
+                AttributedString(
+                    localized: "^[\(count) warning](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .severedRelationships:
+                AttributedString(
+                    localized: "^[\(count) separation](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .annualReport:
+                AttributedString(
+                    localized: "^[\(count) report](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .storyReaction:
+                AttributedString(
+                    localized: "^[\(count) reaction](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .storyComment:
+                AttributedString(
+                    localized: "^[\(count) short reply](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .tagged:
+                AttributedString(
+                    localized: "^[\(count) photo tag](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            case .blueskyRepostLiked, .blueskyRepostReposted, .blueskyVerified,
+                .blueskyUnverified, .blueskyStarterPackJoined:
+                AttributedString(
+                    localized: "^[\(count) Bluesky update](inflect: true)", bundle: .module,
+                    comment: "Digest summary kind")
+            default:
+                // Everything this app has no name for — the kinds a newer server
+                // can add — reads as the server's own raw value rather than being
+                // dropped by a switch that must be exhaustive.
+                AttributedString("\(count) \(kind.rawValue)")
+            }
+        return String(text.characters)
     }
 
     /// The content for one notification, as it is announced on its own.

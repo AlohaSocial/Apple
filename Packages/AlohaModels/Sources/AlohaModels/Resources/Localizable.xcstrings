@@ -1,6 +1,84 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ filed a report" : {
+      "comment" : "Notification summary for administrators: a new report",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat eine Meldung gesendet"
+          }
+        }
+      }
+    },
+    "%@ reported %@" : {
+      "comment" : "Notification summary for administrators: who reported whom",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat %@ gemeldet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ reported %2$@"
+          }
+        }
+      }
+    },
+    "%@ requested to follow you" : {
+      "comment" : "Notification summary: a follow request",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ möchte dir folgen"
+          }
+        }
+      }
+    },
+    "%@ signed up" : {
+      "comment" : "Notification summary for administrators: a new account",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat sich registriert"
+          }
+        }
+      }
+    },
+    "A moderator blocked %@. Followers removed: %lld. Follows removed: %lld." : {
+      "comment" : "Severed relationships: a moderator blocked a server",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Moderation hat %@ blockiert. Entfernte Follower: %lld. Entfernte Folgebeziehungen: %lld."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "A moderator blocked %1$@. Followers removed: %2$lld. Follows removed: %3$lld."
+          }
+        }
+      }
+    },
+    "A moderator suspended %@. You can no longer receive updates from them or interact with them." : {
+      "comment" : "Severed relationships: an account was suspended",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Moderation hat %@ gesperrt. Du erhältst von diesem Konto nichts Neues mehr und kannst nicht mehr mit ihm interagieren."
+          }
+        }
+      }
+    },
     "Filtered: %@" : {
       "comment" : "In place of a post a keyword filter matched; the value is the filter's name",
       "localizations" : {
@@ -8,6 +86,144 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gefiltert: %@"
+          }
+        }
+      }
+    },
+    "Some of your follow relationships were severed" : {
+      "comment" : "Notification summary: follows lost to a block or a suspension",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige deiner Folgebeziehungen wurden getrennt"
+          }
+        }
+      }
+    },
+    "Some of your posts have been marked as sensitive." : {
+      "comment" : "Moderation warning action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige deiner Beiträge wurden als sensibel markiert."
+          }
+        }
+      }
+    },
+    "Some of your posts have been removed." : {
+      "comment" : "Moderation warning action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einige deiner Beiträge wurden entfernt."
+          }
+        }
+      }
+    },
+    "You blocked %@. Followers removed: %lld. Follows removed: %lld." : {
+      "comment" : "Severed relationships: the reader blocked a server",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast %@ blockiert. Entfernte Follower: %lld. Entfernte Folgebeziehungen: %lld."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "You blocked %1$@. Followers removed: %2$lld. Follows removed: %3$lld."
+          }
+        }
+      }
+    },
+    "You received a moderation warning" : {
+      "comment" : "Notification summary: a moderator acted on your account",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast eine Verwarnung der Moderation erhalten"
+          }
+        }
+      }
+    },
+    "Your %@ in review is ready" : {
+      "comment" : "Notification summary: the annual report for a year is ready",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Jahresrückblick %@ ist fertig"
+          }
+        }
+      }
+    },
+    "Your account has been disabled." : {
+      "comment" : "Moderation warning action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Konto wurde deaktiviert."
+          }
+        }
+      }
+    },
+    "Your account has been limited." : {
+      "comment" : "Moderation warning action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Konto wurde eingeschränkt."
+          }
+        }
+      }
+    },
+    "Your account has been suspended." : {
+      "comment" : "Moderation warning action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Konto wurde gesperrt."
+          }
+        }
+      }
+    },
+    "Your account has received a moderation warning." : {
+      "comment" : "Moderation warning action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Konto hat eine Verwarnung der Moderation erhalten."
+          }
+        }
+      }
+    },
+    "Your posts will be marked as sensitive from now on." : {
+      "comment" : "Moderation warning action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Beiträge werden ab jetzt als sensibel markiert."
+          }
+        }
+      }
+    },
+    "Your year in review is ready" : {
+      "comment" : "Notification summary: the annual report is ready",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Jahresrückblick ist fertig"
           }
         }
       }

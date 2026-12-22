@@ -7,7 +7,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aloha Social"
           }
         },
@@ -25,7 +25,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aloha Social"
           }
         },
@@ -43,7 +43,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aloha Social verwendet die Kamera, wenn du ein Foto aufnimmst oder ein Video zum Posten aufzeichnest."
           }
         },
@@ -61,7 +61,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aloha Social verbindet sich mit deinem Server, wenn er in deinem lokalen Netzwerk ist."
           }
         },
@@ -79,7 +79,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aloha Social verwendet das Mikrofon, wenn du ein Video zum Posten aufzeichnest."
           }
         },
@@ -97,8 +97,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Aloha Social sichert Bilder und Videos in deiner Fotomediathek, wenn du darum bittest."
+            "state" : "translated",
+            "value" : "Aloha Social sichert Bilder und Videos in deiner Fotomediathek, wenn du das möchtest."
           }
         },
         "en" : {
@@ -115,7 +115,7 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
+            "state" : "translated",
             "value" : "Aloha Social liest Fotos und Videos, die du einem Beitrag anhängst."
           }
         },

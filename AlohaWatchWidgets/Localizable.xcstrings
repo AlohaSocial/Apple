@@ -17,8 +17,30 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "^[%lld ungelesene Benachrichtigung](inflect: true)"
+            "state" : "translated",
+            "value" : "^[%lld ungelesene Aktivität](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld unread conversation](inflect: true)" : {
+      "comment" : "Watch complication accessibility label, direct messages\nWatch complication, unread direct message conversations",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%lld ungelesene Unterhaltung](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld unread message](inflect: true)" : {
+      "comment" : "Watch inline complication, unread direct message conversations",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%lld ungelesene Nachricht](inflect: true)"
           }
         }
       }
@@ -28,8 +50,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Benachrichtigungen"
+            "state" : "translated",
+            "value" : "Aktivitäten"
           }
         }
       }
@@ -39,8 +61,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Benachrichtigungen noch nicht gezählt"
+            "state" : "translated",
+            "value" : "Aktivitäten noch nicht gezählt"
           }
         }
       }
@@ -50,8 +72,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Benachrichtigungen, die du noch nicht gelesen hast."
+            "state" : "translated",
+            "value" : "Aktivitäten, die du noch nicht gelesen hast."
           }
         }
       }
@@ -67,6 +89,39 @@
         }
       }
     },
+    "Conversations with messages you haven't read." : {
+      "comment" : "Watch complication description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterhaltungen mit Nachrichten, die du noch nicht gelesen hast."
+          }
+        }
+      }
+    },
+    "Direct messages" : {
+      "comment" : "Watch complication name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direktnachrichten"
+          }
+        }
+      }
+    },
+    "Direct messages not counted yet" : {
+      "comment" : "Watch complication accessibility label, direct messages",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direktnachrichten noch nicht gezählt"
+          }
+        }
+      }
+    },
     "Mentions" : {
       "comment" : "Watch complication name",
       "localizations" : {
@@ -74,6 +129,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erwähnungen"
+          }
+        }
+      }
+    },
+    "Messages" : {
+      "comment" : "Watch inline complication, nothing counted yet",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachrichten"
           }
         }
       }
