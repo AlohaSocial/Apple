@@ -1,6 +1,155 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@ and %lld others" : {
+      "comment" : "Watch, grouped notification participants",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ und %lld weitere"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ and %2$lld others"
+          }
+        }
+      }
+    },
+    "%@ and 1 other" : {
+      "comment" : "Watch, grouped notification participants",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ und 1 weitere Person"
+          }
+        }
+      }
+    },
+    "%@ boosted your post" : {
+      "comment" : "Watch notification summary",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat deinen Beitrag geteilt"
+          }
+        }
+      }
+    },
+    "%@ edited a post" : {
+      "comment" : "Watch notification summary",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat einen Beitrag bearbeitet"
+          }
+        }
+      }
+    },
+    "%@ followed you" : {
+      "comment" : "Watch notification summary",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ folgt dir jetzt"
+          }
+        }
+      }
+    },
+    "%@ liked your post" : {
+      "comment" : "Watch notification summary",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gefällt dein Beitrag"
+          }
+        }
+      }
+    },
+    "%@ mentioned you" : {
+      "comment" : "Watch notification summary",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat dich erwähnt"
+          }
+        }
+      }
+    },
+    "%@ posted" : {
+      "comment" : "Watch notification summary",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat etwas veröffentlicht"
+          }
+        }
+      }
+    },
+    "%@ reacted to your short" : {
+      "comment" : "Watch notification summary",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat auf dein Short reagiert"
+          }
+        }
+      }
+    },
+    "%@ replied to your short" : {
+      "comment" : "Watch notification summary",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat auf dein Short geantwortet"
+          }
+        }
+      }
+    },
+    "%@ tagged you in a photo" : {
+      "comment" : "Watch notification summary",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat dich auf einem Foto markiert"
+          }
+        }
+      }
+    },
+    "A poll has ended" : {
+      "comment" : "Watch notification summary",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Umfrage ist beendet"
+          }
+        }
+      }
+    },
+    "Activities" : {
+      "comment" : "Watch notifications screen title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivitäten"
+          }
+        }
+      }
+    },
     "Aloha" : {
       "comment" : "Watch app title",
       "localizations" : {
@@ -34,6 +183,28 @@
         }
       }
     },
+    "Change" : {
+      "comment" : "Watch compose action: re-enter the post's text",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändern"
+          }
+        }
+      }
+    },
+    "Couldn't connect" : {
+      "comment" : "Watch, a list that never loaded",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbindung fehlgeschlagen"
+          }
+        }
+      }
+    },
     "Couldn't follow. Try again." : {
       "comment" : "Watch follow back failed",
       "localizations" : {
@@ -56,6 +227,17 @@
         }
       }
     },
+    "Couldn't post. Your words are still here." : {
+      "comment" : "Watch compose status",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posten fehlgeschlagen. Dein Text ist noch da."
+          }
+        }
+      }
+    },
     "Couldn't send. Your words are still here." : {
       "comment" : "Watch reply status",
       "localizations" : {
@@ -63,6 +245,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Senden fehlgeschlagen. Dein Text ist noch da."
+          }
+        }
+      }
+    },
+    "Direct message" : {
+      "comment" : "Visibility",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direktnachricht"
+          }
+        }
+      }
+    },
+    "Direct messages" : {
+      "comment" : "Watch messages screen title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direktnachrichten"
           }
         }
       }
@@ -78,6 +282,17 @@
         }
       }
     },
+    "Follow back" : {
+      "comment" : "Watch action on a follow notification",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurückfolgen"
+          }
+        }
+      }
+    },
     "Followed you" : {
       "comment" : "Watch follow back screen title",
       "localizations" : {
@@ -89,13 +304,13 @@
         }
       }
     },
-    "Follow back" : {
-      "comment" : "Watch action on a follow notification",
+    "Followers" : {
+      "comment" : "Visibility",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zurückfolgen"
+            "value" : "Follower"
           }
         }
       }
@@ -111,13 +326,35 @@
         }
       }
     },
+    "Hide post" : {
+      "comment" : "Watch, hide a post behind its content warning",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beitrag ausblenden"
+          }
+        }
+      }
+    },
+    "Image" : {
+      "comment" : "Watch, a picture without a description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bild"
+          }
+        }
+      }
+    },
     "Like" : {
       "comment" : "Watch post action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Favorisieren"
+            "state" : "translated",
+            "value" : "Gefällt mir"
           }
         }
       }
@@ -133,6 +370,28 @@
         }
       }
     },
+    "New post" : {
+      "comment" : "Watch compose screen title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Beitrag"
+          }
+        }
+      }
+    },
+    "No activities yet" : {
+      "comment" : "Watch, empty notifications list",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Aktivitäten"
+          }
+        }
+      }
+    },
     "No mentions yet" : {
       "comment" : "Watch, empty mentions list",
       "localizations" : {
@@ -140,6 +399,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noch keine Erwähnungen"
+          }
+        }
+      }
+    },
+    "No messages yet" : {
+      "comment" : "Watch, empty messages list",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Nachrichten"
           }
         }
       }
@@ -177,6 +447,39 @@
         }
       }
     },
+    "Post" : {
+      "comment" : "Watch compose action: send the post",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posten"
+          }
+        }
+      }
+    },
+    "Posted" : {
+      "comment" : "Watch compose status",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gepostet"
+          }
+        }
+      }
+    },
+    "Public" : {
+      "comment" : "Visibility",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffentlich"
+          }
+        }
+      }
+    },
     "Quick replies" : {
       "comment" : "Watch, the row of canned replies",
       "localizations" : {
@@ -210,17 +513,6 @@
         }
       }
     },
-    "Send" : {
-      "comment" : "Watch reply action: send the reply shown above",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Senden"
-          }
-        }
-      }
-    },
     "Requested" : {
       "comment" : "Watch, a follow request is waiting for approval",
       "localizations" : {
@@ -232,6 +524,28 @@
         }
       }
     },
+    "Send" : {
+      "comment" : "Watch reply action: send the reply shown above",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senden"
+          }
+        }
+      }
+    },
+    "Sensitive" : {
+      "comment" : "Watch, reveal sensitive pictures",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sensibel"
+          }
+        }
+      }
+    },
     "Sent" : {
       "comment" : "Watch reply status",
       "localizations" : {
@@ -239,6 +553,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gesendet"
+          }
+        }
+      }
+    },
+    "Show post" : {
+      "comment" : "Watch, reveal a post behind its content warning",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beitrag anzeigen"
+          }
+        }
+      }
+    },
+    "Someone" : {
+      "comment" : "Watch, unknown account in a notification",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jemand"
           }
         }
       }
@@ -270,8 +606,74 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Favorit entfernen"
+            "state" : "translated",
+            "value" : "Gefällt mir nicht mehr"
+          }
+        }
+      }
+    },
+    "Unlisted" : {
+      "comment" : "Visibility",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht gelistet"
+          }
+        }
+      }
+    },
+    "Unread" : {
+      "comment" : "Watch, unread conversation",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ungelesen"
+          }
+        }
+      }
+    },
+    "Updated %@" : {
+      "comment" : "Watch, under a list it could not refresh; the value is like “5 min. ago”",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisiert %@"
+          }
+        }
+      }
+    },
+    "Visibility" : {
+      "comment" : "Composer picker",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichtbarkeit"
+          }
+        }
+      }
+    },
+    "Write" : {
+      "comment" : "Watch compose action: enter the post's text",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreiben"
+          }
+        }
+      }
+    },
+    "You" : {
+      "comment" : "Conversation with nobody else",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du"
           }
         }
       }

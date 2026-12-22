@@ -13,7 +13,15 @@
       }
     },
     "Aloha Social" : {
-      "comment" : "App name"
+      "comment" : "App name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aloha Social"
+          }
+        }
+      }
     },
     "Black" : {
       "comment" : "Theme name",
@@ -22,6 +30,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schwarz"
+          }
+        }
+      }
+    },
+    "Coral" : {
+      "comment" : "App icon name: coral tile, pale flower",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Koralle"
           }
         }
       }
@@ -81,6 +100,28 @@
         }
       }
     },
+    "Midnight" : {
+      "comment" : "App icon name: the dark icon",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitternacht"
+          }
+        }
+      }
+    },
+    "Mono" : {
+      "comment" : "App icon name: black and white icon",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mono"
+          }
+        }
+      }
+    },
     "Ocean" : {
       "comment" : "App icon name",
       "localizations" : {
@@ -93,7 +134,15 @@
       }
     },
     "Retry" : {
-      "comment" : "Error strip action"
+      "comment" : "Error strip action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        }
+      }
     },
     "Rose" : {
       "comment" : "App icon name",
@@ -124,6 +173,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "System"
+          }
+        }
+      }
+    },
+    "Try again" : {
+      "comment" : "Action under a screen that failed to load",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
           }
         }
       }

@@ -1,19 +1,77 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "%@" : {
+
+    },
+    "%lld unread" : {
+      "comment" : "Lock Screen widget count",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ungelesen"
+          }
+        }
+      }
+    },
     "^[%lld activity](inflect: true)" : {
       "comment" : "Widget text",
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "^[%lld Benachrichtigung](inflect: true)"
+            "state" : "translated",
+            "value" : "^[%lld Aktivität](inflect: true)"
+          }
+        }
+      }
+    },
+    "^[%lld unread message](inflect: true)" : {
+      "comment" : "Widget text",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%lld ungelesene Nachricht](inflect: true)"
+          }
+        }
+      }
+    },
+    "A hashtag" : {
+      "comment" : "Photo frame source",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Hashtag"
+          }
+        }
+      }
+    },
+    "A list" : {
+      "comment" : "Photo frame source",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Liste"
+          }
+        }
+      }
+    },
+    "A person" : {
+      "comment" : "Photo frame source",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Person"
           }
         }
       }
     },
     "Account" : {
-      "comment" : "Widget intent parameter",
+      "comment" : "Widget configuration\nWidget configuration parameter\nWidget configuration type name\nWidget intent parameter",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -23,12 +81,167 @@
         }
       }
     },
+    "Account and feed" : {
+      "comment" : "Widget configuration",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto und Feed"
+          }
+        }
+      }
+    },
+    "Activities" : {
+      "comment" : "Lock Screen widget heading",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivitäten"
+          }
+        }
+      }
+    },
+    "Bookmark" : {
+      "comment" : "Widget button\nWidget intent parameter",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lesezeichen"
+          }
+        }
+      }
+    },
+    "Bookmark a post" : {
+      "comment" : "Widget intent title, not shown in the widget itself",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lesezeichen für einen Beitrag setzen"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "comment" : "Live Activity button that stops the upload",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "Cancel upload" : {
+      "comment" : "Live Activity button, accessibility label",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload abbrechen"
+          }
+        }
+      }
+    },
+    "Choose a hashtag, person or list in the widget's settings." : {
+      "comment" : "Photo frame without a complete source",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle in den Widget-Einstellungen einen Hashtag, eine Person oder eine Liste."
+          }
+        }
+      }
+    },
+    "Choose a list in the widget's settings." : {
+      "comment" : "Latest posts widget set to a list without one picked",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle in den Widget-Einstellungen eine Liste."
+          }
+        }
+      }
+    },
+    "Direct messages" : {
+      "comment" : "Widget name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direktnachrichten"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "comment" : "Live Activity, the countdown has finished",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
+    },
+    "Feed" : {
+      "comment" : "Widget configuration parameter\nWidget configuration type name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Feed"
+          }
+        }
+      }
+    },
+    "For you" : {
+      "comment" : "Widget feed choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für dich"
+          }
+        }
+      }
+    },
+    "Global" : {
+      "comment" : "Widget feed choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Global"
+          }
+        }
+      }
+    },
     "Handle" : {
+      "comment" : "Widget configuration parameter",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Handle"
+          }
+        }
+      }
+    },
+    "Hashtag" : {
+      "comment" : "Widget configuration parameter",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hashtag"
           }
         }
       }
@@ -60,8 +273,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Favorisieren"
+            "state" : "translated",
+            "value" : "Gefällt mir"
           }
         }
       }
@@ -71,14 +284,66 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Einen Beitrag favorisieren"
+            "state" : "translated",
+            "value" : "Einen Beitrag mit „Gefällt mir“ markieren"
+          }
+        }
+      }
+    },
+    "List" : {
+      "comment" : "Widget configuration parameter\nWidget configuration type name\nWidget feed choice\nWidget list with an unknown title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liste"
+          }
+        }
+      }
+    },
+    "Local" : {
+      "comment" : "Widget feed choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokal"
           }
         }
       }
     },
     "Mentions" : {
-      "comment" : "Widget name"
+      "comment" : "Widget name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erwähnungen"
+          }
+        }
+      }
+    },
+    "Messages" : {
+      "comment" : "Control Center control\nLock Screen widget heading\nWidget heading",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nachrichten"
+          }
+        }
+      }
+    },
+    "My Feed" : {
+      "comment" : "Photo frame source\nWidget feed choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mein Feed"
+          }
+        }
+      }
     },
     "New post" : {
       "comment" : "Control Center control\nQuick compose widget",
@@ -96,14 +361,44 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Neue Story"
+            "state" : "translated",
+            "value" : "Neues Short"
+          }
+        }
+      }
+    },
+    "No messages yet" : {
+      "comment" : "Empty conversations widget",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Nachrichten"
+          }
+        }
+      }
+    },
+    "No photos here lately." : {
+      "comment" : "Photo frame whose source has none",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In letzter Zeit keine Fotos."
           }
         }
       }
     },
     "Nothing said lately" : {
-      "comment" : "Empty mentions widget"
+      "comment" : "Empty mentions widget",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In letzter Zeit nichts"
+          }
+        }
+      }
     },
     "Nothing yet" : {
       "comment" : "Empty widget",
@@ -112,6 +407,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noch nichts"
+          }
+        }
+      }
+    },
+    "Open Aloha Social to fill this widget." : {
+      "comment" : "Widget whose data the app has not written yet",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne Aloha Social, um dieses Widget zu füllen."
           }
         }
       }
@@ -127,22 +433,143 @@
         }
       }
     },
+    "Open the posts waiting to go out." : {
+      "comment" : "Control Center control description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Beiträge, die auf ihre Veröffentlichung warten."
+          }
+        }
+      }
+    },
     "Open the short composer." : {
       "comment" : "Control Center control description",
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Öffnet den Editor für eine neue Story."
+            "state" : "translated",
+            "value" : "Öffnet den Editor für ein neues Short."
+          }
+        }
+      }
+    },
+    "Open this feed in Aloha Social to show it here." : {
+      "comment" : "Latest posts widget whose feed the app has not cached",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne diesen Feed in Aloha Social, um ihn hier anzuzeigen."
+          }
+        }
+      }
+    },
+    "Open your direct messages." : {
+      "comment" : "Control Center control description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet deine Direktnachrichten."
+          }
+        }
+      }
+    },
+    "Person" : {
+      "comment" : "Widget configuration parameter\nWidget configuration type name\nWidget person with an unknown name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Person"
+          }
+        }
+      }
+    },
+    "Photo by %@" : {
+      "comment" : "Photo frame widget, for VoiceOver",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto von %@"
+          }
+        }
+      }
+    },
+    "Photo by %@: %@" : {
+      "comment" : "Photo frame widget, for VoiceOver: author and description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto von %@: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Photo by %1$@: %2$@"
+          }
+        }
+      }
+    },
+    "Photo frame" : {
+      "comment" : "Widget configuration\nWidget name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotorahmen"
+          }
+        }
+      }
+    },
+    "Photos from" : {
+      "comment" : "Widget configuration parameter\nWidget configuration type name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos aus"
+          }
+        }
+      }
+    },
+    "Photos from your timeline, a hashtag, a person or a list." : {
+      "comment" : "Widget description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos aus deiner Timeline, von einem Hashtag, einer Person oder einer Liste."
           }
         }
       }
     },
     "Poll closed" : {
-      "comment" : "Watch Live Activity title, short"
+      "comment" : "Watch Live Activity title, short",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umfrage beendet"
+          }
+        }
+      }
     },
     "Poll closes" : {
-      "comment" : "Watch Live Activity title, short"
+      "comment" : "Watch Live Activity title, short",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umfrage endet"
+          }
+        }
+      }
     },
     "Post" : {
       "comment" : "Widget intent parameter",
@@ -156,10 +583,26 @@
       }
     },
     "Post goes out" : {
-      "comment" : "Watch Live Activity title, short"
+      "comment" : "Watch Live Activity title, short",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beitrag geht online"
+          }
+        }
+      }
     },
     "Post went out" : {
-      "comment" : "Watch Live Activity title, short"
+      "comment" : "Watch Live Activity title, short",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beitrag ist online"
+          }
+        }
+      }
     },
     "Posted" : {
       "comment" : "Live Activity title",
@@ -184,10 +627,26 @@
       }
     },
     "Processing" : {
-      "comment" : "Watch Live Activity title, short: the server transcodes a video"
+      "comment" : "Watch Live Activity title, short: the server transcodes a video",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verarbeitung"
+          }
+        }
+      }
     },
     "Quick compose" : {
-      "comment" : "Widget name"
+      "comment" : "Widget name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schnell verfassen"
+          }
+        }
+      }
     },
     "Ready to post" : {
       "comment" : "Live Activity title, uploads done and waiting for Post",
@@ -211,16 +670,112 @@
         }
       }
     },
+    "Remove bookmark" : {
+      "comment" : "Widget button",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lesezeichen entfernen"
+          }
+        }
+      }
+    },
+    "Scheduled posts" : {
+      "comment" : "Control Center control",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geplante Beiträge"
+          }
+        }
+      }
+    },
+    "Search" : {
+      "comment" : "Control Center control",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchen"
+          }
+        }
+      }
+    },
+    "Search posts, people and hashtags." : {
+      "comment" : "Control Center control description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beiträge, Personen und Hashtags suchen."
+          }
+        }
+      }
+    },
+    "Short camera" : {
+      "comment" : "Control Center control",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shorts-Kamera"
+          }
+        }
+      }
+    },
+    "Take a photo or a video for your short." : {
+      "comment" : "Control Center control description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto oder Video für dein Short aufnehmen."
+          }
+        }
+      }
+    },
     "The newest things said to you." : {
-      "comment" : "Widget description"
+      "comment" : "Widget description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was andere zuletzt zu dir gesagt haben."
+          }
+        }
+      }
     },
     "Unlike" : {
       "comment" : "Widget button",
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Nicht mehr favorisieren"
+            "state" : "translated",
+            "value" : "Gefällt mir nicht mehr"
+          }
+        }
+      }
+    },
+    "unread" : {
+      "comment" : "Widget label",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ungelesen"
+          }
+        }
+      }
+    },
+    "Unread" : {
+      "comment" : "Widget row state",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ungelesen"
           }
         }
       }
@@ -230,8 +785,30 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ungelesene Benachrichtigungen"
+            "state" : "translated",
+            "value" : "Ungelesene Aktivitäten"
+          }
+        }
+      }
+    },
+    "unread messages" : {
+      "comment" : "Widget label",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ungelesene Nachrichten"
+          }
+        }
+      }
+    },
+    "Unread messages, and who sent them." : {
+      "comment" : "Widget description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ungelesene Nachrichten und wer sie gesendet hat."
           }
         }
       }
@@ -248,7 +825,15 @@
       }
     },
     "Uploading" : {
-      "comment" : "Watch Live Activity title, short"
+      "comment" : "Watch Live Activity title, short",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird hochgeladen"
+          }
+        }
+      }
     },
     "Uploading media" : {
       "comment" : "Live Activity title",
@@ -261,12 +846,79 @@
         }
       }
     },
+    "Where the photos come from." : {
+      "comment" : "Widget configuration description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Woher die Fotos kommen."
+          }
+        }
+      }
+    },
+    "Which account and feed to show." : {
+      "comment" : "Widget configuration description",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welches Konto und welcher Feed angezeigt werden."
+          }
+        }
+      }
+    },
     "Which account to show." : {
+      "comment" : "Widget configuration description",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Welches Konto angezeigt wird."
+          }
+        }
+      }
+    },
+    "Your poll closes soon" : {
+      "comment" : "Live Activity title while the account's own poll counts down to closing",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Umfrage endet bald"
+          }
+        }
+      }
+    },
+    "Your poll has closed" : {
+      "comment" : "Live Activity title after the poll closed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Umfrage ist beendet"
+          }
+        }
+      }
+    },
+    "Your post goes out at %@" : {
+      "comment" : "Live Activity title; the time a scheduled post will be published",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Beitrag wird um %@ veröffentlicht"
+          }
+        }
+      }
+    },
+    "Your scheduled post has gone out" : {
+      "comment" : "Live Activity title after the scheduled post's time passed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein geplanter Beitrag wurde veröffentlicht"
           }
         }
       }
@@ -278,17 +930,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dein Server verarbeitet das Video"
-          }
-        }
-      }
-    },
-    "unread" : {
-      "comment" : "Widget label",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ungelesen"
           }
         }
       }

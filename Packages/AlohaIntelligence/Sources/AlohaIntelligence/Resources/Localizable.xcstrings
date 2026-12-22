@@ -17,8 +17,8 @@
       "localizations" : {
         "de" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Ein Bild"
+            "state" : "translated",
+            "value" : "Ein Foto"
           }
         }
       }

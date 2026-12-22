@@ -729,9 +729,11 @@ public final class ComposerModel {
         uploader.restore(restored)
         if expired > 0 {
             errorMessage = String(
-                localized:
-                    "^[\(expired) attachment](inflect: true) expired on your server. Add it again to post it.",
-                bundle: .module, comment: "Reopened draft whose uploads the server has removed")
+                AttributedString(
+                    localized:
+                        "^[\(expired) attachment](inflect: true) expired on your server. Add it again to post it.",
+                    bundle: .module, comment: "Reopened draft whose uploads the server has removed"
+                ).characters)
         }
     }
 

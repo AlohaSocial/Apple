@@ -189,8 +189,10 @@ struct MemoryRow: View {
             1,
             Calendar.current.dateComponents([.year], from: status.createdAt, to: Date()).year ?? 1)
         return String(
-            localized: "^[\(years) year](inflect: true) ago", bundle: .module, comment: "Memory age"
-        )
+            AttributedString(
+                localized: "^[\(years) year](inflect: true) ago", bundle: .module,
+                comment: "Memory age"
+            ).characters)
     }
 
     private var excerpt: String {
@@ -200,8 +202,10 @@ struct MemoryRow: View {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if plain.isEmpty, !target.mediaAttachments.isEmpty {
             return String(
-                localized: "^[\(target.mediaAttachments.count) attachment](inflect: true)",
-                bundle: .module, comment: "Memory with media only")
+                AttributedString(
+                    localized: "^[\(target.mediaAttachments.count) attachment](inflect: true)",
+                    bundle: .module, comment: "Memory with media only"
+                ).characters)
         }
         return plain.count > 140 ? String(plain.prefix(140)) + "…" : plain
     }

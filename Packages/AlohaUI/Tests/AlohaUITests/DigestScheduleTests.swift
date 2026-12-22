@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+import AlohaModels
 import Testing
 
 @testable import AlohaUI
@@ -106,5 +107,18 @@ struct DigestScheduleTests {
     @Test("Midnight is a legitimate digest hour")
     func midnight() {
         #expect(Self.hour([0], nil, nil, 6, 0) == 0)
+    }
+
+    // MARK: - The summary line
+
+    @Test("The summary counts in words that agree")
+    func summaryWords() {
+        #expect(LocalNotifier.digestPart(.mention, count: 1) == "1 mention")
+        #expect(LocalNotifier.digestPart(.mention, count: 3) == "3 mentions")
+        #expect(LocalNotifier.digestPart(.status, count: 2) == "2 replies")
+        // A kind a newer server added keeps its count and its own name.
+        if let unknown = NotificationKind(rawValue: "admin.something") {
+            #expect(LocalNotifier.digestPart(unknown, count: 2) == "2 admin.something")
+        }
     }
 }
