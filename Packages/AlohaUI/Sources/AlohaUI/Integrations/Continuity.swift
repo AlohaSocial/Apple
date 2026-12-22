@@ -167,6 +167,9 @@ public struct AccountIdentity: Sendable, Hashable {
 
 /// Only what a person chose is indexed: their bookmarks, their own posts, and
 /// the people they follow — names and handles, never those people's posts.
+/// And of the posts only public and unlisted ones: Spotlight shows its results
+/// to whoever is looking at the screen, which a direct message or a
+/// followers-only post was never written for.
 /// Putting a stranger's posts into the device search index is not something
 /// anybody consented to (docs/09 §12).
 @MainActor
@@ -203,6 +206,7 @@ public enum SpotlightIndexer {
         // something to spend an extension's memory and seconds on.
         guard Bundle.main.bundleURL.pathExtension != "appex" else { return }
         observeChanges()
+        await dropOutdatedIndex()
         let key = "aloha.spotlight.\(session.id.uuidString)"
         if let last = UserDefaults.standard.object(forKey: key) as? Date,
             now.timeIntervalSince(last) < refreshInterval
@@ -241,18 +245,71 @@ public enum SpotlightIndexer {
         ).elements
 
         let domain = domain(for: session.id)
-        let items =
-            bookmarks.map { item(for: $0, accountID: session.id, domain: "\(domain).bookmarks") }
-            + ownPosts.filter { $0.reblog == nil }.map {
-                item(for: $0, accountID: session.id, domain: "\(domain).posts")
-            }
-            + following.map { item(for: $0, accountID: session.id, domain: "\(domain).following") }
+        let items = items(
+            bookmarks: bookmarks, ownPosts: ownPosts, following: following, accountID: session.id)
 
         let index = CSSearchableIndex.default()
         // Replaced rather than added to, so an unbookmarked post or an
         // unfollowed account leaves the index on the next refresh.
         try await index.deleteSearchableItems(withDomainIdentifiers: [domain])
         try await index.indexSearchableItems(items)
+    }
+
+    static func items(
+        bookmarks: [Status], ownPosts: [Status], following: [Account], accountID: UUID
+    ) -> [CSSearchableItem] {
+        let domain = domain(for: accountID)
+        return bookmarks.filter(isIndexable).map {
+            item(for: $0, accountID: accountID, domain: "\(domain).bookmarks")
+        }
+            + ownPosts.filter { $0.reblog == nil && isIndexable($0) }.map {
+                item(for: $0, accountID: accountID, domain: "\(domain).posts")
+            }
+            + following.map { item(for: $0, accountID: accountID, domain: "\(domain).following") }
+    }
+
+    /// Public or unlisted. A visibility this build does not know is neither.
+    nonisolated static func isIndexable(_ status: Status) -> Bool {
+        switch status.displayed.visibility {
+        case .public, .unlisted: true
+        case .private, .direct, .unknownCase: false
+        }
+    }
+
+    /// What the index holds, as a number: 2 leaves out private posts, which
+    /// earlier builds put in.
+    private static let indexVersion = 2
+    private static let indexVersionKey = "aloha.spotlightVersion"
+    private static var outdatedDrop: Task<Void, Never>?
+
+    /// Empties, once, an index an earlier build wrote; each account's is then
+    /// built again by its next refresh. At once and as a whole rather than
+    /// with those refreshes: they need the server, and an account that is
+    /// offline or signed out by it would keep its messages in Spotlight.
+    static func dropOutdatedIndex() async {
+        guard Bundle.main.bundleURL.pathExtension == "app",
+            UserDefaults.standard.integer(forKey: indexVersionKey) < indexVersion
+        else { return }
+        // Shared, so a second account's drop cannot take what the first has
+        // just indexed.
+        let drop =
+            outdatedDrop
+            ?? Task {
+                do {
+                    try await CSSearchableIndex.default().deleteAllSearchableItems()
+                    let defaults = UserDefaults.standard
+                    for key in defaults.dictionaryRepresentation().keys
+                    where key.hasPrefix("aloha.spotlight.") {
+                        defaults.removeObject(forKey: key)
+                    }
+                    defaults.set(indexVersion, forKey: indexVersionKey)
+                } catch {
+                    logger.error(
+                        "old index not dropped: \(String(describing: error), privacy: .public)")
+                }
+            }
+        outdatedDrop = drop
+        await drop.value
     }
 
     // MARK: - Following the store
@@ -308,9 +365,9 @@ public enum SpotlightIndexer {
             let session = IntentContext.live?.sessions.first(where: { $0.id == update.accountID })
         else { return }
         let status = update.status
-        if status.bookmarked {
+        if status.bookmarked, isIndexable(status) {
             Task { await index(bookmarks: [status], accountID: update.accountID) }
-        } else if status.account.id != session.snapshot.serverAccountID {
+        } else if status.account.id != session.snapshot.serverAccountID || !isIndexable(status) {
             let identifier = identifier(statusID: status.id, accountID: update.accountID)
             Task {
                 try? await CSSearchableIndex.default().deleteSearchableItems(
@@ -322,7 +379,9 @@ public enum SpotlightIndexer {
     /// Adds bookmarks to the index without rebuilding the rest of it.
     public static func index(bookmarks: [Status], accountID: UUID) async {
         let domain = "\(domain(for: accountID)).bookmarks"
-        let items = bookmarks.map { item(for: $0, accountID: accountID, domain: domain) }
+        let items = bookmarks.filter(isIndexable).map {
+            item(for: $0, accountID: accountID, domain: domain)
+        }
         try? await CSSearchableIndex.default().indexSearchableItems(items)
     }
 

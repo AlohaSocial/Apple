@@ -201,6 +201,9 @@ public final class AppEnvironment {
             activeAccountID =
                 snapshots.contains { $0.id == storedActive } ? storedActive : snapshots.first?.id
             accountsAreKnown = storeFallback == nil
+            if accountsAreKnown {
+                Task(priority: .background) { await SpotlightIndexer.dropOutdatedIndex() }
+            }
             let orphans = kept.subtracting(snapshots.map(\.id))
             if accountsAreKnown, !orphans.isEmpty {
                 Task { await removeOrphans(orphans) }
