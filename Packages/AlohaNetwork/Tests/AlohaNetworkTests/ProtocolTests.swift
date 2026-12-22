@@ -158,6 +158,26 @@ struct EndpointTests {
         #expect(names.contains { $0.hasPrefix("poll") } == false)
     }
 
+    @Test("An edit keeps a poll beside media: leaving it out would delete it")
+    func editKeepsPollWithMedia() {
+        let draft = StatusPost(
+            text: "x", mediaIDs: ["m1"], pollOptions: ["a", "b"], pollExpiresIn: 600)
+        let items = draft.editFormItems
+        #expect(items.filter { $0.name == "poll[options][]" }.map(\.value) == ["a", "b"])
+        #expect(items.contains(URLQueryItem(name: "poll[expires_in]", value: "600")))
+        #expect(items.contains(URLQueryItem(name: "media_ids[]", value: "m1")))
+    }
+
+    @Test("An edit says that the content warning is gone; a new post has none to take off")
+    func editClearsWarning() {
+        var draft = StatusPost(text: "x")
+        #expect(draft.editFormItems.contains(URLQueryItem(name: "spoiler_text", value: "")))
+        #expect(!draft.formItems.contains { $0.name == "spoiler_text" })
+        draft.spoilerText = "cw"
+        #expect(
+            draft.editFormItems.filter { $0.name == "spoiler_text" }.map(\.value) == ["cw"])
+    }
+
     @Test("Story duration is clamped to the server's 3–30 second window")
     func storyDurationClamping() {
         func duration(_ requested: Int) -> String? {
