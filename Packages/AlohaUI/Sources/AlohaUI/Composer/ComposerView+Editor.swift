@@ -17,6 +17,7 @@ extension ComposerView {
     var editor: some View {
         TextEditor(text: $model.text, selection: $selection)
             .focused($isEditorFocused)
+            .onChange(of: selection) { _, _ in model.cursorOffset = cursorOffset }
             .accessibilityLabel(
                 Text("What's happening?", bundle: .module, comment: "Composer placeholder")
             )
@@ -68,6 +69,22 @@ extension ComposerView {
             #endif
     }
 
+    /// Where the cursor is, or a selection ends, in characters.
+    private var cursorOffset: Int? {
+        guard case .selection(let selected) = selection?.indices,
+            selected.upperBound <= model.text.endIndex
+        else { return nil }
+        return model.text.distance(from: model.text.startIndex, to: selected.upperBound)
+    }
+
+    private func moveCursor(to offset: Int) {
+        let cursor =
+            model.text.index(
+                model.text.startIndex, offsetBy: offset, limitedBy: model.text.endIndex)
+            ?? model.text.endIndex
+        selection = TextSelection(insertionPoint: cursor)
+    }
+
     /// Puts a snippet where the cursor is, replacing a selection, and leaves
     /// the cursor after it.
     func insertAtCursor(_ snippet: String) {
@@ -79,11 +96,7 @@ extension ComposerView {
         }
         let result = ComposerTextInsertion.inserting(snippet, into: model.text, replacing: range)
         model.text = result.text
-        let cursor =
-            model.text.index(
-                model.text.startIndex, offsetBy: result.cursorOffset,
-                limitedBy: model.text.endIndex) ?? model.text.endIndex
-        selection = TextSelection(insertionPoint: cursor)
+        moveCursor(to: result.cursorOffset)
     }
 
     private var completionBar: some View {
@@ -92,6 +105,7 @@ extension ComposerView {
                 ForEach(model.completions, id: \.self) { completion in
                     Button {
                         model.apply(completion: completion)
+                        if let offset = model.cursorOffset { moveCursor(to: offset) }
                     } label: {
                         Text(completion)
                             .font(.footnote)

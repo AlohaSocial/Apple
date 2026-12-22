@@ -32,7 +32,12 @@ public final class ComposerModel {
     public var pollHideTotals = false
     public var scheduledAt: Date?
     public var isShowingAltTextFor: MediaAttachment?
-    public var completions: [String] = []
+    public private(set) var completions: [String] = []
+    /// Where the cursor is, as a character offset, which is what decides the
+    /// word that suggestions are for; nil for the end of the text.
+    public var cursorOffset: Int? {
+        didSet { if cursorOffset != oldValue { updateCompletions() } }
+    }
     public var isShowingMediaPicker = false
     public var isShowingAltTextWarning = false
     /// Whether the missing-description reminder has already been shown for
@@ -349,6 +354,8 @@ public final class ComposerModel {
     /// draft was saved queued; saving it again keeps it so.
     private var isQueuedForSend = false
     private var completionTask: Task<Void, Never>?
+    /// The token `completions` are for, or are being fetched for.
+    private var completionToken: ComposerCompletion.Token?
 
     /// The status being edited, where this composer is editing one.
     public private(set) var editingStatus: Status?
@@ -741,29 +748,29 @@ public final class ComposerModel {
     // MARK: - Autocomplete
 
     private func updateCompletions() {
+        let token = ComposerCompletion.token(in: text, cursor: cursorOffset)
+        guard token != completionToken else { return }
         completionTask?.cancel()
-        guard let token = currentToken else {
+        // Those on show go on being right while the same word grows; for
+        // another word they would put the wrong name in its place.
+        if token?.start != completionToken?.start || token?.prefix != completionToken?.prefix,
+            !completions.isEmpty
+        {
             completions = []
-            return
         }
+        completionToken = token
+        guard let token else { return }
 
         completionTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled, let self else { return }
-            await self.fetchCompletions(for: token)
+            let found = await self.fetchCompletions(for: token)
+            guard !Task.isCancelled else { return }
+            self.completions = found
         }
     }
 
-    private var currentToken: (prefix: Character, query: String)? {
-        guard let last = text.split(separator: " ", omittingEmptySubsequences: false).last,
-            let first = last.first, first == "@" || first == "#"
-        else { return nil }
-        let query = String(last.dropFirst())
-        guard query.count >= 2 else { return nil }
-        return (first, query)
-    }
-
-    private func fetchCompletions(for token: (prefix: Character, query: String)) async {
+    private func fetchCompletions(for token: ComposerCompletion.Token) async -> [String] {
         do {
             if token.prefix == "@" {
                 // This route specifically: no client substitutes /api/v2/search
@@ -772,23 +779,24 @@ public final class ComposerModel {
                 let accounts = try await session.client.decode(
                     LossyArray<Account>.self,
                     from: Endpoint.accounts.search(token.query, limit: 6))
-                completions = accounts.elements.map { "@\($0.acct)" }
+                return accounts.elements.map { "@\($0.acct)" }
             } else {
                 let results = try await session.client.decode(
                     SearchResults.self,
                     from: Endpoint.search.search(token.query, type: "hashtags", limit: 6))
-                completions = results.hashtags.map { "#\($0.name)" }
+                return results.hashtags.map { "#\($0.name)" }
             }
         } catch {
-            completions = []
+            return []
         }
     }
 
+    /// Puts a suggestion in place of the word at the cursor, and leaves
+    /// `cursorOffset` behind it.
     public func apply(completion: String) {
-        var pieces = text.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
-        guard !pieces.isEmpty else { return }
-        pieces[pieces.count - 1] = completion
-        text = pieces.joined(separator: " ") + " "
+        let result = ComposerCompletion.applying(completion, to: text, cursor: cursorOffset)
+        text = result.text
+        cursorOffset = result.cursorOffset
         completions = []
     }
 

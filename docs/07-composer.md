@@ -43,7 +43,9 @@ position, character counter.
 - `TextEditor` with a custom `NSTextContentStorage`-backed highlighter that
   colours mentions, hashtags and URLs live without re-laying out on every
   keystroke.
-- **Autocomplete** triggered by `@`, `#` and `:`:
+- **Autocomplete** triggered by `@`, `#` and `:`, for the word the cursor is in
+  (any whitespace ends it, a line break included); a pick replaces that word
+  and nothing after it:
   - `@` → `GET /api/v1/accounts/search?q=…&resolve=false&limit=8`. This route
     specifically — no client substitutes `/api/v2/search` for it, and Nextcloud
     Social serves it precisely because a composer needs it.
