@@ -17,8 +17,14 @@ public final class TimelineModel {
     /// Assigned once per change, through `commit`: every assignment rebuilds
     /// the index over up to five hundred rows and redraws the list.
     public private(set) var rows: [TimelineRow] = [] {
-        didSet { index = TimelineIndex(rows: rows, webLinks: webLinks) }
+        didSet {
+            index = TimelineIndex(rows: rows, webLinks: webLinks)
+            if key.mode == .shorts { shorts = Self.shorts(in: index.statuses) }
+        }
     }
+    /// The posts Shorts has a page for, kept because the pager asks several
+    /// times for every page it draws. Empty in every other mode.
+    private(set) var shorts: [Status] = []
     /// What the view needs from `rows` besides the rows themselves — ids in
     /// order, a lookup by id, the rotor entries — derived once per change of
     /// `rows`, not on every evaluation of the view's body.
@@ -392,6 +398,12 @@ public final class TimelineModel {
     }
 
     private var storageKey: String { key.storageKey }
+
+    /// `only_video` is not implemented consistently by all compatible
+    /// servers. Never render an image or audio status as a Short.
+    nonisolated static func shorts(in statuses: [Status]) -> [Status] {
+        statuses.filter { $0.displayed.mediaAttachments.contains(where: { $0.isVideo }) }
+    }
 
     // MARK: - Loading
 
@@ -818,14 +830,14 @@ public final class TimelineModel {
 
     /// Request the next page while a screenful of cached posts remains.
     public func prefetchOlder(near statusID: String) async {
-        let ids = rows.compactMap(\.status).map(\.id)
-        guard Self.shouldPrefetchOlder(visibleID: statusID, loadedIDs: ids) else { return }
+        guard let position = index.position(ofStatus: statusID),
+            Self.shouldPrefetchOlder(at: position, of: index.statusIDs.count)
+        else { return }
         await loadOlder()
     }
 
-    static func shouldPrefetchOlder(visibleID: String, loadedIDs: [String]) -> Bool {
-        guard let index = loadedIDs.firstIndex(of: visibleID) else { return false }
-        return loadedIDs.count - index - 1 < 8
+    nonisolated static func shouldPrefetchOlder(at position: Int, of count: Int) -> Bool {
+        count - position - 1 < 8
     }
 
     /// How many older pages in a row may come back empty — a media mode
@@ -1123,14 +1135,15 @@ public final class TimelineModel {
     private var lastPrefetchIndex = 0
 
     public func prefetchMedia(around rowID: String) {
-        guard let index = rows.firstIndex(where: { $0.id == rowID }) else { return }
+        guard let position = index.position(ofRow: rowID) else { return }
 
-        let distance = MediaNetworkPath.shared.policy().timelinePrefetchDistance()
-        let ahead = rows[index..<min(index + distance, rows.count)]
-        let behind = index > distance ? Array(rows[0..<(index - distance)]) : []
-
-        let isScrollingDown = index >= lastPrefetchIndex
-        lastPrefetchIndex = index
+        let isScrollingDown = position >= lastPrefetchIndex
+        lastPrefetchIndex = position
+        let window = Self.prefetchWindow(
+            at: position, of: rows.count,
+            distance: MediaNetworkPath.shared.policy().timelinePrefetchDistance())
+        let ahead = rows[window.ahead]
+        let behind = rows[window.behind]
 
         let geometry = prefetchGeometry
         let wanted = Self.groupedBySize(ahead.flatMap { Self.prefetchRequests($0, geometry) })
@@ -1149,6 +1162,20 @@ public final class TimelineModel {
                     urls, targetSize: size, scale: geometry.scale)
             }
         }
+    }
+
+    /// The rows worth fetching ahead of a position, and those far enough
+    /// behind it to stop fetching for. Both are bounded by `distance`: every
+    /// row that comes on screen asks, so all the rows ever passed need not be
+    /// gone through again for each of them.
+    nonisolated static func prefetchWindow(
+        at position: Int, of count: Int, distance: Int
+    ) -> (ahead: Range<Int>, behind: Range<Int>) {
+        let behindEnd = max(0, position - distance)
+        return (
+            position..<min(position + distance, count),
+            max(0, behindEnd - distance)..<behindEnd
+        )
     }
 
     /// The images a row will ask for, at the sizes it will ask for them.
@@ -1281,14 +1308,16 @@ public struct PrefetchGeometry: Sendable, Equatable {
 struct TimelineIndex {
     let statusIDs: [String]
     let statuses: [Status]
-    private let byID: [String: Status]
+    private let statusPositions: [String: Int]
+    private let rowPositions: [String: Int]
     let linkEntries: [LinkRotorEntry]
 
     init(rows: [TimelineRow], webLinks: [String: [URL]]) {
         let statuses = rows.compactMap(\.status)
         self.statuses = statuses
         statusIDs = statuses.map(\.id)
-        byID = Dictionary(statuses.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        statusPositions = Self.positions(of: statusIDs)
+        rowPositions = Self.positions(of: rows.map(\.id))
         linkEntries = statuses.flatMap { status in
             (webLinks[status.id] ?? []).enumerated().map { index, url in
                 LinkRotorEntry(
@@ -1298,5 +1327,17 @@ struct TimelineIndex {
         }
     }
 
-    func status(id: String) -> Status? { byID[id] }
+    private static func positions(of ids: [String]) -> [String: Int] {
+        Dictionary(
+            ids.enumerated().map { ($0.element, $0.offset) },
+            uniquingKeysWith: { first, _ in first })
+    }
+
+    func status(id: String) -> Status? { statusPositions[id].map { statuses[$0] } }
+
+    /// Where a post is among the posts, gaps and the divider left out.
+    func position(ofStatus id: String) -> Int? { statusPositions[id] }
+
+    /// Where a row is among all rows.
+    func position(ofRow id: String) -> Int? { rowPositions[id] }
 }

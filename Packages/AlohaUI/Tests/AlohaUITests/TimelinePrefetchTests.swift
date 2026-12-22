@@ -12,16 +12,50 @@ import Testing
 struct TimelinePrefetchTests {
     @Test("The next page starts before the reader reaches the last post")
     func aheadOfEnd() {
-        let ids = (0..<20).map(String.init)
-        #expect(!TimelineModel.shouldPrefetchOlder(visibleID: "11", loadedIDs: ids))
-        #expect(TimelineModel.shouldPrefetchOlder(visibleID: "12", loadedIDs: ids))
-        #expect(TimelineModel.shouldPrefetchOlder(visibleID: "19", loadedIDs: ids))
+        #expect(!TimelineModel.shouldPrefetchOlder(at: 11, of: 20))
+        #expect(TimelineModel.shouldPrefetchOlder(at: 12, of: 20))
+        #expect(TimelineModel.shouldPrefetchOlder(at: 19, of: 20))
     }
 
-    @Test("Unknown and empty timelines do not trigger page requests")
-    func noSpuriousRequests() {
-        #expect(!TimelineModel.shouldPrefetchOlder(visibleID: "missing", loadedIDs: ["first"]))
-        #expect(!TimelineModel.shouldPrefetchOlder(visibleID: "first", loadedIDs: []))
+    @Test("An unknown post triggers no page request")
+    func noSpuriousRequests() async throws {
+        let (model, server) = try await makeModel(statusCount: Endpoint.homeTimelineLimit * 2)
+        await model.appear()
+        let before = await timelineRequests(server)
+        await model.prefetchOlder(near: "missing")
+        #expect(await timelineRequests(server) == before)
+    }
+
+    @Test("Prefetching looks at a bounded window, however long the list")
+    func boundedWindow() {
+        let far = TimelineModel.prefetchWindow(at: 400, of: 500, distance: 10)
+        #expect(far.ahead == 400..<410)
+        #expect(far.behind == 380..<390)
+        let top = TimelineModel.prefetchWindow(at: 0, of: 500, distance: 10)
+        #expect(top.ahead == 0..<10)
+        #expect(top.behind.isEmpty)
+        let end = TimelineModel.prefetchWindow(at: 499, of: 500, distance: 10)
+        #expect(end.ahead == 499..<500)
+        // A policy of none asks for nothing and stops nothing.
+        let none = TimelineModel.prefetchWindow(at: 5, of: 500, distance: 0)
+        #expect(none.ahead.isEmpty && none.behind.isEmpty)
+    }
+
+    @Test("The index knows where a row and a post are, the first of a repeated id")
+    func positions() async throws {
+        let (model, _) = try await makeModel(statusCount: 3)
+        await model.appear()
+        let posts = model.rows.compactMap(\.status)
+        let rows: [TimelineRow] = [
+            .status(posts[0]), .gap(id: "gap"), .status(posts[1]), .status(posts[0]),
+        ]
+        let index = TimelineIndex(rows: rows, webLinks: [:])
+        #expect(index.position(ofRow: "gap") == 1)
+        #expect(index.position(ofRow: posts[1].id) == 2)
+        #expect(index.position(ofStatus: posts[1].id) == 1)
+        #expect(index.position(ofStatus: posts[0].id) == 0)
+        #expect(index.position(ofRow: "missing") == nil)
+        #expect(index.status(id: posts[1].id) == posts[1])
     }
 
     @Test("A short first page never requests another page")
