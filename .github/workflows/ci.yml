@@ -463,7 +463,8 @@ jobs:
   # dependency has crept in.
   licence:
     name: Licence and dependency gate
-    runs-on: macos-15
+    # Plain Python: no reason to wait for one of the few Mac runners.
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -473,7 +474,8 @@ jobs:
   # The localisation gate: every user-facing string has a translator comment.
   localisation:
     name: Localisation gate
-    runs-on: macos-15
+    # Plain Python: no reason to wait for one of the few Mac runners.
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
