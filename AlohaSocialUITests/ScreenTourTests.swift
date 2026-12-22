@@ -25,7 +25,7 @@ import XCTest
         // class's isolation instead.
         override func setUp() async throws {
             continueAfterFailure = true
-            app = XCUIApplication()
+            app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer"]
             app.launch()
             app.dismissSystemAlertsIfPresent()
@@ -35,19 +35,19 @@ import XCTest
 
         func testHomeTimelineRenders() {
             XCTAssertTrue(
-                app.navigationTitle("My Feed").waitForExistence(timeout: 10),
+                app.navigationTitle("My Feed").waitForExistence(timeout: 20),
                 "My Feed title missing")
             XCTAssertTrue(
-                app.staticTexts["Alice"].firstMatch.waitForExistence(timeout: 10),
+                app.staticTexts["Alice"].firstMatch.waitForExistence(timeout: 20),
                 "No status row rendered — the timeline did not load from the mock")
             shoot("10-home")
         }
 
         func testEveryTabOpens() {
-            XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 10))
+            XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 20))
             for name in ["Photos", "Videos", "Shorts", "Search"] {
                 let tab = app.tabBars.buttons[name]
-                XCTAssertTrue(tab.waitForExistence(timeout: 5), "\(name) tab missing")
+                XCTAssertTrue(tab.waitForExistence(timeout: 20), "\(name) tab missing")
                 tab.tap()
                 sleep(2)
                 shoot("11-tab-\(name.lowercased())")
@@ -55,26 +55,27 @@ import XCTest
         }
 
         func testThreadOpensFromRow() {
-            XCTAssertTrue(app.staticTexts["Alice"].firstMatch.waitForExistence(timeout: 10))
+            XCTAssertTrue(app.staticTexts["Alice"].firstMatch.waitForExistence(timeout: 20))
             // Tap the body of the second row, which has no content warning.
             let body = app.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH 'Test post number'")
             ).firstMatch
-            XCTAssertTrue(body.waitForExistence(timeout: 5), "No plain status body found")
+            XCTAssertTrue(body.waitForExistence(timeout: 20), "No plain status body found")
             // Left edge of the text, well away from the trailing link.
             body.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
             XCTAssertTrue(
-                app.navigationBars["Post"].waitForExistence(timeout: 5), "Thread did not open")
+                app.navigationBars["Post"].waitForExistence(timeout: 20), "Thread did not open")
             shoot("12-thread")
         }
 
         func testComposerOpens() {
-            XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 10))
+            XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 20))
             let compose = app.buttons["New post"].firstMatch
-            XCTAssertTrue(compose.waitForExistence(timeout: 5), "Compose button missing")
+            XCTAssertTrue(compose.waitForExistence(timeout: 20), "Compose button missing")
             compose.tap()
             XCTAssertTrue(
-                app.navigationBars["New post"].waitForExistence(timeout: 5), "Composer did not open"
+                app.navigationBars["New post"].waitForExistence(timeout: 20),
+                "Composer did not open"
             )
             XCTAssertTrue(app.buttons["Add media"].exists)
             XCTAssertTrue(app.buttons["Who can see this"].exists)
@@ -83,65 +84,66 @@ import XCTest
             shoot("13-composer")
             // The content warning is one of the tools always in the row.
             let warning = app.buttons["Add content warning"].firstMatch
-            XCTAssertTrue(warning.waitForExistence(timeout: 5))
+            XCTAssertTrue(warning.waitForExistence(timeout: 20))
             warning.tap()
-            XCTAssertTrue(app.textFields["Content warning"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.textFields["Content warning"].waitForExistence(timeout: 20))
             app.buttons["Cancel"].firstMatch.tap()
         }
 
         func testSettingsOpens() {
-            XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 10))
+            XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 20))
             XCTAssertTrue(app.openSettingsFromBrowseMenu(), "Settings not reachable from Browse")
             XCTAssertTrue(
-                app.navigationBars["Settings"].waitForExistence(timeout: 5), "Settings did not open"
+                app.navigationBars["Settings"].waitForExistence(timeout: 20),
+                "Settings did not open"
             )
             shoot("14-settings")
         }
 
         func testNotificationsListRenders() {
-            XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 10))
+            XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 20))
             XCTAssertTrue(app.openActivities(), "Activities button missing")
             XCTAssertTrue(
                 app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Bob '")).firstMatch
-                    .waitForExistence(timeout: 10),
+                    .waitForExistence(timeout: 20),
                 "No notification rendered from the mock")
             shoot("17-notifications")
         }
 
         func testShortsRendersOverlay() {
-            XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 10))
+            XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 20))
             app.tabBars.buttons["Shorts"].tap()
             XCTAssertTrue(
-                app.buttons["Unmute"].waitForExistence(timeout: 10), "Shorts overlay missing")
+                app.buttons["Unmute"].waitForExistence(timeout: 20), "Shorts overlay missing")
             sleep(1)
             shoot("18-shorts")
         }
 
         func testSearchOpens() {
-            XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 10))
+            XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 20))
             XCTAssertTrue(app.openSearch(), "No search tab")
             XCTAssertTrue(
-                app.searchFields.firstMatch.waitForExistence(timeout: 5), "No search field")
+                app.searchFields.firstMatch.waitForExistence(timeout: 20), "No search field")
             sleep(1)
             shoot("19-search")
         }
 
         func testContentWarningExpands() {
             let warning = app.staticTexts["Testing"].firstMatch
-            XCTAssertTrue(warning.waitForExistence(timeout: 10), "Content warning row missing")
+            XCTAssertTrue(warning.waitForExistence(timeout: 20), "Content warning row missing")
             warning.tap()
             sleep(1)
             shoot("15-cw-expanded")
         }
 
         func testProfileOpensFromAvatar() {
-            XCTAssertTrue(app.staticTexts["Alice"].firstMatch.waitForExistence(timeout: 10))
+            XCTAssertTrue(app.staticTexts["Alice"].firstMatch.waitForExistence(timeout: 20))
             app.staticTexts["Alice"].firstMatch.tap()
             // Your own profile has no Follow button, so the stats line is the tell.
             let stats = app.staticTexts.matching(
                 NSPredicate(format: "label CONTAINS 'Followers'")
             ).firstMatch
-            XCTAssertTrue(stats.waitForExistence(timeout: 5), "Profile did not open")
+            XCTAssertTrue(stats.waitForExistence(timeout: 20), "Profile did not open")
             sleep(2)
             shoot("16-profile")
         }

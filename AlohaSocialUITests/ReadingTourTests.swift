@@ -9,7 +9,7 @@ import XCTest
     /// "More" section.
     @MainActor
     final class ReadingTourTests: XCTestCase {
-        private let app = XCUIApplication()
+        private let app = XCUIApplication.tour()
 
         override func setUp() async throws {
             continueAfterFailure = false
@@ -29,14 +29,14 @@ import XCTest
             ).firstMatch
             XCTAssertTrue(body.waitForExistence(timeout: 20), "No plain status body found")
             body.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
-            XCTAssertTrue(app.navigationBars["Post"].waitForExistence(timeout: 8), "No thread")
+            XCTAssertTrue(app.navigationBars["Post"].waitForExistence(timeout: 20), "No thread")
         }
 
         func testReplyBarSendsAndExpands() throws {
             openFirstPost()
             let field = app.descendants(matching: .any)
                 .matching(identifier: "quickReply.field").firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5), "No reply bar in the thread")
+            XCTAssertTrue(field.waitForExistence(timeout: 20), "No reply bar in the thread")
             XCTAssertFalse(app.buttons["quickReply.send"].isEnabled, "Send enabled while empty")
             field.tap()
             field.typeText("Nice one")
@@ -50,7 +50,7 @@ import XCTest
                 NSPredicate(format: "value CONTAINS 'Nice one'")
             ).firstMatch
             XCTAssertTrue(
-                typed.waitForExistence(timeout: 8), "The composer did not open on the words")
+                typed.waitForExistence(timeout: 20), "The composer did not open on the words")
             shoot("reading-reply-expanded")
         }
 
@@ -59,7 +59,7 @@ import XCTest
             try XCTSkipIf(app.windows.firstMatch.frame.width < 1000, "Narrower than a 13-inch")
             openFirstPost()
             XCTAssertTrue(
-                app.buttons["Close"].firstMatch.waitForExistence(timeout: 5),
+                app.buttons["Close"].firstMatch.waitForExistence(timeout: 20),
                 "No detail column on a 13-inch iPad upright")
             shoot("reading-ipad-portrait-detail-column")
         }
@@ -73,11 +73,11 @@ import XCTest
                 app.sidebarRow("Blocked and muted").exists, "The long tail is not folded")
             shoot("reading-sidebar-folded")
             app.expandSidebarMore()
-            XCTAssertTrue(app.sidebarRow("Your lists").waitForExistence(timeout: 5))
+            XCTAssertTrue(app.sidebarRow("Your lists").waitForExistence(timeout: 20))
             XCTAssertTrue(app.sidebarRow("Settings").exists)
             shoot("reading-sidebar-more")
             app.sidebarRow("Your lists").tap()
-            XCTAssertTrue(app.labelled("Colleagues").waitForExistence(timeout: 8))
+            XCTAssertTrue(app.labelled("Colleagues").waitForExistence(timeout: 20))
         }
     }
 #endif

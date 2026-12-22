@@ -76,6 +76,17 @@ extension XCTestCase {
 }
 
 extension XCUIApplication {
+    /// The app with its system log kept off the console.
+    ///
+    /// Xcode copies the log there for a test run. On a small runner nothing
+    /// reads it fast enough, and the app stood still for minutes writing it
+    /// until a query timed out.
+    static func tour() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["OS_ACTIVITY_MODE"] = "disable"
+        return app
+    }
+
     /// Any element whose label, title or value contains the text. Rows combine
     /// their children for VoiceOver, so exact static-text matches miss.
     /// The screen's title in the navigation bar. A feed's title is the

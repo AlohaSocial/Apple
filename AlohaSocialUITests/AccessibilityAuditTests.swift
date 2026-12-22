@@ -24,11 +24,11 @@ import XCTest
         // class's isolation instead.
         override func setUp() async throws {
             continueAfterFailure = true
-            app = XCUIApplication()
+            app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer"]
             app.launch()
             app.dismissSystemAlertsIfPresent()
-            XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 15))
+            XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 20))
         }
 
         func testHomeIsAccessible() throws {
@@ -65,7 +65,7 @@ import XCTest
 
         func testComposerIsAccessible() throws {
             app.buttons["New post"].firstMatch.tap()
-            XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.textViews.firstMatch.waitForExistence(timeout: 20))
             try audit("Composer")
         }
 
@@ -83,13 +83,13 @@ import XCTest
             let body = app.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH 'Test post number'")
             ).firstMatch
-            XCTAssertTrue(body.waitForExistence(timeout: 8), "No plain status body found")
+            XCTAssertTrue(body.waitForExistence(timeout: 20), "No plain status body found")
             body.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
             // Generous, because a hosted runner draws the thread and its
             // replies far more slowly than a Mac does; the answer itself is
             // in-process and arrives at once.
             XCTAssertTrue(
-                app.navigationBars["Post"].waitForExistence(timeout: 15), "Thread did not open")
+                app.navigationBars["Post"].waitForExistence(timeout: 20), "Thread did not open")
             let reply = app.labelled("Reply 1 to that")
             // A List realizes only the rows near the viewport, and the focused
             // post plus its footer fill the phone, so the replies below them
@@ -97,12 +97,12 @@ import XCTest
             // Scroll early rather than wait: a 45-second wait before the first
             // swipe ran out every time, and on a hosted runner it pushed the
             // test past its 300-second allowance (run 49895389446).
-            var found = reply.waitForExistence(timeout: 10)
+            var found = reply.waitForExistence(timeout: 20)
             var scrolls = 0
             while !found && scrolls < 6 {
                 app.swipeUp()
                 scrolls += 1
-                found = reply.waitForExistence(timeout: 8)
+                found = reply.waitForExistence(timeout: 20)
             }
             XCTAssertTrue(found, "The thread has no replies to audit")
             try audit("Thread")
@@ -110,7 +110,7 @@ import XCTest
 
         func testProfileIsAccessible() throws {
             app.staticTexts["Alice"].firstMatch.tap()
-            XCTAssertTrue(app.labelled("Followers").waitForExistence(timeout: 8))
+            XCTAssertTrue(app.labelled("Followers").waitForExistence(timeout: 20))
             try audit("Profile")
         }
 
@@ -118,7 +118,7 @@ import XCTest
             XCTAssertTrue(app.openDiscover(), "Discover not reachable")
             // People, not Tags: "nextcloud" is a hashtag on a tab this never
             // opens, so waiting for it audited a half-loaded screen at best.
-            XCTAssertTrue(app.labelled("People to follow").waitForExistence(timeout: 10))
+            XCTAssertTrue(app.labelled("People to follow").waitForExistence(timeout: 20))
             try audit("Discover")
 
             // Activities is on the feeds' toolbar, not the search tab's.
@@ -134,47 +134,47 @@ import XCTest
         func testFiltersAreAccessible() throws {
             XCTAssertTrue(
                 app.openSettingsRow("Filtered words", in: "Content"), "Filters not reachable")
-            XCTAssertTrue(app.navigationBars["Filtered words"].waitForExistence(timeout: 8))
+            XCTAssertTrue(app.navigationBars["Filtered words"].waitForExistence(timeout: 20))
             try audit("Filters")
 
             XCTAssertTrue(app.tapRow("New filter"), "No way to add a filter")
-            XCTAssertTrue(app.navigationBars["New filter"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["New filter"].waitForExistence(timeout: 20))
             try audit("Filter editor")
         }
 
         func testAnnualReportIsAccessible() throws {
             XCTAssertTrue(
                 app.openSettingsRow("Your year", in: "Your account"), "Your year not reachable")
-            XCTAssertTrue(app.labelled("A year of").waitForExistence(timeout: 10))
+            XCTAssertTrue(app.labelled("A year of").waitForExistence(timeout: 20))
             try audit("Your year")
         }
 
         func testServerInfoIsAccessible() throws {
             XCTAssertTrue(
                 app.openSettingsRow("About this server", in: "About"), "Server info not reachable")
-            XCTAssertTrue(app.labelled("Servers it has heard of").waitForExistence(timeout: 10))
+            XCTAssertTrue(app.labelled("Servers it has heard of").waitForExistence(timeout: 20))
             try audit("About this server")
         }
 
         func testShortcutHelpIsAccessible() throws {
             XCTAssertTrue(
                 app.openSettingsRow("Keyboard shortcuts", in: "About"), "Shortcuts not reachable")
-            XCTAssertTrue(app.labelled("Next post").waitForExistence(timeout: 8))
+            XCTAssertTrue(app.labelled("Next post").waitForExistence(timeout: 20))
             try audit("Keyboard shortcuts")
         }
 
         func testModerationScreensAreAccessible() throws {
             XCTAssertTrue(
                 app.openSettingsRow("Moderation", in: "Content"), "Moderation not reachable")
-            XCTAssertTrue(app.navigationBars["Moderation"].waitForExistence(timeout: 8))
+            XCTAssertTrue(app.navigationBars["Moderation"].waitForExistence(timeout: 20))
             try audit("Moderation")
 
             XCTAssertTrue(app.tapRow("Reports"), "Reports row not reachable")
-            XCTAssertTrue(app.labelled("Posting the same link").waitForExistence(timeout: 10))
+            XCTAssertTrue(app.labelled("Posting the same link").waitForExistence(timeout: 20))
             try audit("Reports")
 
             XCTAssertTrue(app.tapRow("Posting the same link"), "Report row not tappable")
-            XCTAssertTrue(app.labelled("Silence this account").waitForExistence(timeout: 8))
+            XCTAssertTrue(app.labelled("Silence this account").waitForExistence(timeout: 20))
             try audit("Report")
         }
 
@@ -182,13 +182,13 @@ import XCTest
             XCTAssertTrue(
                 app.openSettingsRow("Delete my Social account", in: "Your account"),
                 "Deletion not reachable")
-            XCTAssertTrue(app.labelled("It cannot be undone").waitForExistence(timeout: 8))
+            XCTAssertTrue(app.labelled("It cannot be undone").waitForExistence(timeout: 20))
             try audit("Delete account")
         }
 
         func testSearchIsAccessible() throws {
             XCTAssertTrue(app.openSearch(), "Search not reachable")
-            XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 20))
             try audit("Search")
         }
 
@@ -199,24 +199,24 @@ import XCTest
             let tile = app.buttons.matching(
                 NSPredicate(format: "label CONTAINS 'photograph'")
             ).firstMatch
-            XCTAssertTrue(tile.waitForExistence(timeout: 10))
+            XCTAssertTrue(tile.waitForExistence(timeout: 20))
             tile.tap()
-            XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 20))
             try audit("Media viewer")
         }
 
         func testShortsIsAccessible() throws {
             app.tabBars.buttons["Shorts"].tap()
-            XCTAssertTrue(app.buttons["Unmute"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["Unmute"].waitForExistence(timeout: 20))
             try audit("Shorts")
         }
 
         func testFirstRunIsAccessible() throws {
             app.terminate()
-            let fresh = XCUIApplication()
+            let fresh = XCUIApplication.tour()
             fresh.launchArguments = ["-AlohaMockServer", "-AlohaMockNoAccount"]
             fresh.launch()
-            XCTAssertTrue(fresh.labelled("A calmer client").waitForExistence(timeout: 10))
+            XCTAssertTrue(fresh.labelled("A calmer client").waitForExistence(timeout: 20))
             shoot("96-welcome-before-audit")
             // Let the screen's opening transition finish: the audit samples
             // rendered pixels, and a half-faded header is not a colour the app
@@ -243,13 +243,13 @@ import XCTest
                 return false
             }
             let server = fresh.textFields["sign-in-server-field"]
-            XCTAssertTrue(server.waitForExistence(timeout: 5))
+            XCTAssertTrue(server.waitForExistence(timeout: 20))
             server.tap()
             server.typeText("cloud.example.test")
             XCTAssertEqual(server.value as? String, "cloud.example.test")
             // The community rules, read-only, from the line under Continue.
             fresh.buttons["sign-in-community-rules"].tap()
-            XCTAssertTrue(fresh.labelled("No abuse, ever").waitForExistence(timeout: 5))
+            XCTAssertTrue(fresh.labelled("No abuse, ever").waitForExistence(timeout: 20))
             sleep(1)
             // A page sheet is narrower and shorter than the window, so the
             // window's frame is not the visible area. The terms are a scroll

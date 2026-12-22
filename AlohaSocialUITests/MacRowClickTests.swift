@@ -19,7 +19,7 @@ import XCTest
     @MainActor
     final class MacRowClickTests: XCTestCase {
         func testWhereRowClicksLand() {
-            let app = XCUIApplication()
+            let app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer"]
             app.launch()
             XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 20))
@@ -30,7 +30,7 @@ import XCTest
             }
             func backHome() {
                 app.sidebarRow("My Feed").click()
-                _ = app.labelled("Test post number 1").waitForExistence(timeout: 5)
+                _ = app.labelled("Test post number 1").waitForExistence(timeout: 20)
             }
 
             clickRow(0.02, 0.5)

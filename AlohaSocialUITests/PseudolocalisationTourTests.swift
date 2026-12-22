@@ -19,7 +19,7 @@ import XCTest
     @MainActor
     final class PseudolocalisationTourTests: XCTestCase {
         private func launch(_ extra: [String]) -> XCUIApplication {
-            let app = XCUIApplication()
+            let app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer"] + extra
             app.launch()
             app.dismissSystemAlertsIfPresent()

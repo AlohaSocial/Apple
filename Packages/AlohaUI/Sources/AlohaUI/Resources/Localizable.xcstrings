@@ -2589,13 +2589,13 @@
         }
       }
     },
-    "about licence license version source code developer contact server peers activity federation keyboard shortcuts year wrapped" : {
+    "about licence license version source code developer contact server peers activity federation keyboard shortcuts introduction tour privacy policy" : {
       "comment" : "Settings search keywords for the About section, separated by spaces. Translate into the words people in your language would type.",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "über info lizenz version quellcode entwickler kontakt server peers aktivität föderation tastatur kurzbefehle jahresrückblick"
+            "value" : "über info lizenz version quellcode entwickler kontakt server peers aktivität föderation tastatur kurzbefehle einführung tour datenschutz datenschutzerklärung"
           }
         }
       }
@@ -10995,6 +10995,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vorheriges Short"
+          }
+        }
+      }
+    },
+    "Privacy policy" : {
+      "comment" : "Settings item that opens the app's privacy policy on the project's website",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutzerklärung"
           }
         }
       }

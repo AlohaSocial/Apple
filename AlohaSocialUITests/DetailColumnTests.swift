@@ -17,7 +17,7 @@ import XCTest
             try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "iPad only")
             continueAfterFailure = false
             XCUIDevice.shared.orientation = .landscapeLeft
-            let app = XCUIApplication()
+            let app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer"]
             app.launch()
             app.dismissSystemAlertsIfPresent()
@@ -32,8 +32,8 @@ import XCTest
             // The thread is in a column of its own, and the timeline is still
             // on screen beside it.
             let close = app.buttons["Close"].firstMatch
-            XCTAssertTrue(close.waitForExistence(timeout: 5), "No detail column opened")
-            XCTAssertTrue(app.navigationBars["Post"].waitForExistence(timeout: 5))
+            XCTAssertTrue(close.waitForExistence(timeout: 20), "No detail column opened")
+            XCTAssertTrue(app.navigationBars["Post"].waitForExistence(timeout: 20))
             XCTAssertTrue(body.isHittable, "The timeline was pushed away")
             XCTAssertGreaterThan(
                 close.frame.minX, bodyFrame.minX, "The detail column is not to the trailing side")
@@ -43,12 +43,12 @@ import XCTest
             // columns: the same post is shown pushed, with Back to the
             // timeline. A 13-inch upright (1032) keeps the column.
             XCUIDevice.shared.orientation = .portrait
-            XCTAssertTrue(app.navigationBars["Post"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["Post"].waitForExistence(timeout: 20))
             if app.windows.firstMatch.frame.width < 1000 {
                 XCTAssertFalse(app.buttons["Close"].exists, "A detail column in a narrow window")
             } else {
                 XCTAssertTrue(
-                    app.buttons["Close"].firstMatch.waitForExistence(timeout: 5),
+                    app.buttons["Close"].firstMatch.waitForExistence(timeout: 20),
                     "No detail column on a 13-inch iPad upright")
             }
             shoot("97-detail-column-portrait")
@@ -56,7 +56,7 @@ import XCTest
             // Nothing was changed while upright, so turning back finds the
             // post in its column again.
             XCUIDevice.shared.orientation = .landscapeLeft
-            XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 5))
+            XCTAssertTrue(app.buttons["Close"].firstMatch.waitForExistence(timeout: 20))
             app.buttons["Close"].firstMatch.tap()
             XCTAssertFalse(app.navigationBars["Post"].waitForExistence(timeout: 2))
         }
