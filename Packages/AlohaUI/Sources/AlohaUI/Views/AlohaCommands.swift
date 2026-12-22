@@ -178,9 +178,8 @@ import SwiftUI
 
                     Divider()
                 #endif
-                if let discussions = URL(string: "https://github.com/AlohaSocial/Apple/discussions")
-                {
-                    Link(destination: discussions) {
+                if let repository = URL(string: "https://github.com/AlohaSocial/Apple") {
+                    Link(destination: repository) {
                         Text("Aloha Social on GitHub", bundle: .module, comment: "Menu item")
                     }
                 }
