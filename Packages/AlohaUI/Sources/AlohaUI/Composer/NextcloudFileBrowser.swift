@@ -285,6 +285,9 @@ struct AuthenticatedImage: View {
     /// disk and outlives the account they were fetched for.
     static let session: URLSession = {
         let configuration = URLSessionConfiguration.ephemeral
+        // One session for every account's previews: a cookie from one would
+        // answer for the next.
+        configuration.forgetCookies()
         configuration.urlCache = nil
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         return URLSession(configuration: configuration)

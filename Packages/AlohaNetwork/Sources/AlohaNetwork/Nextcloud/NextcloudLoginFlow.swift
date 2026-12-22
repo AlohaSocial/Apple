@@ -37,12 +37,32 @@ public struct NextcloudLoginFlow: Sendable {
         /// email address or through LDAP. Nil in credentials stored before
         /// it was asked for, and when the server would not say.
         public var userID: String?
+        /// Whether `userID` was asked for without cookies. Builds that sent
+        /// them could be told another account's id on the same server
+        /// (`URLSessionConfiguration.cookieless`), so an id without this is
+        /// asked for once more. Nil in credentials those builds stored.
+        public var isUserIDConfirmed: Bool?
 
-        public init(server: URL, loginName: String, appPassword: String, userID: String? = nil) {
+        public init(
+            server: URL, loginName: String, appPassword: String, userID: String? = nil,
+            isUserIDConfirmed: Bool? = nil
+        ) {
             self.server = server
             self.loginName = loginName
             self.appPassword = appPassword
             self.userID = userID
+            self.isUserIDConfirmed = isUserIDConfirmed
+        }
+
+        /// Whether the server still has to be asked who this is.
+        public var needsUserID: Bool { userID == nil || isUserIDConfirmed != true }
+
+        /// The same connection with the id the server just gave.
+        public func confirming(userID: String) -> Credentials {
+            var confirmed = self
+            confirmed.userID = userID
+            confirmed.isUserIDConfirmed = true
+            return confirmed
         }
 
         /// The name the user's files live under: the user ID where it is
@@ -127,11 +147,11 @@ public struct NextcloudLoginFlow: Sendable {
                 else { throw FlowError.malformedResponse }
 
                 logger.info("nextcloud app password obtained")
-                var credentials = Credentials(
+                let credentials = Credentials(
                     server: server, loginName: payload.loginName,
                     appPassword: payload.appPassword)
-                credentials.userID = await userID(for: credentials)
-                return credentials
+                guard let userID = await userID(for: credentials) else { return credentials }
+                return credentials.confirming(userID: userID)
             }
 
             try? await Task.sleep(for: .seconds(interval))
@@ -149,7 +169,8 @@ public struct NextcloudLoginFlow: Sendable {
             resolvingAgainstBaseURL: false)
         components?.queryItems = [URLQueryItem(name: "format", value: "json")]
         guard let url = components?.url else { return nil }
-        var request = URLRequest(url: url)
+        // Never from the cache, which is shared by the accounts of a server.
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.setValue(credentials.basicAuthorization, forHTTPHeaderField: "Authorization")
         request.setValue("true", forHTTPHeaderField: "OCS-APIRequest")
         request.setValue("application/json", forHTTPHeaderField: "Accept")

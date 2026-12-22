@@ -192,13 +192,15 @@ public final class AppEnvironment {
 
         // Capabilities refresh on launch and every 24 h, and never block the
         // first paint.
+        var userIDChecks: [Task<Void, Never>] = []
         for session in sessions {
             // A connected Nextcloud is remembered in the Keychain; the flag is
             // derived from it rather than stored twice.
             let nextcloud = (try? credentials.nextcloudCredentials(for: session.id)) ?? nil
             await session.setNextcloudConnection(nextcloud)
-            if let nextcloud, nextcloud.userID == nil {
-                Task { await completeNextcloudUserID(nextcloud, for: session) }
+            if let nextcloud, nextcloud.needsUserID {
+                userIDChecks.append(
+                    Task { await completeNextcloudUserID(nextcloud, for: session) })
             }
             let connected = nextcloud != nil
             if connected, nextcloudRegistration(for: session.id) != nil {
@@ -223,7 +225,12 @@ public final class AppEnvironment {
         // to spare, and what it saves is synced when the app next opens.
         if Bundle.main.bundleURL.pathExtension == "app" {
             await DraftSync.shared.attach(to: self)
-            Task { await DraftSync.shared.syncAll() }
+            Task {
+                // The drafts' folder is named by the user id, so one being
+                // corrected is waited for rather than synced under.
+                for check in userIDChecks { await check.value }
+                await DraftSync.shared.syncAll()
+            }
         }
     }
 
@@ -658,9 +665,11 @@ public final class AppEnvironment {
 
     /// A connection made before the user ID was asked for learns it once, so
     /// Files is browsed under the right name where it is not the login name.
+    /// So does one whose id was asked for by a build that sent cookies, and
+    /// may be another account's (`Credentials.isUserIDConfirmed`).
     /// Written back only if the connection is still the one asked about: a
     /// disconnect while the request was out must stay a disconnect.
-    private func completeNextcloudUserID(
+    func completeNextcloudUserID(
         _ nextcloud: NextcloudLoginFlow.Credentials, for session: AccountSession
     ) async {
         let flow = NextcloudLoginFlow(transport: transport)
@@ -668,8 +677,7 @@ public final class AppEnvironment {
             let current = (try? credentials.nextcloudCredentials(for: session.id)) ?? nil,
             current == nextcloud
         else { return }
-        var completed = current
-        completed.userID = userID
+        let completed = current.confirming(userID: userID)
         try? credentials.setNextcloudCredentials(completed, for: session.id)
         await session.setNextcloudConnection(completed)
     }

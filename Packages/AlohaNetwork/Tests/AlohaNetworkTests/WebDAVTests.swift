@@ -232,6 +232,21 @@ struct NextcloudUserIDTests {
         #expect(credentials.filesUserID == "alice")
     }
 
+    @Test("An id stored by a build that sent cookies is asked for once more")
+    func oldUserIDIsNotTrusted() throws {
+        let stored = Data(
+            #"{"server":"https://c.example.test","loginName":"bob","appPassword":"p","userID":"alice"}"#
+                .utf8)
+        let old = try JSONDecoder().decode(NextcloudLoginFlow.Credentials.self, from: stored)
+        #expect(old.needsUserID)
+
+        let confirmed = old.confirming(userID: "bob")
+        #expect(confirmed.filesUserID == "bob")
+        let again = try JSONDecoder().decode(
+            NextcloudLoginFlow.Credentials.self, from: JSONEncoder().encode(confirmed))
+        #expect(!again.needsUserID)
+    }
+
     @Test("The user ID is read from the OCS user endpoint, with the OCS header")
     func readsUserID() async throws {
         let transport = OCSUserTransport(status: 200, id: "a.jones")
@@ -271,6 +286,7 @@ struct NextcloudUserIDTests {
         #expect(credentials.loginName == "alice@example.com")
         #expect(credentials.userID == "a.jones")
         #expect(credentials.filesUserID == "a.jones")
+        #expect(!credentials.needsUserID)
     }
 }
 

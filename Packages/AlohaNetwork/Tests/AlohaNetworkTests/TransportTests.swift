@@ -108,6 +108,43 @@ struct UploadTests {
         #expect(URLSessionConfiguration.aloha.waitsForConnectivity)
     }
 
+    /// With two accounts on one Nextcloud, the first one's session cookie
+    /// beside the second one's app password was answered as the first.
+    @Test("No configuration keeps a cookie or sends one")
+    func noCookies() {
+        for configuration in [
+            URLSessionConfiguration.cookieless, .aloha, .alohaUncached, .alohaUploads,
+            URLSession.cookieless.configuration, URLSessionTransport.uploads.configuration,
+        ] {
+            #expect(configuration.httpCookieStorage == nil)
+            #expect(configuration.httpCookieAcceptPolicy == .never)
+            #expect(!configuration.httpShouldSetCookies)
+        }
+    }
+
+    @Test("Cookies an older build stored are deleted, once, and none are taken after")
+    func storedCookiesAreForgotten() throws {
+        // An ephemeral session's: a real storage, but only in memory.
+        let storage = try #require(URLSessionConfiguration.ephemeral.httpCookieStorage)
+        let suite = "aloha-cookie-test-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let url = try #require(URL(string: "https://cloud.example.test/"))
+        let cookie = try #require(
+            HTTPCookie(properties: [
+                .name: "nc_session_id", .value: "alice", .domain: "cloud.example.test",
+                .path: "/", .expires: Date().addingTimeInterval(3600),
+            ]))
+        storage.setCookie(cookie)
+        try #require(storage.cookies(for: url)?.count == 1)
+
+        StoredCookies.forget(in: storage, defaults: defaults)
+
+        #expect(storage.cookies(for: url)?.isEmpty != false)
+        #expect(storage.cookieAcceptPolicy == .never)
+        #expect(defaults.bool(forKey: StoredCookies.forgottenKey))
+    }
+
     @Test("The notification extension's configuration keeps nothing on disk")
     func uncachedKeepsNothing() {
         let configuration = URLSessionConfiguration.alohaUncached

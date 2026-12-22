@@ -3,6 +3,7 @@
 import AlohaDesign
 import AlohaIntelligence
 import AlohaModels
+import AlohaNetwork
 import SwiftUI
 
 /// Editing one attachment's description, with the on-device generator alongside.
@@ -269,7 +270,7 @@ public struct AltTextEditor: View {
         defer { isGenerating = false }
 
         guard let url = attachment.displayImageURL,
-            let (data, _) = try? await URLSession.shared.data(from: url)
+            let (data, _) = try? await URLSession.cookieless.data(from: url)
         else {
             errorMessage = String(
                 localized: "Couldn't read that image.", bundle: .module,

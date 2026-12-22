@@ -93,6 +93,8 @@ public struct URLSessionTransport: HTTPTransport {
     }
 
     public init(configuration: URLSessionConfiguration = .aloha) {
+        // Every process that talks to a server comes through here first.
+        StoredCookies.forget()
         self.init(session: URLSession(configuration: configuration))
     }
 
@@ -243,8 +245,28 @@ final class TransferProgress: NSObject, URLSessionTaskDelegate, Sendable {
 }
 
 extension URLSessionConfiguration {
-    public static var aloha: URLSessionConfiguration {
+    /// `default`, except that no cookie is ever kept or sent.
+    ///
+    /// Every request here carries its own credential. A Nextcloud answers
+    /// one with a session cookie besides, and where both arrive it believes
+    /// the cookie: with two accounts on one server, a request with the second
+    /// account's app password was answered as the first. Every session the
+    /// apps and extensions make starts from this one, never from `default`.
+    public static var cookieless: URLSessionConfiguration {
         let configuration = URLSessionConfiguration.default
+        configuration.forgetCookies()
+        return configuration
+    }
+
+    /// Neither keeps the cookies it is given nor sends any it finds.
+    public func forgetCookies() {
+        httpCookieStorage = nil
+        httpCookieAcceptPolicy = .never
+        httpShouldSetCookies = false
+    }
+
+    public static var aloha: URLSessionConfiguration {
+        let configuration = URLSessionConfiguration.cookieless
         // A request made as the app comes back from the background should wait
         // for the radio rather than fail and make the person pull to refresh.
         configuration.waitsForConnectivity = true
@@ -280,13 +302,40 @@ extension URLSessionConfiguration {
     /// Post disabled, for that long; failing at once lets the person see why
     /// and try again.
     public static var alohaUploads: URLSessionConfiguration {
-        let configuration = URLSessionConfiguration.default
+        let configuration = URLSessionConfiguration.cookieless
         configuration.waitsForConnectivity = false
         configuration.timeoutIntervalForRequest = 120
         configuration.timeoutIntervalForResource = 60 * 60
         configuration.httpAdditionalHeaders = ["User-Agent": AlohaUserAgent.value]
         configuration.urlCache = nil
         return configuration
+    }
+}
+
+extension URLSession {
+    /// `URLSession.shared` without its cookies, for a one-off download that
+    /// needs no transport of its own.
+    public static let cookieless = URLSession(configuration: .cookieless)
+}
+
+/// The cookies builds before `URLSessionConfiguration.cookieless` left behind,
+/// each a signed-in Nextcloud session.
+///
+/// AVFoundation and `AsyncImage` still use the process's shared storage, so it
+/// is told to accept nothing as well as emptied.
+public enum StoredCookies {
+    static let forgottenKey = "aloha.cookiesForgotten"
+
+    /// Once per process, and the deletion once per installation.
+    public static func forget() { _ = once }
+
+    private static let once: Void = forget(in: .shared, defaults: .standard)
+
+    static func forget(in storage: HTTPCookieStorage, defaults: UserDefaults) {
+        storage.cookieAcceptPolicy = .never
+        guard !defaults.bool(forKey: forgottenKey) else { return }
+        storage.removeCookies(since: .distantPast)
+        defaults.set(true, forKey: forgottenKey)
     }
 }
 
