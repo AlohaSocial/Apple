@@ -398,24 +398,45 @@ public final class ComposerUploader {
     }
 
     public func updateDescription(_ description: String, for attachmentID: String) async {
-        guard let index = attachments.firstIndex(where: { $0.id == attachmentID }) else { return }
+        guard let index = place(of: attachmentID) else { return }
+        let id = attachments[index].id
+        // Kept here before the server answers: what was typed must not depend
+        // on it, and a filter's new copy, replacing this one meanwhile, takes
+        // the description it finds.
+        attachments[index].description = description
         // Already on a post: the edit's `media_attributes` carries it.
-        guard !attachedIDs.contains(attachmentID) else {
-            attachments[index].description = description
-            return
-        }
+        guard !attachedIDs.contains(id) else { return }
         do {
-            let updated = try await session.client.decode(
+            var updated = try await session.client.decode(
                 MediaAttachment.self,
-                from: Endpoint.media.updateDescription(attachmentID, description: description))
+                from: Endpoint.media.updateDescription(id, description: description))
+            // Looked up again: anything may have been added, removed or
+            // replaced while the server answered.
+            guard let index = attachments.firstIndex(where: { $0.id == id }) else { return }
+            // A newer description written meanwhile stands.
+            if attachments[index].description != description {
+                updated.description = attachments[index].description
+            }
             attachments[index] = updated
         } catch {
-            // Keep the local text even where the server refused it, so the
-            // person does not lose what they typed.
-            attachments[index].description = description
             await session.handle(error)
         }
     }
+
+    /// Where an attachment is now, by the id it had when somebody looked at
+    /// it: a filter gives a picture a new id, and what was meant for the old
+    /// one is meant for the picture. Nil once it was removed.
+    ///
+    /// Asked again after every wait on the network — an index found before
+    /// one points at whatever has moved there since, or past the end.
+    private func place(of attachmentID: String) -> Int? {
+        var id = attachmentID
+        while let next = replacedBy[id] { id = next }
+        return attachments.firstIndex { $0.id == id }
+    }
+
+    /// The upload that took an attachment's place, by the old id.
+    @ObservationIgnored private var replacedBy: [String: String] = [:]
 
     /// Whether this attachment went up as a spatial photo, both eyes intact.
     public func isSpatial(_ attachmentID: String) -> Bool {
@@ -458,9 +479,10 @@ public final class ComposerUploader {
     /// swept by the server's own media job.
     public func applyFilter(_ filter: PhotoFilter, to attachmentID: String) async {
         #if canImport(CoreImage) && canImport(ImageIO) && !os(watchOS)
-            guard attachments.contains(where: { $0.id == attachmentID }),
-                let original = originals[attachmentID]
-            else { return }
+            guard let index = place(of: attachmentID) else { return }
+            // Whatever the sheet opened on, the picture as it is now.
+            let attachmentID = attachments[index].id
+            guard let original = originals[attachmentID] else { return }
 
             // A render still under way for this picture is superseded: it is
             // cancelled, and what is on the server is still what it started
@@ -493,9 +515,7 @@ public final class ComposerUploader {
             guard filterRenders[attachmentID]?.task == render else { return }
             filterRenders[attachmentID] = nil
             // Removed meanwhile, or the composer closed: nothing to replace.
-            guard let index = attachments.firstIndex(where: { $0.id == attachmentID }) else {
-                return
-            }
+            guard place(of: attachmentID) != nil else { return }
             guard !Task.isCancelled else {
                 filters[attachmentID] = previous
                 return
@@ -503,38 +523,19 @@ public final class ComposerUploader {
 
             // "Original" needs no round trip when it is already what is up
             // there, and a redraw only happens for the rest.
-            guard let rendered else {
-                if filter == .none, previous != .none,
-                    let data = await Self.contents(of: original.url)
-                {
-                    await replace(at: index, with: data, original: original, id: attachmentID)
-                }
-                return
-            }
-
-            let name =
-                (original.filename as NSString).deletingPathExtension
-                + "." + rendered.fileExtension
-            let description = attachments[index].description
-
-            do {
-                var uploaded = try await upload(
-                    data: rendered.data, filename: name, mimeType: rendered.mimeType)
-                if let description, !description.isEmpty {
-                    _ = try? await session.client.send(
-                        Endpoint.media.updateDescription(uploaded.id, description: description))
-                    uploaded.description = description
-                }
-                carryOriginal(from: attachmentID, to: uploaded.id, filter: filter)
-                attachments[index] = uploaded
-            } catch {
-                filters[attachmentID] = previous
-                await session.handle(error)
-                errorMessage =
-                    (error as? APIError)?.errorDescription
-                    ?? String(
-                        localized: "That upload didn't finish.", bundle: .module,
-                        comment: "Upload failure")
+            if let rendered {
+                let name =
+                    (original.filename as NSString).deletingPathExtension
+                    + "." + rendered.fileExtension
+                await replace(
+                    attachmentID, with: rendered.data, filename: name,
+                    mimeType: rendered.mimeType, filter: filter, previous: previous)
+            } else if filter == .none, previous != .none,
+                let data = await Self.contents(of: original.url)
+            {
+                await replace(
+                    attachmentID, with: data, filename: original.filename,
+                    mimeType: original.mimeType, filter: .none, previous: previous)
             }
         #endif
     }
@@ -562,25 +563,45 @@ public final class ComposerUploader {
         try? Data(contentsOf: url, options: .alwaysMapped)
     }
 
-    /// Puts the unfiltered picture back, which is its own upload for the same
-    /// reason a filtered one is.
+    /// Uploads `data` and puts it in an attachment's place, with the
+    /// description that attachment has by then. Putting the unfiltered
+    /// picture back is its own upload for the same reason a filtered one is.
     private func replace(
-        at index: Int, with data: Data, original: Original, id attachmentID: String
+        _ attachmentID: String, with data: Data, filename: String, mimeType: String,
+        filter: PhotoFilter, previous: PhotoFilter
     ) async {
-        let description = attachments[index].description
+        /// The filter the picture is showing, under whichever id it has now;
+        /// nil once it was removed.
+        func shown() -> (id: String, filter: PhotoFilter)? {
+            place(of: attachmentID).map { index in
+                let id = attachments[index].id
+                return (id, filters[id] ?? .none)
+            }
+        }
         do {
-            var uploaded = try await upload(
-                data: data, filename: original.filename, mimeType: original.mimeType)
-            if let description, !description.isEmpty {
+            var uploaded = try await upload(data: data, filename: filename, mimeType: mimeType)
+            // Removed while it went up, or another filter chosen since, whose
+            // own upload follows or is already there.
+            guard let current = shown(), current.filter == filter,
+                let index = place(of: attachmentID)
+            else { return }
+            let description = attachments[index].description ?? ""
+            if !description.isEmpty { uploaded.description = description }
+            carryOriginal(from: current.id, to: uploaded.id, filter: filter)
+            if uploaded.id != current.id { replacedBy[current.id] = uploaded.id }
+            attachments[index] = uploaded
+            if !description.isEmpty {
                 _ = try? await session.client.send(
                     Endpoint.media.updateDescription(uploaded.id, description: description))
-                uploaded.description = description
             }
-            carryOriginal(from: attachmentID, to: uploaded.id, filter: .none)
-            attachments[index] = uploaded
         } catch {
+            if let current = shown(), current.filter == filter { filters[current.id] = previous }
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage =
+                (error as? APIError)?.errorDescription
+                ?? String(
+                    localized: "That upload didn't finish.", bundle: .module,
+                    comment: "Upload failure")
         }
     }
 
@@ -672,6 +693,7 @@ public final class ComposerUploader {
         discardOriginals()
         attachments = []
         filters = [:]
+        replacedBy = [:]
         spatialIDs = []
         progress.reset()
         errorMessage = nil
@@ -680,8 +702,13 @@ public final class ComposerUploader {
     /// `attachedToPost` for media already on a post (an edit, a redraft): the
     /// server refuses `PUT /api/v1/media/{id}` for those, so their
     /// descriptions change here and travel with the post instead.
+    ///
+    /// Added to what is here, not put in its place: a reopened draft's
+    /// uploads are looked up while the person may already be adding another,
+    /// and that one stays, after them.
     public func restore(_ attachments: [MediaAttachment], attachedToPost: Bool = false) {
-        self.attachments = attachments
+        let here = Set(self.attachments.map(\.id))
+        self.attachments.insert(contentsOf: attachments.filter { !here.contains($0.id) }, at: 0)
         if attachedToPost { attachedIDs.formUnion(attachments.map(\.id)) }
     }
 }

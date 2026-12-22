@@ -516,7 +516,7 @@ public final class ComposerModel {
     }
 
     public var canAddMedia: Bool {
-        attachments.count < limits.maxMediaAttachments && !hasPoll
+        attachmentIDs.count < limits.maxMediaAttachments && !hasPoll
     }
 
     public var hasVideoAttachment: Bool {
@@ -658,6 +658,9 @@ public final class ComposerModel {
 
         guard !pendingMediaIDs.isEmpty else { return }
         var restored: [MediaAttachment] = []
+        // Settled together at the end: until then every id is still one of
+        // `pendingMediaIDs`, and must not be listed twice.
+        var unresolved: [String] = []
         for id in pendingMediaIDs {
             do {
                 restored.append(
@@ -669,11 +672,12 @@ public final class ComposerModel {
                 // Not known to be gone — offline, say. Keep the id: the post
                 // will tell, and a draft that silently lost its pictures
                 // because the network blinked would be worse.
-                unresolvedMediaIDs.append(id)
+                unresolved.append(id)
             }
         }
-        let expired = pendingMediaIDs.count - restored.count - unresolvedMediaIDs.count
+        let expired = pendingMediaIDs.count - restored.count - unresolved.count
         pendingMediaIDs = []
+        unresolvedMediaIDs = unresolved
         uploader.restore(restored)
         if expired > 0 {
             errorMessage = String(
