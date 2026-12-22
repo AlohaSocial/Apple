@@ -422,6 +422,38 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             DEVELOPMENT_TEAM="" \
             >"$RUNNER_TEMP/ui-tours.log" 2>&1 || status=$?
+
+          # 5. A simulator that stops answering fails whichever test it was on,
+          #    a different one each time, and xcodebuild does not repeat that
+          #    test. The failed ones get one more run on a restarted
+          #    simulator. A real failure fails again, and more than three
+          #    failures are not repeated at all.
+          again=()
+          if [ "$status" -ne 0 ] && [ -d "$RUNNER_TEMP/ui-tours.xcresult" ]; then
+            while IFS= read -r test; do
+              again+=("$test")
+            done < <(python3 tools/failed-tours.py "$RUNNER_TEMP/ui-tours.xcresult")
+          fi
+          if [ "${#again[@]}" -gt 0 ]; then
+            echo "::warning title=UI tours repeated::${again[*]}"
+            xcrun simctl shutdown "$device" || true
+            xcrun simctl boot "$device" || true
+            # Can wait for ever on a simulator that is already up.
+            perl -e 'alarm 240; exec @ARGV' \
+              xcrun simctl bootstatus "$device" -b >/dev/null || true
+            status=0
+            xcodebuild test-without-building \
+              -project AlohaSocial.xcodeproj \
+              -scheme AlohaSocialUITests \
+              -destination "platform=iOS Simulator,name=$device" \
+              "${again[@]}" \
+              -resultBundlePath "$RUNNER_TEMP/ui-tours-again.xcresult" \
+              -collect-test-diagnostics never \
+              -test-timeouts-enabled YES \
+              -default-test-execution-time-allowance 300 \
+              -maximum-test-execution-time-allowance 600 \
+              >>"$RUNNER_TEMP/ui-tours.log" 2>&1 || status=$?
+          fi
           kill "$watchdog" 2>/dev/null || true
           exit $status
       # Also when the step above failed, timed out or was cancelled: a run
@@ -440,7 +472,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ui-tours-${{ matrix.shard }}
-          path: ${{ runner.temp }}/ui-tours.xcresult
+          path: ${{ runner.temp }}/ui-tours*.xcresult
           if-no-files-found: ignore
           retention-days: 7
 
