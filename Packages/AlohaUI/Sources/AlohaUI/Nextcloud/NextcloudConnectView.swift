@@ -30,6 +30,9 @@ public struct NextcloudConnectView: View {
     enum Phase {
         case idle
         case waiting(NextcloudLoginFlow.Start)
+        /// Approved in a browser signed in as somebody else; nothing is
+        /// stored until the person says that is what they want.
+        case confirming(NextcloudLoginFlow.Credentials)
         case connected(NextcloudLoginFlow.Credentials)
     }
 
@@ -43,6 +46,7 @@ public struct NextcloudConnectView: View {
                 switch phase {
                 case .idle: introduction
                 case .waiting(let start): waiting(start)
+                case .confirming(let credentials): confirming(credentials)
                 case .connected(let credentials): connected(credentials)
                 }
 
@@ -71,7 +75,11 @@ public struct NextcloudConnectView: View {
             }
             .task { phase = existingPhase }
             .interactiveDismissDisabled(isDisconnecting)
-            .onDisappear { cancelConnection(resetPhase: false) }
+            .onDisappear {
+                // Closing the sheet on the question answers it with no.
+                if case .confirming(let credentials) = phase { discard(credentials) }
+                cancelConnection(resetPhase: false)
+            }
         }
     }
 
@@ -161,6 +169,36 @@ public struct NextcloudConnectView: View {
         }
     }
 
+    private func confirming(_ credentials: NextcloudLoginFlow.Credentials) -> some View {
+        Section {
+            Text(
+                "You approved this as \(credentials.loginName), but this account is \(session.snapshot.qualifiedHandle).",
+                bundle: .module,
+                comment: "Nextcloud connect question; a Nextcloud login name, then a Social handle"
+            )
+            .font(.subheadline)
+
+            Button {
+                discard(credentials)
+                phase = .idle
+            } label: {
+                Text("Don't connect", bundle: .module, comment: "Nextcloud connect action")
+            }
+
+            Button {
+                Task { await keep(credentials) }
+            } label: {
+                Text(
+                    "Connect as \(credentials.loginName)", bundle: .module,
+                    comment: "Nextcloud connect action; a Nextcloud login name")
+            }
+        } footer: {
+            Text(
+                "Files and notifications would be those of \(credentials.loginName). To use another user, sign out of Nextcloud in your browser first.",
+                bundle: .module, comment: "Nextcloud connect question; a Nextcloud login name")
+        }
+    }
+
     private func connected(_ credentials: NextcloudLoginFlow.Credentials) -> some View {
         Group {
             Section {
@@ -239,14 +277,19 @@ public struct NextcloudConnectView: View {
             openURL(start.loginURL)
 
             let credentials = try await flow.awaitApproval(start)
-            guard !Task.isCancelled, connectionID == request else { return }
-            try environment.credentials.setNextcloudCredentials(credentials, for: session.id)
-            await session.setNextcloudConnection(credentials)
-            phase = .connected(credentials)
-
-            // Push is the whole point of connecting, so ask for it now rather
-            // than waiting for the next launch.
-            await environment.registerForNextcloudPush(session: session)
+            let isOwn = await flow.belongs(
+                credentials, toAccount: session.snapshot.serverAccountID,
+                username: session.snapshot.asAccount.username,
+                apiBase: session.capabilities.apiBase)
+            guard !Task.isCancelled, connectionID == request else {
+                discard(credentials)
+                return
+            }
+            if isOwn {
+                await keep(credentials)
+            } else {
+                phase = .confirming(credentials)
+            }
         } catch NextcloudLoginFlow.FlowError.unsupported {
             guard !Task.isCancelled, connectionID == request else { return }
             // A plain Mastodon server, which is a normal answer.
@@ -268,6 +311,32 @@ public struct NextcloudConnectView: View {
                 bundle: .module, comment: "Nextcloud connect failure")
             phase = .idle
         }
+    }
+
+    private func keep(_ credentials: NextcloudLoginFlow.Credentials) async {
+        do {
+            try environment.credentials.setNextcloudCredentials(credentials, for: session.id)
+        } catch {
+            discard(credentials)
+            errorMessage = String(
+                localized: "Couldn't connect to your Nextcloud.",
+                bundle: .module, comment: "Nextcloud connect failure")
+            phase = .idle
+            return
+        }
+        phase = .connected(credentials)
+        await session.setNextcloudConnection(credentials)
+
+        // Push is the whole point of connecting, so ask for it now rather
+        // than waiting for the next launch.
+        await environment.registerForNextcloudPush(session: session)
+    }
+
+    /// Takes back an app password that will not be used. In a task of its
+    /// own, because the one it came from may be cancelled.
+    private func discard(_ credentials: NextcloudLoginFlow.Credentials) {
+        let flow = NextcloudLoginFlow(transport: environment.transport)
+        Task { await flow.revoke(credentials) }
     }
 
     private func disconnect(_ credentials: NextcloudLoginFlow.Credentials) async {

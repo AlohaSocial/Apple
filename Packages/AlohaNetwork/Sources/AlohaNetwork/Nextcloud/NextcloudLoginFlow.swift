@@ -193,6 +193,44 @@ public struct NextcloudLoginFlow: Sendable {
         return id
     }
 
+    /// Whether the person who approved the connection is the one signed in to
+    /// Social. The browser may have been signed in as somebody else, and then
+    /// the files and the push would be theirs.
+    ///
+    /// Social answers the app password with that user's own account, which
+    /// settles it: a Social username need not be the Nextcloud one. Where it
+    /// does not answer, the names are all there is to compare.
+    public func belongs(
+        _ credentials: Credentials, toAccount accountID: String, username: String, apiBase: URL
+    ) async -> Bool {
+        // Never from the cache, which is shared by the accounts of a server.
+        var request = URLRequest(
+            url: apiBase.appending(path: "api/v1/accounts/verify_credentials"),
+            cachePolicy: .reloadIgnoringLocalCacheData)
+        request.setValue(credentials.basicAuthorization, forHTTPHeaderField: "Authorization")
+        request.setValue("true", forHTTPHeaderField: "OCS-APIRequest")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(AlohaUserAgent.value, forHTTPHeaderField: "User-Agent")
+
+        struct Payload: Decodable { let id: String }
+        if let (data, response) = try? await transport.send(request) {
+            if response.statusCode == 200,
+                let account = try? JSONDecoder().decode(Payload.self, from: data)
+            {
+                return account.id == accountID
+            }
+            // Somebody with no Social account here is not this account.
+            if APIError.from(status: response.statusCode, data: data, headers: [:])?
+                .isAccountNotSetUp == true
+            {
+                return false
+            }
+        }
+        return [credentials.filesUserID, credentials.loginName].contains {
+            $0.caseInsensitiveCompare(username) == .orderedSame
+        }
+    }
+
     /// Revokes the app password. Signing out of Aloha should not leave a live
     /// credential on the Nextcloud.
     public func revoke(_ credentials: Credentials) async {

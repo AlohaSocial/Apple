@@ -290,6 +290,46 @@ struct NextcloudUserIDTests {
     }
 }
 
+/// The browser that approves the connection may be signed in as somebody else.
+@Suite("Who approved the Nextcloud connection")
+struct NextcloudConnectionOwnerTests {
+    private let base = URL(string: "https://cloud.example.test/index.php/apps/social/")!
+
+    private func belongs(
+        _ loginName: String, status: Int, body: String
+    ) async -> (Bool, [URLRequest]) {
+        let transport = ScriptedDAVTransport { _ in (status, [:], Data(body.utf8)) }
+        let credentials = NextcloudLoginFlow.Credentials(
+            server: URL(string: "https://cloud.example.test/")!, loginName: loginName,
+            appPassword: "secret")
+        let answer = await NextcloudLoginFlow(transport: transport).belongs(
+            credentials, toAccount: "7", username: "alice", apiBase: base)
+        return (answer, await transport.requests)
+    }
+
+    @Test("Social's own answer decides, whatever the names are")
+    func accountDecides() async throws {
+        let (same, requests) = await belongs("a.jones", status: 200, body: #"{"id":"7"}"#)
+        #expect(same)
+        let request = try #require(requests.first)
+        #expect(request.url?.path().hasSuffix("api/v1/accounts/verify_credentials") == true)
+        #expect(request.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Basic ") == true)
+        #expect(await !belongs("alice", status: 200, body: #"{"id":"8"}"#).0)
+    }
+
+    @Test("A user without a Social account is somebody else")
+    func noSocialAccount() async {
+        let body = #"{"error":"Not set up","code":"account-not-set-up"}"#
+        #expect(await !belongs("alice", status: 403, body: body).0)
+    }
+
+    @Test("Without an answer the names are compared")
+    func namesAreTheFallback() async {
+        #expect(await belongs("Alice", status: 401, body: "{}").0)
+        #expect(await !belongs("bob", status: 401, body: "{}").0)
+    }
+}
+
 /// Answers the login-flow poll with an app password, and the OCS user
 /// endpoint with `id` — or with `status` alone when there is no id.
 private actor OCSUserTransport: HTTPTransport {
