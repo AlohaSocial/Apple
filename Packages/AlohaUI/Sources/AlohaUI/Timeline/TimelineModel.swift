@@ -290,8 +290,10 @@ public final class TimelineModel {
         markerMovedThisVisit = true
         lastMarkerSave = Date()
         do {
-            _ = try await session.supportStore.advanceMarker(
-                accountID: session.id, timeline: "home", to: top)
+            _ = try await BackgroundWork.finishingInBackground("marker") {
+                try await session.supportStore.advanceMarker(
+                    accountID: session.id, timeline: "home", to: top)
+            }
         } catch {
             logger.debug(
                 "could not advance local home marker: \(String(describing: error), privacy: .public)"
@@ -697,9 +699,11 @@ public final class TimelineModel {
             guard status.mediaAttachments.contains(where: { $0.isVideo }) else { return }
         case .news, .audio: return
         }
-        try? await session.timelineStore.write(
-            page: [status], accountID: session.id, timelineKey: storageKey,
-            direction: .newer, pageWasFull: false)
+        await BackgroundWork.finishingInBackground("timeline") {
+            try? await session.timelineStore.write(
+                page: [status], accountID: session.id, timelineKey: storageKey,
+                direction: .newer, pageWasFull: false)
+        }
         commit([.status(status)] + rows)
         if !pendingRows.isEmpty { pendingRows.insert(.status(status), at: 0) }
     }
@@ -743,13 +747,18 @@ public final class TimelineModel {
     /// for the next launch. A cache that cannot be written is no reason to
     /// keep the page from the reader: the rows on screen are merged in
     /// memory either way.
+    ///
+    /// Held to its end: the page often lands just as the app is left.
     private func persist(
         _ harvest: Harvest, direction: TimelineMerge.Direction, preserving: Set<String> = []
     ) async {
         do {
-            try await session.timelineStore.write(
-                page: harvest.statuses, accountID: session.id, timelineKey: storageKey,
-                direction: direction, pageWasFull: harvest.pageWasFull, preserving: preserving)
+            try await BackgroundWork.finishingInBackground("timeline") {
+                try await session.timelineStore.write(
+                    page: harvest.statuses, accountID: session.id, timelineKey: storageKey,
+                    direction: direction, pageWasFull: harvest.pageWasFull,
+                    preserving: preserving)
+            }
         } catch {
             logger.error("cache write failed: \(String(describing: error), privacy: .public)")
         }

@@ -658,8 +658,10 @@ public final class SyncEngine {
             // Each await is a moment the account may have been removed in;
             // what comes back after that is neither stored nor raised.
             guard isLive(session.id) else { return false }
-            let arrived = try await session.supportStore.storeNotifications(
-                arrivals, accountID: session.id)
+            let arrived = try await BackgroundWork.finishingInBackground("notifications") {
+                try await session.supportStore.storeNotifications(
+                    arrivals, accountID: session.id)
+            }
             hasArrivals = !arrived.isEmpty
             chimeForDirectMessage(in: arrived, session: session)
             // What quiet hours or a Focus held back on an earlier poll is

@@ -112,6 +112,32 @@ struct TimelinePrefetchTests {
         #expect(model.rows.compactMap(\.status).count == total)
     }
 
+    @Test("A page is written to the shared store with the process held")
+    func writesHoldTheProcess() async throws {
+        let (model, _) = try await makeModel(statusCount: Endpoint.homeTimelineLimit + 5)
+        let holds = Holds()
+        let hold: @MainActor @Sendable (String) -> (@MainActor () -> Void) = { holds.begin($0) }
+        await BackgroundWork.$holdProcess.withValue(hold) {
+            await model.appear()
+            #expect(holds.begun == ["timeline"])
+            await model.loadOlder()
+            #expect(holds.begun == ["timeline", "timeline"])
+        }
+        #expect(holds.open == 0)
+    }
+
+    @MainActor
+    private final class Holds {
+        private(set) var begun: [String] = []
+        private(set) var open = 0
+
+        func begin(_ name: String) -> (@MainActor () -> Void) {
+            begun.append(name)
+            open += 1
+            return { self.open -= 1 }
+        }
+    }
+
     private func timelineRequests(_ server: TimelineRecordingTransport) async -> Int {
         await server.loggedPaths.filter {
             $0.trimmingCharacters(in: CharacterSet(charactersIn: "/")) == "api/v1/timelines/home"
