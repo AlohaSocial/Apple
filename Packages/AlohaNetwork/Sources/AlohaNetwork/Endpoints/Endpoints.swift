@@ -719,7 +719,7 @@ extension Endpoint {
             [
                 URLQueryItem(
                     name: "expires_in",
-                    value: expiresIn.map { String(Int($0.rounded())) } ?? "")
+                    value: expiresIn.map { String(Int(fromServer: $0.rounded())) } ?? "")
             ]
         }
 
@@ -825,8 +825,8 @@ extension Endpoint {
             Endpoint(
                 method: .post, path: "api/v1/statuses/\(statusID)/watched",
                 body: .form([
-                    URLQueryItem(name: "position", value: String(Int(position))),
-                    URLQueryItem(name: "duration", value: String(Int(duration))),
+                    URLQueryItem(name: "position", value: String(Int(fromServer: position))),
+                    URLQueryItem(name: "duration", value: String(Int(fromServer: duration))),
                 ]))
         }
         public static func forgetWatched(_ statusID: String) -> Endpoint {

@@ -911,7 +911,7 @@ public struct PhotoPostCard: View {
     }
 
     private var caption: String {
-        StatusHTMLParser().plainText(displayed.content)
+        RichTextCache.shared.immediatePlainText(for: displayed)
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
@@ -936,7 +936,9 @@ public struct StoryPlayer: View {
 
     @State private var stories: [Story]
     @State private var index: Int
-    @State private var elapsed: Double = 0
+    @State private var clock = StoryClock()
+    /// The story whose view has been recorded, and so whose time runs.
+    @State private var runningStoryID: String?
     @State private var isHolding = false
     @State private var reply = ""
     @State private var isSending = false
@@ -1032,7 +1034,9 @@ public struct StoryPlayer: View {
                 if value.translation.height > 100 { dismiss() }
             }
         )
-        .task(id: index) { await play() }
+        // By story, not by place: with one deleted, the next has its index.
+        .task(id: current?.id) { await begin() }
+        .task(id: Countdown(storyID: runningStoryID, isPaused: isPaused)) { await countDown() }
         .sheet(item: $listSheet) { sheet in
             switch sheet {
             case .viewers(let story): StoryViewersSheet(story: story, session: session)
@@ -1076,27 +1080,14 @@ public struct StoryPlayer: View {
     private var progressBars: some View {
         HStack(spacing: 3) {
             ForEach(stories.indices, id: \.self) { position in
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(.white.opacity(0.3))
-                        Capsule()
-                            .fill(.white)
-                            .frame(width: proxy.size.width * fraction(for: position))
-                    }
-                }
-                .frame(height: 2.5)
+                StoryProgressBar(
+                    clock: position == index ? clock : nil, duration: current?.duration ?? 0,
+                    isWatched: position < index)
             }
         }
         .padding(.horizontal, AlohaMetrics.space3)
         .padding(.top, AlohaMetrics.space2)
         .accessibilityHidden(true)
-    }
-
-    private func fraction(for position: Int) -> Double {
-        guard let current else { return 0 }
-        if position < index { return 1 }
-        if position > index { return 0 }
-        return min(1, elapsed / max(0.1, current.duration))
     }
 
     private func header(_ story: Story) -> some View {
@@ -1321,7 +1312,6 @@ public struct StoryPlayer: View {
                 dismiss()
             } else {
                 index = min(index, stories.count - 1)
-                elapsed = 0
             }
         } catch {
             await session.handle(error)
@@ -1340,9 +1330,17 @@ public struct StoryPlayer: View {
         withAnimation(.easeOut(duration: 0.25)) { notice = nil }
     }
 
-    private func play() async {
+    /// What the countdown runs for; a hold ends it, letting go starts it
+    /// again from where it stood.
+    private struct Countdown: Equatable {
+        let storyID: String?
+        let isPaused: Bool
+    }
+
+    private func begin() async {
+        runningStoryID = nil
+        clock.reset()
         guard let current else { return }
-        elapsed = 0
 
         // Idempotent, so a repeat is a no-op rather than a second view — and
         // never for your own, which would count you as your own audience.
@@ -1350,11 +1348,15 @@ public struct StoryPlayer: View {
             _ = try? await session.client.send(Endpoint.stories.markSeen(current.id))
         }
 
-        while elapsed < current.duration, !Task.isCancelled {
-            try? await Task.sleep(for: .milliseconds(50))
-            if !isPaused { elapsed += 0.05 }
-        }
         guard !Task.isCancelled else { return }
+        runningStoryID = current.id
+    }
+
+    private func countDown() async {
+        guard let current, current.id == runningStoryID, !isPaused else { return }
+        guard await clock.run(for: current.duration), self.current?.id == current.id else {
+            return
+        }
         advance(forward: true)
     }
 
@@ -1364,6 +1366,28 @@ public struct StoryPlayer: View {
         } else {
             if index > 0 { index -= 1 }
         }
+    }
+}
+
+/// One story's bar: full once watched, empty until reached, and between the
+/// two following the clock, which only this view reads.
+private struct StoryProgressBar: View {
+    let clock: StoryClock?
+    let duration: Double
+    let isWatched: Bool
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.3))
+                Capsule()
+                    .fill(.white)
+                    .frame(
+                        width: proxy.size.width
+                            * (clock?.fraction(of: duration) ?? (isWatched ? 1 : 0)))
+            }
+        }
+        .frame(height: 2.5)
     }
 }
 
@@ -1393,12 +1417,11 @@ struct StoryVideoSurface: View {
             }
         }
         .task(id: url) {
-            player = nil
-            isReady = false
-            watcher?.cancel()
-            watcher = nil
+            release()
             let headers = await session.client.mediaRequestHeaders(for: url)
-            switch await PlaybackReadiness.open(url: url, headers: headers) {
+            switch await PlaybackReadiness.openWhileWanted(url: url, headers: headers) {
+            case nil:
+                return
             case .playable(let newPlayer, let item, let ready):
                 newPlayer.isMuted = isMuted
                 player = newPlayer
@@ -1418,13 +1441,18 @@ struct StoryVideoSurface: View {
             if paused { player?.pause() } else { player?.play() }
         }
         .onChange(of: isMuted) { _, muted in player?.isMuted = muted }
-        .onDisappear {
-            watcher?.cancel()
-            watcher = nil
-            player?.pause()
-            player = nil
-            isReady = false
-        }
+        .onDisappear { release() }
+    }
+
+    private func release() {
+        watcher?.cancel()
+        watcher = nil
+        player?.pause()
+        // Without its item the player stops downloading at once, rather than
+        // whenever the last reference to it goes.
+        player?.replaceCurrentItem(with: nil)
+        player = nil
+        isReady = false
     }
 }
 

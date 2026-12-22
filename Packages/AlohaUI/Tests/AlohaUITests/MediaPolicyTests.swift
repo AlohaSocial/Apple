@@ -3,6 +3,7 @@ import AVFoundation
 import AlohaMedia
 import AlohaModels
 import Foundation
+import Synchronization
 import Testing
 
 @testable import AlohaUI
@@ -114,4 +115,76 @@ struct MediaNetworkPathTests {
         #expect(policy.isConstrainedNetwork == path.isConstrained)
         #expect(policy.isExpensiveNetwork == path.isExpensive)
     }
+}
+
+@Suite("Originals nobody asked for")
+@MainActor
+struct UnaskedOriginalTests {
+    private let costly = [
+        PlaybackPolicy(isExpensiveNetwork: true), PlaybackPolicy(isConstrainedNetwork: true),
+    ]
+
+    private func makeLoader() -> (ImageLoader, URL) {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "UnaskedOriginalTests-\(UUID().uuidString)")
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RefusingImageProtocol.self]
+        let loader = ImageLoader(
+            session: URLSession(configuration: configuration), diskDirectory: directory)
+        return (loader, directory)
+    }
+
+    @Test("Live Text reads the preview on a costly network, the original elsewhere")
+    func liveTextSource() async throws {
+        let (loader, directory) = makeLoader()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let original = try #require(URL(string: "https://images.test/full.png"))
+        let preview = try #require(URL(string: "https://images.test/small.png"))
+
+        for policy in costly {
+            #expect(
+                await LiveTextSource.url(
+                    original: original, preview: preview, policy: policy, loader: loader)
+                    == preview)
+        }
+        #expect(
+            await LiveTextSource.url(
+                original: original, preview: preview, policy: PlaybackPolicy(), loader: loader)
+                == original)
+    }
+
+    @Test("A HEIC is not downloaded over a costly network to look for a second eye")
+    func spatialCheck() async throws {
+        let (loader, directory) = makeLoader()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = try #require(URL(string: "https://images.test/\(UUID().uuidString).heic"))
+        let json = #"{"id": "1", "type": "image", "url": "\#(url.absoluteString)"}"#
+        let attachment = try AlohaJSON.decoder.decode(MediaAttachment.self, from: Data(json.utf8))
+
+        for policy in costly {
+            _ = await SpatialOriginal.previewFile(for: attachment, policy: policy, loader: loader)
+        }
+        #expect(!RefusingImageProtocol.wasAsked(for: url))
+
+        _ = await SpatialOriginal.previewFile(
+            for: attachment, policy: PlaybackPolicy(), loader: loader)
+        #expect(RefusingImageProtocol.wasAsked(for: url))
+    }
+}
+
+/// Notes what was asked for, and has none of it.
+nonisolated private final class RefusingImageProtocol: URLProtocol {
+    private static let asked = Mutex<Set<URL>>([])
+
+    static func wasAsked(for url: URL) -> Bool { asked.withLock { $0.contains(url) } }
+
+    override static func canInit(with request: URLRequest) -> Bool { true }
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        if let url = request.url { _ = Self.asked.withLock { $0.insert(url) } }
+        client?.urlProtocol(self, didFailWithError: URLError(.cannotFindHost))
+    }
+
+    override func stopLoading() {}
 }

@@ -16,13 +16,15 @@ import SwiftUI
     /// and leaving a page cancels its analysis. It reads the original at
     /// `url` at the size the screen can show, rather than the server's
     /// preview, which is often too small for text in a screenshot to be
-    /// legible to the recogniser.
+    /// legible to the recogniser. On a data plan and under Low Data Mode it
+    /// makes do with that preview, unless the original is here already.
     ///
     /// Sized to the picture itself, not the page, so the system's Live Text
     /// button sits on the picture's corner and a tap on the black around it
     /// still belongs to the viewer.
     struct LiveTextOverlay: View {
         let url: URL?
+        let previewURL: URL?
         /// Whether this page is the one on screen. Nothing happens otherwise.
         let isActive: Bool
         /// The viewer's controls are away; the Live Text button goes with them.
@@ -65,10 +67,11 @@ import SwiftUI
             else { return }
             // The screen's own pixels, capped where a larger decode would
             // cost memory and buy the recogniser nothing.
+            let source = await LiveTextSource.url(original: url, preview: previewURL)
             let longest = min(max(pageSize.width, pageSize.height) * displayScale, 4096)
             guard
                 let image = await ImageLoader.shared.image(
-                    for: url, targetSize: CGSize(width: longest, height: longest), scale: 1),
+                    for: source, targetSize: CGSize(width: longest, height: longest), scale: 1),
                 !Task.isCancelled
             else { return }
             let configuration = ImageAnalyzer.Configuration([
@@ -192,14 +195,27 @@ import SwiftUI
     #endif
 #endif
 
+/// Which of a picture's two files Live Text reads.
+enum LiveTextSource {
+    static func url(
+        original: URL, preview: URL?, policy: PlaybackPolicy = MediaNetworkPath.shared.policy(),
+        loader: ImageLoader = .shared
+    ) async -> URL {
+        guard let preview, !policy.allowsUnaskedOriginals else { return original }
+        return await loader.cachedOriginal(for: original) == nil ? preview : original
+    }
+}
+
 extension View {
     /// Live Text and Visual Look Up over a picture in the media viewer, where
     /// VisionKit has them (iPhone, iPad and the Mac); nothing elsewhere.
     @ViewBuilder
-    func liveText(url: URL?, isActive: Bool, isChromeHidden: Bool) -> some View {
+    func liveText(url: URL?, previewURL: URL?, isActive: Bool, isChromeHidden: Bool) -> some View {
         #if canImport(VisionKit) && (os(iOS) || os(macOS))
             overlay {
-                LiveTextOverlay(url: url, isActive: isActive, isChromeHidden: isChromeHidden)
+                LiveTextOverlay(
+                    url: url, previewURL: previewURL, isActive: isActive,
+                    isChromeHidden: isChromeHidden)
             }
         #else
             self

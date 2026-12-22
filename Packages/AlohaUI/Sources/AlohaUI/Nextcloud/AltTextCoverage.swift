@@ -42,7 +42,8 @@ nonisolated struct AltTextCoverage: Hashable, Sendable {
             let described = media["described"], pictures.isFinite, described.isFinite
         else { return nil }
         self.init(
-            pictures: max(0, Int(pictures)), described: max(0, Int(described)), source: .server)
+            pictures: max(0, Int(fromServer: pictures)),
+            described: max(0, Int(fromServer: described)), source: .server)
     }
 
     /// Counted from the account's own posts. Boosts are somebody else's

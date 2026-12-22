@@ -14,7 +14,7 @@ import SwiftUI
 /// every open list drops those rows itself.
 enum StatusRemovals {
     /// For a model: removals heard on the main actor, for as long as the
-    /// returned object lives. Store writes post from the store's own thread.
+    /// returned object lives. The store announces them on the main queue.
     nonisolated static func observe(
         _ receive: @escaping @MainActor @Sendable (TimelineStatusRemoval) -> Void
     ) -> NotificationSubscription {

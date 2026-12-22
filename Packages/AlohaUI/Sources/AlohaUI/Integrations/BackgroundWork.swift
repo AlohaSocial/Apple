@@ -76,23 +76,39 @@ public enum BackgroundWork {
     }
 
     /// Runs `work` holding the time iOS grants an app that leaves the front,
-    /// so a sweep under way when the person switches away finishes instead
-    /// of being suspended halfway through a write to the shared store. The
-    /// pass is budgeted to end well within that time; past it, the grant is
-    /// handed back as the system asks.
+    /// so a write to the shared store under way when the person switches away
+    /// finishes instead of being suspended halfway: an app suspended while it
+    /// holds a lock on a file in the app group is killed for it (0xdead10cc).
+    /// A sweep is budgeted to end well within that time and a page is written
+    /// in an instant; past it, the grant is handed back as the system asks.
     @MainActor
-    static func finishingInBackground(
-        _ name: String, _ work: @MainActor () async -> Void
-    ) async {
+    static func finishingInBackground<Value>(
+        _ name: String, _ work: @MainActor () async throws -> Value
+    ) async rethrows -> Value {
+        let release = holdProcess(name)
+        defer { release() }
+        return try await work()
+    }
+
+    /// Asks the system to let the process run, and returns what gives that
+    /// back. A test puts its own here.
+    @TaskLocal static var holdProcess:
+        @MainActor @Sendable (_ name: String) -> (@MainActor () -> Void) = {
+            systemHold($0)
+        }
+
+    @MainActor
+    private static func systemHold(_ name: String) -> (@MainActor () -> Void) {
         #if os(iOS) || os(visionOS)
+            // An extension has no application to ask.
+            guard Bundle.main.bundleURL.pathExtension == "app" else { return {} }
             let grant = BackgroundGrant()
             grant.identifier = UIApplication.shared.beginBackgroundTask(withName: name) {
                 grant.end()
             }
-            await work()
-            grant.end()
+            return { grant.end() }
         #else
-            await work()
+            return {}
         #endif
     }
 
@@ -133,6 +149,8 @@ public enum BackgroundWork {
 
             let work = Task {
                 _ = await environment.performBackgroundRefresh()
+                // The one reload of the whole run, now that everything the
+                // widgets read is written.
                 WidgetReloader.reloadAll()
                 task.setTaskCompleted(success: true)
             }

@@ -69,16 +69,17 @@ public struct MediaAttachment: Codable, Sendable, Hashable, Identifiable {
             /// number (`AttachmentMetaDim::getFloat`); Mastodon sends `"30/1"`.
             public init(from decoder: any Decoder) throws {
                 let c = try decoder.container(keyedBy: CodingKeys.self)
-                width = Self.number(c, .width).map { Int($0) }
-                height = Self.number(c, .height).map { Int($0) }
+                width = Self.number(c, .width).map { Int(fromServer: $0) }
+                height = Self.number(c, .height).map { Int(fromServer: $0) }
                 size = try? c.decodeIfPresent(String.self, forKey: .size)
                 aspect = Self.number(c, .aspect)
                 duration = Self.number(c, .duration)
-                bitrate = Self.number(c, .bitrate).map { Int($0) }
+                bitrate = Self.number(c, .bitrate).map { Int(fromServer: $0) }
                 if let text = try? c.decodeIfPresent(String.self, forKey: .frameRate) {
                     frameRate = text
                 } else if let value = try? c.decodeIfPresent(Double.self, forKey: .frameRate) {
-                    frameRate = value.rounded() == value ? String(Int(value)) : String(value)
+                    frameRate =
+                        value.rounded() == value ? String(Int(fromServer: value)) : String(value)
                 } else {
                     frameRate = nil
                 }

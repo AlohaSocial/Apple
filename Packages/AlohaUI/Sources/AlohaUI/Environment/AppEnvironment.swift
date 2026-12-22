@@ -746,10 +746,9 @@ public final class AppEnvironment {
         MaintenanceSchedule.recordRun(at: Date())
     }
 
-    /// Off the main thread on purpose, with a timeline store of its own. The
-    /// shared one was made on the main actor, and SwiftData runs its calls on
-    /// the main thread whoever makes them: a whole pass there held the
-    /// interface. One made and used here runs on this task's thread.
+    /// Off the main actor on purpose, with a timeline store of its own: a
+    /// whole pass takes a while, and on the shared one every timeline opened
+    /// meanwhile would wait behind it.
     ///
     /// It is a second context on the same file, as the widgets' and the
     /// share extension's are. SQLite takes the two contexts' writes one at a
@@ -884,7 +883,7 @@ public final class AppEnvironment {
     ///
     /// Kept short on purpose: iOS grants fewer wakes to an app whose
     /// refreshes run long, and every wake it withholds is an alert that
-    /// comes late (docs/08 §4).
+    /// comes late (docs/08 §4). The caller reloads the widgets once it returns.
     public func performBackgroundRefresh() async -> Int {
         await loadIfNeeded()
         sync.attach(to: self)
@@ -896,7 +895,7 @@ public final class AppEnvironment {
         await sendQueue.drainAll()
         // Direct messages, photos and the countdowns' scheduled posts and
         // poll, briefly: a snapshot that is still fresh is not fetched again.
-        await WidgetSnapshotWriter.refreshAll(self, budget: .seconds(4))
+        await WidgetSnapshotWriter.refreshAll(self, budget: .seconds(4), reloadsWidgets: false)
         // A countdown whose poll closed or post went out ends (docs/09 §9).
         await EventLiveActivities.endFinished()
         // Drafts are not synced here: they wait happily for the next launch.

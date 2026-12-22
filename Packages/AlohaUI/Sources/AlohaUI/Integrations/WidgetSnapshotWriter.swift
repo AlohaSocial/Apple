@@ -39,14 +39,21 @@ public enum WidgetSnapshotWriter {
     /// Refreshes the active account and every account a widget showed lately,
     /// within a time budget: a background refresh has only so long, and a
     /// widget is worth less than the sync that ran before it.
-    public static func refreshAll(_ environment: AppEnvironment, budget: Duration) async {
+    ///
+    /// - Parameter reloadsWidgets: off where the caller reloads all of them
+    ///   afterwards.
+    public static func refreshAll(
+        _ environment: AppEnvironment, budget: Duration, reloadsWidgets: Bool = true
+    ) async {
         let wanted = WidgetWants.accounts()
         let activeID = environment.activeSession?.id
         let sessions = environment.sessions.filter { $0.id == activeID || wanted.contains($0.id) }
         guard !sessions.isEmpty else { return }
         let work = Task { @MainActor in
             for session in sessions {
-                await refresh(session, publishesBadge: session.id == activeID)
+                await refresh(
+                    session, publishesBadge: session.id == activeID,
+                    reloadsWidgets: reloadsWidgets)
             }
         }
         let timer = Task {
@@ -61,7 +68,7 @@ public enum WidgetSnapshotWriter {
     /// the widgets ask for.
     public static func refresh(
         _ session: AccountSession, publishesBadge: Bool = false, force: Bool = false,
-        store: WidgetSnapshotStore? = .shared, now: Date = Date()
+        reloadsWidgets: Bool = true, store: WidgetSnapshotStore? = .shared, now: Date = Date()
     ) async {
         guard let store, !session.needsReauthentication else { return }
         let previous = store.read(accountID: session.id)
@@ -95,6 +102,7 @@ public enum WidgetSnapshotWriter {
                     WatchBridge.shared.sendConversationsChanged()
                 #endif
             }
+            guard reloadsWidgets else { return }
             for kind in WidgetSnapshotStore.widgetKinds { WidgetReloader.reload(kind: kind) }
         } catch {
             logger.error(

@@ -204,6 +204,9 @@ public struct TimelineView: View {
                 // post, which is what a storefront expects.
                 .onChange(of: model.rows.isEmpty) { _, _ in restorePosition(proxy) }
                 .onChange(of: model.visitMarkerID) { _, _ in restorePosition(proxy) }
+                // The cache comes in two steps, and a marker that arrived
+                // between them may name a post in the second.
+                .onChange(of: model.isReadingCache) { _, _ in restorePosition(proxy) }
                 .onAppear { resumeReading(proxy) }
                 // Whether new posts may go straight in: only at the very top.
                 .onScrollGeometryChange(for: Bool.self) { geometry in

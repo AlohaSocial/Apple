@@ -5,8 +5,16 @@ import Foundation
 import SwiftData
 
 /// Drafts, markers, watch positions, filters and notifications.
-@ModelActor
-public actor SupportStore {
+public actor SupportStore: ModelActor {
+    public nonisolated let modelExecutor: any ModelExecutor
+    public nonisolated let modelContainer: ModelContainer
+
+    /// Any thread may make one; its calls never run on the caller's
+    /// (`StoreExecutor`).
+    public init(modelContainer: ModelContainer) {
+        self.modelContainer = modelContainer
+        modelExecutor = StoreExecutor(modelContainer)
+    }
 
     // MARK: - Markers
 

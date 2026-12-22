@@ -37,6 +37,89 @@ struct TimelinePagingTests {
         #expect(cached.count == CachePolicy.homeTimelineLimit)
     }
 
+    // MARK: - Opening from the cache
+
+    /// A second model over the store the first one filled, as the next launch
+    /// opens it: `count` posts cached, and the server left alone.
+    private func makeRelaunched(
+        count: Int, marker: String? = nil
+    ) async throws -> (TimelineModel, MockAPIServer, AccountSession) {
+        let (first, server, session) = try await makeModel(statusCount: count + 60)
+        await first.appear()
+        while first.rows.compactMap(\.status).count < count { await first.loadOlder() }
+        if let marker {
+            _ = try await session.supportStore.advanceMarker(
+                accountID: session.id, timeline: "home", to: marker)
+        }
+        return (TimelineModel(key: first.key, session: session), server, session)
+    }
+
+    @Test("The top of the cache is on screen before the rest is read")
+    func cacheComesInTwoSteps() async throws {
+        let (model, _, _) = try await makeRelaunched(count: 120)
+        let load = Task { await model.loadFromCache() }
+        while model.rows.isEmpty { await Task.yield() }
+
+        #expect(rowIDs(model) == newestFirst(961...1000))
+        #expect(model.isReadingCache)
+
+        await load.value
+        #expect(rowIDs(model) == newestFirst(881...1000))
+        #expect(!model.isReadingCache)
+    }
+
+    /// Showing the top first would leave the view nothing to scroll to, and
+    /// the reader at the newest post.
+    @Test("Left off further down, the whole cache is there with the first rows")
+    func cacheWaitsForTheMarker() async throws {
+        let (model, _, _) = try await makeRelaunched(count: 120, marker: "900")
+        let load = Task { await model.loadFromCache() }
+        while model.rows.isEmpty { await Task.yield() }
+
+        #expect(model.index.status(id: "900") != nil)
+        #expect(rowIDs(model) == newestFirst(881...1000))
+        await load.value
+    }
+
+    @Test("Left off near the top, the first rows hold the post to return to")
+    func cacheHeadWithMarker() async throws {
+        let (model, _, _) = try await makeRelaunched(count: 120, marker: "980")
+        let load = Task { await model.loadFromCache() }
+        while model.rows.isEmpty { await Task.yield() }
+
+        #expect(rowIDs(model).count == TimelineModel.firstCachedRows)
+        #expect(model.index.status(id: "980") != nil)
+        await load.value
+        #expect(rowIDs(model) == newestFirst(881...1000))
+    }
+
+    @Test("An older page asked for while the cache is read lands under all of it")
+    func olderPageWaitsForTheCache() async throws {
+        let (model, _, _) = try await makeRelaunched(count: 120)
+        let load = Task { await model.loadFromCache() }
+        while model.rows.isEmpty { await Task.yield() }
+
+        await model.loadOlder()
+        await load.value
+
+        #expect(rowIDs(model) == newestFirst(841...1000))
+    }
+
+    @Test("Cached rows go under what is on screen and never replace it")
+    func cachedRowsAppend() async throws {
+        let (model, _, _) = try await makeModel(statusCount: 4)
+        await model.appear()
+        let rows = model.rows.filter { $0.status != nil }
+        var liked = try #require(rows[1].status)
+        liked.favourited = true
+        let shown: [TimelineRow] = [rows[0], .status(liked)]
+
+        #expect(TimelineModel.appending(rows, to: shown) == shown + rows[2...])
+        #expect(TimelineModel.rows(in: rows, below: Array(rows[0...1])) == Array(rows[2...]))
+        // Nothing of the head left in the cache: all of it is news.
+        #expect(TimelineModel.rows(in: rows, below: [.gap(id: "gone")]) == rows)
+    }
+
     // MARK: - Where was I
 
     /// Away for a hundred and fifty posts: the refresh brings the newest

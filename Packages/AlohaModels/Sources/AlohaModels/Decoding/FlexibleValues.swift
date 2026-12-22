@@ -17,10 +17,8 @@ public struct FlexibleID: Codable, Hashable, Sendable {
         let container = try decoder.singleValueContainer()
         if let string = try? container.decode(String.self) {
             wrappedValue = string
-        } else if let int = try? container.decode(Int64.self) {
-            wrappedValue = String(int)
-        } else if let double = try? container.decode(Double.self) {
-            wrappedValue = String(Int64(double))
+        } else if let number = NumericID.string(in: container) {
+            wrappedValue = number
         } else {
             throw DecodingError.typeMismatch(
                 String.self,
@@ -50,10 +48,8 @@ public struct FlexibleOptionalID: Codable, Hashable, Sendable {
             wrappedValue = nil
         } else if let string = try? container.decode(String.self) {
             wrappedValue = string.isEmpty ? nil : string
-        } else if let int = try? container.decode(Int64.self) {
-            wrappedValue = String(int)
         } else {
-            wrappedValue = nil
+            wrappedValue = NumericID.string(in: container)
         }
     }
 
@@ -131,11 +127,11 @@ public struct LenientInt: Codable, Hashable, Sendable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
         if let value = try? container.decode(Int.self) {
-            wrappedValue = value
+            wrappedValue = value.boundedServerCount
         } else if let value = try? container.decode(Double.self) {
-            wrappedValue = Int(value)
+            wrappedValue = Int(fromServer: value).boundedServerCount
         } else if let value = try? container.decode(String.self), let parsed = Int(value) {
-            wrappedValue = parsed
+            wrappedValue = parsed.boundedServerCount
         } else {
             wrappedValue = 0
         }
@@ -158,9 +154,9 @@ public struct LenientOptionalInt: Codable, Hashable, Sendable {
     public init(from decoder: any Decoder) throws {
         let container = try decoder.singleValueContainer()
         if let value = try? container.decode(Int.self) {
-            wrappedValue = value
+            wrappedValue = value.boundedServerCount
         } else if let value = try? container.decode(String.self) {
-            wrappedValue = Int(value)
+            wrappedValue = Int(value)?.boundedServerCount
         } else {
             wrappedValue = nil
         }

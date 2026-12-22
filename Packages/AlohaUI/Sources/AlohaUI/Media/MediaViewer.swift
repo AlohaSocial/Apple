@@ -235,6 +235,7 @@ public struct MediaViewer: View {
         // the picture is pinched and moved.
         .liveText(
             url: attachment.url ?? attachment.displayImageURL,
+            previewURL: attachment.displayImageURL,
             isActive: attachments[safe: index]?.id == attachment.id,
             isChromeHidden: chromeHidden
         )

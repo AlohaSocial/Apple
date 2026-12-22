@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import AVFoundation
+import AlohaModels
 import Foundation
 import Testing
 
@@ -25,5 +26,44 @@ struct PlaybackStartupTests {
         #expect(player.currentItem === item)
         #expect(player.rate == 0)
         player.replaceCurrentItem(with: nil)
+    }
+
+    @MainActor
+    @Test("A source that opens after its view is gone is let go")
+    func cancelledHandoff() async {
+        let task = Task { @MainActor in
+            // Cancelled before it starts, as a story skipped at once is.
+            await PlaybackReadiness.openWhileWanted(
+                url: URL(fileURLWithPath: "/aloha-missing-startup-test.mp4"),
+                headers: [:], deadline: .zero) == nil
+        }
+        task.cancel()
+        #expect(await task.value)
+    }
+
+    @MainActor
+    @Test("A story's clock stops where it is held and goes on from there")
+    func storyClock() async {
+        let clock = StoryClock()
+        let held = Task { await clock.run(for: 60) }
+        while clock.elapsed == 0 { await Task.yield() }
+        held.cancel()
+        #expect(await held.value == false)
+        let stopped = clock.elapsed
+        #expect(stopped > 0)
+        #expect(await clock.run(for: stopped + StoryClock.step / 2))
+        #expect(clock.elapsed > stopped)
+        #expect(clock.fraction(of: 0) == 1)
+        clock.reset()
+        #expect(clock.fraction(of: 10) == 0)
+    }
+
+    @Test("A paused video has nothing new to report")
+    func watchPositionMoves() {
+        #expect(WatchPositionRules.hasMoved(to: 30, from: nil))
+        #expect(!WatchPositionRules.hasMoved(to: 30.2, from: 30))
+        #expect(WatchPositionRules.hasMoved(to: 40, from: 30))
+        // Seeking back counts too.
+        #expect(WatchPositionRules.hasMoved(to: 5, from: 30))
     }
 }

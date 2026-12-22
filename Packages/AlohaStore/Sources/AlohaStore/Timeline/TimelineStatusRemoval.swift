@@ -36,6 +36,6 @@ public struct TimelineStatusRemoval: Sendable, Hashable {
     }
 
     func post() {
-        NotificationCenter.default.post(name: Self.notification, object: self)
+        StoreAnnouncement.post(Self.notification, object: self)
     }
 }

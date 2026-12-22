@@ -79,7 +79,8 @@ public struct ShortsView: View {
     /// What a press-and-hold found, so letting go puts it back rather than
     /// setting a short the person had paused off again.
     @State private var pausedBeforeHold: Bool?
-    @State private var progress: Double = 0
+    /// Read by the bar at the foot and nothing else (`PlaybackProgress`).
+    @State private var progress = PlaybackProgress()
     @State private var hearted: String?
     /// Counts the double taps that undid a like, for the lighter haptic.
     @State private var unlikeTick = 0
@@ -113,13 +114,7 @@ public struct ShortsView: View {
         _currentID = State(initialValue: model.rows.isEmpty ? nil : model.readingAnchorID)
     }
 
-    private var shorts: [Status] {
-        // `only_video` is not implemented consistently by all compatible
-        // servers. Never render an image or audio status as a Short.
-        model.rows.compactMap(\.status).filter { status in
-            status.displayed.mediaAttachments.contains(where: { $0.isVideo })
-        }
-    }
+    private var shorts: [Status] { model.shorts }
 
     /// What is behind the column. Black on a phone, where the short fills
     /// the screen. On the Mac the column has a window's worth of room either
@@ -214,7 +209,7 @@ public struct ShortsView: View {
                 .padding(.top, proxy.safeAreaInsets.top)
                 .frame(maxHeight: .infinity, alignment: .top)
 
-                progressBar
+                ShortsProgressBar(progress: progress)
                     .padding(.bottom, proxy.safeAreaInsets.bottom)
                     .frame(maxHeight: .infinity, alignment: .bottom)
             }
@@ -240,12 +235,12 @@ public struct ShortsView: View {
                 in: models)
             // A feed visited before opens on the short it was left on.
             currentID = model.rows.isEmpty ? nil : model.readingAnchorID
-            progress = 0
+            progress.fraction = 0
             Task { await start() }
         }
         .onChange(of: currentID) { oldValue, newValue in
             if let newValue { model.readingAnchorID = newValue }
-            progress = 0
+            progress.fraction = 0
             isPaused = !session.settings.autoplayVideo
             pausedBeforeHold = nil
             // A short counts as watched for as long as it was the current
@@ -447,20 +442,6 @@ public struct ShortsView: View {
         }
     #endif
 
-    private var progressBar: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Rectangle().fill(.white.opacity(0.25))
-                Rectangle()
-                    .fill(.white)
-                    .frame(width: proxy.size.width * min(max(progress, 0), 1))
-            }
-        }
-        .frame(height: 2)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-    }
-
     // MARK: - Page
 
     private func page(_ status: Status, isCurrent: Bool, insets: EdgeInsets) -> some View {
@@ -479,7 +460,7 @@ public struct ShortsView: View {
                     // a consent decision, and it stands.
                     isCovered: status.displayed.sensitive
                         && !session.settings.sensitiveMediaPolicy.allowsAutomaticReveal,
-                    progress: isCurrent ? $progress : .constant(0),
+                    progress: isCurrent ? progress : nil,
                     onWatched: { position, duration in
                         await report(status: status, position: position, duration: duration)
                     })
@@ -871,7 +852,8 @@ public struct ShortsView: View {
     }
 
     private func plainText(_ status: Status) -> String {
-        StatusHTMLParser().plainText(status.content).trimmingCharacters(in: .whitespacesAndNewlines)
+        RichTextCache.shared.immediatePlainText(for: status)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Reported per reader, never federated, never shown to anybody else.
@@ -889,6 +871,25 @@ public struct ShortsView: View {
     }
 }
 
+/// The hairline of playback along the foot of the pager.
+private struct ShortsProgressBar: View {
+    let progress: PlaybackProgress
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Rectangle().fill(.white.opacity(0.25))
+                Rectangle()
+                    .fill(.white)
+                    .frame(width: proxy.size.width * min(max(progress.fraction, 0), 1))
+            }
+        }
+        .frame(height: 2)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
 /// One short's player. At most three live instances exist across the pager.
 struct ShortPlayer: View {
     let attachment: MediaAttachment
@@ -900,7 +901,7 @@ struct ShortPlayer: View {
     let isPaused: Bool
     let loops: Bool
     let isCovered: Bool
-    @Binding var progress: Double
+    let progress: PlaybackProgress?
     let onWatched: (Double, Double) async -> Void
 
     @State private var player: AVPlayer?
@@ -1068,7 +1069,7 @@ struct ShortPlayer: View {
             let duration = item.duration.seconds
             guard duration.isFinite, duration > 0 else { return }
             // Delivered on the main queue, which is the main actor.
-            MainActor.assumeIsolated { progress = time.seconds / duration }
+            MainActor.assumeIsolated { progress?.fraction = time.seconds / duration }
         }
 
         // Where this short was a moment ago, if its player was just rebuilt.
@@ -1083,12 +1084,18 @@ struct ShortPlayer: View {
         // this was loading.
         if !isPaused { newPlayer.play() }
 
-        // Report as it goes, coalesced well inside the server's 600-a-minute.
+        // Report as it goes, coalesced well inside the server's 600-a-minute,
+        // and only a position that moved: a short left paused said the same
+        // one again every ten seconds.
+        var reported: Double?
         while !Task.isCancelled, isCurrent, player != nil {
             try? await Task.sleep(for: .seconds(WatchPositionRules.reportInterval))
             let position = newPlayer.currentTime().seconds
             let duration = item.duration.seconds
-            if position.isFinite, duration.isFinite, duration > 0 {
+            if position.isFinite, duration.isFinite, duration > 0,
+                WatchPositionRules.hasMoved(to: position, from: reported)
+            {
+                reported = position
                 await onWatched(position, duration)
             }
         }

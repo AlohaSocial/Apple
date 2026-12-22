@@ -81,6 +81,20 @@ struct ImageLoaderLoadingTests {
         #expect(CountingImageProtocol.requests(for: url) == 1)
     }
 
+    @Test("Asking for a cached original never downloads one")
+    func cachedOriginalStaysLocal() async throws {
+        let (loader, directory) = makeLoader()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = URL(string: "https://images.test/original-\(UUID().uuidString).png")!
+
+        #expect(await loader.cachedOriginal(for: url) == nil)
+        #expect(CountingImageProtocol.requests(for: url) == 0)
+
+        let downloaded = try #require(await loader.original(for: url))
+        #expect(await loader.cachedOriginal(for: url) == downloaded)
+        #expect(CountingImageProtocol.requests(for: url) == 1)
+    }
+
     @Test("A larger decode in memory answers a smaller request without a fetch")
     func largerDecodeServesSmaller() async throws {
         let (loader, directory) = makeLoader()

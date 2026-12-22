@@ -242,6 +242,122 @@ struct SyncEngineTests {
         #expect(sync.timelineRefreshRequests[session.id] == 1)
     }
 
+    @Test("Notifications from the socket are fetched once per burst")
+    func streamedNotificationsFetchOnce() async throws {
+        let server = MockAPIServer(configuration: .mastodon43)
+        let environment = makeEnvironment(server)
+        let session = try await signIn(environment)
+        let sync = environment.sync
+        sync.streamRefreshDelay = .milliseconds(50)
+        let fetches = {
+            await server.loggedPaths.filter { $0.hasSuffix("/notifications") }.count
+        }
+
+        for _ in 0..<5 { await sync.handle(.notification, session: session) }
+
+        #expect(await eventually { await fetches() == 1 })
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(await fetches() == 1)
+        // The next burst is a new one.
+        await sync.handle(.notification, session: session)
+        #expect(await eventually { await fetches() == 2 })
+    }
+
+    @Test("A socket's notification is not fetched for an account signed out meanwhile")
+    func streamedNotificationAfterRemoval() async throws {
+        let server = MockAPIServer(configuration: .mastodon43)
+        let environment = makeEnvironment(server)
+        let session = try await signIn(environment)
+        let sync = environment.sync
+        sync.streamRefreshDelay = .milliseconds(50)
+
+        await sync.handle(.notification, session: session)
+        await sync.forget(session.id)
+
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(await !server.loggedPaths.contains { $0.hasSuffix("/notifications") })
+    }
+
+    // MARK: - Badge and widgets
+
+    @Test("The badge and the widgets hear of a change, not of every poll")
+    func publishesOnlyOnChange() async throws {
+        let environment = makeEnvironment(MockAPIServer(configuration: .mastodon43))
+        let session = try await signIn(environment)
+        let sync = environment.sync
+        var badges: [Int] = []
+        var reloads = 0
+        sync.showBadge = { badges.append($0) }
+        sync.reloadWidgets = { reloads += 1 }
+
+        // The first poll after launch says what it found, once: the count and
+        // the notifications behind it share a reload.
+        _ = await sync.poll(session)
+        #expect(badges == [3])
+        #expect(reloads == 1)
+
+        for _ in 0..<3 { _ = await sync.poll(session) }
+        #expect(badges == [3])
+        #expect(reloads == 1)
+
+        await sync.forget(session.id)
+        #expect(badges == [3, 0])
+        #expect(reloads == 2)
+    }
+
+    @Test("Signing an account out takes its last known count along before any poll")
+    func forgettingAnUnpolledAccount() async throws {
+        let environment = makeEnvironment(MockAPIServer(configuration: .mastodon43))
+        let first = try await signIn(environment, accountID: "1")
+        let second = try await signIn(environment, accountID: "2")
+        // What the run before this one left for the widgets.
+        AppGroup.defaults.set(
+            [first.id.uuidString: 4, second.id.uuidString: 5], forKey: AppGroup.unreadByAccountKey)
+        var badges: [Int] = []
+        environment.sync.showBadge = { badges.append($0) }
+
+        await environment.sync.forget(first.id)
+
+        // The other account keeps what it had until it is polled.
+        #expect(badges == [5])
+    }
+
+    @Test("A background refresh leaves the one widget reload to its caller")
+    func backgroundRefreshReloads() async throws {
+        let environment = makeEnvironment(MockAPIServer(configuration: .mastodon43))
+        _ = try await signIn(environment, accountID: "1")
+        _ = try await signIn(environment, accountID: "2")
+        var badges: [Int] = []
+        var reloads = 0
+        environment.sync.showBadge = { badges.append($0) }
+        environment.sync.reloadWidgets = { reloads += 1 }
+
+        #expect(await environment.sync.performBackgroundRefresh() == 6)
+
+        #expect(badges.last == 6)
+        #expect(reloads == 0)
+    }
+
+    @Test("Leaving the app with a timeline shown reloads the widgets once")
+    func leavingReloads() async throws {
+        let environment = makeEnvironment(MockAPIServer(configuration: .mastodon43))
+        let session = try await signIn(environment)
+        let sync = environment.sync
+        sync.network.simulate(isSatisfied: false)
+        var reloads = 0
+        sync.reloadWidgets = { reloads += 1 }
+        let window = UUID()
+
+        sync.scene(window, didEnter: .active)
+        sync.scene(window, didEnter: .background)
+        #expect(reloads == 0)
+
+        sync.scene(window, didEnter: .active)
+        sync.noteTimelineVisible(for: session.id)
+        sync.scene(window, didEnter: .background)
+        #expect(reloads == 1)
+    }
+
     // MARK: - Starting and stopping
 
     @Test("An account added while sync runs is polled at once")
@@ -384,6 +500,25 @@ struct SyncEngineTests {
 
         sync.network.simulate(isSatisfied: true, isCellular: false)
         #expect(sync.currentScheduler(for: session).scope == .full)
+    }
+
+    @Test("Low Power and Low Data halve the polling on every platform")
+    func savingModesSlowPolling() async throws {
+        let environment = makeEnvironment(MockAPIServer(configuration: .mastodon43))
+        let session = try await signIn(environment)
+        let sync = environment.sync
+        sync.isLowPowerMode = { false }
+        let normal = try #require(sync.currentScheduler(for: session).interval)
+
+        sync.isLowPowerMode = { true }
+        #expect(sync.currentScheduler(for: session).interval == normal * 2)
+
+        sync.isLowPowerMode = { false }
+        sync.network.simulate(isSatisfied: true, isConstrained: true)
+        #expect(sync.currentScheduler(for: session).interval == normal * 2)
+
+        sync.network.simulate(isSatisfied: true)
+        #expect(sync.currentScheduler(for: session).interval == normal)
     }
 
     // MARK: - Etiquette

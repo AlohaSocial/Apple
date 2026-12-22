@@ -19,25 +19,50 @@ public struct TimelineStatusUpdate: Sendable {
         self.status = status
         self.isProvisional = isProvisional
     }
+
+    func post() { StoreAnnouncement.post(Self.notification, object: self) }
+}
+
+/// How the store tells lists on screen what it did.
+enum StoreAnnouncement {
+    /// On the main thread: views listen (`onReceive`), and the store works on
+    /// a queue of its own. Queued before the call that caused it returns, so
+    /// main-actor code that awaited the call finds it already announced.
+    static func post(_ name: Notification.Name, object: any Sendable) {
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: name, object: object)
+        }
+    }
 }
 
 /// Every write to the store goes through here, on a background context.
 /// Views never touch a `ModelContext`.
-@ModelActor
-public actor TimelineStore {
+public actor TimelineStore: ModelActor {
+    public nonisolated let modelExecutor: any ModelExecutor
+    public nonisolated let modelContainer: ModelContainer
+
+    /// Any thread may make one; its calls never run on the caller's
+    /// (`StoreExecutor`).
+    public init(modelContainer: ModelContainer) {
+        self.modelContainer = modelContainer
+        modelExecutor = StoreExecutor(modelContainer)
+    }
+
     private static let logger = Logger(subsystem: "social.aloha.app", category: "store")
     private static let parser = StatusHTMLParser()
 
     // MARK: - Reading
 
-    public func slots(accountID: UUID, timelineKey: String) throws -> [TimelineMerge.Slot] {
+    public func slots(
+        accountID: UUID, timelineKey: String, limit: Int = CachePolicy.homeTimelineLimit
+    ) throws -> [TimelineMerge.Slot] {
         var descriptor = FetchDescriptor<TimelineEntry>(
             predicate: #Predicate {
                 $0.accountID == accountID && $0.timelineKey == timelineKey
             },
             sortBy: [SortDescriptor(\.position, order: .reverse)]
         )
-        descriptor.fetchLimit = CachePolicy.homeTimelineLimit
+        descriptor.fetchLimit = limit
         return try modelContext.fetch(descriptor).map {
             TimelineMerge.Slot(
                 statusID: $0.statusServerID, position: $0.position, isGapMarker: $0.isGapMarker)
@@ -64,7 +89,23 @@ public actor TimelineStore {
     public func cachedTimeline(
         accountID: UUID, timelineKey: String
     ) throws -> [TimelineRow] {
-        let slots = try slots(accountID: accountID, timelineKey: timelineKey)
+        try rows(of: slots(accountID: accountID, timelineKey: timelineKey), accountID: accountID)
+    }
+
+    /// The top of the cached timeline, and whether that is all of it: what a
+    /// timeline opening paints while the rest, up to five hundred posts to
+    /// decode, is still being read.
+    public func cachedHead(
+        accountID: UUID, timelineKey: String, limit: Int
+    ) throws -> (rows: [TimelineRow], isWhole: Bool) {
+        let found = try slots(accountID: accountID, timelineKey: timelineKey, limit: limit + 1)
+        return (
+            try rows(of: Array(found.prefix(limit)), accountID: accountID),
+            found.count <= limit
+        )
+    }
+
+    private func rows(of slots: [TimelineMerge.Slot], accountID: UUID) throws -> [TimelineRow] {
         let statusIDs = slots.filter { !$0.isGapMarker }.map(\.statusID)
         let resolved = try statuses(accountID: accountID, ids: statusIDs)
 
@@ -283,10 +324,9 @@ public actor TimelineStore {
     ///   answered (`TimelineStatusUpdate.isProvisional`).
     public func updateStatus(accountID: UUID, status: Status, provisional: Bool = false) throws {
         defer {
-            NotificationCenter.default.post(
-                name: TimelineStatusUpdate.notification,
-                object: TimelineStatusUpdate(
-                    accountID: accountID, status: status.displayed, isProvisional: provisional))
+            TimelineStatusUpdate(
+                accountID: accountID, status: status.displayed, isProvisional: provisional
+            ).post()
         }
         try upsert(status: status, accountID: accountID)
         try modelContext.save()

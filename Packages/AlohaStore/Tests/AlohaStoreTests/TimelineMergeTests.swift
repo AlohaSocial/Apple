@@ -491,6 +491,20 @@ struct PollSchedulerTests {
         #expect(saving == normal * 2)
     }
 
+    @Test("Low Data Mode does the same, and the two together no more than either")
+    func lowDataDoubles() {
+        let normal = PollScheduler(isActiveAccount: true, activity: .interacting).interval!
+        let saving = PollScheduler(
+            isActiveAccount: true, activity: .interacting, isLowDataMode: true
+        ).interval!
+        let both = PollScheduler(
+            isActiveAccount: true, activity: .interacting, isLowPowerMode: true,
+            isLowDataMode: true
+        ).interval!
+        #expect(saving == normal * 2)
+        #expect(both == saving)
+    }
+
     @Test("Manual mode and the background never schedule a tick")
     func noTimerCases() {
         #expect(

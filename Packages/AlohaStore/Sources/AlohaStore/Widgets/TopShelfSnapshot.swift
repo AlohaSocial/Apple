@@ -204,7 +204,9 @@ public enum TopShelfLink: Equatable, Sendable {
             .replacingOccurrences(of: "/", with: "%2F") ?? statusID
         components.percentEncodedPath = "/\(verb)/\(id)"
         if let position, position > 0 {
-            components.queryItems = [URLQueryItem(name: "t", value: String(Int(position)))]
+            components.queryItems = [
+                URLQueryItem(name: "t", value: String(Int(fromServer: position)))
+            ]
         }
         return components.url
     }
