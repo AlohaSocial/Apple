@@ -232,7 +232,8 @@ struct WatchComposeView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var text = ""
-    @State private var visibility: AlohaModels.Visibility = .public
+    /// The audience picked here, for this post only.
+    @State private var chosenVisibility: AlohaModels.Visibility?
     @State private var state: PostState = .writing
     /// Kept while the words are, so posting again after a timeout cannot
     /// post twice (docs/12 §2, idempotency).
@@ -240,6 +241,11 @@ struct WatchComposeView: View {
 
     private enum PostState: Equatable {
         case writing, sending, sent, failed
+    }
+
+    /// The account's own default, until another is picked.
+    private var visibility: AlohaModels.Visibility {
+        chosenVisibility ?? link.credentials?.audience ?? .public
     }
 
     var body: some View {
@@ -272,11 +278,19 @@ struct WatchComposeView: View {
                     state = .writing
                 }
 
-                Picker(selection: $visibility) {
+                Picker(
+                    selection: Binding(get: { visibility }, set: { chosenVisibility = $0 })
+                ) {
                     Text("Public", comment: "Visibility").tag(AlohaModels.Visibility.public)
                     Text("Unlisted", comment: "Visibility").tag(AlohaModels.Visibility.unlisted)
                     Text("Followers", comment: "Visibility").tag(
                         AlohaModels.Visibility.private)
+                    // Only where it is the account's default: a new message
+                    // to somebody starts from their conversation.
+                    if link.credentials?.audience == .direct {
+                        Text("Direct message", comment: "Visibility").tag(
+                            AlohaModels.Visibility.direct)
+                    }
                 } label: {
                     Text("Visibility", comment: "Composer picker")
                 }

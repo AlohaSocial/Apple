@@ -115,7 +115,8 @@ public final class AppEnvironment {
             accountID: session.id, apiBase: session.snapshot.apiBase, token: token,
             handle: session.snapshot.qualifiedHandle,
             accentBrightHex: accent?.brightHex, accentDarkHex: accent?.darkHex,
-            accentTextHex: accent?.textHex)
+            accentTextHex: accent?.textHex,
+            defaultVisibility: session.settings.defaultVisibility)
     }
 
     public var activeSession: AccountSession? {

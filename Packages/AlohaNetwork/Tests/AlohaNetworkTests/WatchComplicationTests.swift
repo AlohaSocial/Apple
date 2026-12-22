@@ -168,6 +168,27 @@ struct WatchComplicationTests {
         #expect(fresh.mentions.first?.id == "8998")
     }
 
+    @Test("The pairing carries the account's audience; one from before it is public")
+    func pairingAudience() throws {
+        var pairing = WatchPairing(
+            accountID: accountID, apiBase: URL(fileURLWithPath: "/"), token: "t", handle: "@a@b",
+            defaultVisibility: .private)
+        let sent = try JSONDecoder().decode(
+            WatchPairing.self, from: JSONEncoder().encode(pairing))
+        #expect(sent.audience == .private)
+
+        let old = """
+            {"accountID": "\(accountID)", "apiBase": "https://a.test/", "token": "t",
+             "handle": "@a@b"}
+            """
+        #expect(
+            try JSONDecoder().decode(WatchPairing.self, from: Data(old.utf8)).audience == .public)
+
+        // An audience this build does not know says nothing it could post with.
+        pairing.defaultVisibility = .unknownCase
+        #expect(pairing.audience == .public)
+    }
+
     @Test("The pairing store saves, loads and forgets")
     func pairingStore() {
         let store = WatchPairingStore(accessGroup: "social.aloha.app", inMemory: true)

@@ -370,15 +370,16 @@ struct ThemedAppShell: View {
                 LinkResolvingIndicator(resolver: linkResolver) { openURL($0) }
             }
             #if os(iOS)
-                // The watch follows the active account, its token and its
-                // colour; each can change without the others, so all three
-                // are the trigger. A fresh sign-in keeps the account's id,
+                // The watch follows the active account, its token, its colour
+                // and its default audience; each can change without the
+                // others, so all four are the trigger. A fresh sign-in keeps the account's id,
                 // and without the token in here the watch kept the old one.
                 .onChange(
                     of: WatchTrigger(
                         account: environment.activeSession?.id,
                         token: environment.activeSession?.tokenFingerprint,
                         accent: environment.serverAccent,
+                        audience: environment.activeSession?.settings.defaultVisibility,
                         isKnown: environment.accountsAreKnown),
                     initial: true
                 ) {
@@ -808,6 +809,7 @@ struct MediaPresentation: Identifiable, Hashable {
         /// `AccountSession.tokenFingerprint`, never the token.
         var token: String?
         var accent: AlohaThemeModifier.ServerTheme?
+        var audience: AlohaModels.Visibility?
         /// The accounts have been read (`AppEnvironment.accountsAreKnown`).
         var isKnown: Bool
     }

@@ -349,7 +349,8 @@ struct WatchStatusView: View {
         let post = StatusPost(
             text: target.replyText(typed, excluding: link.credentials?.handle),
             // A reply is never less restrictive than what it answers.
-            visibility: status.replyVisibility(default: .public),
+            visibility: status.replyVisibility(
+                default: link.credentials?.audience ?? .public),
             spoilerText: target.spoilerText.isEmpty ? nil : target.spoilerText,
             inReplyToID: target.id, idempotencyKey: key)
         _ = try await client.send(Endpoint.composing.post(post))
