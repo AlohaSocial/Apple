@@ -319,15 +319,18 @@ public struct VideoCard: View {
                     .overlay { if isCovered { Rectangle().fill(.ultraThinMaterial) } }
 
                     if let duration = attachment?.duration {
-                        Text(Duration.seconds(duration), format: .time(pattern: .minuteSecond))
-                            .font(AlohaType.micro.monospacedDigit())
-                            .padding(.horizontal, 5)
-                            .padding(.vertical, 2)
-                            .background(
-                                .black, in: RoundedRectangle(cornerRadius: 4, style: .continuous)
-                            )
-                            .foregroundStyle(.white)
-                            .padding(AlohaMetrics.space2)
+                        Text(
+                            Duration.fromServer(seconds: duration),
+                            format: .time(pattern: .minuteSecond)
+                        )
+                        .font(AlohaType.micro.monospacedDigit())
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(
+                            .black, in: RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        )
+                        .foregroundStyle(.white)
+                        .padding(AlohaMetrics.space2)
                     }
 
                     if let progress {

@@ -59,6 +59,9 @@ struct AltTextCoachTests {
         let earlier = AccountStatistics(media: NumberMap(values: ["pictures": 4, "described": 1]))
         #expect(AltTextCoverage(statistics: earlier)?.pictures == 4)
         #expect(AltTextCoverage(statistics: AccountStatistics()) == nil)
+        // A number no Int can hold is a big one, not a crash.
+        let absurd = AccountStatistics(media: NumberMap(values: ["images": 1e30, "described": 1]))
+        #expect(AltTextCoverage(statistics: absurd)?.pictures == .max)
     }
 
     @Test("Counted here: per picture, boosts and videos left out")

@@ -22,8 +22,8 @@ nonisolated enum PollRules {
     /// leave none of them (an odd `min_expiration`) is offered its own
     /// bounds instead, so there is always something to choose.
     static func durations(within limits: ServerLimits) -> [Int] {
-        let low = Int(limits.minPollExpiration)
-        let high = Int(limits.maxPollExpiration)
+        let low = Int(fromServer: limits.minPollExpiration)
+        let high = Int(fromServer: limits.maxPollExpiration)
         guard low <= high, high > 0 else { return standardDurations }
         let allowed = standardDurations.filter { $0 >= low && $0 <= high }
         if !allowed.isEmpty { return allowed }

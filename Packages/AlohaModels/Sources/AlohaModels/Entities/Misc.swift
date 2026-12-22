@@ -41,8 +41,8 @@ public struct Tag: Codable, Sendable, Hashable, Identifiable {
             self.accounts = accounts
         }
 
-        public var usesCount: Int { Int(uses) ?? 0 }
-        public var accountsCount: Int { Int(accounts) ?? 0 }
+        public var usesCount: Int { (Int(uses) ?? 0).boundedServerCount }
+        public var accountsCount: Int { (Int(accounts) ?? 0).boundedServerCount }
     }
 
     public init(from decoder: any Decoder) throws {

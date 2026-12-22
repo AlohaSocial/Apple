@@ -27,6 +27,10 @@ struct PollRulesTests {
         #expect(PollRules.durations(within: limits(min: 3_600)).first == 3_600)
         // Bounds no standard step fits: the bounds themselves.
         #expect(PollRules.durations(within: limits(min: 100, max: 200)) == [100, 200])
+        // Nor does a bound no Int can hold end the app.
+        #expect(
+            PollRules.durations(within: limits(max: 9_223_372_036_854_775_808))
+                == PollRules.standardDurations)
     }
 
     @Test("A duration the server would refuse lands on the closest it accepts")
