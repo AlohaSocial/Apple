@@ -6,8 +6,16 @@ import SwiftData
 
 /// Account rows and their settings. Secrets never pass through here — they live
 /// in the Keychain and are read by `CredentialStore`.
-@ModelActor
-public actor AccountStore {
+public actor AccountStore: ModelActor {
+    public nonisolated let modelExecutor: any ModelExecutor
+    public nonisolated let modelContainer: ModelContainer
+
+    /// Any thread may make one; its calls never run on the caller's
+    /// (`StoreExecutor`).
+    public init(modelContainer: ModelContainer) {
+        self.modelContainer = modelContainer
+        modelExecutor = StoreExecutor(modelContainer)
+    }
 
     public struct Snapshot: Sendable, Hashable, Identifiable {
         public var id: UUID

@@ -10,10 +10,11 @@ import Testing
 /// What the store removes, it says it removed: lists on screen only heard
 /// about updates, so a deleted or blocked post stayed until a refresh.
 @Suite("Timeline store removals")
+@MainActor
 struct TimelineStoreRemovalTests {
-    /// Every removal posted for one account while `body` runs. Posted
-    /// synchronously on the store's own executor, so all of them have
-    /// arrived once its call returns.
+    /// Every removal posted for one account while `body` runs. Posted on the
+    /// main thread before the store's call returns to the main actor, so all
+    /// of them have arrived once it has.
     private func removals(
         for accountID: UUID, during body: () async throws -> Void
     ) async rethrows -> [TimelineStatusRemoval] {

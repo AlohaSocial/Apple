@@ -746,10 +746,9 @@ public final class AppEnvironment {
         MaintenanceSchedule.recordRun(at: Date())
     }
 
-    /// Off the main thread on purpose, with a timeline store of its own. The
-    /// shared one was made on the main actor, and SwiftData runs its calls on
-    /// the main thread whoever makes them: a whole pass there held the
-    /// interface. One made and used here runs on this task's thread.
+    /// Off the main actor on purpose, with a timeline store of its own: a
+    /// whole pass takes a while, and on the shared one every timeline opened
+    /// meanwhile would wait behind it.
     ///
     /// It is a second context on the same file, as the widgets' and the
     /// share extension's are. SQLite takes the two contexts' writes one at a

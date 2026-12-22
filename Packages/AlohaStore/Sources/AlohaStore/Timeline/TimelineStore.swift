@@ -19,12 +19,35 @@ public struct TimelineStatusUpdate: Sendable {
         self.status = status
         self.isProvisional = isProvisional
     }
+
+    func post() { StoreAnnouncement.post(Self.notification, object: self) }
+}
+
+/// How the store tells lists on screen what it did.
+enum StoreAnnouncement {
+    /// On the main thread: views listen (`onReceive`), and the store works on
+    /// a queue of its own. Queued before the call that caused it returns, so
+    /// main-actor code that awaited the call finds it already announced.
+    static func post(_ name: Notification.Name, object: any Sendable) {
+        DispatchQueue.main.async {
+            NotificationCenter.default.post(name: name, object: object)
+        }
+    }
 }
 
 /// Every write to the store goes through here, on a background context.
 /// Views never touch a `ModelContext`.
-@ModelActor
-public actor TimelineStore {
+public actor TimelineStore: ModelActor {
+    public nonisolated let modelExecutor: any ModelExecutor
+    public nonisolated let modelContainer: ModelContainer
+
+    /// Any thread may make one; its calls never run on the caller's
+    /// (`StoreExecutor`).
+    public init(modelContainer: ModelContainer) {
+        self.modelContainer = modelContainer
+        modelExecutor = StoreExecutor(modelContainer)
+    }
+
     private static let logger = Logger(subsystem: "social.aloha.app", category: "store")
     private static let parser = StatusHTMLParser()
 
@@ -301,10 +324,9 @@ public actor TimelineStore {
     ///   answered (`TimelineStatusUpdate.isProvisional`).
     public func updateStatus(accountID: UUID, status: Status, provisional: Bool = false) throws {
         defer {
-            NotificationCenter.default.post(
-                name: TimelineStatusUpdate.notification,
-                object: TimelineStatusUpdate(
-                    accountID: accountID, status: status.displayed, isProvisional: provisional))
+            TimelineStatusUpdate(
+                accountID: accountID, status: status.displayed, isProvisional: provisional
+            ).post()
         }
         try upsert(status: status, accountID: accountID)
         try modelContext.save()
