@@ -388,8 +388,10 @@ public struct ConversationsView: View {
             .trimmingCharacters(in: .whitespacesAndNewlines)
         if text.isEmpty, !status.mediaAttachments.isEmpty {
             return String(
-                localized: "^[\(status.mediaAttachments.count) attachment](inflect: true)",
-                bundle: .module, comment: "Conversation preview with media only")
+                AttributedString(
+                    localized: "^[\(status.mediaAttachments.count) attachment](inflect: true)",
+                    bundle: .module, comment: "Conversation preview with media only"
+                ).characters)
         }
         return text
     }

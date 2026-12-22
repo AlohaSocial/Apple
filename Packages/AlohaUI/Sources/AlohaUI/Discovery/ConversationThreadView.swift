@@ -489,8 +489,10 @@ public struct ConversationThreadView: View {
         if !message.mediaAttachments.isEmpty {
             parts.append(
                 String(
-                    localized: "^[\(message.mediaAttachments.count) attachment](inflect: true)",
-                    bundle: .module, comment: "Accessibility media count"))
+                    AttributedString(
+                        localized: "^[\(message.mediaAttachments.count) attachment](inflect: true)",
+                        bundle: .module, comment: "Accessibility media count"
+                    ).characters))
         }
         return Text(verbatim: parts.joined(separator: ", "))
     }
