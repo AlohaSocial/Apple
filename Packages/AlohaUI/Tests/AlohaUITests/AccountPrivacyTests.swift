@@ -3,10 +3,12 @@
 import AlohaMedia
 import AlohaModels
 import AlohaNetwork
-import AlohaStore
 import Foundation
+import SwiftData
 import Testing
+import UserNotifications
 
+@testable import AlohaStore
 @testable import AlohaUI
 
 private let base = URL(string: "https://cloud.example.test/")!
@@ -46,10 +48,13 @@ actor NextcloudTransport: HTTPTransport {
 }
 
 @MainActor
-private func makeEnvironment(_ transport: NextcloudTransport) -> AppEnvironment {
+private func makeEnvironment(
+    _ transport: NextcloudTransport = NextcloudTransport(),
+    container: ModelContainer = StoreContainer.make(inMemory: true),
+    credentials: CredentialStore = CredentialStore(inMemory: true)
+) -> AppEnvironment {
     AppEnvironment(
-        container: StoreContainer.make(inMemory: true), transport: transport,
-        credentials: CredentialStore(inMemory: true),
+        container: container, transport: transport, credentials: credentials,
         imageLoader: ImageLoader(
             diskDirectory: FileManager.default.temporaryDirectory
                 .appending(path: "aloha-images-\(UUID().uuidString)")))
@@ -90,5 +95,138 @@ struct SharedNextcloudTests {
         let now = try #require(try environment.credentials.nextcloudCredentials(for: session.id))
         #expect(now.filesUserID == "bob")
         #expect(!now.needsUserID)
+    }
+}
+
+@Suite("Signing out")
+@MainActor
+struct SignOutTests {
+    /// Offline, each revocation ran into its two minutes with the secrets
+    /// and the widgets' copies still on the device.
+    @Test("Everything here is gone before the servers answer, or do not")
+    func localStateGoesFirst() async throws {
+        let transport = NextcloudTransport()
+        let environment = makeEnvironment(transport)
+        let session = try await signIn(environment)
+        let id = session.id
+        let credentials = environment.credentials
+        try credentials.setNextcloudCredentials(
+            .init(server: base, loginName: "alice", appPassword: "p"), for: id)
+        try credentials.setPushKeys("{}", for: id)
+        WidgetFavourites.set(true, statusID: "9", accountID: id)
+        await transport.stall(for: .seconds(60))
+        environment.revocationLimit = .seconds(20)
+
+        let removal = Task { await environment.removeAccount(id) }
+        let deadline = ContinuousClock.now + .seconds(10)
+        while await transport.requested("core/apppassword").isEmpty,
+            ContinuousClock.now < deadline
+        {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+
+        // The revocation is out and unanswered.
+        #expect(await transport.requested("core/apppassword").count == 1)
+        #expect(environment.sessions.isEmpty)
+        #expect(try credentials.token(for: id) == nil)
+        #expect(try credentials.nextcloudCredentials(for: id) == nil)
+        #expect(try credentials.pushKeys(for: id) == nil)
+        #expect(WidgetFavourites.state(statusID: "9", accountID: id) == nil)
+        removal.cancel()
+    }
+
+    @Test("Servers that do not answer hold sign-out up only so long")
+    func revocationIsLimited() async throws {
+        let transport = NextcloudTransport()
+        let environment = makeEnvironment(transport)
+        let session = try await signIn(environment)
+        try environment.credentials.setNextcloudCredentials(
+            .init(server: base, loginName: "alice", appPassword: "p"), for: session.id)
+        await transport.stall(for: .seconds(60))
+        environment.revocationLimit = .milliseconds(100)
+
+        let clock = ContinuousClock()
+        let elapsed = await clock.measure { _ = await environment.removeAccount(session.id) }
+        #expect(elapsed < .seconds(30))
+    }
+
+    @Test("Secrets left by an account that is gone are removed; the rest stay")
+    func orphansArePurged() async throws {
+        let credentials = CredentialStore(inMemory: true, namespace: UUID().uuidString)
+        let environment = makeEnvironment(credentials: credentials)
+        let session = try await signIn(environment)
+        let gone = UUID()
+        let half = UUID()
+        try credentials.setToken("old", for: gone)
+        try credentials.setPushKeys("{}", for: gone)
+        // Only one kind left: it is found by that.
+        try credentials.setNextcloudCredentials(
+            .init(server: base, loginName: "x", appPassword: "p"), for: half)
+        #expect(try credentials.accountIDs() == [session.id, gone, half])
+
+        await environment.removeOrphans(try credentials.accountIDs())
+
+        #expect(try credentials.accountIDs() == [session.id])
+        #expect(try credentials.token(for: session.id) == "token-alice")
+    }
+
+    @Test("Only this account's alerts are taken down, pushed or raised here")
+    func alertsBelongToAnAccount() {
+        let id = UUID()
+        func request(_ identifier: String, account: UUID?) -> UNNotificationRequest {
+            let content = UNMutableNotificationContent()
+            if let account {
+                content.userInfo = [NotificationAlert.accountIDKey: account.uuidString]
+            }
+            return UNNotificationRequest(identifier: identifier, content: content, trigger: nil)
+        }
+        #expect(LocalNotifier.belongs(request("from-apns", account: id), to: id))
+        #expect(LocalNotifier.belongs(request("\(id.uuidString)-digest-1", account: nil), to: id))
+        #expect(!LocalNotifier.belongs(request("from-apns", account: UUID()), to: id))
+        #expect(!LocalNotifier.belongs(request("from-apns", account: nil), to: id))
+    }
+}
+
+@Suite("A store that could not be opened")
+@MainActor
+struct StoreFallbackTests {
+    private func standIn() -> ModelContainer {
+        let nowhere = FileManager.default.temporaryDirectory
+            .appending(path: "aloha-none-\(UUID().uuidString).store")
+        return StoreContainer.open(at: nowhere, role: .writer).container
+    }
+
+    @Test("The app knows, says so, and takes nothing for deleted")
+    func fallbackIsKnown() async throws {
+        let credentials = CredentialStore(inMemory: true, namespace: UUID().uuidString)
+        let stored = UUID()
+        try credentials.setToken("still wanted", for: stored)
+        let environment = makeEnvironment(container: standIn(), credentials: credentials)
+        await environment.load()
+
+        #expect(environment.storeProblem == .noStoreYet)
+        #expect(!environment.accountsAreKnown)
+        await environment.removeOrphans([stored])
+        #expect(try credentials.token(for: stored) == "still wanted")
+        #expect(!StoreProblemLine.message(for: .noStoreYet).isEmpty)
+    }
+
+    @Test("Signing out of an account made on it keeps the server's registration")
+    func registrationIsKept() async throws {
+        let credentials = CredentialStore(inMemory: true, namespace: UUID().uuidString)
+        let environment = makeEnvironment(container: standIn(), credentials: credentials)
+        let session = try await signIn(environment)
+        _ = try environment.saveClientRegistration(
+            clientID: "id", clientSecret: "secret", for: base)
+        #expect(await environment.removeAccount(session.id))
+        #expect(environment.clientRegistration(for: base)?.clientID == "id")
+    }
+
+    @Test("A store that opened has nothing to say")
+    func openedStoreIsQuiet() async {
+        let environment = makeEnvironment()
+        await environment.load()
+        #expect(environment.storeProblem == nil)
+        #expect(environment.accountsAreKnown)
     }
 }

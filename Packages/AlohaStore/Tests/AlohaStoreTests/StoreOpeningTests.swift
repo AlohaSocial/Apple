@@ -152,6 +152,25 @@ struct StoreOpeningTests {
         #expect(try Data(contentsOf: store) == before)
     }
 
+    /// The app must be able to tell a stand-in from the store: it has no
+    /// accounts, and nothing may be deleted on its word.
+    @Test("A container that stands in for the store says so, and why")
+    func standInIsRecognised() throws {
+        let (root, store) = try scratchStore()
+        defer { try? FileManager.default.removeItem(at: root) }
+
+        let missing = StoreContainer.open(at: store, role: .writer).container
+        #expect(StoreContainer.fallback(of: missing) == .noStoreYet)
+
+        try seedNewerStore(at: store)
+        let newer = StoreContainer.open(at: store, role: .app).container
+        #expect(StoreContainer.fallback(of: newer) == .newerVersion)
+
+        #expect(StoreContainer.fallback(of: StoreContainer.make(inMemory: true)) == nil)
+        let fresh = StoreContainer.open(at: root.appending(path: "New.store"), role: .app)
+        #expect(StoreContainer.fallback(of: fresh.container) == nil)
+    }
+
     @Test("An extension that cannot open the store leaves it for the app")
     func extensionNeverRebuilds() throws {
         let (root, store) = try scratchStore()

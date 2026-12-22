@@ -44,6 +44,16 @@ public final class AppEnvironment {
     /// across every window (docs/05 §12).
     public let breakReminder = BreakReminder()
 
+    /// Why this session runs on an empty store in memory, or nil when the
+    /// real one opened (`StoreContainer.fallback(of:)`).
+    let storeFallback: StoreContainer.Fallback?
+    /// Why the accounts could not be read, for the line that says so; nil
+    /// when they were.
+    public private(set) var storeProblem: StoreContainer.Fallback?
+    /// Whether `sessions` is the whole truth: read from the real store. Until
+    /// then an empty list is no reason to tell anyone the accounts are gone.
+    public private(set) var accountsAreKnown = false
+
     let accounts: AccountStore
     let timelines: TimelineStore
     let support: SupportStore
@@ -60,6 +70,8 @@ public final class AppEnvironment {
         imageLoader: ImageLoader = .shared
     ) {
         self.container = container
+        self.storeFallback = StoreContainer.fallback(of: container)
+        self.storeProblem = storeFallback
         self.imageLoader = imageLoader
         self.transport = transport
         self.credentials = credentials
@@ -177,6 +189,9 @@ public final class AppEnvironment {
         // in the app's own defaults would otherwise open on the wrong one.
         AppGroup.adoptStandardDefaultsIfNeeded()
 
+        // Listed before the store is read, so an account signed in to while
+        // it is cannot look like one that is gone.
+        let kept = mayRemoveOrphans ? (try? credentials.accountIDs()) ?? [] : []
         do {
             let snapshots = try await accounts.allAccounts()
             sessions = snapshots.map(makeSession)
@@ -185,9 +200,15 @@ public final class AppEnvironment {
                 .flatMap(UUID.init(uuidString:))
             activeAccountID =
                 snapshots.contains { $0.id == storedActive } ? storedActive : snapshots.first?.id
+            accountsAreKnown = storeFallback == nil
+            let orphans = kept.subtracting(snapshots.map(\.id))
+            if accountsAreKnown, !orphans.isEmpty {
+                Task { await removeOrphans(orphans) }
+            }
         } catch {
             logger.error("failed to load accounts: \(String(describing: error), privacy: .public)")
             sessions = []
+            storeProblem = storeProblem ?? .unreadable
         }
 
         // Capabilities refresh on launch and every 24 h, and never block the
@@ -255,9 +276,21 @@ public final class AppEnvironment {
     public func setActiveAccount(_ id: UUID) {
         guard sessions.contains(where: { $0.id == id }) else { return }
         activeAccountID = id
-        AppGroup.defaults.set(id.uuidString, forKey: Self.activeAccountKey)
+        storeActiveAccount()
         accountRequest = WindowAccount.Request(
             serial: accountRequest.serial + 1, accountID: id)
+    }
+
+    /// Remembers the active account for the next launch and the extensions —
+    /// except on a stand-in store, whose accounts are gone by then and would
+    /// take the place of the one that is remembered.
+    private func storeActiveAccount() {
+        guard storeFallback == nil else { return }
+        if let activeAccountID {
+            AppGroup.defaults.set(activeAccountID.uuidString, forKey: Self.activeAccountKey)
+        } else {
+            AppGroup.defaults.removeObject(forKey: Self.activeAccountKey)
+        }
     }
 
     // MARK: - Adding and removing
@@ -418,8 +451,8 @@ public final class AppEnvironment {
     }
 
     /// Removing takes everything with it — token, app password, push, rows,
-    /// cached responses, drafts, snapshots (docs/11 §2) — in an order that
-    /// cannot leave half an account behind.
+    /// cached responses, drafts, snapshots, alerts (docs/11 §2) — in an order
+    /// that cannot leave half an account behind.
     ///
     /// The account's rows go first. If they cannot be deleted nothing else is
     /// touched and `false` comes back: an account whose token was thrown
@@ -427,13 +460,29 @@ public final class AppEnvironment {
     /// be removed. Once the rows are gone, everything after is best effort
     /// and runs to the end whatever fails.
     ///
+    /// Everything on this device goes before a server is asked anything:
+    /// offline, the revocations used to be waited for with the secrets and
+    /// the widgets' copies still in place. The secrets are read first, for
+    /// the revocations to use, and deleted last, so an app killed on the way
+    /// finds them at its next launch and finishes the job
+    /// (`removeOrphans`).
+    ///
     /// Before anything, polling and streaming for it stop: a poll that
     /// finished after the rows were deleted wrote them back, for an account
     /// that no longer exists.
     @discardableResult
     public func removeAccount(_ id: UUID) async -> Bool {
         guard let session = sessions.first(where: { $0.id == id }) else { return false }
+        var removed = false
+        // Held through the background, or a swipe home would suspend it.
+        await BackgroundWork.finishingInBackground("sign-out") {
+            removed = await self.remove(session)
+        }
+        return removed
+    }
 
+    private func remove(_ session: AccountSession) async -> Bool {
+        let id = session.id
         await sync.forget(id)
         DraftSync.shared.forget(id)
 
@@ -447,72 +496,135 @@ public final class AppEnvironment {
             return false
         }
 
-        // The server and the push proxy, while the secrets they need exist.
-        await unregisterNextcloudPush(session: session)
-        await revokeNextcloudAppPassword(for: session)
-        await revokeToken(for: session)
+        let grants = grants(of: session)
 
-        // The secrets.
-        try? credentials.removeToken(for: id)
-        try? credentials.removeNextcloudCredentials(for: id)
-        try? credentials.removePushKeys(for: id)
         // The app's registration with that server, under each key it may be
-        // kept by, where no other account here is known by that key still.
-        let stillUsed = sessions.filter { $0.id != id }
-            .reduce(into: Set<String>()) { $0.formUnion(Self.registrationKeys(of: $1)) }
-        for key in Self.registrationKeys(of: session).subtracting(stillUsed) {
-            try? credentials.removeRegistration(forHost: key)
+        // kept by, where no other account here is known by that key still —
+        // which only a store that could be read can say.
+        if storeFallback == nil {
+            let stillUsed = sessions.filter { $0.id != id }
+                .reduce(into: Set<String>()) { $0.formUnion(Self.registrationKeys(of: $1)) }
+            for key in Self.registrationKeys(of: session).subtracting(stillUsed) {
+                try? credentials.removeRegistration(forHost: key)
+            }
         }
-
-        // What the extensions and the system hold for it.
-        AccountTeardown.removeSharedState(for: id, in: AppGroup.defaults)
-        await SpotlightIndexer.removeEverything(for: id)
-        ReadingSignals.forget(id)
-        // Responses were cached under this account's token; they are not
-        // keyed by account, so the cache goes as a whole.
-        transport.removeCachedResponses()
-        // So do the pictures: a direct message's or a private post's are in
-        // the image cache like any other, which is not keyed by account
-        // either. Public media comes back on the next scroll.
-        await imageLoader.clear()
-        // Builds before this one fetched Nextcloud previews, with the app
-        // password, through the shared session, whose cache kept them.
-        URLCache.shared.removeAllCachedResponses()
 
         sessions.removeAll { $0.id == id }
         if activeAccountID == id {
             activeAccountID = sessions.first?.id
-            if let activeAccountID {
-                AppGroup.defaults.set(activeAccountID.uuidString, forKey: Self.activeAccountKey)
-            } else {
-                AppGroup.defaults.removeObject(forKey: Self.activeAccountKey)
-            }
+            storeActiveAccount()
         }
+        await clearLocalState(for: id)
+
+        await revoke(grants)
         return true
     }
 
-    /// The Nextcloud app password, which reaches Files, Talk and the rest of
-    /// the Nextcloud, not only Social: left alone it would stay valid long
-    /// after the account it was granted for was gone from here. Best effort,
-    /// like the token: the request has the transport's time limits, and a
-    /// failure does not block the removal.
-    private func revokeNextcloudAppPassword(for session: AccountSession) async {
-        guard let nextcloud = (try? credentials.nextcloudCredentials(for: session.id)) ?? nil
-        else { return }
+    /// What the extensions, the system and the caches hold for an account,
+    /// then its secrets.
+    private func clearLocalState(for id: UUID) async {
+        AccountTeardown.removeSharedState(for: id, in: AppGroup.defaults)
+        ReadingSignals.forget(id)
+        // Responses were cached under this account's token; they are not
+        // keyed by account, so the cache goes as a whole.
+        transport.removeCachedResponses()
+        // Builds before this one fetched Nextcloud previews, with the app
+        // password, through the shared session, whose cache kept them.
+        URLCache.shared.removeAllCachedResponses()
+        await notifier.removeAll(for: id)
+        await SpotlightIndexer.removeEverything(for: id)
+        // So do the pictures: a direct message's or a private post's are in
+        // the image cache like any other, which is not keyed by account
+        // either. Public media comes back on the next scroll.
+        await imageLoader.clear()
+        credentials.removeSecrets(for: id)
+    }
+
+    /// What the servers granted an account, in memory once the Keychain has
+    /// forgotten it.
+    private struct Grants {
+        var apiBase: URL
+        var token: String?
+        var registration: ClientRegistration?
+        var nextcloud: NextcloudLoginFlow.Credentials?
+        var push: NextcloudPush.Registration?
+    }
+
+    private func grants(of session: AccountSession) -> Grants {
+        Grants(
+            apiBase: session.capabilities.apiBase,
+            token: (try? credentials.token(for: session.id)) ?? nil,
+            registration: clientRegistration(for: session.capabilities.apiBase),
+            nextcloud: (try? credentials.nextcloudCredentials(for: session.id)) ?? nil,
+            push: nextcloudRegistration(for: session.id))
+    }
+
+    /// How long signing out waits for the servers, all told. Offline there is
+    /// nothing to wait for, and the account is already gone from here.
+    @ObservationIgnored var revocationLimit: Duration = .seconds(10)
+
+    /// Hands back what the servers granted. Best effort: a failure does not
+    /// block the local sign-out, which is done.
+    private func revoke(_ grants: Grants) async {
+        let transport = transport
+        let work = Task {
+            async let nextcloud: Void = Self.revokeNextcloud(grants, transport: transport)
+            async let token: Void = Self.revokeToken(grants, transport: transport)
+            _ = await (nextcloud, token)
+        }
+        let limit = revocationLimit
+        let timer = Task {
+            try? await Task.sleep(for: limit)
+            work.cancel()
+        }
+        await work.value
+        timer.cancel()
+    }
+
+    /// The push subscription, then the app password it is taken back with,
+    /// which reaches Files, Talk and the rest of the Nextcloud, not only
+    /// Social: left alone it would stay valid long after the account it was
+    /// granted for was gone from here.
+    private static func revokeNextcloud(_ grants: Grants, transport: any HTTPTransport) async {
+        guard let nextcloud = grants.nextcloud else { return }
+        if let push = grants.push {
+            await NextcloudPush(transport: transport).unsubscribe(
+                credentials: nextcloud, registration: push)
+        }
         await NextcloudLoginFlow(transport: transport).revoke(nextcloud)
     }
 
-    /// A revocation failure does not block local sign-out.
-    private func revokeToken(for session: AccountSession) async {
-        guard let token = try? credentials.token(for: session.id),
-            let registration = clientRegistration(for: session.capabilities.apiBase)
-        else { return }
-
+    private static func revokeToken(_ grants: Grants, transport: any HTTPTransport) async {
+        guard let token = grants.token, let registration = grants.registration else { return }
         let service = OAuthService(transport: transport)
-        let endpoints = await service.discoverEndpoints(base: session.capabilities.apiBase)
+        let endpoints = await service.discoverEndpoints(base: grants.apiBase)
         try? await service.revoke(
             token: token, endpoints: endpoints,
             clientID: registration.clientID, clientSecret: registration.clientSecret)
+    }
+
+    // MARK: - Left behind
+
+    /// Whether secrets of accounts the store does not have may be deleted.
+    /// Only where the store's word is good: the app's own store, opened and
+    /// read, shared by every process the Keychain items are shared with, and
+    /// none moved aside whose accounts might be put back.
+    private var mayRemoveOrphans: Bool {
+        storeFallback == nil && Bundle.main.bundleURL.pathExtension == "app"
+            && container.configurations.allSatisfy { !$0.isStoredInMemoryOnly }
+            && (AppGroup.isEnabled || AppGroup.keychainAccessGroup == nil)
+            && !StoreContainer.hasStoresMovedAside()
+    }
+
+    /// Finishes removals that were cut short, and forgets the secrets that
+    /// outlive an app deleted without signing out: whatever the Keychain
+    /// keeps for an account the store does not know.
+    func removeOrphans(_ orphans: Set<UUID>) async {
+        guard storeFallback == nil else { return }
+        for id in orphans where !sessions.contains(where: { $0.id == id }) {
+            logger.notice("removing what was left of an account that is no longer here")
+            await clearLocalState(for: id)
+        }
     }
 
     // MARK: - Capabilities
@@ -622,7 +734,9 @@ public final class AppEnvironment {
     /// composer's leftover originals, from the background task or from
     /// `startMaintenance`.
     public func sweepCaches() async {
-        guard !isSweeping else { return }
+        // A stand-in store knows of no drafts, so whatever belongs to one
+        // would look left over.
+        guard !isSweeping, storeFallback == nil else { return }
         isSweeping = true
         defer { isSweeping = false }
         await Self.sweep(container)
