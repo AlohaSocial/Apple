@@ -320,6 +320,13 @@ public enum WatchPositionRules {
         position >= minimumReportableSeconds && duration > 0
     }
 
+    /// Whether there is anything new to report: a paused video stays where it
+    /// is, and neither the store nor the server needs telling that again.
+    public static func hasMoved(to position: Double, from reported: Double?) -> Bool {
+        guard let reported else { return true }
+        return abs(position - reported) >= 1
+    }
+
     public static func isComplete(position: Double, duration: Double) -> Bool {
         duration > 0 && position / duration >= completionFraction
     }

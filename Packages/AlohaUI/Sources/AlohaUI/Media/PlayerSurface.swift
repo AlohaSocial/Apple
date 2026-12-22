@@ -150,6 +150,19 @@ enum PlaybackReadiness {
     /// sees the next rung rather than a poster that never changes.
     static let stallDeadline = Duration.seconds(12)
 
+    /// `open` for a view's task, which may be gone by the time the source
+    /// answers: `nil` then, with the item let go rather than left loading
+    /// and playing behind a screen nobody is on.
+    static func openWhileWanted(
+        url: URL, headers: [String: String],
+        deadline: Duration = PlaybackReadiness.verdictDeadline
+    ) async -> PlaybackAttempt? {
+        let attempt = await open(url: url, headers: headers, deadline: deadline)
+        guard Task.isCancelled else { return attempt }
+        if case .playable(let player, _, _) = attempt { player.replaceCurrentItem(with: nil) }
+        return nil
+    }
+
     static func open(
         url: URL, headers: [String: String],
         deadline: Duration = PlaybackReadiness.verdictDeadline
