@@ -51,7 +51,7 @@ import XCTest
         /// screenshot of a fixed theme cannot prove.
         func testSystemThemeFollowsTheSystem() {
             XCUIDevice.shared.appearance = .dark
-            app = XCUIApplication()
+            app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer"]
             app.launch()
             app.dismissSystemAlertsIfPresent()
@@ -140,7 +140,7 @@ import XCTest
         }
 
         private func launchAndChoose(theme: String) {
-            app = XCUIApplication()
+            app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer"]
             app.launch()
             app.dismissSystemAlertsIfPresent()

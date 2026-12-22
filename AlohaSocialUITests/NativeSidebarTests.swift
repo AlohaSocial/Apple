@@ -14,7 +14,7 @@ import XCTest
             try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "iPad only")
             continueAfterFailure = false
             XCUIDevice.shared.orientation = .landscapeLeft
-            let app = XCUIApplication()
+            let app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer", "-AlohaMockResetPhotoLayout"]
             app.launch()
             XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 20))

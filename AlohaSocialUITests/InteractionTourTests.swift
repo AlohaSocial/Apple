@@ -13,7 +13,7 @@ import XCTest
         private var app: XCUIApplication!
 
         private func launch(_ extra: [String] = []) {
-            app = XCUIApplication()
+            app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer"] + extra
             app.launch()
             app.dismissSystemAlertsIfPresent()
@@ -225,7 +225,7 @@ import XCTest
         }
 
         func testErrorStateIsVisible() {
-            app = XCUIApplication()
+            app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer", "-AlohaMockFailing"]
             app.launch()
             app.dismissSystemAlertsIfPresent()
@@ -356,7 +356,7 @@ import XCTest
         /// Continue — and Continue goes straight on to the server's own web
         /// login, with nothing in between.
         func testSignInIsOneScreen() {
-            app = XCUIApplication()
+            app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer", "-AlohaMockNoAccount"]
             app.launch()
             let field = app.textFields["sign-in-server-field"]
@@ -452,7 +452,7 @@ import XCTest
 
         /// The largest text size still reaches the field and Continue.
         func testSignInAtAccessibilityTextSize() {
-            app = XCUIApplication()
+            app = XCUIApplication.tour()
             app.launchArguments = [
                 "-AlohaMockServer", "-AlohaMockNoAccount",
                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",

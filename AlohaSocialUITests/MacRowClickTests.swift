@@ -19,7 +19,7 @@ import XCTest
     @MainActor
     final class MacRowClickTests: XCTestCase {
         func testWhereRowClicksLand() {
-            let app = XCUIApplication()
+            let app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer"]
             app.launch()
             XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 20))

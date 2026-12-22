@@ -24,7 +24,7 @@ import XCTest
         // class's isolation instead.
         override func setUp() async throws {
             continueAfterFailure = true
-            app = XCUIApplication()
+            app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer"]
             app.launch()
             app.dismissSystemAlertsIfPresent()
@@ -213,7 +213,7 @@ import XCTest
 
         func testFirstRunIsAccessible() throws {
             app.terminate()
-            let fresh = XCUIApplication()
+            let fresh = XCUIApplication.tour()
             fresh.launchArguments = ["-AlohaMockServer", "-AlohaMockNoAccount"]
             fresh.launch()
             XCTAssertTrue(fresh.labelled("A calmer client").waitForExistence(timeout: 20))

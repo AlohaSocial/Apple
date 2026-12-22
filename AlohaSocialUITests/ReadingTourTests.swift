@@ -9,7 +9,7 @@ import XCTest
     /// "More" section.
     @MainActor
     final class ReadingTourTests: XCTestCase {
-        private let app = XCUIApplication()
+        private let app = XCUIApplication.tour()
 
         override func setUp() async throws {
             continueAfterFailure = false

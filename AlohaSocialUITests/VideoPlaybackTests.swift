@@ -25,7 +25,7 @@ final class VideoPlaybackTests: XCTestCase {
     }
 
     private func launch(_ extra: [String] = []) {
-        app = XCUIApplication()
+        app = XCUIApplication.tour()
         app.launchArguments = ["-AlohaMockServer", "-AlohaMockMedia"] + extra
         app.launch()
         app.dismissSystemAlertsIfPresent()
