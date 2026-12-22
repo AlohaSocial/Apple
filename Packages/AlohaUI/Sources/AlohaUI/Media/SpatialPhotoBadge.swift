@@ -35,14 +35,19 @@ struct SpatialPhotoBadge: View {
 /// Only the original can say: the server's preview is one flat JPEG. So the
 /// viewer asks for the picture on screen and nothing else, and only when
 /// its original may be a HEIC — a `.jpg` or `.png` original cannot hold a
-/// stereo pair, and is not downloaded to find that out.
+/// stereo pair, and is not downloaded to find that out. On a data plan and
+/// under Low Data Mode no original is: only one already here is looked at.
 enum SpatialOriginal {
     /// A file Quick Look can open, named `.heic` so it is read as one — the
     /// cache's own files have no extension — or nil when the original is
     /// not a spatial photo.
-    static func previewFile(for attachment: MediaAttachment) async -> URL? {
+    static func previewFile(
+        for attachment: MediaAttachment, policy: PlaybackPolicy = MediaNetworkPath.shared.policy(),
+        loader: ImageLoader = .shared
+    ) async -> URL? {
         guard !attachment.type.isPlayable, let url = attachment.url, mayBeHEIC(url),
-            let original = await ImageLoader.shared.original(for: url)
+            let original = policy.allowsUnaskedOriginals
+                ? await loader.original(for: url) : await loader.cachedOriginal(for: url)
         else { return nil }
         return await copyIfSpatial(original, named: attachment.id)
     }

@@ -297,15 +297,21 @@ public actor ImageLoader {
     /// in the preview.
     public func original(for url: URL) async -> URL? {
         guard let directory = diskDirectory else { return nil }
+        if let cached = cachedOriginal(for: url) { return cached }
         let file = Self.diskURL(in: directory, resource: Self.resourceKey(url))
-        if FileManager.default.fileExists(atPath: file.path()) {
-            Self.touch(file)
-            return file
-        }
         guard let written = await Self.download(url, to: file, session: session) else {
             return nil
         }
         recordDiskWrite(written)
+        return file
+    }
+
+    /// The file behind `url` where the cache already has it. Never downloads.
+    public func cachedOriginal(for url: URL) -> URL? {
+        guard let directory = diskDirectory else { return nil }
+        let file = Self.diskURL(in: directory, resource: Self.resourceKey(url))
+        guard FileManager.default.fileExists(atPath: file.path()) else { return nil }
+        Self.touch(file)
         return file
     }
 

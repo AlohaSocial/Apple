@@ -158,6 +158,12 @@ public struct PlaybackPolicy: Sendable, Hashable {
         isConstrainedNetwork ? 10 : 0
     }
 
+    /// Whether a picture's original may be downloaded for something nobody
+    /// asked for — looking for text in it, or for a second eye. It can be
+    /// many times the preview on screen, so not on a data plan and not under
+    /// Low Data Mode.
+    public var allowsUnaskedOriginals: Bool { !isExpensiveNetwork && !isConstrainedNetwork }
+
     /// How many timeline rows ahead images are fetched before they scroll
     /// into view. Ten keeps the next screenful ready on Wi-Fi; a data plan or
     /// Low Power Mode gets half that, and Low Data Mode only what the next
