@@ -167,7 +167,7 @@ public struct ThreadReaderView: View {
                 }
                 if let poll = post.poll {
                     PollView(poll: poll) { choices in
-                        onAction(.vote(pollID: poll.id, choices: choices))
+                        onAction(.vote(post, choices: choices))
                     }
                 }
                 if post.mediaAttachments.isEmpty, let card = post.card, card.url != nil {

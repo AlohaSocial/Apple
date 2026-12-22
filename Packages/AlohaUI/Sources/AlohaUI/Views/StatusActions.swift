@@ -28,16 +28,28 @@ public enum StatusActions {
             : Endpoint.statusExtras.archive(target.id)
         do {
             _ = try await session.client.send(endpoint)
-            var updated = target
-            updated.archived = !isArchived
-            if isArchived {
-                try await session.timelineStore.updateStatus(accountID: session.id, status: updated)
-            } else {
-                try await session.timelineStore.deleteStatus(
-                    accountID: session.id, serverID: target.id)
-            }
         } catch {
-            await session.handle(error)
+            await refuse(
+                error,
+                saying: isArchived
+                    ? String(
+                        localized: "The post could not be restored. Please try again.",
+                        bundle: .module)
+                    : String(
+                        localized: "The post could not be archived.", bundle: .module,
+                        comment: "Archive failure"),
+                session: session)
+            return
+        }
+        // The server has done it; a cache that could not be written is
+        // repaired by the next refresh.
+        var updated = target
+        updated.archived = !isArchived
+        if isArchived {
+            try? await session.timelineStore.updateStatus(accountID: session.id, status: updated)
+        } else {
+            try? await session.timelineStore.deleteStatus(
+                accountID: session.id, serverID: target.id)
         }
     }
 
@@ -56,14 +68,16 @@ public enum StatusActions {
         var optimistic = target
         optimistic.disliked.toggle()
         optimistic.dislikesCount = max(0, target.dislikesCount + (target.disliked ? -1 : 1))
-        try? await session.timelineStore.updateStatus(accountID: session.id, status: optimistic)
-        do {
-            let updated = try await session.client.decode(Status.self, from: endpoint)
-            try await session.timelineStore.updateStatus(accountID: session.id, status: updated)
-        } catch {
-            try? await session.timelineStore.updateStatus(accountID: session.id, status: target)
-            await session.handle(error)
-        }
+        await change(
+            target, optimistic: optimistic, by: endpoint,
+            failure: target.disliked
+                ? String(
+                    localized: "The dislike could not be removed.", bundle: .module,
+                    comment: "Remove dislike failure")
+                : String(
+                    localized: "The dislike did not go through.", bundle: .module,
+                    comment: "Dislike failure"),
+            session: session)
     }
 
     /// Who may reply, changed after posting. The server answers the status,
@@ -72,13 +86,13 @@ public enum StatusActions {
         _ status: Status, _ policy: ReplyPolicy, session: AccountSession
     ) async {
         let target = status.displayed
-        do {
-            let updated = try await session.client.decode(
-                Status.self, from: Endpoint.replyControls.setReplyPolicy(target.id, policy))
-            try await session.timelineStore.updateStatus(accountID: session.id, status: updated)
-        } catch {
-            await session.handle(error)
-        }
+        await change(
+            target, optimistic: nil,
+            by: Endpoint.replyControls.setReplyPolicy(target.id, policy),
+            failure: String(
+                localized: "Who can reply could not be changed.", bundle: .module,
+                comment: "Reply policy failure"),
+            session: session)
     }
 
     /// Hides a reply to one of the reader's own posts, or shows it again.
@@ -88,21 +102,57 @@ public enum StatusActions {
         let hide = !target.isHiddenByAuthor
         var optimistic = target
         optimistic.hiddenByAuthor = hide
-        try? await session.timelineStore.updateStatus(accountID: session.id, status: optimistic)
         NotificationCenter.default.post(name: replyVisibilityChanged, object: optimistic)
-        do {
-            let endpoint =
-                hide
+        let settled = await change(
+            target, optimistic: optimistic,
+            by: hide
                 ? Endpoint.replyControls.hide(target.id)
-                : Endpoint.replyControls.unhide(target.id)
-            let updated = try await session.client.decode(Status.self, from: endpoint)
-            try await session.timelineStore.updateStatus(accountID: session.id, status: updated)
-            NotificationCenter.default.post(name: replyVisibilityChanged, object: updated)
-        } catch {
-            try? await session.timelineStore.updateStatus(accountID: session.id, status: target)
-            NotificationCenter.default.post(name: replyVisibilityChanged, object: target)
-            await session.handle(error)
+                : Endpoint.replyControls.unhide(target.id),
+            failure: hide
+                ? String(
+                    localized: "The reply could not be hidden.", bundle: .module,
+                    comment: "Hide reply failure")
+                : String(
+                    localized: "The reply could not be shown again.", bundle: .module,
+                    comment: "Unhide reply failure"),
+            session: session)
+        NotificationCenter.default.post(name: replyVisibilityChanged, object: settled)
+    }
+
+    /// One change to a post: shown at once where its outcome is predictable,
+    /// then the server's copy — or the original put back, with a word, when
+    /// the server refuses.
+    ///
+    /// - Returns: the post as it now stands.
+    @discardableResult
+    private static func change(
+        _ target: Status, optimistic: Status?, by endpoint: Endpoint,
+        failure: @autoclosure () -> String, session: AccountSession
+    ) async -> Status {
+        if let optimistic {
+            try? await session.timelineStore.updateStatus(
+                accountID: session.id, status: optimistic, provisional: true)
         }
+        do {
+            let updated = try await session.client.decode(Status.self, from: endpoint).displayed
+            try? await session.timelineStore.updateStatus(accountID: session.id, status: updated)
+            return updated
+        } catch {
+            if optimistic != nil {
+                try? await session.timelineStore.updateStatus(accountID: session.id, status: target)
+            }
+            await refuse(error, saying: failure(), session: session)
+            return target
+        }
+    }
+
+    /// Says what did not happen. A request that was called off is not news.
+    private static func refuse(
+        _ error: any Error, saying failure: String, session: AccountSession
+    ) async {
+        await session.handle(error)
+        if case APIError.cancelled = error { return }
+        ActionFeedback.shared.report(failureMessage(error, fallback: failure))
     }
 
     /// Posted with the reply as it now stands, so a thread on screen — which
@@ -133,8 +183,8 @@ public enum StatusActions {
             await toggle(
                 status: status, session: session,
                 on: status.displayed.muted ? .unmute : .mute)
-        case .vote(let pollID, let choices):
-            await vote(pollID: pollID, choices: choices, session: session)
+        case .vote(let status, let choices):
+            await vote(on: status, choices: choices, session: session)
         case .react(let status, let name, let add):
             await react(status, name: name, add: add, session: session)
         case .archive(let status):
@@ -282,17 +332,40 @@ public enum StatusActions {
     private static func react(
         _ status: Status, name: String, add: Bool, session: AccountSession
     ) async {
-        let id = status.displayed.id
-        let endpoint =
-            add
-            ? Endpoint.statuses.react(id, emoji: name)
-            : Endpoint.statuses.unreact(id, emoji: name)
-        do {
-            let updated = try await session.client.decode(Status.self, from: endpoint)
-            try await session.timelineStore.updateStatus(accountID: session.id, status: updated)
-        } catch {
-            await session.handle(error)
+        let target = status.displayed
+        await change(
+            target, optimistic: reacted(to: target, with: name, add: add),
+            by: add
+                ? Endpoint.statuses.react(target.id, emoji: name)
+                : Endpoint.statuses.unreact(target.id, emoji: name),
+            failure: add
+                ? String(
+                    localized: "The reaction did not go through.", bundle: .module,
+                    comment: "Reaction failure")
+                : String(
+                    localized: "The reaction could not be removed.", bundle: .module,
+                    comment: "Remove reaction failure"),
+            session: session)
+    }
+
+    /// The post with the reader's reaction added or taken back. Nil when it
+    /// already stands that way.
+    nonisolated static func reacted(
+        to target: Status, with name: String, add: Bool
+    ) -> Status? {
+        var reactions = target.reactions ?? []
+        if let index = reactions.firstIndex(where: { $0.name == name }) {
+            guard reactions[index].me != add else { return nil }
+            reactions[index].me = add
+            reactions[index].count += add ? 1 : -1
+            if reactions[index].count <= 0 { reactions.remove(at: index) }
+        } else {
+            guard add else { return nil }
+            reactions.append(Status.Reaction(name: name, count: 1, me: true))
         }
+        var copy = target
+        copy.reactions = reactions
+        return copy
     }
 
     /// Favourite, boost, bookmark and mute: shown at once, sent behind, and
@@ -325,10 +398,7 @@ public enum StatusActions {
             if optimistic != nil {
                 try? await session.timelineStore.updateStatus(accountID: session.id, status: target)
             }
-            await session.handle(error)
-            if case APIError.cancelled = error { return }
-            ActionFeedback.shared.report(
-                failureMessage(error, fallback: toggleFailure(action)))
+            await refuse(error, saying: toggleFailure(action), session: session)
         }
     }
 
@@ -434,12 +504,36 @@ public enum StatusActions {
         }
     }
 
-    private static func vote(pollID: String, choices: [Int], session: AccountSession) async {
+    /// Sends a vote and shows the result everywhere the post is drawn
+    /// (`PollVotes`). Not optimistic: a vote cannot be taken back, so nothing
+    /// says it was counted before the server does.
+    private static func vote(
+        on status: Status, choices: [Int], session: AccountSession
+    ) async {
+        let target = status.displayed
+        guard let poll = target.poll else { return }
+        let key = PollVotes.Key(accountID: session.id, pollID: poll.id)
+        // A second tap, or the same post in another window.
+        guard PollVotes.shared.begin(key) else { return }
         do {
-            _ = try await session.client.decode(
-                Poll.self, from: Endpoint.statuses.vote(pollID: pollID, choices: choices))
+            let answer = try await session.client.decode(
+                Poll.self, from: Endpoint.statuses.vote(pollID: poll.id, choices: choices))
+            PollVotes.shared.end(key, with: answer)
+            // Onto the cached copy rather than the one tapped: a like may
+            // have landed on it while the vote was out.
+            let cached = try? await session.timelineStore.statuses(
+                accountID: session.id, ids: [target.id])
+            var updated = cached?[target.id]?.displayed ?? target
+            updated.poll = answer
+            try? await session.timelineStore.updateStatus(accountID: session.id, status: updated)
         } catch {
-            await session.handle(error)
+            PollVotes.shared.end(key, with: nil)
+            await refuse(
+                error,
+                saying: String(
+                    localized: "Your vote did not go through.", bundle: .module,
+                    comment: "Poll vote failure"),
+                session: session)
         }
     }
 }

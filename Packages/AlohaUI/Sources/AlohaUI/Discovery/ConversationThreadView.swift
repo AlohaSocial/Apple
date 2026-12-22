@@ -389,7 +389,7 @@ public struct ConversationThreadView: View {
 
             if let poll = message.poll {
                 PollView(poll: poll) { choices in
-                    onAction(.vote(pollID: poll.id, choices: choices))
+                    onAction(.vote(message, choices: choices))
                 }
             }
         }

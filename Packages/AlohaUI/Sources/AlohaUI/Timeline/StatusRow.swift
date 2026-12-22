@@ -537,7 +537,7 @@ public struct StatusRow: View {
 
             if let poll = displayed.poll {
                 PollView(poll: poll) { choices in
-                    onAction(.vote(pollID: poll.id, choices: choices))
+                    onAction(.vote(displayed, choices: choices))
                 }
             }
 
@@ -1014,7 +1014,7 @@ public enum StatusRowAction: Sendable {
     case openMedia(status: Status, index: Int)
     case openCard(Card)
     case followLink(RichText.Link)
-    case vote(pollID: String, choices: [Int])
+    case vote(Status, choices: [Int])
     case react(status: Status, name: String, add: Bool)
     case report(Status)
     case share(Status)

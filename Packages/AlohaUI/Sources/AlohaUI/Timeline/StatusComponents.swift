@@ -26,9 +26,19 @@ public struct PollView: View {
     }
 
     private var current: Poll {
-        if let refreshed, refreshed.id == poll.id { return refreshed }
-        return poll
+        let known = refreshed.flatMap { $0.id == poll.id ? $0 : nil } ?? poll
+        return PollVotes.shared.current(known, for: voteKey)
     }
+
+    private var voteKey: PollVotes.Key? {
+        environment?.session(for: windowAccountID).map {
+            PollVotes.Key(accountID: $0.id, pollID: poll.id)
+        }
+    }
+
+    /// The vote is out. The choice stays as it was made, so a vote that did
+    /// not go through can simply be sent again.
+    private var isVoting: Bool { PollVotes.shared.isSending(voteKey) }
 
     public var body: some View {
         let poll = current
@@ -60,6 +70,7 @@ public struct PollView: View {
                         Text("Vote", bundle: .module, comment: "Poll action")
                     }
                     .font(.footnote.weight(.semibold))
+                    .disabled(isVoting)
                 }
             }
             .font(.caption)
@@ -114,7 +125,7 @@ public struct PollView: View {
         let isChosen = poll.ownVotes.contains(index)
 
         return Button {
-            guard !poll.expired, !poll.voted else { return }
+            guard !poll.expired, !poll.voted, !isVoting else { return }
             if poll.multiple {
                 if selection.contains(index) {
                     selection.remove(index)
