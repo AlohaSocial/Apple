@@ -30,6 +30,11 @@ final class EmojiImages {
         /// A picture that would not load: the shortcode is drawn instead, as
         /// the server's own renderer does for an emoji it does not have.
         fileprivate(set) var failed = false
+        /// How often in a row it did not load, and when to ask again. A
+        /// device that was offline for a moment must not show shortcodes
+        /// until the app is started again.
+        @ObservationIgnored fileprivate var failures = 0
+        @ObservationIgnored fileprivate var retryAt = Date.distantPast
         /// Not observed: asking for the picture changes nothing on screen.
         @ObservationIgnored fileprivate var requested = false
         @ObservationIgnored fileprivate var lastUse: UInt64 = 0
@@ -54,14 +59,27 @@ final class EmojiImages {
     /// at most 64 KB, so this is about 16 MB.
     let capacity: Int
     private let loader: (URL) async -> CGImage?
+    private let now: () -> Date
     /// Not observed: only each slot is.
     private var slots: [URL: Slot] = [:]
     private var loadedCount = 0
     private var clock: UInt64 = 0
 
-    init(capacity: Int = 256, loader: @escaping (URL) async -> CGImage? = EmojiImages.fromCache) {
+    init(
+        capacity: Int = 256,
+        loader: @escaping (URL) async -> CGImage? = EmojiImages.fromCache,
+        now: @escaping () -> Date = Date.init
+    ) {
         self.capacity = capacity
+        self.now = now
         self.loader = loader
+    }
+
+    /// How long a picture that did not load is left alone: half a minute,
+    /// then four times as long after each further failure, an hour at most.
+    /// One that is gone for good is not asked for on every scroll.
+    static func retryDelay(afterFailures failures: Int) -> TimeInterval {
+        min(30 * pow(4, Double(max(failures, 1) - 1)), 3_600)
     }
 
     static func fromCache(_ url: URL) async -> CGImage? {
@@ -103,17 +121,24 @@ final class EmojiImages {
             guard let url = Self.url(of: emoji) else { continue }
             let slot = slot(for: url)
             held.append(slot)
-            guard !slot.requested, slot.image == nil, !slot.failed else { continue }
+            guard !slot.requested, slot.image == nil, !slot.failed || now() >= slot.retryAt
+            else { continue }
             slot.requested = true
             Task {
                 let image = await loader(url)
                 slot.requested = false
                 if let image {
                     slot.image = image
+                    slot.failed = false
+                    slot.failures = 0
                     loadedCount += 1
                     trimIfNeeded()
                 } else {
-                    slot.failed = true
+                    slot.failures += 1
+                    slot.retryAt = now().addingTimeInterval(
+                        Self.retryDelay(afterFailures: slot.failures))
+                    // Set once: a retry that fails redraws nothing.
+                    if !slot.failed { slot.failed = true }
                 }
             }
         }
