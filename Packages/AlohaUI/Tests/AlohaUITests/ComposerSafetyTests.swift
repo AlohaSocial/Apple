@@ -634,6 +634,20 @@ struct AttachmentRaceTests {
     }
 }
 
+@Suite("Trying a message again")
+struct RetryKeyTests {
+    @Test("The same words keep their key until they are out; other words get another")
+    func keys() {
+        var retry = RetryKey()
+        let first = retry.key(for: "On my way")
+        #expect(retry.key(for: "On my way") == first)
+        let other = retry.key(for: "On my way!")
+        #expect(other != first)
+        retry.forget()
+        #expect(retry.key(for: "On my way!") != other)
+    }
+}
+
 // MARK: - Support
 
 private let offline = APIError.transport(URLError(.notConnectedToInternet))

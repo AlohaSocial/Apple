@@ -32,6 +32,10 @@ public struct ConversationThreadView: View {
     /// that did not load, and it belongs next to the field that still holds
     /// the text.
     @State private var sendError: String?
+    /// The key of the message being sent, the same for every try of it.
+    @State private var sendKey = RetryKey()
+    /// Messages whose content warning was opened, by id.
+    @State private var revealed: Set<String> = []
     @FocusState private var isFieldFocused: Bool
     /// The account's Nextcloud Talk, when it can start calls: what puts
     /// "Start a call" in the bar (docs/14 §7).
@@ -200,7 +204,7 @@ public struct ConversationThreadView: View {
                     "Message posted into a conversation when a call starts. The argument is the call's link."
             )
             do {
-                try await post(text)
+                try await post(text, idempotencyKey: UUID().uuidString)
                 sendError = nil
             } catch {
                 await session.handle(error)
@@ -366,37 +370,8 @@ public struct ConversationThreadView: View {
 
     private func bubble(_ message: Status, own: Bool) -> some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-            if message.hasContentWarning {
-                Label {
-                    Text(message.spoilerText)
-                } icon: {
-                    Image(systemName: AlohaSymbol.warning)
-                }
-                .font(.footnote.weight(.medium))
-            }
-
-            if !plainText(message).isEmpty {
-                RichTextView(status: message, isSelectable: true) { link in
-                    onAction(.followLink(link))
-                }
-            }
-
-            if !message.mediaAttachments.isEmpty {
-                MediaGrid(
-                    attachments: message.mediaAttachments,
-                    isSensitive: message.sensitive,
-                    policy: session.settings.sensitiveMediaPolicy
-                ) { index in
-                    onAction(.openMedia(status: message, index: index))
-                }
-                .frame(maxWidth: 260)
-            }
-
-            if let poll = message.poll {
-                PollView(poll: poll) { choices in
-                    onAction(.vote(message, choices: choices))
-                }
-            }
+            if message.hasContentWarning { spoilerRow(message) }
+            if showsBody(message) { bubbleBody(message) }
         }
         .font(.body)
         .foregroundStyle(own ? palette.onAccent : palette.label)
@@ -430,6 +405,63 @@ public struct ConversationThreadView: View {
         }
     }
 
+    @ViewBuilder
+    private func bubbleBody(_ message: Status) -> some View {
+        if !plainText(message).isEmpty {
+            RichTextView(status: message, isSelectable: true) { link in
+                onAction(.followLink(link))
+            }
+        }
+
+        if !message.mediaAttachments.isEmpty {
+            MediaGrid(
+                attachments: message.mediaAttachments,
+                isSensitive: message.sensitive,
+                policy: session.settings.sensitiveMediaPolicy
+            ) { index in
+                onAction(.openMedia(status: message, index: index))
+            }
+            .frame(maxWidth: 260)
+        }
+
+        if let poll = message.poll {
+            PollView(poll: poll) { choices in
+                onAction(.vote(message, choices: choices))
+            }
+        }
+    }
+
+    /// What is behind a content warning stays there until it is opened, as
+    /// it does in a timeline.
+    private func showsBody(_ message: Status) -> Bool {
+        !message.hasContentWarning || revealed.contains(message.id)
+    }
+
+    /// The warning, which opens and closes what is behind it.
+    private func spoilerRow(_ message: Status) -> some View {
+        let isRevealed = revealed.contains(message.id)
+        return Button {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
+                if isRevealed {
+                    revealed.remove(message.id)
+                } else {
+                    revealed.insert(message.id)
+                }
+            }
+            RevealedContent.shared.setSpoiler(message.id, revealed: !isRevealed)
+        } label: {
+            HStack(spacing: AlohaMetrics.space2) {
+                Image(systemName: AlohaSymbol.warning)
+                Text(message.spoilerText)
+                    .multilineTextAlignment(.leading)
+                Image(systemName: isRevealed ? "chevron.up" : "chevron.down")
+            }
+            .font(.footnote.weight(.medium))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
     private var ownBubblePalette: AlohaPalette {
         var inverted = palette
         inverted.label = palette.onAccent
@@ -450,6 +482,8 @@ public struct ConversationThreadView: View {
         let when = message.createdAt.formatted(.dateTime.hour().minute())
         var parts = [who, when]
         if message.hasContentWarning { parts.append(message.spoilerText) }
+        // Read out only once opened, as it is only shown then.
+        guard showsBody(message) else { return Text(verbatim: parts.joined(separator: ", ")) }
         let body = plainText(message)
         if !body.isEmpty { parts.append(body) }
         if !message.mediaAttachments.isEmpty {
@@ -617,7 +651,8 @@ public struct ConversationThreadView: View {
         defer { isSending = false }
 
         do {
-            try await post(text)
+            try await post(text, idempotencyKey: sendKey.key(for: text))
+            sendKey.forget()
             // Preserve anything typed while the previous message was sending.
             if draft == submittedDraft { draft = "" }
             sendError = nil
@@ -635,9 +670,10 @@ public struct ConversationThreadView: View {
 
     /// Posts `text` into this conversation: direct, addressed to everybody in
     /// it, as a reply to the last message.
-    private func post(_ text: String) async throws {
+    private func post(_ text: String, idempotencyKey: String) async throws {
         let post = StatusPost(
-            text: addressed(text), visibility: .direct, inReplyToID: messages.last?.id)
+            text: addressed(text), visibility: .direct, inReplyToID: messages.last?.id,
+            idempotencyKey: idempotencyKey)
         let sent = try await session.client.decode(
             Status.self, from: Endpoint.composing.post(post))
         merge([sent])
@@ -672,6 +708,25 @@ public struct ConversationThreadView: View {
             proxy.scrollTo("bottom", anchor: .bottom)
         }
     }
+}
+
+/// The `Idempotency-Key` of a message that may need more than one try.
+///
+/// The same words keep their key, so a send whose answer was lost is
+/// recognised by the server when it is tried again instead of being posted a
+/// second time. Other words are another message.
+nonisolated struct RetryKey {
+    private var attempt: (text: String, key: String)?
+
+    mutating func key(for text: String) -> String {
+        if let attempt, attempt.text == text { return attempt.key }
+        let key = UUID().uuidString
+        attempt = (text, key)
+        return key
+    }
+
+    /// The message is out: the same words again are a new one.
+    mutating func forget() { attempt = nil }
 }
 
 /// A chat bubble: three round corners, and the one nearest the sender sharp.
