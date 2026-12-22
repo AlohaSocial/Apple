@@ -66,20 +66,24 @@ public enum Continuity {
         activity.webpageURL = account.flatMap { webpageURL(for: route, host: $0.host) }
         // SwiftUI hands the same activity back as the screen changes, so a
         // screen with no entity clears the one before it.
-        activity.appEntityIdentifier = entityIdentifier(for: route)
+        activity.appEntityIdentifier = entityIdentifier(for: route, accountID: account?.id)
     }
 
     /// The post or person on screen, as the App Entity Siri and Apple
     /// Intelligence resolve it, so "reply to this" or "who is this?" means
-    /// what is being read. Their ids are the active account's server ids,
-    /// which is the account the screen is showing. A profile opened by
-    /// handle has no id until it loads, and is left untagged.
-    static func entityIdentifier(for route: Route) -> EntityIdentifier? {
+    /// what is being read. Their ids are server ids, with the account the
+    /// screen is showing (`AccountScopedID`). A profile opened by handle has
+    /// no id until it loads, and is left untagged.
+    static func entityIdentifier(for route: Route, accountID: UUID? = nil) -> EntityIdentifier? {
         switch route {
-        case .thread(let statusID), .threadReader(let statusID), .video(let statusID):
-            EntityIdentifier(for: PostEntity.self, identifier: statusID)
-        case .profile(let accountID):
-            EntityIdentifier(for: PersonEntity.self, identifier: accountID)
+        case .thread(let id), .threadReader(let id), .video(let id):
+            EntityIdentifier(
+                for: PostEntity.self,
+                identifier: AccountScopedID(accountID: accountID, serverID: id).entityID)
+        case .profile(let id):
+            EntityIdentifier(
+                for: PersonEntity.self,
+                identifier: AccountScopedID(accountID: accountID, serverID: id).entityID)
         default:
             nil
         }
@@ -154,14 +158,24 @@ public struct AccountIdentity: Sendable, Hashable {
     /// `@name@server`, the same on every device signed into the account.
     public let handle: String
     public let host: String
+    /// The account here, which means nothing on another device and does not
+    /// travel.
+    let id: UUID?
 
     public init(handle: String, host: String) {
+        self.init(handle: handle, host: host, id: nil)
+    }
+
+    init(handle: String, host: String, id: UUID?) {
         self.handle = handle
         self.host = host
+        self.id = id
     }
 
     init(session: AccountSession) {
-        self.init(handle: session.snapshot.qualifiedHandle, host: session.snapshot.instanceHost)
+        self.init(
+            handle: session.snapshot.qualifiedHandle, host: session.snapshot.instanceHost,
+            id: session.id)
     }
 }
 
@@ -413,7 +427,7 @@ public enum SpotlightIndexer {
         attributes.contentURL = URL(string: identifier)
         // The same post as Shortcuts and Siri know it (`PostEntity`), so a
         // Spotlight result can be handed to an intent as a post.
-        attributes.associateAppEntity(PostEntity(status), priority: 0)
+        attributes.associateAppEntity(PostEntity(status, accountID: accountID), priority: 0)
         return CSSearchableItem(
             uniqueIdentifier: identifier, domainIdentifier: domain, attributeSet: attributes)
     }

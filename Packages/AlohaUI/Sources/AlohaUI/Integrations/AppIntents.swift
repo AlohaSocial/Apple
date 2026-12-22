@@ -321,7 +321,7 @@ public struct FavouriteStatusIntent: AppIntent {
         default: true)
     public var favourite: Bool
 
-    /// Left empty, the account the app has active.
+    /// Left empty, the account the post was read as.
     @Parameter(title: LocalizedStringResource("Account", comment: "App Intent parameter"))
     public var account: SignedInAccountEntity?
 
@@ -332,17 +332,19 @@ public struct FavouriteStatusIntent: AppIntent {
     public func perform() async throws -> some IntentResult & ReturnsValue<PostEntity>
         & ProvidesDialog
     {
-        guard let context = await IntentContext.current(accountID: account?.id) else {
-            throw IntentError.noAccount
-        }
+        guard
+            let context = await IntentContext.current(
+                accountID: account?.id ?? post.reference.accountID)
+        else { throw IntentError.noAccount }
+        let statusID = try await context.statusID(of: post)
         let updated = try await context.client.decode(
             Status.self,
-            from: Endpoint.statuses.action(post.id, favourite ? .favourite : .unfavourite))
+            from: Endpoint.statuses.action(statusID, favourite ? .favourite : .unfavourite))
         // In the app's process the cache follows, so a timeline on screen
         // shows the heart; an intent run elsewhere leaves it to the next sync.
         await IntentContext.noteUpdated(updated, accountID: context.accountID)
         return .result(
-            value: PostEntity(updated),
+            value: PostEntity(updated, accountID: context.accountID),
             dialog: favourite ? "Liked." : "Removed from favorites.")
     }
 }
@@ -404,6 +406,8 @@ public enum IntentError: Error, CustomLocalizedStringResourceConvertible {
     case noMention
     /// A reply that came back from Siri with no words in it.
     case emptyReply
+    /// A post handed to an account whose server does not have it.
+    case noPost
     /// "Post my last photo" without access to the photo library.
     case noPhotoAccess
     /// An empty library, or a picture Photos would not hand over.
@@ -419,6 +423,9 @@ public enum IntentError: Error, CustomLocalizedStringResourceConvertible {
             LocalizedStringResource(
                 "There was nothing to reply with, so nothing was posted.",
                 comment: "App Intent error")
+        case .noPost:
+            LocalizedStringResource(
+                "That post couldn't be found with this account.", comment: "App Intent error")
         case .noPhotoAccess:
             LocalizedStringResource(
                 "Allow Aloha Social to use your photos in Settings first.",
@@ -470,13 +477,32 @@ enum IntentContext {
         nonisolated func entity(_ status: Status, in context: FilterContext) -> PostEntity? {
             switch decision(for: status, in: context) {
             case .hide: nil
-            case .warn(let title): PostEntity(status, filterWarning: title)
-            case .show: PostEntity(status)
+            case .warn(let title):
+                PostEntity(status, accountID: accountID, filterWarning: title)
+            case .show: PostEntity(status, accountID: accountID)
             }
         }
 
         nonisolated func entities(_ statuses: [Status], in context: FilterContext) -> [PostEntity] {
             statuses.compactMap { entity($0, in: context) }
+        }
+
+        /// This account's server's id for a post. One read as another
+        /// account is looked up by its address: that account's id for it
+        /// names something else here, or nothing.
+        func statusID(of post: PostEntity) async throws -> String {
+            let reference = post.reference
+            guard let owner = reference.accountID, owner != accountID else {
+                return reference.serverID
+            }
+            guard let url = post.url,
+                let found = try await client.decode(
+                    SearchResults.self,
+                    from: Endpoint.search.search(
+                        url.absoluteString, type: "statuses", resolve: true, limit: 1)
+                ).statuses.first
+            else { throw IntentError.noPost }
+            return found.id
         }
     }
 
@@ -574,6 +600,27 @@ public enum IntentNavigation {
     @MainActor
     public static func request(_ route: Route) async {
         enqueue(route)
+    }
+
+    /// A screen named by one server's id, shown as the account that server
+    /// knows; without one, as the active account.
+    @MainActor
+    static func request(_ route: Route, accountID: UUID?) async throws {
+        if let accountID, let live = IntentContext.live {
+            try await show(accountID, in: live)
+        }
+        enqueue(route)
+    }
+
+    /// Switches to the account. One no longer signed in here has no screen
+    /// to show, and another must not stand in for it.
+    @MainActor
+    static func show(_ accountID: UUID, in environment: AppEnvironment) async throws {
+        await environment.loadIfNeeded()
+        guard environment.sessions.contains(where: { $0.id == accountID }) else {
+            throw IntentError.noAccount
+        }
+        environment.setActiveAccount(accountID)
     }
 
     @MainActor

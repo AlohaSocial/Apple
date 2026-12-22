@@ -90,7 +90,7 @@ public struct ReplyToLatestMentionIntent: AppIntent {
             Status.self, from: Endpoint.composing.post(draft))
         await IntentContext.notePosted(posted, accountID: context.accountID)
         return .result(
-            value: PostEntity(posted),
+            value: PostEntity(posted, accountID: context.accountID),
             dialog: IntentDialog(
                 LocalizedStringResource(
                     "Replied to \(author).", comment: "Siri answer after posting a reply")))

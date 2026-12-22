@@ -230,3 +230,74 @@ struct StoreFallbackTests {
         #expect(environment.accountsAreKnown)
     }
 }
+
+/// A post read as one account was opened, and liked, as whichever account was
+/// active: by an id that names another post on that account's server.
+@Suite("Posts and people handed to Shortcuts name their account")
+@MainActor
+struct AccountScopedEntityTests {
+    private let author = Account(id: "a", username: "ana", acct: "ana")
+
+    private func context(
+        _ accountID: UUID, transport: any HTTPTransport = NextcloudTransport()
+    ) -> IntentContext.Context {
+        IntentContext.Context(
+            accountID: accountID, serverAccountID: "1",
+            client: APIClient(
+                accountID: accountID, apiBase: base, accessToken: "t", transport: transport),
+            handle: "@me@cloud.example.test", viewerAcct: "me", defaultVisibility: .public,
+            limits: ServerCapabilities.minimal(apiBase: base).limits)
+    }
+
+    @Test("An id carries the account and the server's id, and an old one only the latter")
+    func identifiers() {
+        let account = UUID()
+        let id = AccountScopedID(accountID: account, serverID: "at://x/y")
+        #expect(AccountScopedID(id.entityID) == id)
+        #expect(AccountScopedID("1234") == AccountScopedID(accountID: nil, serverID: "1234"))
+        #expect(AccountScopedID("not/ours").serverID == "not/ours")
+
+        let post = PostEntity(Status(id: "7", account: author), accountID: account)
+        #expect(post.reference == AccountScopedID(accountID: account, serverID: "7"))
+        let person = PersonEntity(author, accountID: account)
+        #expect(person.reference == AccountScopedID(accountID: account, serverID: "a"))
+    }
+
+    @Test("An account uses its own server's id, never another account's")
+    func statusIDPerAccount() async throws {
+        let mine = UUID()
+        let transport = NextcloudTransport()
+        let context = context(mine, transport: transport)
+        let own = PostEntity(Status(id: "7", account: author), accountID: mine)
+        #expect(try await context.statusID(of: own) == "7")
+        let old = PostEntity(Status(id: "7", account: author), accountID: mine, entityID: "7")
+        #expect(try await context.statusID(of: old) == "7")
+        #expect(await transport.requests.isEmpty)
+
+        // Another account's, with no address to look it up by.
+        let foreign = PostEntity(Status(id: "7", account: author), accountID: UUID())
+        await #expect(throws: IntentError.self) { try await context.statusID(of: foreign) }
+        // And with one: the server is asked for it.
+        var status = Status(id: "7", account: author)
+        status.url = URL(string: "https://elsewhere.test/@ana/7")
+        _ = try? await context.statusID(of: PostEntity(status, accountID: UUID()))
+        let query = try #require(await transport.requested("api/v2/search").first?.url?.query())
+        #expect(query.contains("elsewhere.test"))
+    }
+
+    @Test("Opening a post shows it as its own account, or not at all")
+    func opensAsItsAccount() async throws {
+        let environment = makeEnvironment()
+        let alice = try await signIn(environment, name: "alice")
+        let bob = try await signIn(environment, name: "bob")
+        #expect(environment.activeAccountID == bob.id)
+
+        try await IntentNavigation.show(alice.id, in: environment)
+        #expect(environment.activeAccountID == alice.id)
+
+        await #expect(throws: IntentError.self) {
+            try await IntentNavigation.show(UUID(), in: environment)
+        }
+        #expect(environment.activeAccountID == alice.id)
+    }
+}

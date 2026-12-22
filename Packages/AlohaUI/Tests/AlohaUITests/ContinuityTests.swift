@@ -101,6 +101,18 @@ struct ContinuityTests {
         #expect(Continuity.entityIdentifier(for: .video(statusID: "4"))?.identifier == "4")
     }
 
+    @Test("The entity on screen names the account it is shown under")
+    func entityCarriesAccount() {
+        let id = UUID()
+        let activity = NSUserActivity(activityType: Continuity.viewingStatus)
+        Continuity.configure(
+            activity, route: .thread(statusID: "3"), title: "t",
+            account: AccountIdentity(handle: "@me@example.test", host: "example.test", id: id))
+        #expect(
+            activity.appEntityIdentifier
+                == EntityIdentifier(for: PostEntity.self, identifier: "\(id.uuidString)/3"))
+    }
+
     @Test("Public pages exist only where the web path is knowable")
     func webpageURLs() {
         #expect(

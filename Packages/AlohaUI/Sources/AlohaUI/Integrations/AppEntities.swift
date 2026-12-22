@@ -18,13 +18,43 @@ public struct AlohaUIAppIntents: AppIntentsPackage {
     }
 }
 
+/// A server's id together with the account whose server it is, as an entity
+/// carries it: "<account>/<id>".
+///
+/// A server's id alone means nothing to another account, or names another
+/// post there. A Shortcut saved with an earlier build holds such an id, and
+/// so does a screen that knows no account; either stands for the active
+/// account, as it did then.
+nonisolated struct AccountScopedID: Hashable, Sendable {
+    var accountID: UUID?
+    var serverID: String
+
+    init(accountID: UUID?, serverID: String) {
+        self.accountID = accountID
+        self.serverID = serverID
+    }
+
+    init(_ entityID: String) {
+        let parts = entityID.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false)
+        if parts.count == 2, let account = UUID(uuidString: String(parts[0])) {
+            self.init(accountID: account, serverID: String(parts[1]))
+        } else {
+            self.init(accountID: nil, serverID: entityID)
+        }
+    }
+
+    var entityID: String {
+        accountID.map { "\($0.uuidString)/\(serverID)" } ?? serverID
+    }
+}
+
 // MARK: - Posts
 
 /// A post, as Shortcuts and Siri can name it: "open this post", or a post
 /// passed from one action to the next.
 ///
-/// Its id is the active account's server id for it, which is the only one a
-/// client can look a post up by.
+/// Its id is its server's id for it, which is the only one a client can look
+/// a post up by, with the account that server knows (`AccountScopedID`).
 public struct PostEntity: AppEntity {
     public static let typeDisplayRepresentation = TypeDisplayRepresentation(
         name: LocalizedStringResource("Post", comment: "App Intents type name"))
@@ -44,11 +74,21 @@ public struct PostEntity: AppEntity {
         DisplayRepresentation(title: "\(author)", subtitle: "\(text)")
     }
 
-    /// - Parameter filterWarning: the name of the warn filter that matched
-    ///   the post, where one did; it is said in place of the post.
-    init(_ status: Status, filterWarning: String? = nil) {
+    /// Whose post this is to act on, and its server's id for it.
+    var reference: AccountScopedID { AccountScopedID(id) }
+
+    /// - Parameters:
+    ///   - accountID: the account it was read as.
+    ///   - entityID: the id it was asked for by, where that is another one:
+    ///     an earlier build's.
+    ///   - filterWarning: the name of the warn filter that matched the post,
+    ///     where one did; it is said in place of the post.
+    init(
+        _ status: Status, accountID: UUID, entityID: String? = nil, filterWarning: String? = nil
+    ) {
         let target = status.displayed
-        self.id = target.id
+        self.id =
+            entityID ?? AccountScopedID(accountID: accountID, serverID: target.id).entityID
         self.author = target.account.bestDisplayName
         self.text = Self.text(of: status, filterWarning: filterWarning)
         self.url = target.url
@@ -87,13 +127,20 @@ public struct PostEntityQuery: EntityStringQuery {
     public init() {}
 
     public func entities(for identifiers: [String]) async throws -> [PostEntity] {
-        guard let context = await IntentContext.current() else { throw IntentError.noAccount }
         var found: [PostEntity] = []
         for id in identifiers {
+            let reference = AccountScopedID(id)
+            guard let context = await IntentContext.current(accountID: reference.accountID)
+            else {
+                // One of an account that has gone is only missing; with no
+                // account at all there is nothing to look anything up with.
+                if reference.accountID == nil { throw IntentError.noAccount }
+                continue
+            }
             if let status = try? await context.client.decode(
-                Status.self, from: Endpoint.statuses.status(id))
+                Status.self, from: Endpoint.statuses.status(reference.serverID))
             {
-                found.append(PostEntity(status))
+                found.append(PostEntity(status, accountID: context.accountID, entityID: id))
             }
         }
         return found
@@ -104,7 +151,7 @@ public struct PostEntityQuery: EntityStringQuery {
         guard let context = await IntentContext.current() else { throw IntentError.noAccount }
         let bookmarks = try await context.client.decode(
             LossyArray<Status>.self, from: Endpoint.timelines.timeline(.bookmarks, limit: 20))
-        return bookmarks.elements.map { PostEntity($0) }
+        return bookmarks.elements.map { PostEntity($0, accountID: context.accountID) }
     }
 
     public func entities(matching string: String) async throws -> [PostEntity] {
@@ -119,7 +166,8 @@ public struct PostEntityQuery: EntityStringQuery {
 
 // MARK: - People
 
-/// Somebody on the fediverse, as the active account's server knows them.
+/// Somebody on the fediverse, as one account's server knows them; the id
+/// says which (`AccountScopedID`).
 public struct PersonEntity: AppEntity {
     public static let typeDisplayRepresentation = TypeDisplayRepresentation(
         name: LocalizedStringResource("Person", comment: "App Intents type name"))
@@ -133,8 +181,12 @@ public struct PersonEntity: AppEntity {
         DisplayRepresentation(title: "\(name)", subtitle: "@\(handle)")
     }
 
-    init(_ account: Account) {
-        self.id = account.id
+    /// Whose server knows them, and its id for them.
+    var reference: AccountScopedID { AccountScopedID(id) }
+
+    init(_ account: Account, accountID: UUID, entityID: String? = nil) {
+        self.id =
+            entityID ?? AccountScopedID(accountID: accountID, serverID: account.id).entityID
         self.name = account.bestDisplayName
         self.handle = account.acct
     }
@@ -144,13 +196,18 @@ public struct PersonEntityQuery: EntityStringQuery {
     public init() {}
 
     public func entities(for identifiers: [String]) async throws -> [PersonEntity] {
-        guard let context = await IntentContext.current() else { throw IntentError.noAccount }
         var found: [PersonEntity] = []
         for id in identifiers {
+            let reference = AccountScopedID(id)
+            guard let context = await IntentContext.current(accountID: reference.accountID)
+            else {
+                if reference.accountID == nil { throw IntentError.noAccount }
+                continue
+            }
             if let account = try? await context.client.decode(
-                Account.self, from: Endpoint.accounts.account(id))
+                Account.self, from: Endpoint.accounts.account(reference.serverID))
             {
-                found.append(PersonEntity(account))
+                found.append(PersonEntity(account, accountID: context.accountID, entityID: id))
             }
         }
         return found
@@ -162,7 +219,7 @@ public struct PersonEntityQuery: EntityStringQuery {
         let following = try await context.client.decode(
             LossyArray<Account>.self,
             from: Endpoint.accounts.following(context.serverAccountID, limit: 40))
-        return following.elements.map(PersonEntity.init)
+        return following.elements.map { PersonEntity($0, accountID: context.accountID) }
     }
 
     public func entities(matching string: String) async throws -> [PersonEntity] {
@@ -170,7 +227,7 @@ public struct PersonEntityQuery: EntityStringQuery {
         let results = try await context.client.decode(
             SearchResults.self,
             from: Endpoint.search.search(string, type: "accounts", limit: 20))
-        return results.accounts.map(PersonEntity.init)
+        return results.accounts.map { PersonEntity($0, accountID: context.accountID) }
     }
 }
 
@@ -187,7 +244,9 @@ public struct OpenPostIntent: AppIntent {
     public init() {}
 
     public func perform() async throws -> some IntentResult {
-        await IntentNavigation.request(.thread(statusID: post.id))
+        let post = post.reference
+        try await IntentNavigation.request(
+            .thread(statusID: post.serverID), accountID: post.accountID)
         return .result()
     }
 }
@@ -203,7 +262,9 @@ public struct OpenProfileIntent: AppIntent {
     public init() {}
 
     public func perform() async throws -> some IntentResult {
-        await IntentNavigation.request(.profile(accountID: person.id))
+        let person = person.reference
+        try await IntentNavigation.request(
+            .profile(accountID: person.serverID), accountID: person.accountID)
         return .result()
     }
 }
