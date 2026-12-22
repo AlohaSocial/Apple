@@ -164,6 +164,15 @@ struct ComposerEditTests {
             threadSegments: [], editBaseline: "a", hasOtherEdits: true)
         #expect(held.isGuarded)
     }
+
+    @Test("An edit that fails never waits for the send queue")
+    func editsDoNotQueue() async throws {
+        let (model, server) = try await edit(pollPost())
+        await server.fail("PUT", "api/v1/statuses/77", with: offline)
+        model.text = "Dinner?"
+        #expect(await model.post(skippingAltTextCheck: true) == false)
+        #expect(!model.isQueuedForSend)
+    }
 }
 
 @Suite("A content warning counts while it is on show")
@@ -235,6 +244,17 @@ struct ThreadSegmentTests {
         model.threadSegments = ["", "two", " \n", "three", ""]
         #expect(await model.post(skippingAltTextCheck: true))
         #expect(await server.posts.map { $0.value("status") } == ["one", "two", "three"])
+
+        // One an older version left on the queue with an empty segment.
+        _ = try await session.supportStore.saveDraft(
+            DraftSnapshot(
+                accountID: session.id, text: "four", queuedForSend: true,
+                threadSegments: ["", "five"]))
+        #expect(await SendQueue.drain(session: session) == 1)
+        #expect(
+            await server.posts.map { $0.value("status") } == [
+                "one", "two", "three", "four", "five",
+            ])
     }
 
     @Test("Each is held to the server's limit, with a count of its own")
@@ -267,6 +287,239 @@ struct ThreadSegmentTests {
         model.threadSegments = ["two"]
         #expect(await model.post(skippingAltTextCheck: true))
         #expect(await server.posts.map { $0.value("sensitive") } == ["true", "true"])
+    }
+}
+
+@Suite("A post waiting for the network")
+@MainActor
+struct WaitingPostTests {
+    /// A composer whose post failed for want of a network.
+    private func waiting(
+        _ text: String = "From the tunnel"
+    ) async throws -> (ComposerModel, AccountSession, ComposerServer) {
+        let (session, server) = try await makeSession()
+        await server.fail("POST", "api/v1/statuses", with: offline)
+        let model = ComposerModel(session: session)
+        model.text = text
+        #expect(await model.post(skippingAltTextCheck: true) == false)
+        #expect(model.isQueuedForSend)
+        await server.stopFailing()
+        return (model, session, server)
+    }
+
+    @Test("Closing keeps it waiting, unless the person says otherwise")
+    func closing() async throws {
+        let (model, session, _) = try await waiting()
+        await model.saveDraftIfNeeded()
+        #expect(try await session.supportStore.queuedDrafts(accountID: session.id).count == 1)
+
+        model.keepAsDraft()
+        await model.saveDraftIfNeeded()
+        #expect(try await session.supportStore.queuedDrafts(accountID: session.id).isEmpty)
+        #expect(
+            try await session.supportStore.drafts(accountID: session.id).map(\.text)
+                == ["From the tunnel"])
+    }
+
+    @Test("Any edit takes it off the queue, and the edit is what is kept")
+    func editingLeavesQueue() async throws {
+        let changes: [@MainActor @Sendable (ComposerModel) -> Void] = [
+            { $0.text += ", half a th" }, { $0.visibility = .private },
+            { $0.threadSegments = ["more"] }, { $0.pollOptions = ["Yes", "No"] },
+        ]
+        for change in changes {
+            let (model, session, server) = try await waiting()
+            change(model)
+            #expect(!model.isQueuedForSend)
+            await model.preserveDraft()
+            #expect(await SendQueue.drain(session: session) == 0)
+            #expect(await server.posts.count == 1)
+            let kept = try await session.supportStore.drafts(accountID: session.id)
+            #expect(kept.map(\.text) == [model.text])
+            #expect(kept.map(\.visibility) == [model.visibility])
+        }
+    }
+
+    @Test("The queue leaves a post alone while its composer is open")
+    func skipsOpenComposers() async throws {
+        let (model, session, server) = try await waiting()
+        _ = try await session.supportStore.saveDraft(
+            DraftSnapshot(accountID: session.id, text: "Another", queuedForSend: true))
+        OpenComposers.note(model)
+        #expect(await SendQueue.drain(session: session) == 1)
+        #expect(await server.posts.map { $0.value("status") } == ["From the tunnel", "Another"])
+
+        OpenComposers.forget(model)
+        #expect(await SendQueue.drain(session: session) == 1)
+        #expect(await server.posts.last?.value("status") == "From the tunnel")
+    }
+
+    @Test("Edited after the queue sent it, the new words are kept and nothing goes out unasked")
+    func earlierVersionSent() async throws {
+        let (model, session, server) = try await waiting()
+        // The app, while the composer is open in the share sheet.
+        #expect(await SendQueue.drain(session: session) == 1)
+        model.text = "From the tunnel, with more to say"
+
+        #expect(await model.post(skippingAltTextCheck: true) == false)
+        #expect(model.errorMessage != nil)
+        #expect(await server.posts.count == 2)
+        #expect(
+            try await session.supportStore.drafts(accountID: session.id).map(\.text)
+                == ["From the tunnel, with more to say"])
+
+        // Asked again, it is a post of its own, with its own key.
+        #expect(await model.post(skippingAltTextCheck: true))
+        let posts = await server.posts
+        #expect(posts.count == 3)
+        #expect(posts[2].idempotencyKey != posts[1].idempotencyKey)
+        #expect(try await session.supportStore.drafts(accountID: session.id).isEmpty)
+    }
+
+    @Test("Closed while it is on its way, the queue does not send it as well")
+    func oneSender() async throws {
+        let (model, session, server) = try await waiting()
+        await server.hold("POST", "api/v1/statuses")
+        let posting = Task { await model.post(skippingAltTextCheck: true) }
+        await server.waitForHeld()
+
+        // Beside it, so that a queue that did send would show rather than
+        // wait here for the server.
+        let draining = Task { await SendQueue.drain(session: session) }
+        for _ in 0..<50 { await Task.yield() }
+        await server.release()
+        #expect(await draining.value == 0)
+        #expect(await posting.value)
+        #expect(await server.posts.count == 2)
+        #expect(try await session.supportStore.drafts(accountID: session.id).isEmpty)
+    }
+
+    @Test("Taken off the queue while another goes out, a post stays where it is")
+    func rereadsBeforeSending() async throws {
+        let (session, server) = try await makeSession()
+        _ = try await session.supportStore.saveDraft(
+            DraftSnapshot(accountID: session.id, text: "first", queuedForSend: true))
+        var second = DraftSnapshot(
+            accountID: session.id, text: "second", queuedForSend: true, threadIndex: 1)
+        _ = try await session.supportStore.saveDraft(second)
+        await server.hold("POST", "api/v1/statuses")
+        let draining = Task { await SendQueue.drain(session: session) }
+        await server.waitForHeld()
+        second.queuedForSend = false
+        _ = try await session.supportStore.saveDraft(second)
+        await server.release()
+
+        #expect(await draining.value == 1)
+        #expect(await server.posts.map { $0.value("status") } == ["first"])
+    }
+
+    @Test("A draft opened from the queue and closed untouched goes back to it")
+    func reopenedUntouched() async throws {
+        let (session, _) = try await makeSession()
+        let draft = DraftSnapshot(accountID: session.id, text: "Later", queuedForSend: true)
+        let untouched = ComposerModel(session: session, draft: draft)
+        #expect(untouched.isQueuedForSend)
+        await untouched.saveDraftIfNeeded()
+        #expect(try await session.supportStore.queuedDrafts(accountID: session.id).count == 1)
+
+        let edited = ComposerModel(session: session, draft: draft)
+        edited.text = "Later, perh"
+        await edited.saveDraftIfNeeded()
+        #expect(try await session.supportStore.queuedDrafts(accountID: session.id).isEmpty)
+    }
+
+    @Test("A redraft does not wait: the queue would leave the original up beside it")
+    func redraftsDoNotQueue() async throws {
+        let (session, server) = try await makeSession()
+        await server.fail("POST", "api/v1/statuses", with: offline)
+        let status = Status(id: "77", account: Account(id: "1", username: "alice", acct: "alice"))
+        let model = ComposerModel(
+            session: session, redrafting: status, source: try source("Again"))
+        #expect(await model.post(skippingAltTextCheck: true) == false)
+        #expect(!model.isQueuedForSend)
+        #expect(try await session.supportStore.queuedDrafts(accountID: session.id).isEmpty)
+        #expect(try await session.supportStore.drafts(accountID: session.id).count == 1)
+    }
+
+    @Test("A request that was cancelled is not a refusal, and no network is not waited for")
+    func cancelledIsLater() async throws {
+        let (session, server) = try await makeSession()
+        await server.fail("POST", "api/v1/statuses", with: .cancelled)
+        for text in ["one", "two"] {
+            _ = try await session.supportStore.saveDraft(
+                DraftSnapshot(accountID: session.id, text: text, queuedForSend: true))
+        }
+        #expect(await SendQueue.drain(session: session) == 0)
+        let queued = try await session.supportStore.queuedDrafts(accountID: session.id)
+        #expect(queued.count == 2)
+        #expect(queued.allSatisfy { $0.lastSendError == nil })
+        #expect(await server.posts.map(\.failsFast) == [true])
+    }
+
+    @Test("A pass that was cancelled sends nothing more")
+    func cancelledPassStops() async throws {
+        let (session, server) = try await makeSession()
+        for (index, text) in ["one", "two"].enumerated() {
+            _ = try await session.supportStore.saveDraft(
+                DraftSnapshot(
+                    accountID: session.id, text: text, queuedForSend: true, threadIndex: index))
+        }
+        await server.hold("POST", "api/v1/statuses")
+        let draining = Task { await SendQueue.drain(session: session) }
+        await server.waitForHeld()
+        draining.cancel()
+        await server.release()
+        #expect(await draining.value == 1)
+        #expect(await server.posts.count == 1)
+        #expect(
+            try await session.supportStore.queuedDrafts(accountID: session.id).map(\.text)
+                == ["two"])
+    }
+}
+
+@Suite("A composer that is done with leaves nothing behind")
+@MainActor
+struct FinishedComposerTests {
+    @Test("A save under way when the post moves to another account does not come back")
+    func saveInFlight() async throws {
+        let (session, _) = try await makeSession()
+        for _ in 0..<20 {
+            let model = ComposerModel(session: session)
+            model.text = "Moving house"
+            let saving = Task { await model.saveDraftIfNeeded() }
+            await Task.yield()
+            await model.abandonAfterMove()
+            await saving.value
+        }
+        #expect(try await session.supportStore.drafts(accountID: session.id).isEmpty)
+    }
+
+    @Test("A post that went out cannot move, nor go out again")
+    func postedStays() async throws {
+        let (session, server) = try await makeSession()
+        let model = ComposerModel(session: session)
+        model.text = "Out"
+        #expect(model.accountSwitchBlock() == nil)
+        #expect(await model.post(skippingAltTextCheck: true))
+        #expect(model.accountSwitchBlock() == .busy)
+        #expect(await model.post(skippingAltTextCheck: true))
+        #expect(await server.posts.count == 1)
+    }
+
+    @Test("Sending files again is one stretch: nothing posts between two of them")
+    func noPostBetweenFiles() async throws {
+        let (session, _) = try await makeSession()
+        let model = ComposerModel(session: session)
+        model.text = "Two pictures"
+        let jpeg = try picture()
+        await model.uploader.whileFetching {
+            for name in ["a.jpg", "b.jpg"] {
+                await model.uploader.add(data: jpeg, filename: name, mimeType: "image/jpeg")
+                #expect(!model.canPost)
+            }
+        }
+        #expect(model.canPost)
+        #expect(model.attachments.count == 2)
     }
 }
 

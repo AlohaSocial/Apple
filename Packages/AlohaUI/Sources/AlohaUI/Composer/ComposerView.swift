@@ -71,6 +71,8 @@ public struct ComposerView: View {
     /// the draft saved — so the disappearance that follows is not mistaken
     /// for one that would lose the words.
     @State private var didFinish = false
+    /// Asks what Cancel means for a post that is waiting to be sent.
+    @State private var isAskingAboutQueue = false
     /// The save waiting for the typing to pause (`scheduleAutosave`).
     @State private var autosave: Task<Void, Never>?
     @State var selection: TextSelection?
@@ -204,6 +206,7 @@ public struct ComposerView: View {
                 }
                 if let message = model.uploader.errorMessage { uploadError(message) }
                 if let message = model.errorMessage { uploadError(message) }
+                if model.isQueuedForSend, !model.isPosting { waitingNote }
                 if let message = nowPlayingMessage { uploadError(message) }
                 if let message = accountSwitchError { uploadError(message) }
                 if let scheduledAt = model.scheduledAt { scheduleBanner(scheduledAt) }
@@ -479,15 +482,24 @@ public struct ComposerView: View {
                 if isFirstRun, !prefilledText.isEmpty, model.text.isEmpty {
                     model.text = prefilledText
                 }
-                await model.prepare()
-                guard isFirstRun else { return }
+                guard isFirstRun, !prefilledAttachments.isEmpty else {
+                    await model.prepare()
+                    return
+                }
                 // The hand-over files stay until the share ends — its host
                 // removes them (`SharePayload.removeFiles`) — so a move to
                 // another account can send them again.
-                let uploader = model.uploader
-                for attachment in prefilledAttachments {
-                    if let id = await Self.upload(attachment, with: uploader) {
-                        handedOver[id] = attachment
+                //
+                // One stretch of uploading from here to the last file: Post
+                // pressed before the first, or between two, would go out
+                // without the rest.
+                let model = model
+                await model.uploader.whileFetching {
+                    await model.prepare()
+                    for attachment in prefilledAttachments {
+                        if let id = await Self.upload(attachment, with: model.uploader) {
+                            handedOver[id] = attachment
+                        }
                     }
                 }
             }
@@ -506,6 +518,14 @@ public struct ComposerView: View {
             }
         }
         .interactiveDismissDisabled(dismissal.isGuarded && !didFinish)
+        .modifier(
+            QueueChoiceAlert(isPresented: $isAskingAboutQueue) {
+                closeComposer()
+            } keepAsDraft: {
+                model.keepAsDraft()
+                closeComposer()
+            }
+        )
         // iOS can end an app it has put in the background without another
         // word, and then `onDisappear` never comes. What was written is saved
         // on the way out instead — already at inactive, which leaves time for
@@ -516,22 +536,35 @@ public struct ComposerView: View {
             let model = model
             ExpiringActivity.run("Saving the draft") { await model.preserveDraft() }
         }
-        .onChange(of: model.draftSnapshot) { before, after in
+        .onChange(of: model.draftContent) { before, after in
             // Another id is another draft put in the composer, not an edit:
             // it is saved already, as it was left.
             guard before.id == after.id else { return }
             scheduleAutosave()
+        }
+        // Edited after it failed to go out: what the store has on the send
+        // queue is not the post any more, and does not wait for a pause in
+        // the typing to come off it.
+        .onChange(of: model.isQueuedForSend) { wasQueued, isQueued in
+            guard wasQueued, !isQueued, !didFinish else { return }
+            let model = model
+            Task { await model.preserveDraft() }
         }
         // Every way out that is not Post or Cancel — the shell replacing the
         // sheet, the account changing underneath it, a window closing — still
         // keeps what was written.
         .onDisappear {
             autosave?.cancel()
-            OpenComposers.forget(model)
+            // Under the camera's full-screen cover the composer is still
+            // open, and its draft not the send queue's to take.
+            let isCovered = isShowingCamera
+            if !isCovered { OpenComposers.forget(model) }
             guard !didFinish else { return }
             UploadActivityController.shared.cancel()
+            let model = model
             Task {
                 await model.saveDraftIfNeeded()
+                if !isCovered { await sendIfWaiting(model) }
                 await model.saveDraftWhenUploadsSettle()
             }
         }
@@ -578,7 +611,10 @@ public struct ComposerView: View {
         // A selection is a range in the old text, meaningless in the new.
         selection = nil
         model = next
-        Task { await previous.saveDraftWhenUploadsSettle() }
+        Task {
+            await sendIfWaiting(previous)
+            await previous.saveDraftWhenUploadsSettle()
+        }
         await next.prepare()
     }
 
@@ -588,6 +624,40 @@ public struct ComposerView: View {
             hasAttachments: !model.attachments.isEmpty, hasPoll: model.hasPoll,
             threadSegments: model.threadSegments, editBaseline: editBaseline,
             hasOtherEdits: model.hasEdits)
+    }
+
+    /// "Send when online" or "Keep as draft", for Cancel on a post that is
+    /// waiting to be sent.
+    private struct QueueChoiceAlert: ViewModifier {
+        @Binding var isPresented: Bool
+        let send: () -> Void
+        let keepAsDraft: () -> Void
+
+        func body(content: Content) -> some View {
+            content.alert(
+                Text(
+                    "This post hasn't been sent yet", bundle: .module,
+                    comment: "Title when closing the composer on a post waiting for a network"),
+                isPresented: $isPresented
+            ) {
+                Button(action: send) {
+                    Text(
+                        "Send when online", bundle: .module,
+                        comment: "Close the composer; the post goes out by itself later")
+                }
+                Button(action: keepAsDraft) {
+                    Text(
+                        "Keep as draft", bundle: .module,
+                        comment: "Close the composer; the post stays in Drafts, unsent")
+                }
+                Button(role: .cancel) {
+                } label: {
+                    Text(
+                        "Continue editing", bundle: .module,
+                        comment: "Return to the composer without closing it")
+                }
+            }
+        }
     }
 
     // MARK: - Posting
@@ -634,7 +704,13 @@ public struct ComposerView: View {
     }
 
     private func send(skippingAltTextCheck: Bool = false) async {
-        guard await model.post(skippingAltTextCheck: skippingAltTextCheck) else { return }
+        let model = model
+        guard await model.post(skippingAltTextCheck: skippingAltTextCheck) else {
+            // Closed while the post was on its way, and it failed: it waits
+            // on the queue now, which passed it over until here.
+            if didFinish { await sendIfWaiting(model) }
+            return
+        }
         if model.wasHeldForReview {
             isShowingHeldNotice = true
         } else if model.scheduledFor != nil {
@@ -707,13 +783,34 @@ public struct ComposerView: View {
         (try? environment.credentials.nextcloudCredentials(for: model.session.id)) ?? nil
     }
 
+    /// Cancel. A post that is waiting to be sent has been posted as far as
+    /// the person is concerned, so whether it still goes out is theirs to
+    /// say; closing used to take it off the queue without a word.
     private func close() {
+        if model.isQueuedForSend, !model.isPosting {
+            isAskingAboutQueue = true
+        } else {
+            closeComposer()
+        }
+    }
+
+    /// Has the send queue try a post this composer leaves waiting: the
+    /// network may be back already, and then nothing else would. Not from a
+    /// share extension, which can end at any moment; the app sends it.
+    private func sendIfWaiting(_ model: ComposerModel) async {
+        guard model.isQueuedForSend, !isInAppExtension else { return }
+        await environment.sendQueue.drainAll()
+    }
+
+    private func closeComposer() {
         // Nothing is in progress once the composer is closed unposted, so an
         // upload's Live Activity does not linger on the Lock Screen.
         UploadActivityController.shared.cancel()
+        let model = model
         Task {
             await model.saveDraftIfNeeded()
             finish(.cancelled)
+            await sendIfWaiting(model)
             // A file still going up is not dropped: it joins the draft once
             // it lands. (A share extension ends with the composer, and its
             // upload with it.)

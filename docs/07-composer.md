@@ -314,7 +314,13 @@ mobile connection this is the difference between possible and not.
   and a visible "Will post when you're back online" state.
 - The send queue drains on connectivity return, in order, one at a time, with
   the stored idempotency key.
-- A queued post can be edited or cancelled before it sends.
+- A queued post can be edited or cancelled before it sends. Any edit takes it
+  off the queue, and the queue leaves a draft alone while a composer has it
+  open or is sending it. Closing a composer whose post waits asks whether to
+  send it when online or keep it as a draft.
+- Edits and redrafts are never queued: they are sent from the open composer.
+- A cancelled drain leaves the rest for the next one; it does not count as a
+  failure.
 - A send that fails with 422 surfaces the server's message and reopens the
   composer with everything intact.
 - A send that fails with 401 pauses the queue for that account and prompts

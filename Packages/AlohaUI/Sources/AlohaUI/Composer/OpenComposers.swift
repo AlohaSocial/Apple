@@ -32,6 +32,12 @@ public enum OpenComposers {
 
     static var models: [ComposerModel] { entries.compactMap(\.model) }
 
+    /// Whether a composer on screen holds this draft, whose words are then
+    /// still the person's to change: the send queue leaves it alone.
+    static func holds(_ draftID: UUID) -> Bool {
+        models.contains { $0.draftID == draftID }
+    }
+
     /// Whether there is any composer whose draft quitting could lose.
     public static var isEmpty: Bool { models.isEmpty }
 

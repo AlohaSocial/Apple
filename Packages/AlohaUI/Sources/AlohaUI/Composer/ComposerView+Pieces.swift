@@ -286,6 +286,23 @@ extension ComposerView {
         .background(palette.surfaceRaised)
     }
 
+    /// A post that could not go out is not lost, nor gone: it waits.
+    var waitingNote: some View {
+        Label {
+            Text(
+                "Not sent yet. Close this and it goes out when you're online.",
+                bundle: .module,
+                comment: "Composer note under the error: the post waits in the send queue")
+        } icon: {
+            Image(systemName: "clock.arrow.circlepath")
+        }
+        .font(.caption)
+        .foregroundStyle(palette.secondaryLabel)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, AlohaMetrics.space4)
+        .padding(.bottom, AlohaMetrics.space2)
+    }
+
     func uploadError(_ message: String) -> some View {
         HStack(spacing: AlohaMetrics.space2) {
             Image(systemName: AlohaSymbol.warning)

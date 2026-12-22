@@ -345,7 +345,7 @@ public final class ComposerModel {
     /// The team account a reopened draft posts as, matched once the teams
     /// have loaded.
     private var restoredPostAsHandle: String?
-    private var draftID = UUID()
+    public private(set) var draftID = UUID()
     /// Set once the post is out (or scheduled): from then on there is no
     /// draft to save, whatever the composer still shows.
     private var hasPosted = false
@@ -355,9 +355,12 @@ public final class ComposerModel {
     /// When the store recorded this composer's last save, to tell whether the
     /// draft has been saved, posted or deleted elsewhere since.
     private var savedAt: Date?
-    /// The last attempt failed in a way the send queue will retry, and the
-    /// draft was saved queued; saving it again keeps it so.
-    private var isQueuedForSend = false
+    /// What failed to go out for a reason that says nothing about the post,
+    /// and so waits for the send queue; nil when nothing waits.
+    private var waitingContent: DraftSnapshot?
+    /// What the store holds on the send queue for this composer, as last
+    /// saved there.
+    private var queuedContent: DraftSnapshot?
     private var completionTask: Task<Void, Never>?
     /// The token `completions` are for, or are being fetched for.
     private var completionToken: ComposerCompletion.Token?
@@ -475,6 +478,8 @@ public final class ComposerModel {
         // may already have landed is recognised by the server, not repeated.
         self.idempotencyKey = draft.idempotencyKey
         self.ownSensitive = draft.spoilerText.isEmpty ? draft.sensitive : nil
+        // Opened from the queue: closed again untouched, it goes back there.
+        if draft.queuedForSend { waitingContent = draftContent }
     }
 
     /// Delete & redraft: a fresh composer holding what the post said, from
@@ -1010,7 +1015,9 @@ public final class ComposerModel {
 
     @discardableResult
     public func post(skippingAltTextCheck: Bool = false) async -> Bool {
-        guard canPost else { return false }
+        // Out already, or somebody else's to send now.
+        if hasPosted { return true }
+        guard canPost, !hasMovedAway else { return false }
 
         if !skippingAltTextCheck,
             Self.shouldNudge(
@@ -1031,9 +1038,28 @@ public final class ComposerModel {
         isPosting = true
         defer { isPosting = false }
 
-        // Sent from the queue while the composer stayed open: the post is
-        // out, and Post only closes.
-        if await sendQueueTookDraft() { return true }
+        // One sender at a time: closed with the post still on its way, this
+        // composer must not have the queue send it as well.
+        let claimedID = draftID
+        guard SendQueue.claim(claimedID) else {
+            errorMessage = SendQueue.isBeingSent
+            return false
+        }
+        defer { SendQueue.release(claimedID) }
+
+        switch await sendQueueTook() {
+        case .nothing:
+            break
+        case .thisPost:
+            // Sent from the queue while the composer stayed open: the post
+            // is out, and Post only closes.
+            return true
+        case .earlierVersion:
+            // Said before anything goes out, or what reads as one post here
+            // would be two on the server without a word.
+            await saveDraftIfNeeded()
+            return false
+        }
 
         // The games are played here, once, and what travels is their result.
         // Rolling in the view would re-roll on every redraw; rolling on the
@@ -1193,8 +1219,12 @@ public final class ComposerModel {
             // The composer keeps everything intact so the person can retry.
             let isTransient = (error as? APIError)?.isTransient ?? false
             if editingStatus == nil, isTransient { previousAttemptMayHaveLanded = true }
-            isQueuedForSend = isTransient
-            await saveDraftIfNeeded(queued: isTransient)
+            // Not an edit, which is no draft; nor a redraft: the queue would
+            // post it and know nothing of the original that has to go, and
+            // both would be out.
+            waitingContent =
+                isTransient && editingStatus == nil && redrafting == nil ? draftContent : nil
+            await saveDraftIfNeeded()
             return false
         }
     }
@@ -1203,7 +1233,8 @@ public final class ComposerModel {
     /// draft goes, and so does the post a redraft started from.
     private func finishPosting() async {
         hasPosted = true
-        isQueuedForSend = false
+        waitingContent = nil
+        queuedContent = nil
         threadProgress = nil
         try? await session.supportStore.deleteDraft(id: draftID)
         uploader.discardOriginals()
@@ -1380,33 +1411,53 @@ public final class ComposerModel {
         await saveDraftIfNeeded()
     }
 
-    public func saveDraftIfNeeded(queued: Bool = false) async {
+    /// Whether the post failed for want of a network, or a server that was
+    /// not up to it, and goes out from the send queue once this composer has
+    /// closed. Only as it was when it failed: any edit since makes it a post
+    /// being written again, which nobody has pressed Post on.
+    public var isQueuedForSend: Bool {
+        guard let waitingContent, !hasPosted, !hasMovedAway, !isUploading else { return false }
+        return waitingContent == draftContent
+    }
+
+    /// Takes the post off the send queue: closing keeps it in Drafts.
+    public func keepAsDraft() { waitingContent = nil }
+
+    /// Saves the draft, on the send queue for as long as it waits there
+    /// unchanged and off it otherwise.
+    public func saveDraftIfNeeded() async {
         // An edit is not a draft: the post exists, and a "draft" of it would
         // post a second copy when reopened. Nor is a post that went out.
         guard editingStatus == nil, !hasPosted, !hasMovedAway else { return }
-        guard await !sendQueueTookDraft() else { return }
+        guard await sendQueueTook() != .thisPost else { return }
+        let content = draftContent
+        let isQueued = isQueuedForSend
+        if !isQueued { waitingContent = nil }
         var snapshot = draftSnapshot
-        snapshot.queuedForSend = queued
+        snapshot.queuedForSend = isQueued
 
         guard !snapshot.isEmpty else {
             // Emptied since this composer saved it — on the way to the
             // background, say: the draft that save left goes too.
             if hasSavedDraft {
-                try? await session.supportStore.deleteDraft(id: draftID)
+                try? await session.supportStore.deleteDraft(id: snapshot.id)
                 hasSavedDraft = false
+                queuedContent = nil
             }
             return
         }
         guard (try? await session.supportStore.saveDraft(snapshot)) != nil else { return }
         // A post that went out while this save was on its way — a save made
         // a moment after the last keystroke, and Post pressed in that moment
-        // — deleted the draft before the save landed. It must not come back.
-        guard !hasPosted else {
-            try? await session.supportStore.deleteDraft(id: draftID)
+        // — deleted the draft before the save landed. It must not come back,
+        // nor under the old account once the post has moved to another.
+        guard !hasPosted, !hasMovedAway else {
+            try? await session.supportStore.deleteDraft(id: snapshot.id)
             return
         }
         hasSavedDraft = true
-        savedAt = (try? await session.supportStore.draft(id: draftID))?.updatedAt
+        queuedContent = isQueued ? content : nil
+        savedAt = (try? await session.supportStore.draft(id: snapshot.id))?.updatedAt
     }
 
     /// Whether the stored draft is no longer the one this composer last
@@ -1423,31 +1474,63 @@ public final class ComposerModel {
         return stored?.updatedAt != savedAt
     }
 
+    /// What the send queue did with the draft this composer left on it.
+    private enum QueueOutcome {
+        /// It is still there, or was never on the queue.
+        case nothing
+        /// It went out — or the start of its thread did, and the draft has
+        /// moved on to what is left — and is what the composer still shows.
+        case thisPost
+        /// It went out, and the composer holds something else by now.
+        case earlierVersion
+    }
+
     /// Whether the send queue has dealt with this composer's queued draft
-    /// since it was saved: sent it, so the draft is gone, or sent the start
-    /// of its thread, so the draft has moved on to what is left. Either way
-    /// saving or posting the composer's copy would send again what already
-    /// went out. From then on the queue's draft is the post, and this
-    /// composer has nothing left to save.
-    private func sendQueueTookDraft() async -> Bool {
-        guard isQueuedForSend, await draftChangedElsewhere() else { return false }
-        hasPosted = true
-        isQueuedForSend = false
-        return true
+    /// since it was saved. The queue leaves a draft alone while its composer
+    /// is open, but only knows the composers of its own process: one in the
+    /// share sheet can be overtaken by the app.
+    ///
+    /// Saving or posting the same copy would send again what went out, so
+    /// from then on the queue's draft is the post, and this composer has
+    /// nothing left to save. One edited since is kept, as a post of its own
+    /// under a new id and key, with a word: dropping it would lose what was
+    /// written after the failure.
+    private func sendQueueTook() async -> QueueOutcome {
+        guard let queued = queuedContent, await draftChangedElsewhere(),
+            // Asked twice at once, the first answer has settled it.
+            queuedContent != nil
+        else { return .nothing }
+        queuedContent = nil
+        waitingContent = nil
+        if queued == draftContent {
+            hasPosted = true
+            return .thisPost
+        }
+        draftID = UUID()
+        idempotencyKey = UUID().uuidString
+        hasSavedDraft = false
+        savedAt = nil
+        previousAttemptMayHaveLanded = false
+        DraftSync.shared.noteOpen(draftID, by: self)
+        errorMessage = String(
+            localized:
+                "An earlier version of this post has already gone out. Post again to send this one as well.",
+            bundle: .module,
+            comment: "Composer: the send queue sent the post before it was edited")
+        return .earlierVersion
     }
 
     /// Saves what is in the composer as it stands, for when the app may get
     /// no other chance: iOS can end an app in the background without a word,
     /// and nothing after that runs. By the composer's own draft id, so the
     /// save made on closing later replaces this one rather than adding a
-    /// second. A post that failed for want of a network stays queued, as the
-    /// failure left it.
+    /// second.
     ///
     /// Not while a post is on its way: it either lands, and must leave no
     /// draft, or fails, and saves its own.
     public func preserveDraft() async {
         guard !isPosting else { return }
-        await saveDraftIfNeeded(queued: isQueuedForSend)
+        await saveDraftIfNeeded()
     }
 
     // MARK: - Posting from another account
@@ -1469,7 +1552,11 @@ public final class ComposerModel {
     /// to the other server — what a share brought in.
     public func accountSwitchBlock(reuploadable: Set<String> = []) -> AccountSwitchBlock? {
         if editingStatus != nil || redrafting != nil { return .boundToPost }
-        if isPosting || isUploading || threadProgress != nil || isQueuedForSend { return .busy }
+        if hasPosted || hasMovedAway || isPosting || isUploading || threadProgress != nil
+            || isQueuedForSend
+        {
+            return .busy
+        }
         if (replyTo == nil && restoredReplyToID != nil)
             || (quoting == nil && restoredQuotedID != nil)
         {
