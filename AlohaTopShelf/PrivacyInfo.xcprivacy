@@ -27,6 +27,15 @@
             <key>NSPrivacyAccessedAPITypeReasons</key>
             <array><string>CA92.1</string><string>1C8F.1</string></array>
         </dict>
+        <!-- E174.1: before opening its store the app checks that the disk has
+             room to write it, and leaves the file alone where it has not
+             (StoreContainer). -->
+        <dict>
+            <key>NSPrivacyAccessedAPIType</key>
+            <string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key>
+            <array><string>E174.1</string></array>
+        </dict>
     </array>
 </dict>
 </plist>
