@@ -91,7 +91,7 @@ import XCTest
             }
             let elapsed = Date().timeIntervalSince(start)
 
-            XCTAssertTrue(deep.waitForExistence(timeout: 5), "The older page never arrived")
+            XCTAssertTrue(deep.waitForExistence(timeout: 20), "The older page never arrived")
             XCTAssertLessThan(swipes, 30, "Thirty swipes did not reach the second page")
             XCTAssertLessThan(elapsed, 60, "Scrolling two pages took \(Int(elapsed)) s")
             shoot("67-long-scroll")

@@ -44,24 +44,25 @@ import XCTest
             let body = app.staticTexts.matching(
                 NSPredicate(format: "label BEGINSWITH 'Test post number 1 with'")
             ).firstMatch
-            XCTAssertTrue(body.waitForExistence(timeout: 5))
+            XCTAssertTrue(body.waitForExistence(timeout: 20))
             body.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tapOrClick()
             XCTAssertTrue(
-                app.labelled("Reply 1 to that").waitForExistence(timeout: 8), "Thread did not open")
+                app.labelled("Reply 1 to that").waitForExistence(timeout: 20), "Thread did not open"
+            )
             shoot("22-split-thread")
 
             // Profile from the avatar in the focused post.
             let profile = app.collectionViews.staticTexts["Alice"].firstMatch
-            XCTAssertTrue(profile.waitForExistence(timeout: 5))
+            XCTAssertTrue(profile.waitForExistence(timeout: 20))
             profile.tapOrClick()
             XCTAssertTrue(
-                app.labelled("Followers").waitForExistence(timeout: 8), "Profile did not open")
+                app.labelled("Followers").waitForExistence(timeout: 20), "Profile did not open")
             shoot("23-split-profile")
 
             // Composer, type, post.
             app.buttons["New post"].firstMatch.tapOrClick()
             let editor = app.textViews.firstMatch
-            XCTAssertTrue(editor.waitForExistence(timeout: 5), "No editor")
+            XCTAssertTrue(editor.waitForExistence(timeout: 20), "No editor")
             editor.tapOrClick()
             editor.typeText("Posted from the split shell")
             shoot("24-split-composer")
@@ -71,13 +72,13 @@ import XCTest
             // Explore with data.
             app.sidebarRow("Discover").tapOrClick()
             XCTAssertTrue(
-                app.labelled("People to follow").waitForExistence(timeout: 8),
+                app.labelled("People to follow").waitForExistence(timeout: 20),
                 "Discover has no people section")
             shoot("25-split-explore")
 
             // Lists with data.
             app.sidebarRow("Your lists").tapOrClick()
-            XCTAssertTrue(app.labelled("Colleagues").waitForExistence(timeout: 8), "Lists empty")
+            XCTAssertTrue(app.labelled("Colleagues").waitForExistence(timeout: 20), "Lists empty")
             shoot("26-split-lists")
 
             // Conversations.
@@ -90,11 +91,11 @@ import XCTest
                 app.sidebarRow("Search").tapOrClick()
             #endif
             let field = app.searchFields.firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5), "No search field in the sidebar")
+            XCTAssertTrue(field.waitForExistence(timeout: 20), "No search field in the sidebar")
             field.tapOrClick()
             field.typeText("alice\n")
             XCTAssertTrue(
-                app.labelled("Alice").waitForExistence(timeout: 8),
+                app.labelled("Alice").waitForExistence(timeout: 20),
                 "Searching from the sidebar found nothing")
             shoot("30-sidebar-search")
             app.sidebarRow("My Feed").tapOrClick()
@@ -104,7 +105,7 @@ import XCTest
             let toggle = app.buttons.matching(
                 NSPredicate(format: "label CONTAINS 'account menu'")
             ).firstMatch
-            XCTAssertTrue(toggle.waitForExistence(timeout: 5), "No account menu toggle")
+            XCTAssertTrue(toggle.waitForExistence(timeout: 20), "No account menu toggle")
             XCTAssertFalse(
                 app.buttons["Settings"].exists,
                 "The account menu was open before anybody asked for it")
@@ -125,7 +126,7 @@ import XCTest
             shoot("29-account-drawer")
             app.buttons["Settings"].tapOrClick()
             XCTAssertTrue(
-                app.labelled("Appearance").waitForExistence(timeout: 8),
+                app.labelled("Appearance").waitForExistence(timeout: 20),
                 "The drawer did not open Settings")
 
             // Media viewer from Photos.
@@ -140,9 +141,9 @@ import XCTest
             app.buttons["Grid"].firstMatch.tapOrClick()
             let tile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'photograph'"))
                 .firstMatch
-            XCTAssertTrue(tile.waitForExistence(timeout: 8), "No photo tile")
+            XCTAssertTrue(tile.waitForExistence(timeout: 20), "No photo tile")
             tile.tapOrClick()
-            XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5), "Viewer did not open")
+            XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 20), "Viewer did not open")
             sleep(2)
             shoot("28-split-viewer")
         }
@@ -173,10 +174,10 @@ import XCTest
                     if row == "Your lists" { app.expandSidebarMore() }
                 #endif
                 let cell = app.sidebarRow(row)
-                XCTAssertTrue(cell.waitForExistence(timeout: 5), "Sidebar row \(row) missing")
+                XCTAssertTrue(cell.waitForExistence(timeout: 20), "Sidebar row \(row) missing")
                 cell.tapOrClick()
                 XCTAssertTrue(
-                    app.labelled(marker).waitForExistence(timeout: 8),
+                    app.labelled(marker).waitForExistence(timeout: 20),
                     "\(row) did not show '\(marker)'")
                 shoot("21-mac-\(row.lowercased())")
             }

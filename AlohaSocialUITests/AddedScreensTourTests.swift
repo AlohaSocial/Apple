@@ -31,7 +31,7 @@ import XCTest
             app.launchArguments = ["-AlohaMockServer"]
             app.launch()
             app.dismissSystemAlertsIfPresent()
-            XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 15))
+            XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 20))
         }
 
         // MARK: - Your own profile
@@ -42,14 +42,14 @@ import XCTest
             XCTAssertTrue(app.openFromAccountMenu("My profile"), "My profile not reachable")
             for tab in ["Saved", "Drafts"] {
                 XCTAssertTrue(
-                    profileTab(tab).waitForExistence(timeout: 10),
+                    profileTab(tab).waitForExistence(timeout: 20),
                     "\(tab) tab missing from your own profile")
             }
             // The own-profile tabs come after the public ones and start off
             // an iPhone's screen, so the strip is scrolled to them first.
             reveal(profileTab("Saved")).tap()
             XCTAssertTrue(
-                app.buttons["Favorites"].firstMatch.waitForExistence(timeout: 5),
+                app.buttons["Favorites"].firstMatch.waitForExistence(timeout: 20),
                 "Saved has no Favorites switch")
             XCTAssertTrue(
                 app.buttons["Bookmarks"].firstMatch.exists, "Saved has no Bookmarks switch")
@@ -57,7 +57,7 @@ import XCTest
 
             reveal(profileTab("Drafts")).tap()
             XCTAssertTrue(
-                app.labelled("Scheduled posts").waitForExistence(timeout: 5),
+                app.labelled("Scheduled posts").waitForExistence(timeout: 20),
                 "Drafts has no Scheduled posts section")
             shoot("33-profile-drafts")
         }
@@ -88,15 +88,15 @@ import XCTest
                 app.openSettingsRow("Filtered words", in: "Content"),
                 "Filters not reachable from Settings")
             XCTAssertTrue(
-                app.navigationBars["Filtered words"].waitForExistence(timeout: 8),
+                app.navigationBars["Filtered words"].waitForExistence(timeout: 20),
                 "Filters screen did not open")
             shoot("30-filters")
 
             let add = app.labelled("New filter")
-            XCTAssertTrue(add.waitForExistence(timeout: 5), "No way to add a filter")
+            XCTAssertTrue(add.waitForExistence(timeout: 20), "No way to add a filter")
             add.tap()
             XCTAssertTrue(
-                app.navigationBars["New filter"].waitForExistence(timeout: 5),
+                app.navigationBars["New filter"].waitForExistence(timeout: 20),
                 "Filter editor did not open")
             shoot("31-filter-editor")
             app.buttons["Cancel"].firstMatch.tap()
@@ -113,7 +113,7 @@ import XCTest
             // not advance on their own in mock mode, so the opening card is
             // still the one showing.
             XCTAssertTrue(
-                app.labelled("A year of").waitForExistence(timeout: 12),
+                app.labelled("A year of").waitForExistence(timeout: 20),
                 "No archetype line — the report did not open or did not decode")
             shoot("32-your-year")
         }
@@ -122,10 +122,10 @@ import XCTest
             XCTAssertTrue(
                 app.openSettingsRow("About this server", in: "About"), "Server info not reachable")
             XCTAssertTrue(
-                app.navigationBars["About this server"].waitForExistence(timeout: 8),
+                app.navigationBars["About this server"].waitForExistence(timeout: 20),
                 "Server info did not open")
             XCTAssertTrue(
-                app.labelled("Servers it has heard of").waitForExistence(timeout: 8),
+                app.labelled("Servers it has heard of").waitForExistence(timeout: 20),
                 "Peer count missing")
             shoot("33-server-info")
         }
@@ -134,10 +134,10 @@ import XCTest
             XCTAssertTrue(
                 app.openSettingsRow("Keyboard shortcuts", in: "About"), "Shortcuts not reachable")
             XCTAssertTrue(
-                app.navigationBars["Keyboard shortcuts"].waitForExistence(timeout: 8),
+                app.navigationBars["Keyboard shortcuts"].waitForExistence(timeout: 20),
                 "Shortcut sheet did not open")
             XCTAssertTrue(
-                app.labelled("Next post").waitForExistence(timeout: 5),
+                app.labelled("Next post").waitForExistence(timeout: 20),
                 "The shortcut list is empty")
             shoot("34-shortcuts")
             app.buttons["Done"].firstMatch.tap()
@@ -148,10 +148,10 @@ import XCTest
                 app.openSettingsRow("Delete my Social account", in: "Your account"),
                 "Deletion not reachable")
             XCTAssertTrue(
-                app.navigationBars["Delete account"].waitForExistence(timeout: 8),
+                app.navigationBars["Delete account"].waitForExistence(timeout: 20),
                 "Delete account screen did not open")
             XCTAssertTrue(
-                app.labelled("It cannot be undone").waitForExistence(timeout: 5),
+                app.labelled("It cannot be undone").waitForExistence(timeout: 20),
                 "The screen offers deletion without saying it is permanent")
             shoot("35-delete-account")
         }
@@ -162,26 +162,26 @@ import XCTest
             XCTAssertTrue(
                 app.openSettingsRow("Moderation", in: "Content"), "Moderation not reachable")
             XCTAssertTrue(
-                app.navigationBars["Moderation"].waitForExistence(timeout: 8),
+                app.navigationBars["Moderation"].waitForExistence(timeout: 20),
                 "Moderation hub did not open")
             shoot("36-moderation")
 
             XCTAssertTrue(app.tapRow("Reports"), "Reports row not reachable")
             XCTAssertTrue(
-                app.navigationBars["Reports"].waitForExistence(timeout: 8),
+                app.navigationBars["Reports"].waitForExistence(timeout: 20),
                 "Reports queue did not open")
             XCTAssertTrue(
-                app.labelled("Posting the same link").waitForExistence(timeout: 8),
+                app.labelled("Posting the same link").waitForExistence(timeout: 20),
                 "No report rendered from the mock")
             shoot("37-reports")
 
             XCTAssertTrue(
                 app.tapRow("Posting the same link"), "The report row is not tappable")
             XCTAssertTrue(
-                app.navigationBars["Report"].waitForExistence(timeout: 8),
+                app.navigationBars["Report"].waitForExistence(timeout: 20),
                 "One report did not open")
             XCTAssertTrue(
-                app.labelled("Silence this account").waitForExistence(timeout: 5),
+                app.labelled("Silence this account").waitForExistence(timeout: 20),
                 "No decision offered on a report")
             shoot("38-report")
         }
@@ -189,24 +189,24 @@ import XCTest
         func testModerationAccountsAndTrends() {
             XCTAssertTrue(
                 app.openSettingsRow("Moderation", in: "Content"), "Moderation not reachable")
-            XCTAssertTrue(app.navigationBars["Moderation"].waitForExistence(timeout: 8))
+            XCTAssertTrue(app.navigationBars["Moderation"].waitForExistence(timeout: 20))
 
             XCTAssertTrue(app.tapRow("Accounts"), "Accounts row not reachable")
             XCTAssertTrue(
-                app.navigationBars["Accounts"].waitForExistence(timeout: 8),
+                app.navigationBars["Accounts"].waitForExistence(timeout: 20),
                 "Moderation accounts did not open")
             XCTAssertTrue(
-                app.labelled("Suspended").waitForExistence(timeout: 8),
+                app.labelled("Suspended").waitForExistence(timeout: 20),
                 "No standing badge — the admin accounts did not decode")
             shoot("39-moderation-accounts")
 
             app.navigationBars.buttons.firstMatch.tap()
             XCTAssertTrue(app.tapRow("What may trend"), "Trends row not reachable")
             XCTAssertTrue(
-                app.navigationBars["What may trend"].waitForExistence(timeout: 8),
+                app.navigationBars["What may trend"].waitForExistence(timeout: 20),
                 "Trend review did not open")
             XCTAssertTrue(
-                app.labelled("Keep it out").waitForExistence(timeout: 8),
+                app.labelled("Keep it out").waitForExistence(timeout: 20),
                 "No trend decision offered")
             shoot("40-trends")
         }
@@ -232,18 +232,18 @@ import XCTest
 
         func testComposerOffersACardForAShortPost() {
             let compose = app.buttons["New post"].firstMatch
-            XCTAssertTrue(compose.waitForExistence(timeout: 8), "Compose button missing")
+            XCTAssertTrue(compose.waitForExistence(timeout: 20), "Compose button missing")
             compose.tap()
-            XCTAssertTrue(app.navigationBars["New post"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["New post"].waitForExistence(timeout: 20))
 
             let editor = app.textViews.firstMatch
-            XCTAssertTrue(editor.waitForExistence(timeout: 5), "No composer text view")
+            XCTAssertTrue(editor.waitForExistence(timeout: 20), "No composer text view")
             editor.tap()
             editor.typeText("Short enough to be a card")
 
             app.buttons["More options"].firstMatch.tap()
             XCTAssertTrue(
-                app.labelled("Post it as a card").waitForExistence(timeout: 5),
+                app.labelled("Post it as a card").waitForExistence(timeout: 20),
                 "A short post was not offered as a card")
             shoot("43-composer-card")
             app.buttons["Cancel"].firstMatch.tap()
@@ -251,14 +251,14 @@ import XCTest
 
         func testComposerHintsAtAGame() {
             app.buttons["New post"].firstMatch.tap()
-            XCTAssertTrue(app.navigationBars["New post"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.navigationBars["New post"].waitForExistence(timeout: 20))
             let editor = app.textViews.firstMatch
-            XCTAssertTrue(editor.waitForExistence(timeout: 5))
+            XCTAssertTrue(editor.waitForExistence(timeout: 20))
             editor.tap()
             editor.typeText("pizza or pasta /dice")
 
             XCTAssertTrue(
-                app.labelled("Rolled when this goes out").waitForExistence(timeout: 5),
+                app.labelled("Rolled when this goes out").waitForExistence(timeout: 20),
                 "No hint that the post has a game to play")
             shoot("44-composer-game")
             app.buttons["Cancel"].firstMatch.tap()

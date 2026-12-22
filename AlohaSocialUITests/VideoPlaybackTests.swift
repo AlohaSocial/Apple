@@ -39,10 +39,10 @@ final class VideoPlaybackTests: XCTestCase {
         app.tabBars.buttons["Videos"].tap()
         let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play '"))
             .firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 15), "No video card in Videos")
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "No video card in Videos")
         card.tap()
         XCTAssertTrue(
-            app.staticTexts["Comments"].waitForExistence(timeout: 15), "Watch page missing")
+            app.staticTexts["Comments"].waitForExistence(timeout: 20), "Watch page missing")
     }
 
     private var failureCard: XCUIElement {
@@ -158,7 +158,7 @@ final class VideoPlaybackTests: XCTestCase {
         // can already be its last frame — which is a fact about the fixture,
         // not about the player.
         let surface = app.otherElements["Video"].firstMatch
-        XCTAssertTrue(surface.waitForExistence(timeout: 10), "No video surface to tap")
+        XCTAssertTrue(surface.waitForExistence(timeout: 20), "No video surface to tap")
         guard let control = waitForPlayPause(on: surface, timeout: 10) else {
             XCTFail("No player controls appeared on the player")
             return

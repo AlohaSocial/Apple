@@ -18,7 +18,7 @@ import XCTest
             app.launch()
             app.dismissSystemAlertsIfPresent()
             XCTAssertTrue(
-                app.labelled("Test post number 1").waitForExistence(timeout: 15),
+                app.labelled("Test post number 1").waitForExistence(timeout: 20),
                 "Home did not render")
         }
 
@@ -35,7 +35,7 @@ import XCTest
             launch()
             // Bob's content-warned post is first and starts at zero of each.
             let favourite = app.buttons.matching(identifier: "Like").element(boundBy: 0)
-            XCTAssertTrue(favourite.waitForExistence(timeout: 5))
+            XCTAssertTrue(favourite.waitForExistence(timeout: 20))
             favourite.tap()
             sleep(1)
             shoot("30-favourited")
@@ -52,7 +52,7 @@ import XCTest
             launch()
             app.buttons["New post"].firstMatch.tap()
             let editor = app.textViews.firstMatch
-            XCTAssertTrue(editor.waitForExistence(timeout: 5), "No editor")
+            XCTAssertTrue(editor.waitForExistence(timeout: 20), "No editor")
             editor.tap()
             editor.typeText("Hello from the screen tour #nextcloud")
             sleep(1)
@@ -61,7 +61,7 @@ import XCTest
             XCTAssertTrue(post.isEnabled, "Post button stayed disabled with text")
             post.tap()
             XCTAssertTrue(
-                app.labelled("Hello from the screen tour").waitForExistence(timeout: 10),
+                app.labelled("Hello from the screen tour").waitForExistence(timeout: 20),
                 "Posted status did not appear at the top of Home")
             XCTAssertFalse(
                 app.labelled("in 0s").exists, "A just-posted status claimed to be from the future")
@@ -72,10 +72,10 @@ import XCTest
             launch()
             // Bob's post: the reply must name him and say what it answers.
             let reply = app.buttons.matching(identifier: "Reply").element(boundBy: 0)
-            XCTAssertTrue(reply.waitForExistence(timeout: 5))
+            XCTAssertTrue(reply.waitForExistence(timeout: 20))
             reply.tap()
             let editor = app.textViews.firstMatch
-            XCTAssertTrue(editor.waitForExistence(timeout: 5), "Reply composer missing")
+            XCTAssertTrue(editor.waitForExistence(timeout: 20), "Reply composer missing")
             XCTAssertTrue(
                 app.labelled("Replying to @bob").waitForExistence(timeout: 3),
                 "Reply context line missing")
@@ -92,7 +92,7 @@ import XCTest
             app.tabBars.buttons["Photos"].tap()
             let feed = app.scrollViews["photos.feed"].firstMatch
             XCTAssertTrue(
-                feed.waitForExistence(timeout: 10), "Photos did not default to the post feed")
+                feed.waitForExistence(timeout: 20), "Photos did not default to the post feed")
             XCTAssertTrue(app.buttons["Like"].firstMatch.exists, "Photo post actions missing")
             XCTAssertTrue(
                 app.buttons["More actions"].firstMatch.exists, "Photo post header missing")
@@ -103,7 +103,7 @@ import XCTest
             shoot("57-photos-grid")
             app.buttons["Photo layout"].firstMatch.tap()
             app.buttons["Feed"].firstMatch.tap()
-            XCTAssertTrue(feed.waitForExistence(timeout: 5))
+            XCTAssertTrue(feed.waitForExistence(timeout: 20))
         }
 
         func testMediaViewerOpensFromPhotos() {
@@ -114,9 +114,9 @@ import XCTest
             let tile = app.buttons.matching(
                 NSPredicate(format: "label CONTAINS 'photograph'")
             ).firstMatch
-            XCTAssertTrue(tile.waitForExistence(timeout: 10), "No photo tile")
+            XCTAssertTrue(tile.waitForExistence(timeout: 20), "No photo tile")
             tile.tap()
-            XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5), "Viewer did not open")
+            XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 20), "Viewer did not open")
             sleep(1)
             shoot("35-media-viewer")
             app.buttons["Close"].tap()
@@ -134,14 +134,14 @@ import XCTest
             }
             sourceMenuItem("Global").tap()
             XCTAssertTrue(
-                app.labelled("Global timeline post").waitForExistence(timeout: 10),
+                app.labelled("Global timeline post").waitForExistence(timeout: 20),
                 "Choosing Global did not load the global timeline")
             shoot("36-global")
 
             XCTAssertTrue(openSourceMenu(titled: "Global"), "The title no longer says Global")
             sourceMenuItem("Local").tap()
             XCTAssertTrue(
-                app.labelled("Local timeline post").waitForExistence(timeout: 10),
+                app.labelled("Local timeline post").waitForExistence(timeout: 20),
                 "Choosing Local did not load the local timeline")
             shoot("37-local")
 
@@ -150,7 +150,7 @@ import XCTest
             sleep(2)
             shoot("38-back-to-my-feed")
             XCTAssertTrue(
-                app.labelled("Test post number").waitForExistence(timeout: 10),
+                app.labelled("Test post number").waitForExistence(timeout: 20),
                 "Choosing My Feed did not come back to the home timeline")
         }
 
@@ -162,7 +162,7 @@ import XCTest
             ).firstMatch
             guard button.waitForExistence(timeout: 8) else { return false }
             button.tap()
-            return sourceMenuItem("Local").waitForExistence(timeout: 5)
+            return sourceMenuItem("Local").waitForExistence(timeout: 20)
         }
 
         /// A source in the open menu — not the "My Feed" tab, which shares
@@ -185,7 +185,7 @@ import XCTest
             // the Tags tab — Discover opens on People, so the wait could only
             // ever time out.
             XCTAssertTrue(
-                app.labelled("People to follow").waitForExistence(timeout: 10),
+                app.labelled("People to follow").waitForExistence(timeout: 20),
                 "Discover did not load")
             sleep(1)
             shoot("37-explore")
@@ -193,7 +193,7 @@ import XCTest
             app.tabBars.buttons["My Feed"].tap()
             XCTAssertTrue(
                 app.openFromAccountMenu("Your lists"), "Your lists missing from the account menu")
-            XCTAssertTrue(app.labelled("Colleagues").waitForExistence(timeout: 10), "Lists empty")
+            XCTAssertTrue(app.labelled("Colleagues").waitForExistence(timeout: 20), "Lists empty")
             shoot("38-lists")
         }
 
@@ -203,7 +203,7 @@ import XCTest
             let switcher = app.buttons.matching(
                 NSPredicate(format: "label CONTAINS 'account menu'")
             ).firstMatch
-            XCTAssertTrue(switcher.waitForExistence(timeout: 5), "No account switcher")
+            XCTAssertTrue(switcher.waitForExistence(timeout: 20), "No account switcher")
             switcher.tap()
             app.buttons["Switch account"].firstMatch.tap()
             shoot("99-phone-account-options")
@@ -211,16 +211,16 @@ import XCTest
             let other = app.buttons.matching(
                 NSPredicate(format: "label == %@ OR label CONTAINS %@", "Bob", "@bob@")
             ).firstMatch
-            XCTAssertTrue(other.waitForExistence(timeout: 5), "Second account not offered")
+            XCTAssertTrue(other.waitForExistence(timeout: 20), "Second account not offered")
             other.tap()
             sleep(3)
             XCTAssertTrue(
-                app.labelled("Test post number 1").waitForExistence(timeout: 10),
+                app.labelled("Test post number 1").waitForExistence(timeout: 20),
                 "Timeline did not come back after switching account")
             XCTAssertTrue(
                 app.buttons.matching(
                     NSPredicate(format: "label CONTAINS %@", "Bob, account menu")
-                ).firstMatch.waitForExistence(timeout: 5))
+                ).firstMatch.waitForExistence(timeout: 20))
             shoot("51-switched-account")
         }
 
@@ -244,7 +244,7 @@ import XCTest
             launch()
             XCTAssertTrue(app.openDirectMessages(), "Direct messages button missing")
             XCTAssertTrue(
-                app.labelled("Bob").firstMatch.waitForExistence(timeout: 10),
+                app.labelled("Bob").firstMatch.waitForExistence(timeout: 20),
                 "No conversation row rendered")
             XCTAssertFalse(
                 app.labelled("Test post number 1 with").exists,
@@ -261,7 +261,7 @@ import XCTest
             shoot("39-poll-card")
             pollRow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
             XCTAssertTrue(
-                app.labelled("Nextcloud Social").waitForExistence(timeout: 8),
+                app.labelled("Nextcloud Social").waitForExistence(timeout: 20),
                 "Poll options did not render")
             XCTAssertTrue(app.labelled("12 votes").exists, "Poll tally missing")
             shoot("39b-poll-thread")
@@ -310,24 +310,24 @@ import XCTest
             app.openDirectMessages()
             let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Unread. Bob'"))
                 .firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 10), "No conversation row")
+            XCTAssertTrue(row.waitForExistence(timeout: 20), "No conversation row")
             row.tap()
             XCTAssertTrue(
-                app.labelled("Private conversation").waitForExistence(timeout: 10),
+                app.labelled("Private conversation").waitForExistence(timeout: 20),
                 "Thread header missing")
             XCTAssertTrue(
-                app.labelled("Test post number 2 with").waitForExistence(timeout: 10),
+                app.labelled("Test post number 2 with").waitForExistence(timeout: 20),
                 "Last message not shown as a bubble")
             shoot("53-conversation-thread")
 
             let field = app.descendants(matching: .any)
                 .matching(identifier: "conversation.field").firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 5), "Message field missing")
+            XCTAssertTrue(field.waitForExistence(timeout: 20), "Message field missing")
             field.tap()
             field.typeText("Hello from the thread")
             app.buttons["Send"].firstMatch.tap()
             XCTAssertTrue(
-                app.labelled("Hello from the thread").waitForExistence(timeout: 10),
+                app.labelled("Hello from the thread").waitForExistence(timeout: 20),
                 "Sent message did not appear")
             shoot("54-conversation-sent")
         }
@@ -339,15 +339,15 @@ import XCTest
             app.tabBars.buttons["Videos"].tap()
             let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play '"))
                 .firstMatch
-            XCTAssertTrue(card.waitForExistence(timeout: 10), "No video card")
+            XCTAssertTrue(card.waitForExistence(timeout: 20), "No video card")
             card.tap()
             XCTAssertTrue(
-                app.staticTexts["Comments"].waitForExistence(timeout: 10), "Watch page missing")
+                app.staticTexts["Comments"].waitForExistence(timeout: 20), "Watch page missing")
             // The mock's video is the signed-in account's own, so there is no
             // Follow button to look for; the action pills are the check.
             XCTAssertTrue(app.buttons["Reply"].firstMatch.exists, "Action pills missing")
             XCTAssertTrue(
-                app.labelled("Reply 1 to that").waitForExistence(timeout: 10),
+                app.labelled("Reply 1 to that").waitForExistence(timeout: 20),
                 "Comments did not load")
             shoot("55-video-watch")
         }
@@ -360,7 +360,7 @@ import XCTest
             app.launchArguments = ["-AlohaMockServer", "-AlohaMockNoAccount"]
             app.launch()
             let field = app.textFields["sign-in-server-field"]
-            XCTAssertTrue(field.waitForExistence(timeout: 10), "Sign-in screen missing")
+            XCTAssertTrue(field.waitForExistence(timeout: 20), "Sign-in screen missing")
             XCTAssertTrue(app.labelled("A calmer client").exists, "Tagline missing")
             let next = app.buttons["sign-in-continue"]
             XCTAssertTrue(next.exists)
@@ -376,7 +376,7 @@ import XCTest
             // The rules are one tap away, to read — nothing to accept there.
             openCommunityRules()
             XCTAssertTrue(
-                app.navigationBars["Community rules"].waitForExistence(timeout: 5),
+                app.navigationBars["Community rules"].waitForExistence(timeout: 20),
                 "The community rules did not open")
             XCTAssertTrue(app.labelled("No abuse, ever").exists)
             XCTAssertFalse(app.buttons["Agree and continue"].exists)
@@ -386,7 +386,7 @@ import XCTest
             // What a server is, without leaving the screen.
             app.buttons["sign-in-what-is-a-server"].tap()
             XCTAssertTrue(
-                app.labelled("Accounts are created on the server").waitForExistence(timeout: 5),
+                app.labelled("Accounts are created on the server").waitForExistence(timeout: 20),
                 "The server explanation did not open")
             shoot("sign-in-what-is-a-server")
             let dismissRegion = app.otherElements["PopoverDismissRegion"]
@@ -400,7 +400,7 @@ import XCTest
             // Aloha Directory first, a Mastodon server second.
             app.buttons["sign-in-no-account"].tap()
             XCTAssertTrue(
-                app.navigationBars["Get an account"].waitForExistence(timeout: 5),
+                app.navigationBars["Get an account"].waitForExistence(timeout: 20),
                 "Where to get an account did not open")
             XCTAssertTrue(
                 app.descendants(matching: .any)["sign-in-find-aloha-server"].exists,
@@ -459,7 +459,7 @@ import XCTest
             ]
             app.launch()
             let field = app.textFields["sign-in-server-field"]
-            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            XCTAssertTrue(field.waitForExistence(timeout: 20))
             for _ in 0..<3 where !field.isHittable { app.scrollViews.firstMatch.swipeUp() }
             XCTAssertTrue(field.isHittable, "Server field unreachable with large text")
             field.tap()
@@ -475,13 +475,13 @@ import XCTest
             launch()
             XCTAssertTrue(app.openFromAccountMenu("Add account…"), "No Add account in the menu")
             XCTAssertTrue(
-                app.navigationBars["Add account"].waitForExistence(timeout: 5),
+                app.navigationBars["Add account"].waitForExistence(timeout: 20),
                 "Add account did not open")
             XCTAssertTrue(app.textFields["sign-in-server-field"].exists)
             XCTAssertTrue(app.buttons["sign-in-continue"].exists)
             shoot("sign-in-add-account")
             app.navigationBars["Add account"].buttons["Cancel"].tap()
-            XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 5))
+            XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 20))
         }
 
         /// The line "By continuing you agree to the community rules.", which

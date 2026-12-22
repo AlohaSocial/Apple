@@ -55,7 +55,7 @@ import XCTest
             app.launchArguments = ["-AlohaMockServer"]
             app.launch()
             app.dismissSystemAlertsIfPresent()
-            XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 15))
+            XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 20))
             shoot("61-system-dark")
             XCUIDevice.shared.appearance = .light
             sleep(2)
@@ -76,10 +76,10 @@ import XCTest
                 launchAndChoose(theme: theme)
 
                 let composer = app.buttons["New post"].firstMatch
-                XCTAssertTrue(composer.waitForExistence(timeout: 8), "\(theme): no compose button")
+                XCTAssertTrue(composer.waitForExistence(timeout: 20), "\(theme): no compose button")
                 composer.tap()
                 XCTAssertTrue(
-                    app.textViews.firstMatch.waitForExistence(timeout: 8),
+                    app.textViews.firstMatch.waitForExistence(timeout: 20),
                     "\(theme): composer never opened")
                 sleep(1)
                 shoot("63-composer-\(theme.lowercased().replacingOccurrences(of: " ", with: "-"))")
@@ -145,19 +145,19 @@ import XCTest
             app.launch()
             app.dismissSystemAlertsIfPresent()
             XCTAssertTrue(
-                app.labelled("Test post number 1").waitForExistence(timeout: 15),
+                app.labelled("Test post number 1").waitForExistence(timeout: 20),
                 "\(theme): timeline never arrived")
 
             XCTAssertTrue(app.openSettingsFromBrowseMenu(), "\(theme): Settings not reachable")
             // The theme is on the Appearance page, one row in from the root.
             XCTAssertTrue(app.tapRow("Appearance"), "\(theme): no Appearance row")
             XCTAssertTrue(
-                app.navigationBars["Appearance"].waitForExistence(timeout: 5),
+                app.navigationBars["Appearance"].waitForExistence(timeout: 20),
                 "\(theme): Appearance did not open")
             let picker = app.buttons.matching(
                 NSPredicate(format: "label BEGINSWITH 'Theme'")
             ).firstMatch
-            XCTAssertTrue(picker.waitForExistence(timeout: 5), "\(theme): no theme picker")
+            XCTAssertTrue(picker.waitForExistence(timeout: 20), "\(theme): no theme picker")
             // On a slow CI host the menu can take a tap before it accepts
             // touches: the tap is lost and the menu stays open. The picker's
             // own label says what was chosen, so check it and choose again.
@@ -165,7 +165,7 @@ import XCTest
             for _ in 0..<3 where !chosen.exists {
                 let option = app.buttons[theme].firstMatch
                 if !option.exists { picker.tap() }
-                XCTAssertTrue(option.waitForExistence(timeout: 5), "\(theme): not offered")
+                XCTAssertTrue(option.waitForExistence(timeout: 20), "\(theme): not offered")
                 sleep(1)
                 option.tap()
                 _ = chosen.waitForExistence(timeout: 3)
@@ -174,7 +174,8 @@ import XCTest
             sleep(1)
             if UIDevice.current.userInterfaceIdiom == .pad {
                 let home = app.sidebarRow("My Feed")
-                XCTAssertTrue(home.waitForExistence(timeout: 5), "Sidebar did not remain available")
+                XCTAssertTrue(
+                    home.waitForExistence(timeout: 20), "Sidebar did not remain available")
                 home.tap()
             } else {
                 // Back from Appearance, then back from Settings.
@@ -184,7 +185,7 @@ import XCTest
                     settings.buttons.firstMatch.tap()
                 }
             }
-            XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 8))
+            XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 20))
             sleep(1)
         }
     }

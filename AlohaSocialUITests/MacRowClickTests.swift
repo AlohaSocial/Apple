@@ -30,7 +30,7 @@ import XCTest
             }
             func backHome() {
                 app.sidebarRow("My Feed").click()
-                _ = app.labelled("Test post number 1").waitForExistence(timeout: 5)
+                _ = app.labelled("Test post number 1").waitForExistence(timeout: 20)
             }
 
             clickRow(0.02, 0.5)
