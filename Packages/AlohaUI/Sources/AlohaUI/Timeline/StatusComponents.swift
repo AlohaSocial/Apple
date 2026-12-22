@@ -621,11 +621,11 @@ public struct StatusMenu: View {
             onAction(.muteConversation(status))
         } label: {
             Label {
-                Text(
-                    status.displayed.muted
-                        ? "Unmute conversation"
-                        : "Mute conversation",
-                    comment: "Status menu item")
+                if displayed.muted {
+                    Text("Unmute conversation", bundle: .module, comment: "Status menu item")
+                } else {
+                    Text("Mute conversation", bundle: .module, comment: "Status menu item")
+                }
             } icon: {
                 Image(systemName: AlohaSymbol.mute)
             }
