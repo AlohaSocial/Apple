@@ -727,10 +727,37 @@ public struct SettingsView: View {
             Text("Media", bundle: .module, comment: "Settings section")
         } footer: {
             // The cost is stated in one line rather than hidden.
-            Text(
-                "Videos play automatically, including on cellular.", bundle: .module,
-                comment: "Autoplay footnote")
+            if session.settings.autoplayVideo {
+                Text(
+                    "Videos play automatically, including on cellular.", bundle: .module,
+                    comment: "Autoplay footnote")
+            } else {
+                Text(
+                    "Videos wait until you play them.", bundle: .module,
+                    comment: "Footnote when autoplay is off")
+            }
         }
+    }
+
+    private func quietHourPicker(
+        _ session: AccountSession,
+        _ hour: WritableKeyPath<AccountSettings, Int?> & Sendable,
+        @ViewBuilder label: () -> Text
+    ) -> some View {
+        Picker(
+            selection: Binding(
+                get: { session.settings[keyPath: hour] ?? 0 },
+                set: { value in
+                    updateDelivery(session) { $0[keyPath: hour] = value }
+                })
+        ) {
+            ForEach(0..<24) { hour in
+                Text(verbatim: "\(hour):00").tag(hour)
+            }
+        } label: {
+            label()
+        }
+        .pickerStyle(.menu)
     }
 
     private func notificationsSection(_ session: AccountSession) -> some View {
@@ -816,54 +843,24 @@ public struct SettingsView: View {
                 }
             }
 
-            // Quiet hours (existing fields, now exposed)
             Section {
-                HStack {
-                    Text("Quiet hours start", bundle: .module, comment: "Settings item")
-                    Spacer()
-                    Picker(
-                        "",
-                        selection: Binding(
-                            get: { session.settings.quietHoursStart ?? 22 },
-                            set: { value in
-                                updateDelivery(session) { settings in
-                                    settings.quietHoursStart = value
-                                    // Quiet hours are a start and an end; one
-                                    // without the other is none at all.
-                                    if settings.quietHoursEnd == nil { settings.quietHoursEnd = 7 }
-                                }
-                            })
-                    ) {
-                        ForEach(0..<24) { hour in
-                            Text(verbatim: "\(hour):00").tag(hour)
-                        }
-                    }
-                    .pickerStyle(.menu)
+                Toggle(
+                    isOn: Binding(
+                        get: { session.settings.hasQuietHours },
+                        set: { isOn in
+                            updateDelivery(session) { $0.setQuietHours(isOn) }
+                        })
+                ) {
+                    Text("Quiet hours", bundle: .module, comment: "Settings item")
                 }
-                HStack {
-                    Text("Quiet hours end", bundle: .module, comment: "Settings item")
-                    Spacer()
-                    Picker(
-                        "",
-                        selection: Binding(
-                            get: { session.settings.quietHoursEnd ?? 7 },
-                            set: { value in
-                                updateDelivery(session) { settings in
-                                    settings.quietHoursEnd = value
-                                    if settings.quietHoursStart == nil {
-                                        settings.quietHoursStart = 22
-                                    }
-                                }
-                            })
-                    ) {
-                        ForEach(0..<24) { hour in
-                            Text(verbatim: "\(hour):00").tag(hour)
-                        }
+                if session.settings.hasQuietHours {
+                    quietHourPicker(session, \.quietHoursStart) {
+                        Text("Quiet hours start", bundle: .module, comment: "Settings item")
                     }
-                    .pickerStyle(.menu)
+                    quietHourPicker(session, \.quietHoursEnd) {
+                        Text("Quiet hours end", bundle: .module, comment: "Settings item")
+                    }
                 }
-            } header: {
-                Text("Quiet hours", bundle: .module, comment: "Settings section")
             } footer: {
                 Text(
                     "During quiet hours no notifications are delivered. Digest times that fall within quiet hours are skipped; the badge updates at the next digest time.",

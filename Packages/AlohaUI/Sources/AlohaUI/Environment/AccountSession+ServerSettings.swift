@@ -200,6 +200,16 @@ extension AccountSession {
 /// A value transform on a store type: no isolation of its own, so the
 /// settings closures, which run wherever they are called, can use it.
 nonisolated extension AccountSettings {
+    /// Quiet hours are a start and an end; one without the other is none.
+    var hasQuietHours: Bool { quietHoursStart != nil && quietHoursEnd != nil }
+
+    /// On at 22:00 to 7:00 until the person says otherwise, or off.
+    mutating func setQuietHours(_ isOn: Bool) {
+        guard isOn != hasQuietHours else { return }
+        quietHoursStart = isOn ? 22 : nil
+        quietHoursEnd = isOn ? 7 : nil
+    }
+
     /// The server's delivery, in this app's terms: whole hours, at most four
     /// digest times, quiet hours as a start and an end or none at all.
     mutating func adopt(_ delivery: NotificationDeliverySettings) {
