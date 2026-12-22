@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import AlohaModels
+import CryptoKit
 import Foundation
 import SwiftData
 
@@ -487,8 +488,15 @@ public struct DraftSnapshot: Sendable, Hashable, Identifiable {
     /// draft's own for the first, and one derived from it for each segment.
     /// Derived rather than random, so a segment whose first attempt landed
     /// unseen is recognised by the server when the queue sends it again.
-    public func idempotencyKey(forPosition position: Int) -> String {
-        position == 0 ? idempotencyKey : "\(idempotencyKey)-\(position)"
+    ///
+    /// A segment's own words are part of its key: one edited after such an
+    /// attempt is another post, and under the old key the server would answer
+    /// with the old words and the new ones would be lost.
+    public func idempotencyKey(forPosition position: Int, text: String) -> String {
+        guard position > 0 else { return idempotencyKey }
+        let digest = SHA256.hash(data: Data(text.utf8)).prefix(8)
+            .map { String(format: "%02x", $0) }.joined()
+        return "\(idempotencyKey)-\(position)-\(digest)"
     }
 
     /// The same draft once `posted` posts of its thread are out, the last of

@@ -89,6 +89,23 @@ struct SendQueueTests {
         #expect(posts[2].inReplyToID != posts[1].inReplyToID)
     }
 
+    @Test("A segment edited after an attempt that may have landed goes out as itself")
+    func editedSegmentHasItsOwnKey() {
+        let draft = DraftSnapshot(accountID: UUID(), text: "one", idempotencyKey: "thread")
+
+        // Under the old key the server would answer with the old words.
+        #expect(
+            draft.idempotencyKey(forPosition: 1, text: "two")
+                != draft.idempotencyKey(forPosition: 1, text: "two, corrected"))
+        #expect(
+            draft.idempotencyKey(forPosition: 1, text: "two")
+                == draft.idempotencyKey(forPosition: 1, text: "two"))
+        #expect(
+            draft.idempotencyKey(forPosition: 1, text: "two")
+                != draft.idempotencyKey(forPosition: 2, text: "two"))
+        #expect(draft.idempotencyKey(forPosition: 0, text: "one") == "thread")
+    }
+
     @Test("A queued thread that breaks part-way keeps only what is left")
     func queuedThreadResumes() async throws {
         let (session, transport) = try await makeSession()
@@ -112,7 +129,10 @@ struct SendQueueTests {
         // "one" once; "two" twice — its first attempt timed out — under the
         // same key both times, so a server that kept it says so.
         #expect(posts.map(\.text) == ["one", "two", "two", "three"])
-        #expect(posts.map(\.idempotencyKey) == ["thread", "thread-1", "thread-1", "thread-2"])
+        let keys = posts.map { $0.idempotencyKey ?? "" }
+        #expect(keys[0] == "thread")
+        #expect(keys[1] == keys[2])
+        #expect(Set(keys).count == 3)
         #expect(posts[2].inReplyToID == left.inReplyToID)
         #expect(try await session.supportStore.drafts(accountID: session.id).isEmpty)
     }

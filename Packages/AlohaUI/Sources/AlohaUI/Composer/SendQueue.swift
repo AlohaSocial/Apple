@@ -263,7 +263,7 @@ extension DraftSnapshot {
             sensitive: sensitive, language: language, inReplyToID: inReplyToID,
             mediaIDs: mediaIDs, pollOptions: pollOptions, pollExpiresIn: pollExpiresIn,
             pollMultiple: pollMultiple, scheduledAt: scheduledAt,
-            idempotencyKey: idempotencyKey(forPosition: threadPosition),
+            idempotencyKey: idempotencyKey(forPosition: threadPosition, text: text),
             quotedID: quotedID, quotePolicy: quotePolicy,
             placeID: placeID, placeName: placeID == nil ? placeName : nil,
             placeCountry: placeID == nil ? placeCountry : nil,

@@ -1097,7 +1097,8 @@ public final class ComposerModel {
             pollMultiple: pollMultiple,
             pollHideTotals: pollHideTotals,
             scheduledAt: scheduledAt,
-            idempotencyKey: draftSnapshot.idempotencyKey(forPosition: threadBasePosition)
+            idempotencyKey: draftSnapshot.idempotencyKey(
+                forPosition: threadBasePosition, text: text)
         )
         draft.quotedID = quoting?.id ?? restoredQuotedID
         if editingStatus != nil {
@@ -1198,7 +1199,8 @@ public final class ComposerModel {
                         sensitive: isSensitive,
                         language: language ?? session.settings.defaultLanguage,
                         inReplyToID: parentID,
-                        idempotencyKey: draftSnapshot.idempotencyKey(forPosition: position))
+                        idempotencyKey: draftSnapshot.idempotencyKey(
+                            forPosition: position, text: next))
                     let reply = try await session.client.decode(
                         Status.self, from: Endpoint.composing.post(segment))
                     parentID = reply.id
