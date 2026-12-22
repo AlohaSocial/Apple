@@ -17,13 +17,16 @@ struct ComposerDismissal: Equatable {
     var threadSegments: [String]
     /// The original text of a post being edited; nil for a new post.
     var editBaseline: String?
+    /// Whether an edit changed anything beside the text: the warning, the
+    /// audience, the media or their descriptions, the poll.
+    var hasOtherEdits = false
 
     /// Whether closing now would lose something the person wrote.
     var isGuarded: Bool {
         if let editBaseline {
             // An edit is not a draft and is never saved as one, so any change
             // at all is work a swipe would throw away.
-            return text != editBaseline
+            return text != editBaseline || hasOtherEdits
         }
         return !Self.isBlank(text) || !Self.isBlank(spoilerText) || hasAttachments || hasPoll
             || threadSegments.contains { !Self.isBlank($0) }

@@ -21,6 +21,8 @@ public final class ComposerModel {
             updateCompletions()
         }
     }
+    /// The content warning as typed. It counts, and goes out, only while its
+    /// field is on show (`activeSpoilerText`).
     public var spoilerText = ""
     public var visibility: Visibility = .public
     public var showsContentWarningField = false
@@ -30,9 +32,17 @@ public final class ComposerModel {
     public var pollExpiresIn = PollRules.defaultDuration
     /// Whether the counts stay hidden until the poll ends.
     public var pollHideTotals = false
+    /// An edit leaves the poll ending when it does now, until the person
+    /// chooses another duration.
+    public var keepsPollEnd = false
     public var scheduledAt: Date?
     public var isShowingAltTextFor: MediaAttachment?
-    public var completions: [String] = []
+    public private(set) var completions: [String] = []
+    /// Where the cursor is, as a character offset, which is what decides the
+    /// word that suggestions are for; nil for the end of the text.
+    public var cursorOffset: Int? {
+        didSet { if cursorOffset != oldValue { updateCompletions() } }
+    }
     public var isShowingMediaPicker = false
     public var isShowingAltTextWarning = false
     /// Whether the missing-description reminder has already been shown for
@@ -335,7 +345,7 @@ public final class ComposerModel {
     /// The team account a reopened draft posts as, matched once the teams
     /// have loaded.
     private var restoredPostAsHandle: String?
-    private var draftID = UUID()
+    public private(set) var draftID = UUID()
     /// Set once the post is out (or scheduled): from then on there is no
     /// draft to save, whatever the composer still shows.
     private var hasPosted = false
@@ -345,13 +355,24 @@ public final class ComposerModel {
     /// When the store recorded this composer's last save, to tell whether the
     /// draft has been saved, posted or deleted elsewhere since.
     private var savedAt: Date?
-    /// The last attempt failed in a way the send queue will retry, and the
-    /// draft was saved queued; saving it again keeps it so.
-    private var isQueuedForSend = false
+    /// What failed to go out for a reason that says nothing about the post,
+    /// and so waits for the send queue; nil when nothing waits.
+    private var waitingContent: DraftSnapshot?
+    /// What the store holds on the send queue for this composer, as last
+    /// saved there.
+    private var queuedContent: DraftSnapshot?
     private var completionTask: Task<Void, Never>?
+    /// The token `completions` are for, or are being fetched for.
+    private var completionToken: ComposerCompletion.Token?
 
     /// The status being edited, where this composer is editing one.
     public private(set) var editingStatus: Status?
+    /// The edit as it opened, to tell whether anything has changed.
+    private var editBaseline: EditState?
+    /// Whether the post is marked sensitive on its own account, apart from
+    /// any warning: carried from the post an edit or a redraft started from,
+    /// or from a draft. Nil for the account's default.
+    private var ownSensitive: Bool?
 
     /// The post a delete & redraft started from. It is deleted only once the
     /// new one has posted, so a redraft that fails loses nothing (docs/07 §8).
@@ -374,6 +395,8 @@ public final class ComposerModel {
     /// that should become the other account's.
     private var preparedVisibility: Visibility?
     private var preparedLanguage: String??
+    /// The warning a reply opened with, which is the answered post's.
+    private var preparedSpoilerText = ""
     /// Set once the post has moved to another of the person's accounts: this
     /// composer is done with, and has no draft left to save.
     private var hasMovedAway = false
@@ -396,7 +419,18 @@ public final class ComposerModel {
         self.spoilerText = source.spoilerText
         self.showsContentWarningField = !source.spoilerText.isEmpty
         self.visibility = status.visibility
+        // A warning hides the media whatever the post itself says, so with
+        // one the post's own mark cannot be known; taking the warning off
+        // then falls back to the account's default, as the web's does.
+        self.ownSensitive = source.spoilerText.isEmpty ? status.sensitive : nil
+        if let poll = status.poll {
+            self.pollOptions = poll.options.map(\.title)
+            self.pollMultiple = poll.multiple
+            self.pollHideTotals = PollRules.hidesTotals(poll)
+            self.keepsPollEnd = true
+        }
         uploader.restore(status.mediaAttachments, attachedToPost: true)
+        self.editBaseline = editState
     }
 
     /// Reopens a saved draft as it was left, under the same id — saving it
@@ -443,6 +477,9 @@ public final class ComposerModel {
         // After the text: the same words keep the same key, so a send that
         // may already have landed is recognised by the server, not repeated.
         self.idempotencyKey = draft.idempotencyKey
+        self.ownSensitive = draft.spoilerText.isEmpty ? draft.sensitive : nil
+        // Opened from the queue: closed again untouched, it goes back there.
+        if draft.queuedForSend { waitingContent = draftContent }
     }
 
     /// Delete & redraft: a fresh composer holding what the post said, from
@@ -461,9 +498,17 @@ public final class ComposerModel {
         self.showsContentWarningField = !source.spoilerText.isEmpty
         self.visibility = status.visibility
         self.language = status.language
+        self.ownSensitive = source.spoilerText.isEmpty ? status.sensitive : nil
         if let poll = status.poll {
             self.pollOptions = poll.options.map(\.title)
             self.pollMultiple = poll.multiple
+            self.pollHideTotals = PollRules.hidesTotals(poll)
+            // As long as the first one ran, from when the new post goes out.
+            if let end = poll.expiresAt {
+                self.pollExpiresIn = PollRules.closestDuration(
+                    to: Int(min(max(end.timeIntervalSince(status.createdAt), 0), 1e9)),
+                    within: limits)
+            }
         }
         self.quotePolicy =
             status.quoteApprovalPolicy.flatMap(QuotePolicy.init(rawValue:)) ?? .public
@@ -509,7 +554,7 @@ public final class ComposerModel {
     }
 
     public var canAddMedia: Bool {
-        attachments.count < limits.maxMediaAttachments && !hasPoll
+        attachmentIDs.count < limits.maxMediaAttachments && !hasPoll
     }
 
     public var hasVideoAttachment: Bool {
@@ -615,6 +660,16 @@ public final class ComposerModel {
             } ?? session.settings.defaultVisibility
 
         showsContentWarningField = session.settings.alwaysShowContentWarningField
+        // A reply goes out behind the warning of what it answers, as the
+        // quick reply, the lock screen's and the watch's do.
+        if let warning = replyTo?.displayed.spoilerText,
+            replyTo?.displayed.hasContentWarning == true,
+            spoilerText.isEmpty
+        {
+            spoilerText = warning
+            preparedSpoilerText = warning
+            showsContentWarningField = true
+        }
         language = session.settings.defaultLanguage
         preparedVisibility = visibility
         preparedLanguage = .some(language)
@@ -651,6 +706,9 @@ public final class ComposerModel {
 
         guard !pendingMediaIDs.isEmpty else { return }
         var restored: [MediaAttachment] = []
+        // Settled together at the end: until then every id is still one of
+        // `pendingMediaIDs`, and must not be listed twice.
+        var unresolved: [String] = []
         for id in pendingMediaIDs {
             do {
                 restored.append(
@@ -662,11 +720,12 @@ public final class ComposerModel {
                 // Not known to be gone — offline, say. Keep the id: the post
                 // will tell, and a draft that silently lost its pictures
                 // because the network blinked would be worse.
-                unresolvedMediaIDs.append(id)
+                unresolved.append(id)
             }
         }
-        let expired = pendingMediaIDs.count - restored.count - unresolvedMediaIDs.count
+        let expired = pendingMediaIDs.count - restored.count - unresolved.count
         pendingMediaIDs = []
+        unresolvedMediaIDs = unresolved
         uploader.restore(restored)
         if expired > 0 {
             errorMessage = String(
@@ -676,12 +735,47 @@ public final class ComposerModel {
         }
     }
 
+    // MARK: - Content warning
+
+    /// The warning the post carries. One whose field was closed is not sent,
+    /// not counted and not saved in a draft; its words are kept, and opening
+    /// the field brings them back.
+    public var activeSpoilerText: String { showsContentWarningField ? spoilerText : "" }
+
+    /// The warning as the person's own work, for asking before it is swiped
+    /// away: one that only came along with the post being answered is not.
+    var ownSpoilerText: String {
+        activeSpoilerText == preparedSpoilerText ? "" : activeSpoilerText
+    }
+
+    /// Whether the post's media are covered: behind a warning always.
+    private var isSensitive: Bool {
+        !activeSpoilerText.isEmpty || (ownSensitive ?? session.settings.defaultSensitive)
+    }
+
     // MARK: - Character counting
 
     /// Delegates to `CharacterCount`, which keeps the URL flat rate and the
     /// grapheme-vs-UTF-16 trap in one tested place.
     public var remainingCharacters: Int? {
-        CharacterCount.remaining(text: text, spoilerText: spoilerText, limits: limits)
+        CharacterCount.remaining(text: text, spoilerText: activeSpoilerText, limits: limits)
+    }
+
+    /// What is left in one of the posts that follow, its warning and its
+    /// number counted; nil for an empty one, which is not posted.
+    public func remainingCharacters(inSegment index: Int) -> Int? {
+        guard threadSegments.indices.contains(index), !Self.isBlank(threadSegments[index])
+        else { return nil }
+        let before = threadSegments[..<index].count { !Self.isBlank($0) }
+        return CharacterCount.remaining(
+            text: numbered(
+                threadSegments[index],
+                position: threadBasePosition + postedSegmentCount + 1 + before),
+            spoilerText: activeSpoilerText, limits: limits)
+    }
+
+    nonisolated static func isBlank(_ text: String) -> Bool {
+        text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// The one gate every way of posting goes through — the button, the
@@ -692,6 +786,14 @@ public final class ComposerModel {
         // A poll the server would refuse is held here, where the editor can
         // say why, rather than refused with the whole post.
         guard pollProblem == nil else { return false }
+        // Each post of a thread is refused on its own, after the ones before
+        // it are out.
+        guard
+            editingStatus != nil
+                || threadSegments.indices.allSatisfy({
+                    (remainingCharacters(inSegment: $0) ?? 0) >= 0
+                })
+        else { return false }
         let hasText = !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return hasText || !attachmentIDs.isEmpty || quoting != nil || restoredQuotedID != nil
     }
@@ -720,6 +822,7 @@ public final class ComposerModel {
             pollOptions = []
         } else {
             pollOptions = ["", ""]
+            keepsPollEnd = false
             pollExpiresIn = PollRules.closestDuration(to: pollExpiresIn, within: limits)
         }
     }
@@ -730,7 +833,9 @@ public final class ComposerModel {
 
     /// Why the poll cannot be posted as it stands, if it cannot.
     var pollProblem: PollRules.Problem? {
-        hasPoll ? PollRules.problem(options: pollOptions, limits: limits) : nil
+        // The server took the poll of the post being edited as it is.
+        if editedPoll != nil, !changesPollChoices { return nil }
+        return hasPoll ? PollRules.problem(options: pollOptions, limits: limits) : nil
     }
 
     public func addPollOption() {
@@ -738,32 +843,96 @@ public final class ComposerModel {
         pollOptions.append("")
     }
 
+    /// The poll of the post being edited, as it is on the server.
+    private var editedPoll: Poll? { editingStatus?.poll }
+
+    /// Whether the edit asks for other choices, or another way of choosing —
+    /// what makes the server throw the votes away.
+    private var changesPollChoices: Bool {
+        guard let editedPoll else { return false }
+        return pollOptions.filter { !$0.isEmpty } != editedPoll.options.map(\.title)
+            || pollMultiple != editedPoll.multiple
+    }
+
+    /// Whether the poll can be changed here. Aloha Social leaves the poll of
+    /// an edited post alone whatever the edit says.
+    public var canEditPoll: Bool { editingStatus == nil || !isNextcloud }
+
+    /// What saving an edit does to the poll and its votes.
+    enum PollEditConsequence: Hashable {
+        case removesPoll
+        case resetsVotes
+        /// A poll that has ended is open again for this many seconds.
+        case reopens(Int)
+    }
+
+    var pollEditConsequences: [PollEditConsequence] {
+        guard let editedPoll, canEditPoll else { return [] }
+        if pollOptions.allSatisfy(\.isEmpty) { return [.removesPoll] }
+        var consequences: [PollEditConsequence] = []
+        if changesPollChoices { consequences.append(.resetsVotes) }
+        if PollRules.hasEnded(editedPoll) { consequences.append(.reopens(pollDurationToSend)) }
+        return consequences
+    }
+
+    /// Snapped to what this server accepts: a draft from another server, or
+    /// one saved before the bounds were known, may hold a duration this one
+    /// would refuse.
+    private var pollDurationToSend: Int {
+        if keepsPollEnd, let editedPoll {
+            return PollRules.remainingDuration(of: editedPoll, within: limits)
+        }
+        return PollRules.closestDuration(to: pollExpiresIn, within: limits)
+    }
+
+    // MARK: - Editing
+
+    /// Everything an edit can change, to compare with how it opened.
+    private struct EditState: Equatable {
+        var content: DraftSnapshot
+        var media: [StatusPost.MediaAttribute]
+        var keepsPollEnd: Bool
+    }
+
+    private var editState: EditState {
+        var content = draftContent
+        // New with every keystroke, also one taken back.
+        content.idempotencyKey = ""
+        return EditState(content: content, media: mediaAttributes, keepsPollEnd: keepsPollEnd)
+    }
+
+    /// Whether this is an edit that closing would throw something of away:
+    /// words, warning, audience, media or their descriptions, the poll.
+    public var hasEdits: Bool {
+        editingStatus != nil && (editState != editBaseline || isUploading)
+    }
+
     // MARK: - Autocomplete
 
     private func updateCompletions() {
+        let token = ComposerCompletion.token(in: text, cursor: cursorOffset)
+        guard token != completionToken else { return }
         completionTask?.cancel()
-        guard let token = currentToken else {
+        // Those on show go on being right while the same word grows; for
+        // another word they would put the wrong name in its place.
+        if token?.start != completionToken?.start || token?.prefix != completionToken?.prefix,
+            !completions.isEmpty
+        {
             completions = []
-            return
         }
+        completionToken = token
+        guard let token else { return }
 
         completionTask = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(250))
             guard !Task.isCancelled, let self else { return }
-            await self.fetchCompletions(for: token)
+            let found = await self.fetchCompletions(for: token)
+            guard !Task.isCancelled else { return }
+            self.completions = found
         }
     }
 
-    private var currentToken: (prefix: Character, query: String)? {
-        guard let last = text.split(separator: " ", omittingEmptySubsequences: false).last,
-            let first = last.first, first == "@" || first == "#"
-        else { return nil }
-        let query = String(last.dropFirst())
-        guard query.count >= 2 else { return nil }
-        return (first, query)
-    }
-
-    private func fetchCompletions(for token: (prefix: Character, query: String)) async {
+    private func fetchCompletions(for token: ComposerCompletion.Token) async -> [String] {
         do {
             if token.prefix == "@" {
                 // This route specifically: no client substitutes /api/v2/search
@@ -772,23 +941,24 @@ public final class ComposerModel {
                 let accounts = try await session.client.decode(
                     LossyArray<Account>.self,
                     from: Endpoint.accounts.search(token.query, limit: 6))
-                completions = accounts.elements.map { "@\($0.acct)" }
+                return accounts.elements.map { "@\($0.acct)" }
             } else {
                 let results = try await session.client.decode(
                     SearchResults.self,
                     from: Endpoint.search.search(token.query, type: "hashtags", limit: 6))
-                completions = results.hashtags.map { "#\($0.name)" }
+                return results.hashtags.map { "#\($0.name)" }
             }
         } catch {
-            completions = []
+            return []
         }
     }
 
+    /// Puts a suggestion in place of the word at the cursor, and leaves
+    /// `cursorOffset` behind it.
     public func apply(completion: String) {
-        var pieces = text.split(separator: " ", omittingEmptySubsequences: false).map(String.init)
-        guard !pieces.isEmpty else { return }
-        pieces[pieces.count - 1] = completion
-        text = pieces.joined(separator: " ") + " "
+        let result = ComposerCompletion.applying(completion, to: text, cursor: cursorOffset)
+        text = result.text
+        cursorOffset = result.cursorOffset
         completions = []
     }
 
@@ -845,7 +1015,9 @@ public final class ComposerModel {
 
     @discardableResult
     public func post(skippingAltTextCheck: Bool = false) async -> Bool {
-        guard canPost else { return false }
+        // Out already, or somebody else's to send now.
+        if hasPosted { return true }
+        guard canPost, !hasMovedAway else { return false }
 
         if !skippingAltTextCheck,
             Self.shouldNudge(
@@ -866,9 +1038,28 @@ public final class ComposerModel {
         isPosting = true
         defer { isPosting = false }
 
-        // Sent from the queue while the composer stayed open: the post is
-        // out, and Post only closes.
-        if await sendQueueTookDraft() { return true }
+        // One sender at a time: closed with the post still on its way, this
+        // composer must not have the queue send it as well.
+        let claimedID = draftID
+        guard SendQueue.claim(claimedID) else {
+            errorMessage = SendQueue.isBeingSent
+            return false
+        }
+        defer { SendQueue.release(claimedID) }
+
+        switch await sendQueueTook() {
+        case .nothing:
+            break
+        case .thisPost:
+            // Sent from the queue while the composer stayed open: the post
+            // is out, and Post only closes.
+            return true
+        case .earlierVersion:
+            // Said before anything goes out, or what reads as one post here
+            // would be two on the server without a word.
+            await saveDraftIfNeeded()
+            return false
+        }
 
         // The games are played here, once, and what travels is their result.
         // Rolling in the view would re-roll on every redraw; rolling on the
@@ -896,20 +1087,18 @@ public final class ComposerModel {
         var draft = StatusPost(
             text: played.text,
             visibility: visibility,
-            spoilerText: spoilerText.isEmpty ? nil : spoilerText,
-            sensitive: !spoilerText.isEmpty || session.settings.defaultSensitive,
+            spoilerText: activeSpoilerText.isEmpty ? nil : activeSpoilerText,
+            sensitive: isSensitive,
             language: language ?? session.settings.defaultLanguage,
             inReplyToID: replyTo?.id ?? restoredReplyToID,
             mediaIDs: cardAttachmentID.map { [$0] } ?? attachmentIDs,
             pollOptions: pollOptions.filter { !$0.isEmpty },
-            // Snapped to what this server accepts: a draft from another
-            // server, or one saved before the bounds were known, may hold a
-            // duration this one would refuse.
-            pollExpiresIn: PollRules.closestDuration(to: pollExpiresIn, within: limits),
+            pollExpiresIn: pollDurationToSend,
             pollMultiple: pollMultiple,
             pollHideTotals: pollHideTotals,
             scheduledAt: scheduledAt,
-            idempotencyKey: draftSnapshot.idempotencyKey(forPosition: threadBasePosition)
+            idempotencyKey: draftSnapshot.idempotencyKey(
+                forPosition: threadBasePosition, text: text)
         )
         draft.quotedID = quoting?.id ?? restoredQuotedID
         if editingStatus != nil {
@@ -997,6 +1186,8 @@ public final class ComposerModel {
             // A failure part-way through a thread stops, keeps what posted, and
             // resumes from the failed segment — it must never double-post.
             if !threadSegments.isEmpty, editingStatus == nil {
+                // An empty one is refused, and would leave the rest behind.
+                threadSegments.removeAll(where: Self.isBlank)
                 while let next = threadSegments.first {
                     let position = threadBasePosition + postedSegmentCount + 1
                     let segment = StatusPost(
@@ -1004,11 +1195,12 @@ public final class ComposerModel {
                             numbered(next, position: position)
                         ).text,
                         visibility: visibility,
-                        spoilerText: spoilerText.isEmpty ? nil : spoilerText,
-                        sensitive: !spoilerText.isEmpty,
+                        spoilerText: activeSpoilerText.isEmpty ? nil : activeSpoilerText,
+                        sensitive: isSensitive,
                         language: language ?? session.settings.defaultLanguage,
                         inReplyToID: parentID,
-                        idempotencyKey: draftSnapshot.idempotencyKey(forPosition: position))
+                        idempotencyKey: draftSnapshot.idempotencyKey(
+                            forPosition: position, text: next))
                     let reply = try await session.client.decode(
                         Status.self, from: Endpoint.composing.post(segment))
                     parentID = reply.id
@@ -1029,8 +1221,12 @@ public final class ComposerModel {
             // The composer keeps everything intact so the person can retry.
             let isTransient = (error as? APIError)?.isTransient ?? false
             if editingStatus == nil, isTransient { previousAttemptMayHaveLanded = true }
-            isQueuedForSend = isTransient
-            await saveDraftIfNeeded(queued: isTransient)
+            // Not an edit, which is no draft; nor a redraft: the queue would
+            // post it and know nothing of the original that has to go, and
+            // both would be out.
+            waitingContent =
+                isTransient && editingStatus == nil && redrafting == nil ? draftContent : nil
+            await saveDraftIfNeeded()
             return false
         }
     }
@@ -1039,7 +1235,8 @@ public final class ComposerModel {
     /// draft goes, and so does the post a redraft started from.
     private func finishPosting() async {
         hasPosted = true
-        isQueuedForSend = false
+        waitingContent = nil
+        queuedContent = nil
         threadProgress = nil
         try? await session.supportStore.deleteDraft(id: draftID)
         uploader.discardOriginals()
@@ -1069,7 +1266,7 @@ public final class ComposerModel {
 
     /// Whether any thread segment has words in it; empty ones are dropped.
     private var hasThreadSegments: Bool {
-        threadSegments.contains { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        threadSegments.contains { !Self.isBlank($0) }
     }
 
     /// The post an attempt that timed out made after all, if it did: the same
@@ -1111,7 +1308,9 @@ public final class ComposerModel {
     /// Optional "2/5" numbering, appended at post time and off by default.
     private func numbered(_ text: String, position: Int) -> String {
         guard session.settings.appendThreadNumbering else { return text }
-        let total = threadBasePosition + 1 + postedSegmentCount + threadSegments.count
+        let total =
+            threadBasePosition + 1 + postedSegmentCount
+            + threadSegments.count { !Self.isBlank($0) }
         return Self.numbered(text, position: position, total: total)
     }
 
@@ -1144,9 +1343,9 @@ public final class ComposerModel {
     /// post again.
     public var draftSnapshot: DraftSnapshot {
         var snapshot = DraftSnapshot(
-            id: draftID, accountID: session.id, text: text, spoilerText: spoilerText,
+            id: draftID, accountID: session.id, text: text, spoilerText: activeSpoilerText,
             visibility: visibility,
-            sensitive: !spoilerText.isEmpty || session.settings.defaultSensitive,
+            sensitive: isSensitive,
             language: language ?? session.settings.defaultLanguage,
             inReplyToID: replyTo?.id ?? restoredReplyToID,
             // Library pictures are attachments like any other once made, so
@@ -1157,9 +1356,7 @@ public final class ComposerModel {
             scheduledAt: scheduledAt, idempotencyKey: idempotencyKey,
             quotedID: quoting?.id ?? restoredQuotedID,
             quotePolicy: canQuote && quotePolicy != .public ? quotePolicy.rawValue : nil,
-            threadSegments: threadSegments.filter {
-                !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            })
+            threadSegments: threadSegments.filter { !Self.isBlank($0) })
         snapshot.threadPosition = threadBasePosition
         snapshot.pollHideTotals = hasPoll && pollHideTotals
         snapshot.replyPolicy =
@@ -1189,6 +1386,14 @@ public final class ComposerModel {
         return snapshot
     }
 
+    /// `draftSnapshot` without the moment it was taken, so that two of them
+    /// are equal exactly when the post is the same.
+    public var draftContent: DraftSnapshot {
+        var content = draftSnapshot
+        content.updatedAt = .distantPast
+        return content
+    }
+
     /// Whether closing now would lose something — what a sheet asks before it
     /// lets a swipe take the composer away.
     public var hasUnsavedContent: Bool {
@@ -1208,33 +1413,53 @@ public final class ComposerModel {
         await saveDraftIfNeeded()
     }
 
-    public func saveDraftIfNeeded(queued: Bool = false) async {
+    /// Whether the post failed for want of a network, or a server that was
+    /// not up to it, and goes out from the send queue once this composer has
+    /// closed. Only as it was when it failed: any edit since makes it a post
+    /// being written again, which nobody has pressed Post on.
+    public var isQueuedForSend: Bool {
+        guard let waitingContent, !hasPosted, !hasMovedAway, !isUploading else { return false }
+        return waitingContent == draftContent
+    }
+
+    /// Takes the post off the send queue: closing keeps it in Drafts.
+    public func keepAsDraft() { waitingContent = nil }
+
+    /// Saves the draft, on the send queue for as long as it waits there
+    /// unchanged and off it otherwise.
+    public func saveDraftIfNeeded() async {
         // An edit is not a draft: the post exists, and a "draft" of it would
         // post a second copy when reopened. Nor is a post that went out.
         guard editingStatus == nil, !hasPosted, !hasMovedAway else { return }
-        guard await !sendQueueTookDraft() else { return }
+        guard await sendQueueTook() != .thisPost else { return }
+        let content = draftContent
+        let isQueued = isQueuedForSend
+        if !isQueued { waitingContent = nil }
         var snapshot = draftSnapshot
-        snapshot.queuedForSend = queued
+        snapshot.queuedForSend = isQueued
 
         guard !snapshot.isEmpty else {
             // Emptied since this composer saved it — on the way to the
             // background, say: the draft that save left goes too.
             if hasSavedDraft {
-                try? await session.supportStore.deleteDraft(id: draftID)
+                try? await session.supportStore.deleteDraft(id: snapshot.id)
                 hasSavedDraft = false
+                queuedContent = nil
             }
             return
         }
         guard (try? await session.supportStore.saveDraft(snapshot)) != nil else { return }
         // A post that went out while this save was on its way — a save made
         // a moment after the last keystroke, and Post pressed in that moment
-        // — deleted the draft before the save landed. It must not come back.
-        guard !hasPosted else {
-            try? await session.supportStore.deleteDraft(id: draftID)
+        // — deleted the draft before the save landed. It must not come back,
+        // nor under the old account once the post has moved to another.
+        guard !hasPosted, !hasMovedAway else {
+            try? await session.supportStore.deleteDraft(id: snapshot.id)
             return
         }
         hasSavedDraft = true
-        savedAt = (try? await session.supportStore.draft(id: draftID))?.updatedAt
+        queuedContent = isQueued ? content : nil
+        savedAt = (try? await session.supportStore.draft(id: snapshot.id))?.updatedAt
     }
 
     /// Whether the stored draft is no longer the one this composer last
@@ -1251,31 +1476,63 @@ public final class ComposerModel {
         return stored?.updatedAt != savedAt
     }
 
+    /// What the send queue did with the draft this composer left on it.
+    private enum QueueOutcome {
+        /// It is still there, or was never on the queue.
+        case nothing
+        /// It went out — or the start of its thread did, and the draft has
+        /// moved on to what is left — and is what the composer still shows.
+        case thisPost
+        /// It went out, and the composer holds something else by now.
+        case earlierVersion
+    }
+
     /// Whether the send queue has dealt with this composer's queued draft
-    /// since it was saved: sent it, so the draft is gone, or sent the start
-    /// of its thread, so the draft has moved on to what is left. Either way
-    /// saving or posting the composer's copy would send again what already
-    /// went out. From then on the queue's draft is the post, and this
-    /// composer has nothing left to save.
-    private func sendQueueTookDraft() async -> Bool {
-        guard isQueuedForSend, await draftChangedElsewhere() else { return false }
-        hasPosted = true
-        isQueuedForSend = false
-        return true
+    /// since it was saved. The queue leaves a draft alone while its composer
+    /// is open, but only knows the composers of its own process: one in the
+    /// share sheet can be overtaken by the app.
+    ///
+    /// Saving or posting the same copy would send again what went out, so
+    /// from then on the queue's draft is the post, and this composer has
+    /// nothing left to save. One edited since is kept, as a post of its own
+    /// under a new id and key, with a word: dropping it would lose what was
+    /// written after the failure.
+    private func sendQueueTook() async -> QueueOutcome {
+        guard let queued = queuedContent, await draftChangedElsewhere(),
+            // Asked twice at once, the first answer has settled it.
+            queuedContent != nil
+        else { return .nothing }
+        queuedContent = nil
+        waitingContent = nil
+        if queued == draftContent {
+            hasPosted = true
+            return .thisPost
+        }
+        draftID = UUID()
+        idempotencyKey = UUID().uuidString
+        hasSavedDraft = false
+        savedAt = nil
+        previousAttemptMayHaveLanded = false
+        DraftSync.shared.noteOpen(draftID, by: self)
+        errorMessage = String(
+            localized:
+                "An earlier version of this post has already gone out. Post again to send this one as well.",
+            bundle: .module,
+            comment: "Composer: the send queue sent the post before it was edited")
+        return .earlierVersion
     }
 
     /// Saves what is in the composer as it stands, for when the app may get
     /// no other chance: iOS can end an app in the background without a word,
     /// and nothing after that runs. By the composer's own draft id, so the
     /// save made on closing later replaces this one rather than adding a
-    /// second. A post that failed for want of a network stays queued, as the
-    /// failure left it.
+    /// second.
     ///
     /// Not while a post is on its way: it either lands, and must leave no
     /// draft, or fails, and saves its own.
     public func preserveDraft() async {
         guard !isPosting else { return }
-        await saveDraftIfNeeded(queued: isQueuedForSend)
+        await saveDraftIfNeeded()
     }
 
     // MARK: - Posting from another account
@@ -1297,7 +1554,11 @@ public final class ComposerModel {
     /// to the other server — what a share brought in.
     public func accountSwitchBlock(reuploadable: Set<String> = []) -> AccountSwitchBlock? {
         if editingStatus != nil || redrafting != nil { return .boundToPost }
-        if isPosting || isUploading || threadProgress != nil || isQueuedForSend { return .busy }
+        if hasPosted || hasMovedAway || isPosting || isUploading || threadProgress != nil
+            || isQueuedForSend
+        {
+            return .busy
+        }
         if (replyTo == nil && restoredReplyToID != nil)
             || (quoting == nil && restoredQuotedID != nil)
         {
@@ -1343,9 +1604,12 @@ public final class ComposerModel {
             Self.qualifyingMentions(in: $0, from: session, to: target)
         }
 
+        // Closed over words, the field stays closed, or they would go out.
         next.spoilerText = spoilerText
         next.showsContentWarningField =
-            next.showsContentWarningField || showsContentWarningField || !spoilerText.isEmpty
+            showsContentWarningField
+            || (spoilerText.isEmpty && next.showsContentWarningField)
+        next.ownSensitive = ownSensitive == true ? true : nil
         if preparedVisibility.map({ $0 != visibility }) ?? true {
             next.visibility = reply?.replyVisibility(default: visibility) ?? visibility
         }

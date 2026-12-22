@@ -237,13 +237,34 @@ public struct DraftsView: View {
     }
 
     /// A queued draft comes off the queue while it is open, or the send queue
-    /// could post it half-edited behind the composer's back. Closing the
-    /// composer saves it again; posting it removes it.
+    /// could post it half-edited behind the composer's back. The composer
+    /// still knows it was waiting, and asks when it closes. Posting it
+    /// removes it.
+    ///
+    /// The draft is read again, and claimed while it is: this list may be
+    /// older than the queue's last pass, and a post opened as it goes out —
+    /// or after — would be posted a second time.
     private func reopen(_ draft: DraftSnapshot) async {
+        guard SendQueue.claim(draft.id) else {
+            errorMessage = SendQueue.isBeingSent
+            return
+        }
+        defer { SendQueue.release(draft.id) }
         var opened = draft
+        do {
+            guard let current = try await session.supportStore.draft(id: draft.id) else {
+                await load()
+                return
+            }
+            opened = current
+        } catch {
+            // A store that cannot be read says nothing about the draft; what
+            // the list has is still the person's text.
+        }
         if opened.queuedForSend {
-            opened.queuedForSend = false
-            _ = try? await session.supportStore.saveDraft(opened)
+            var unqueued = opened
+            unqueued.queuedForSend = false
+            _ = try? await session.supportStore.saveDraft(unqueued)
         }
         if let onPick {
             onPick(opened)

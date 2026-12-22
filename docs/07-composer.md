@@ -43,7 +43,9 @@ position, character counter.
 - `TextEditor` with a custom `NSTextContentStorage`-backed highlighter that
   colours mentions, hashtags and URLs live without re-laying out on every
   keystroke.
-- **Autocomplete** triggered by `@`, `#` and `:`:
+- **Autocomplete** triggered by `@`, `#` and `:`, for the word the cursor is in
+  (any whitespace ends it, a line break included); a pick replaces that word
+  and nothing after it:
   - `@` → `GET /api/v1/accounts/search?q=…&resolve=false&limit=8`. This route
     specifically — no client substitutes `/api/v2/search` for it, and Nextcloud
     Social serves it precisely because a composer needs it.
@@ -101,7 +103,9 @@ choose is worse than saying so.
 - Direct replies lock to Direct and show the participant list.
 - Content warning: a toggle that reveals the `spoiler_text` field; a setting
   makes it always visible. `sensitive` is set automatically when a CW is present
-  and can be set independently for media.
+  and can be set independently for media. A warning whose field is hidden is
+  neither sent nor counted, but kept, so showing the field again brings it back.
+  A reply takes over the warning of the post it answers.
 - Interaction policy (`PUT /api/v1/statuses/{nid}/interaction_policy`) where
   the capability is present: who may reply, boost, quote. Presented as three
   pickers behind a disclosure, not on the main surface.
@@ -256,7 +260,8 @@ is turned off in Settings, the card stays the ordinary link card.
   returns an id, each subsequent post sends `in_reply_to_id` of the previous.
   A failure mid-thread stops, keeps what posted, and offers Retry from the
   failed segment — it must never post a duplicate. Optional auto-numbering
-  ("1/5") appended at post time, off by default.
+  ("1/5") appended at post time, off by default. Blank segments are left out,
+  each segment is held to the character limit and counts its own characters.
 - **Drafts**: `DraftRecord` in SwiftData, autosaved every 2 s of inactivity and
   on dismissal; on the Mac, ⌘Q waits (two seconds at most) for every open
   composer to save first (`OpenComposers`). A dismissed non-empty composer offers Save Draft / Discard /
@@ -309,7 +314,13 @@ mobile connection this is the difference between possible and not.
   and a visible "Will post when you're back online" state.
 - The send queue drains on connectivity return, in order, one at a time, with
   the stored idempotency key.
-- A queued post can be edited or cancelled before it sends.
+- A queued post can be edited or cancelled before it sends. Any edit takes it
+  off the queue, and the queue leaves a draft alone while a composer has it
+  open or is sending it. Closing a composer whose post waits asks whether to
+  send it when online or keep it as a draft.
+- Edits and redrafts are never queued: they are sent from the open composer.
+- A cancelled drain leaves the rest for the next one; it does not count as a
+  failure.
 - A send that fails with 422 surfaces the server's message and reopens the
   composer with everything intact.
 - A send that fails with 401 pauses the queue for that account and prompts
@@ -321,6 +332,10 @@ mobile connection this is the difference between possible and not.
   alt-text-only changes.
 - The composer in edit mode fetches `/api/v1/statuses/{id}/source` for the
   original plain text and spoiler — never the rendered HTML.
+- An edit sends everything the post has, `sensitive` and the poll included:
+  Mastodon deletes a poll that is missing from an edit, with its votes. The
+  composer says when saving removes the poll, resets its votes, or opens an
+  ended poll again.
 - Editing shows a note that followers will see the post was edited, and the
   edit appears in `/history`.
 - **Delete & Redraft** is a distinct action: it fetches `/source`, opens a fresh

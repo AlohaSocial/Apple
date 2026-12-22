@@ -800,7 +800,7 @@ extension Endpoint {
                 idempotencyKey: draft.idempotencyKey)
         }
         public static func edit(_ id: String, _ draft: StatusPost) -> Endpoint {
-            Endpoint(method: .put, path: "api/v1/statuses/\(id)", body: .form(draft.formItems))
+            Endpoint(method: .put, path: "api/v1/statuses/\(id)", body: .form(draft.editFormItems))
         }
         public static var scheduled: Endpoint { Endpoint(path: "api/v1/scheduled_statuses") }
         public static func deleteScheduled(_ id: String) -> Endpoint {
@@ -992,7 +992,26 @@ public struct StatusPost: Sendable, Hashable {
         self.idempotencyKey = idempotencyKey
     }
 
+    /// A new post's fields. A poll and media are mutually exclusive on one,
+    /// as Mastodon requires.
     var formItems: [URLQueryItem] {
+        formItems(includingPoll: !pollOptions.isEmpty && mediaIDs.isEmpty)
+    }
+
+    /// An edit's fields, which differ in what leaving something out means.
+    ///
+    /// Mastodon deletes the poll of a post, votes and all, when an edit does
+    /// not mention it (`UpdateStatusService#update_poll!`), so a poll goes
+    /// along even beside media: a server that let the post have both keeps
+    /// both. And Aloha Social keeps the old content warning unless an edit
+    /// names the field (`StatusApiController::statusUpdate`), so having
+    /// taken it off is said with an empty one.
+    var editFormItems: [URLQueryItem] {
+        formItems(includingPoll: !pollOptions.isEmpty)
+            + (spoilerText == nil ? [URLQueryItem(name: "spoiler_text", value: "")] : [])
+    }
+
+    private func formItems(includingPoll: Bool) -> [URLQueryItem] {
         var items: [URLQueryItem] = [
             URLQueryItem(name: "status", value: text),
             URLQueryItem(name: "visibility", value: visibility.rawValue),
@@ -1010,8 +1029,7 @@ public struct StatusPost: Sendable, Hashable {
             items += .optional("media_attributes[][focus]", attribute.focus)
         }
 
-        // A poll and media are mutually exclusive, as Mastodon requires.
-        if !pollOptions.isEmpty && mediaIDs.isEmpty {
+        if includingPoll {
             items += .repeated("poll[options]", pollOptions)
             items.append(
                 URLQueryItem(name: "poll[expires_in]", value: String(pollExpiresIn ?? 86_400)))

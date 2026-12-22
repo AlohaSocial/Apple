@@ -173,22 +173,27 @@ extension ComposerView {
             handedOver[attachment.id].map { (attachment, $0) }
         }
         let focalPoints = previous.focalPoints
-        // A selection is a range in the old text's composer; start afresh.
-        selection = nil
-        model = next
-        handedOver = [:]
-        await previous.abandonAfterMove()
+        // One stretch of uploading, begun before the new composer is on
+        // screen: Post pressed between two files would go out without the
+        // ones still to come.
+        await next.uploader.whileFetching {
+            // A selection is a range in the old text's composer; start afresh.
+            selection = nil
+            model = next
+            handedOver = [:]
+            await previous.abandonAfterMove()
 
-        for (old, source) in carried {
-            guard let id = await Self.upload(source, with: next.uploader) else { continue }
-            handedOver[id] = source
-            if let description = old.description, !description.isEmpty {
-                await next.uploader.updateDescription(description, for: id)
-            }
-            if let point = focalPoints[old.id],
-                let attachment = next.uploader.attachments.first(where: { $0.id == id })
-            {
-                await next.setFocalPoint(point, for: attachment)
+            for (old, source) in carried {
+                guard let id = await Self.upload(source, with: next.uploader) else { continue }
+                handedOver[id] = source
+                if let description = old.description, !description.isEmpty {
+                    await next.uploader.updateDescription(description, for: id)
+                }
+                if let point = focalPoints[old.id],
+                    let attachment = next.uploader.attachments.first(where: { $0.id == id })
+                {
+                    await next.setFocalPoint(point, for: attachment)
+                }
             }
         }
     }

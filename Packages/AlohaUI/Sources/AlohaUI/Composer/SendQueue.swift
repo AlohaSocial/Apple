@@ -25,6 +25,9 @@ public final class SendQueue {
     public private(set) var lastSentCount = 0
 
     private var isDraining = false
+    /// Asked to drain while already at it: a post queued meanwhile was not
+    /// on the list being worked through.
+    private var isDrainRequested = false
     private weak var environment: AppEnvironment?
     @ObservationIgnored private var monitor: NWPathMonitor?
     private let logger = Logger(subsystem: "social.aloha.app", category: "send-queue")
@@ -53,14 +56,22 @@ public final class SendQueue {
 
     /// Drains every signed-in account's queue.
     public func drainAll() async {
-        guard let environment, !isDraining else { return }
+        guard let environment else { return }
+        guard !isDraining else {
+            isDrainRequested = true
+            return
+        }
         isDraining = true
         defer { isDraining = false }
 
         var sent = 0
-        for session in environment.sessions where !session.needsReauthentication {
-            sent += await Self.drain(session: session)
-        }
+        repeat {
+            isDrainRequested = false
+            for session in environment.sessions where !session.needsReauthentication {
+                guard !Task.isCancelled else { break }
+                sent += await Self.drain(session: session)
+            }
+        } while isDrainRequested && !Task.isCancelled
         lastSentCount = sent
         if sent > 0 {
             logger.info("sent \(sent, privacy: .public) queued posts")
@@ -76,13 +87,23 @@ public final class SendQueue {
     /// overtake one still waiting, or a thread comes out of order. A refusal
     /// takes that one post off the queue with the server's reason, because
     /// what was refused once will be refused again — it waits in Drafts.
+    ///
+    /// Each draft is read again just before it goes: the list may be minutes
+    /// old by then, and the draft opened, edited or taken off the queue
+    /// since. One that is open in a composer is passed over — it is still
+    /// being written, and the composer sees to it when it closes.
     @discardableResult
     static func drain(session: AccountSession) async -> Int {
         guard let queued = try? await session.supportStore.queuedDrafts(accountID: session.id)
         else { return 0 }
 
         var sent = 0
-        for draft in queued {
+        for listed in queued {
+            guard !Task.isCancelled else { return sent }
+            guard let draft = try? await session.supportStore.draft(id: listed.id),
+                draft.queuedForSend, !OpenComposers.holds(draft.id), claim(draft.id)
+            else { continue }
+            defer { release(draft.id) }
             switch await send(draft, session: session) {
             case .sent:
                 sent += 1
@@ -93,6 +114,26 @@ public final class SendQueue {
             }
         }
         return sent
+    }
+
+    // MARK: - One sender at a time
+
+    /// Drafts on their way out, or being opened, just now. A post has one
+    /// sender at a time: the queue does not send what a composer is posting
+    /// — closed meanwhile, say — and Drafts does not open what the queue is
+    /// sending.
+    private static var claimed: Set<UUID> = []
+
+    /// Whether the draft is now the caller's, to `release` when done.
+    static func claim(_ draftID: UUID) -> Bool { claimed.insert(draftID).inserted }
+
+    static func release(_ draftID: UUID) { claimed.remove(draftID) }
+
+    /// Shown where a draft cannot be opened or posted for being sent.
+    nonisolated static var isBeingSent: String {
+        String(
+            localized: "This post is being sent right now.", bundle: .module,
+            comment: "A draft can't be opened or posted: the send queue is sending it")
     }
 
     enum Outcome: Equatable {
@@ -117,13 +158,20 @@ public final class SendQueue {
         }
 
         var current = draft
+        // An empty segment is refused by every server, and would leave the
+        // ones after it behind.
+        current.threadSegments.removeAll(where: ComposerModel.isBlank)
+        let total = current.threadTotal
         var posted = 0
         do {
             while true {
+                // Offline it fails at once: waiting two minutes for a network
+                // would hold up every other account's queue, and a background
+                // refresh has seconds. The path update brings it back.
                 let response = try await session.client.send(
                     Endpoint.composing.post(
-                        try await current.statusPost(
-                            session: session, total: draft.threadTotal)))
+                        try await current.statusPost(session: session, total: total)
+                    ).failingFast())
                 let status: Status
                 switch try PostResponse(decoding: response.data, scheduledAt: current.scheduledAt)
                 {
@@ -164,6 +212,8 @@ public final class SendQueue {
     ) async -> Outcome {
         guard let error = error as? APIError else { return .later }
         if error.isTransient { return .later }
+        // Stopped, by the system ending a background refresh, not refused.
+        if case .cancelled = error { return .later }
         // A 401 pauses this account's queue and raises the sign-in banner;
         // nothing is discarded (docs/07 §7).
         await session.handle(error)
@@ -213,7 +263,7 @@ extension DraftSnapshot {
             sensitive: sensitive, language: language, inReplyToID: inReplyToID,
             mediaIDs: mediaIDs, pollOptions: pollOptions, pollExpiresIn: pollExpiresIn,
             pollMultiple: pollMultiple, scheduledAt: scheduledAt,
-            idempotencyKey: idempotencyKey(forPosition: threadPosition),
+            idempotencyKey: idempotencyKey(forPosition: threadPosition, text: text),
             quotedID: quotedID, quotePolicy: quotePolicy,
             placeID: placeID, placeName: placeID == nil ? placeName : nil,
             placeCountry: placeID == nil ? placeCountry : nil,
