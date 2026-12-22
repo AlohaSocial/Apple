@@ -288,7 +288,9 @@ public struct SettingsView: View {
                         Text(
                             "Privacy policy",
                             bundle: .module,
-                            comment: "Settings item that opens the app's privacy policy on the project's website")
+                            comment:
+                                "Settings item that opens the app's privacy policy on the project's website"
+                        )
                     }
                     Link(
                         destination: URL(string: "https://github.com/AlohaSocial/Apple/issues")!
