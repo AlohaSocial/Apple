@@ -12,7 +12,7 @@ import SwiftUI
 ///
 /// Offered only where the on-device model is available, only above a marker
 /// — Home's, or the notifications' — and only once enough has piled up above
-/// it to be worth a summary. Putting it away, or using it, is remembered for
+/// it to be worth a summary. Putting it away, or getting one, is remembered for
 /// that marker, so it comes back the next time the reader has been away, not
 /// the next time the screen is drawn.
 enum CatchUpOffer {
@@ -123,6 +123,44 @@ struct CatchUpRequest: Identifiable {
     let items: [CatchUpItem]
     /// The person each reference is about, for its link's label.
     let authors: [String: String]
+    /// The marker it was offered for, put away once there is a summary.
+    let markerID: String?
+}
+
+/// How asking for a summary ended.
+enum CatchUpOutcome {
+    case digest(CatchUpDigest)
+    /// Every post is one a summary must leave out.
+    case nothingToSummarize
+    /// `canRetry` is false where asking again would only get the same answer:
+    /// the model declined, or cannot take this much (docs/10 §3).
+    case failed(message: String, canRetry: Bool)
+
+    /// Whether the offer has been answered. A failure that may pass has not:
+    /// the offer stays, so the summary can be asked for again.
+    var settlesOffer: Bool {
+        if case .failed(_, canRetry: true) = self { return false }
+        return true
+    }
+
+    static func summarize(
+        _ request: CatchUpRequest, with intelligence: any IntelligenceProviding
+    ) async -> CatchUpOutcome {
+        guard !request.items.isEmpty else { return .nothingToSummarize }
+        do {
+            return .digest(try await intelligence.catchUp(request.items, kind: request.kind))
+        } catch {
+            let canRetry =
+                switch IntelligenceError.classify(error) {
+                case .refused, .contextExceeded, .unavailable: false
+                default: true
+                }
+            return .failed(
+                message: IntelligenceMessages.summaryFailure(error)
+                    ?? IntelligenceMessages.summaryFailure(IntelligenceError.failed) ?? "",
+                canRetry: canRetry)
+        }
+    }
 }
 
 private struct TimelineCatchUp: ViewModifier {
@@ -150,7 +188,7 @@ private struct TimelineCatchUp: ViewModifier {
         content
             .overlay(alignment: .top) {
                 if isOffered {
-                    CatchUpPill(onOpen: open, onDismiss: dismiss)
+                    CatchUpPill(onOpen: open) { dismiss(model.visitMarkerID) }
                         // Below the new-posts pill when there is one.
                         .padding(.top, model.pendingNewCount > 0 ? 48 : AlohaMetrics.space2)
                         .transition(
@@ -170,8 +208,10 @@ private struct TimelineCatchUp: ViewModifier {
                     accountID: session.id, place: .home)
             }
             .sheet(item: $request, onDismiss: openChosen) { request in
-                CatchUpSheet(request: request, intelligence: environment.intelligence) {
-                    reference in
+                CatchUpSheet(
+                    request: request, intelligence: environment.intelligence,
+                    onSettled: { dismiss(request.markerID) }
+                ) { reference in
                     opening = model.postsSinceMarker.first { $0.id == reference }
                 }
             }
@@ -190,13 +230,12 @@ private struct TimelineCatchUp: ViewModifier {
             fromNewestFirst: posts, excludingAuthorID: session.snapshot.serverAccountID)
         let authors = Dictionary(
             items.map { ($0.reference, $0.author) }, uniquingKeysWith: { first, _ in first })
-        // Used is put away: the summary is there to open once per visit.
-        dismiss()
-        request = CatchUpRequest(kind: .timeline, items: items, authors: authors)
+        request = CatchUpRequest(
+            kind: .timeline, items: items, authors: authors, markerID: model.visitMarkerID)
     }
 
-    private func dismiss() {
-        guard let marker = model.visitMarkerID else { return }
+    private func dismiss(_ marker: String?) {
+        guard let marker else { return }
         CatchUpOffer.dismiss(markerID: marker, accountID: session.id, place: .home)
         dismissedMarkerID = marker
     }
@@ -378,14 +417,16 @@ struct ActivityCatchUpRow: View {
             markerID: markerID, dismissedMarkerID: dismissedMarkerID)
     }
 
-    /// Kept while its sheet is open: the row is put away as it is used,
-    /// and a sheet hangs off a view that is still there.
+    /// Kept while its sheet is open: the row is put away once the summary is
+    /// there, and a sheet hangs off a view that is still there.
     var body: some View {
         if isOffered || request != nil {
             row
                 .sheet(item: $request, onDismiss: openChosen) { request in
-                    CatchUpSheet(request: request, intelligence: environment.intelligence) {
-                        reference in
+                    CatchUpSheet(
+                        request: request, intelligence: environment.intelligence,
+                        onSettled: { dismiss(request.markerID) }
+                    ) { reference in
                         opening = targets[reference]
                     }
                 }
@@ -418,7 +459,9 @@ struct ActivityCatchUpRow: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("activityCatchUp")
 
-            Button(action: dismiss) {
+            Button {
+                dismiss(markerID)
+            } label: {
                 Image(systemName: "xmark")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(palette.tertiaryLabel)
@@ -450,11 +493,11 @@ struct ActivityCatchUpRow: View {
             found.map { ($0.item.reference, $0.target) }, uniquingKeysWith: { first, _ in first })
         let authors = Dictionary(
             found.map { ($0.item.reference, $0.person) }, uniquingKeysWith: { first, _ in first })
-        dismiss()
-        request = CatchUpRequest(kind: .activity, items: found.map(\.item), authors: authors)
+        request = CatchUpRequest(
+            kind: .activity, items: found.map(\.item), authors: authors, markerID: markerID)
     }
 
-    private func dismiss() {
+    private func dismiss(_ markerID: String?) {
         guard let markerID else { return }
         CatchUpOffer.dismiss(markerID: markerID, accountID: session.id, place: .activity)
         dismissedMarkerID = markerID
@@ -472,12 +515,13 @@ struct CatchUpSheet: View {
 
     let request: CatchUpRequest
     let intelligence: any IntelligenceProviding
+    /// There is a summary, or nothing to write one from: the offer is done.
+    let onSettled: () -> Void
     /// A link chosen: the reference it points at. The sheet closes itself.
     let onOpen: (String) -> Void
 
-    @State private var digest: CatchUpDigest?
-    @State private var isWorking = true
-    @State private var errorMessage: String?
+    /// Nil while the summary is being written.
+    @State private var outcome: CatchUpOutcome?
 
     var body: some View {
         NavigationStack {
@@ -491,13 +535,23 @@ struct CatchUpSheet: View {
                     .font(.caption.weight(.medium))
                     .foregroundStyle(palette.accent)
 
-                    if isWorking {
+                    switch outcome {
+                    case nil:
                         ProgressView()
-                    } else if let errorMessage {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(palette.destructive)
-                    } else if let digest {
+                    case .failed(let message, canRetry: true):
+                        AlohaErrorStrip(message: message) {
+                            Task { await run() }
+                        }
+                    case .failed(let message, canRetry: false):
+                        AlohaErrorStrip(message: message)
+                    case .nothingToSummarize:
+                        Text(
+                            "There's nothing here to summarize.", bundle: .module,
+                            comment: "Catch-up with no posts it may summarize"
+                        )
+                        .font(.footnote)
+                        .foregroundStyle(palette.secondaryLabel)
+                    case .digest(let digest):
                         ForEach(digest.points) { point in
                             pointView(point)
                         }
@@ -590,18 +644,11 @@ struct CatchUpSheet: View {
     }
 
     private func run() async {
-        isWorking = true
-        defer { isWorking = false }
-        guard !request.items.isEmpty else {
-            errorMessage = String(
-                localized: "There's nothing here to summarize.", bundle: .module,
-                comment: "Catch-up with no posts it may summarize")
-            return
-        }
-        do {
-            digest = try await intelligence.catchUp(request.items, kind: request.kind)
-        } catch {
-            errorMessage = IntelligenceMessages.summaryFailure(error)
-        }
+        outcome = nil
+        let ended = await CatchUpOutcome.summarize(request, with: intelligence)
+        // Closed while it was being written: the offer stays.
+        guard !Task.isCancelled else { return }
+        outcome = ended
+        if ended.settlesOffer { onSettled() }
     }
 }

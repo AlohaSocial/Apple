@@ -128,9 +128,10 @@ What was missed, in a few short points (`CatchUpSummariser`).
   more activities sit above the notifications marker and no filter chip is
   chosen, the same offer is a quiet row at the top of the list. Neither exists
   where the model is unavailable (§2), and neither without a marker.
-- **Once per marker.** Closing the offer, or using it, puts it away for that
-  marker (`CatchUpOffer`, per account and per place); the next visit, with a
-  new marker, offers it again. Nothing runs until it is tapped.
+- **Once per marker.** Closing the offer, or getting a summary, puts it away
+  for that marker (`CatchUpOffer`, per account and per place); the next visit,
+  with a new marker, offers it again. A failure that may pass keeps the offer
+  and can be tried again. Nothing runs until it is tapped.
 - **Input.** Oldest first, each item as "[n] author: text" on one line, capped
   at 500 characters (`CatchUpSelection`). Left out: posts with a content
   warning, posts with sensitive media, direct messages (on Activities a mention
