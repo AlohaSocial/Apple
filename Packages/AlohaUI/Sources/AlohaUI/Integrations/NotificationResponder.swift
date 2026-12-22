@@ -49,7 +49,13 @@ public enum NotificationResponder {
     /// An action can arrive before any window exists — a reply sent from the
     /// lock screen launches the app in the background — so the accounts are
     /// loaded here rather than assumed.
-    public static func respond(_ reply: NotificationReply, environment: AppEnvironment) async {
+    ///
+    /// `raise` puts an unsent reply's notification up; tests replace it, as
+    /// there is no notification centre without an app.
+    public static func respond(
+        _ reply: NotificationReply, environment: AppEnvironment,
+        raise: @MainActor (UNNotificationRequest) async -> Void = NotificationResponder.raise
+    ) async {
         guard reply.actionIdentifier != UNNotificationDismissActionIdentifier else { return }
         await environment.loadIfNeeded()
 
@@ -58,10 +64,22 @@ public enum NotificationResponder {
             return
         }
 
-        guard let accountID = reply.accountID, let statusID = reply.statusID,
-            let session = environment.sessions.first(where: { $0.id == accountID })
-        else { return }
-        guard let status = await status(statusID, session: session) else { return }
+        let session = environment.sessions.first { $0.id == reply.accountID }
+        let typed = reply.typedText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let isTypedReply = reply.actionIdentifier == "reply" && !typed.isEmpty
+
+        guard let session, let statusID = reply.statusID else {
+            if isTypedReply {
+                await keep(typed, replyingTo: reply.statusID, session: session, raise: raise)
+            }
+            return
+        }
+        guard let status = await status(statusID, session: session) else {
+            if isTypedReply {
+                await keep(typed, replyingTo: statusID, session: session, raise: raise)
+            }
+            return
+        }
 
         switch reply.actionIdentifier {
         case "favourite": await StatusActions.perform(.favourite(status), session: session)
@@ -69,12 +87,11 @@ public enum NotificationResponder {
         case "muteConversation":
             await StatusActions.perform(.muteConversation(status), session: session)
         case "reply":
-            let typed = reply.typedText.trimmingCharacters(in: .whitespacesAndNewlines)
             if typed.isEmpty {
                 // Nothing typed: open the thread rather than guess at a body.
                 open(reply, environment: environment)
             } else {
-                await sendReply(typed, to: status, session: session)
+                await sendReply(typed, to: status, session: session, raise: raise)
             }
         default: break
         }
@@ -163,7 +180,8 @@ public enum NotificationResponder {
     }
 
     private static func sendReply(
-        _ typed: String, to status: Status, session: AccountSession
+        _ typed: String, to status: Status, session: AccountSession,
+        raise: @MainActor (UNNotificationRequest) async -> Void
     ) async {
         let draft = replyDraft(
             typed: typed, to: status, viewerHandle: session.snapshot.handle,
@@ -177,24 +195,71 @@ public enum NotificationResponder {
                 "lock-screen reply failed: \(String(describing: error), privacy: .public)")
             // What was typed on the lock screen exists nowhere else, so a
             // failure hands it back rather than dropping it.
-            await raiseUnsentReply(draft.text, statusID: status.displayed.id, session: session)
+            await raise(
+                unsentReply(draft.text, statusID: status.displayed.id, accountID: session.id))
         }
     }
 
-    private static func raiseUnsentReply(
-        _ text: String, statusID: String, session: AccountSession
+    /// A reply that cannot be sent because its post or its account could not
+    /// be loaded: a draft where there is an account to keep it, and handed
+    /// back in a notification either way.
+    ///
+    /// The draft is addressed and as private as the stored notification says.
+    /// Without one its audience is unknown, and the narrowest is the safe one.
+    private static func keep(
+        _ typed: String, replyingTo statusID: String?, session: AccountSession?,
+        raise: @MainActor (UNNotificationRequest) async -> Void
     ) async {
+        logger.error("lock-screen reply kept: its post or account could not be loaded")
+        if let session {
+            var text = typed
+            var visibility = Visibility.direct
+            if let statusID,
+                let mention = try? await session.supportStore.mention(
+                    accountID: session.id, statusID: statusID)
+            {
+                visibility = mention.visibility ?? .direct
+                let handle = mention.accountHandle
+                if !handle.isEmpty, !typed.lowercased().contains("@\(handle.lowercased())") {
+                    text = "@\(handle) \(typed)"
+                }
+            }
+            do {
+                _ = try await session.supportStore.saveDraft(
+                    DraftSnapshot(
+                        accountID: session.id, text: text, visibility: visibility,
+                        inReplyToID: statusID))
+            } catch {
+                logger.error(
+                    "saving it failed: \(String(describing: error), privacy: .public)")
+            }
+        }
+        await raise(unsentReply(typed, statusID: statusID, accountID: session?.id))
+    }
+
+    /// The notification that gives an unsent reply's text back.
+    nonisolated static func unsentReply(
+        _ text: String, statusID: String?, accountID: UUID?
+    ) -> UNNotificationRequest {
+        // Without a post there is nothing to tell two replies apart by, and
+        // one must not replace the other.
+        let id = "unsent-\(statusID ?? UUID().uuidString)"
         let content = UNMutableNotificationContent()
         content.title = String(
             localized: "Your reply wasn't sent", bundle: .module,
             comment: "Notification title after a failed reply")
         content.body = text
         content.categoryIdentifier = NotificationAlert.genericCategory
-        content.userInfo = NotificationAlert.userInfo(
-            accountID: session.id, statusID: statusID, notificationID: "unsent-\(statusID)")
-        let request = UNNotificationRequest(
-            identifier: "\(session.id.uuidString)-unsent-\(statusID)", content: content,
+        if let accountID {
+            content.userInfo = NotificationAlert.userInfo(
+                accountID: accountID, statusID: statusID, notificationID: id)
+        }
+        return UNNotificationRequest(
+            identifier: accountID.map { "\($0.uuidString)-\(id)" } ?? id, content: content,
             trigger: nil)
+    }
+
+    public static func raise(_ request: UNNotificationRequest) async {
         try? await UNUserNotificationCenter.current().add(request)
     }
 }

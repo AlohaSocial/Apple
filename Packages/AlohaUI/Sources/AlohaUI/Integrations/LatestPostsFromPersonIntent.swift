@@ -34,13 +34,16 @@ public struct LatestPostsFromPersonIntent: AppIntent {
     public func perform() async throws -> some IntentResult & ReturnsValue<[PostEntity]>
         & ProvidesDialog
     {
-        // The person was found through the active account, and their id is
-        // that server's; it means nothing on another one.
-        guard let context = await IntentContext.current() else { throw IntentError.noAccount }
+        // Their id is the server's they were found through; it means nothing
+        // on another account's.
+        let reference = person.reference
+        guard let context = await IntentContext.current(accountID: reference.accountID) else {
+            throw IntentError.noAccount
+        }
         let statuses = try await context.client.decode(
             LossyArray<Status>.self,
             from: Endpoint.timelines.timeline(
-                .account(id: person.id, includeReplies: false, onlyMedia: false),
+                .account(id: reference.serverID, includeReplies: false, onlyMedia: false),
                 limit: min(max(count, 1), 20))
         ).elements
         // A profile's posts are read in the account context, as the app's

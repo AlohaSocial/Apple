@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+import AlohaNetwork
 import CoreTransferable
 import Foundation
 import ImageIO
@@ -16,7 +17,7 @@ struct RemoteImageDrag: Transferable {
 
     static var transferRepresentation: some TransferRepresentation {
         DataRepresentation(exportedContentType: .image) { item in
-            let (data, _) = try await URLSession.shared.data(from: item.url)
+            let (data, _) = try await URLSession.cookieless.data(from: item.url)
             return data
         }
         ProxyRepresentation(exporting: \.url)

@@ -500,7 +500,35 @@ public struct LocalNotifier: Sendable {
         try? await center.setBadgeCount(count)
     }
 
-    public func clearAll() {
-        center.removeAllDeliveredNotifications()
+    /// Takes down everything of one account's, on screen or still to come —
+    /// its scheduled digest — when it signs out.
+    func removeAll(for accountID: UUID) async {
+        // Outside an app the notification centre does not exist.
+        guard Bundle.main.bundleURL.pathExtension == "app" else { return }
+        // Neither is `Sendable`, so only identifiers leave the callbacks.
+        let delivered: [String] = await withCheckedContinuation { continuation in
+            center.getDeliveredNotifications { notifications in
+                continuation.resume(
+                    returning: notifications.map(\.request)
+                        .filter { Self.belongs($0, to: accountID) }.map(\.identifier))
+            }
+        }
+        let pending: [String] = await withCheckedContinuation { continuation in
+            center.getPendingNotificationRequests { requests in
+                continuation.resume(
+                    returning: requests.filter { Self.belongs($0, to: accountID) }
+                        .map(\.identifier))
+            }
+        }
+        center.removeDeliveredNotifications(withIdentifiers: delivered)
+        center.removePendingNotificationRequests(withIdentifiers: pending)
+    }
+
+    /// Whether an alert is about this account: by what every alert carries,
+    /// raised here or pushed, or by the identifier this app gives its own.
+    nonisolated static func belongs(_ request: UNNotificationRequest, to accountID: UUID) -> Bool {
+        let id = accountID.uuidString
+        return request.content.userInfo[NotificationAlert.accountIDKey] as? String == id
+            || request.identifier.hasPrefix(id)
     }
 }

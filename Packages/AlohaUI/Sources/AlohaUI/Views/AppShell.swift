@@ -320,7 +320,10 @@ struct ThemedAppShell: View {
             && (environment.frontWindowID == nil || environment.frontWindowID == syncSceneID)
     }
 
-    var body: some View { windowChrome(content) }
+    var body: some View {
+        windowChrome(content)
+            .modifier(StoreProblemLine(problem: environment.storeProblem))
+    }
 
     /// What this window adds around the shell: the account it keeps, and on
     /// the Mac the menu bar's own sheets. Apart from `content`, whose chain is
@@ -375,10 +378,16 @@ struct ThemedAppShell: View {
                     of: WatchTrigger(
                         account: environment.activeSession?.id,
                         token: environment.activeSession?.tokenFingerprint,
-                        accent: environment.serverAccent),
+                        accent: environment.serverAccent,
+                        isKnown: environment.accountsAreKnown),
                     initial: true
                 ) {
                     WatchBridge.shared.activate()
+                    // "No account" makes the watch forget its own, so it is
+                    // said only once the store has been read, never of one
+                    // that could not be.
+                    guard environment.accountsAreKnown || environment.activeSession != nil
+                    else { return }
                     WatchBridge.shared.send(environment.watchPairing())
                 }
             #endif
@@ -799,5 +808,7 @@ struct MediaPresentation: Identifiable, Hashable {
         /// `AccountSession.tokenFingerprint`, never the token.
         var token: String?
         var accent: AlohaThemeModifier.ServerTheme?
+        /// The accounts have been read (`AppEnvironment.accountsAreKnown`).
+        var isKnown: Bool
     }
 #endif

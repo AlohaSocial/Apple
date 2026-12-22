@@ -713,7 +713,7 @@ private final class BoundedBodyReader: NSObject, URLSessionDataDelegate, Sendabl
 
 extension URLSessionConfiguration {
     public static var imageLoading: URLSessionConfiguration {
-        let configuration = URLSessionConfiguration.default
+        let configuration = URLSessionConfiguration.cookieless
         configuration.waitsForConnectivity = true
         configuration.requestCachePolicy = .returnCacheDataElseLoad
         configuration.urlCache = URLCache(memoryCapacity: 0, diskCapacity: 0)

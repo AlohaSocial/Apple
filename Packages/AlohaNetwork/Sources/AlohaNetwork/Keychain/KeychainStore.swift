@@ -44,6 +44,11 @@ public struct KeychainStore: Sendable {
             defer { lock.unlock() }
             values[key] = value
         }
+        func keys() -> [String] {
+            lock.lock()
+            defer { lock.unlock() }
+            return Array(values.keys)
+        }
         func remove(_ key: String) {
             lock.lock()
             defer { lock.unlock() }
@@ -189,6 +194,33 @@ public struct KeychainStore: Sendable {
         }
     }
 
+    /// The name of every item of this service, which no secret is read for.
+    ///
+    /// On a Mac only from the access group: the file-based keychain an
+    /// unsigned build falls back to is one for the whole user, and what is in
+    /// it may be another build's.
+    public func accountNames() throws -> [String] {
+        if isInMemory {
+            let prefix = memoryKey("")
+            return Self.memory.keys().filter { $0.hasPrefix(prefix) }
+                .map { String($0.dropFirst(prefix.count)) }
+        }
+        #if os(macOS)
+            guard accessGroup != nil else { return [] }
+        #endif
+        var query = baseQuery(account: "", useGroup: accessGroup != nil)
+        query[kSecAttrAccount as String] = nil
+        query[kSecReturnAttributes as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitAll
+
+        var items: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &items)
+        if status == errSecItemNotFound { return [] }
+        guard status == errSecSuccess else { throw KeychainError.unexpectedStatus(status) }
+        guard let found = items as? [[String: Any]] else { throw KeychainError.malformedData }
+        return found.compactMap { $0[kSecAttrAccount as String] as? String }
+    }
+
     private func write(_ value: String, account: String, useGroup: Bool) throws {
         var query = baseQuery(account: account, useGroup: useGroup)
         let attributes: [String: Any] = [
@@ -254,11 +286,38 @@ public struct CredentialStore: Sendable {
     private let tokens: KeychainStore
     private let clients: KeychainStore
 
-    public init(accessGroup: String? = nil, inMemory: Bool = false) {
+    /// `namespace` sets a store apart from the others in this process, whose
+    /// in-memory items are shared: for a test that lists or purges them.
+    public init(accessGroup: String? = nil, inMemory: Bool = false, namespace: String = "") {
         tokens = KeychainStore(
-            service: KeychainStore.tokenService, accessGroup: accessGroup, inMemory: inMemory)
+            service: KeychainStore.tokenService + namespace, accessGroup: accessGroup,
+            inMemory: inMemory)
         clients = KeychainStore(
-            service: KeychainStore.clientService, accessGroup: accessGroup, inMemory: inMemory)
+            service: KeychainStore.clientService + namespace, accessGroup: accessGroup,
+            inMemory: inMemory)
+    }
+
+    private static let pushPrefix = "push-"
+    private static let nextcloudPrefix = "nextcloud-"
+
+    /// Every account a secret is kept for.
+    public func accountIDs() throws -> Set<UUID> {
+        Set(
+            try tokens.accountNames().compactMap { name in
+                for prefix in [Self.pushPrefix, Self.nextcloudPrefix]
+                where name.hasPrefix(prefix) {
+                    return UUID(uuidString: String(name.dropFirst(prefix.count)))
+                }
+                return UUID(uuidString: name)
+            })
+    }
+
+    /// Every secret of one account. Each is tried whatever became of the
+    /// others.
+    public func removeSecrets(for accountID: UUID) {
+        try? removeToken(for: accountID)
+        try? removeNextcloudCredentials(for: accountID)
+        try? removePushKeys(for: accountID)
     }
 
     /// Keyed by the account's client-generated UUID, never by the handle — a
@@ -296,26 +355,26 @@ public struct CredentialStore: Sendable {
     /// `ThisDeviceOnly` accessibility class — a push key that syncs is a push
     /// key another device can decrypt with.
     public func pushKeys(for accountID: UUID) throws -> String? {
-        try tokens.get("push-\(accountID.uuidString)")
+        try tokens.get("\(Self.pushPrefix)\(accountID.uuidString)")
     }
 
     public func setPushKeys(_ keys: String, for accountID: UUID) throws {
-        try tokens.set(keys, for: "push-\(accountID.uuidString)")
+        try tokens.set(keys, for: "\(Self.pushPrefix)\(accountID.uuidString)")
     }
 
     public func removePushKeys(for accountID: UUID) throws {
-        try tokens.remove("push-\(accountID.uuidString)")
+        try tokens.remove("\(Self.pushPrefix)\(accountID.uuidString)")
     }
 
     func nextcloudRaw(for accountID: UUID) throws -> String? {
-        try tokens.get("nextcloud-\(accountID.uuidString)")
+        try tokens.get("\(Self.nextcloudPrefix)\(accountID.uuidString)")
     }
 
     func setNextcloudRaw(_ value: String, for accountID: UUID) throws {
-        try tokens.set(value, for: "nextcloud-\(accountID.uuidString)")
+        try tokens.set(value, for: "\(Self.nextcloudPrefix)\(accountID.uuidString)")
     }
 
     public func removeNextcloudCredentials(for accountID: UUID) throws {
-        try tokens.remove("nextcloud-\(accountID.uuidString)")
+        try tokens.remove("\(Self.nextcloudPrefix)\(accountID.uuidString)")
     }
 }

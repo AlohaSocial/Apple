@@ -37,12 +37,32 @@ public struct NextcloudLoginFlow: Sendable {
         /// email address or through LDAP. Nil in credentials stored before
         /// it was asked for, and when the server would not say.
         public var userID: String?
+        /// Whether `userID` was asked for without cookies. Builds that sent
+        /// them could be told another account's id on the same server
+        /// (`URLSessionConfiguration.cookieless`), so an id without this is
+        /// asked for once more. Nil in credentials those builds stored.
+        public var isUserIDConfirmed: Bool?
 
-        public init(server: URL, loginName: String, appPassword: String, userID: String? = nil) {
+        public init(
+            server: URL, loginName: String, appPassword: String, userID: String? = nil,
+            isUserIDConfirmed: Bool? = nil
+        ) {
             self.server = server
             self.loginName = loginName
             self.appPassword = appPassword
             self.userID = userID
+            self.isUserIDConfirmed = isUserIDConfirmed
+        }
+
+        /// Whether the server still has to be asked who this is.
+        public var needsUserID: Bool { userID == nil || isUserIDConfirmed != true }
+
+        /// The same connection with the id the server just gave.
+        public func confirming(userID: String) -> Credentials {
+            var confirmed = self
+            confirmed.userID = userID
+            confirmed.isUserIDConfirmed = true
+            return confirmed
         }
 
         /// The name the user's files live under: the user ID where it is
@@ -127,11 +147,11 @@ public struct NextcloudLoginFlow: Sendable {
                 else { throw FlowError.malformedResponse }
 
                 logger.info("nextcloud app password obtained")
-                var credentials = Credentials(
+                let credentials = Credentials(
                     server: server, loginName: payload.loginName,
                     appPassword: payload.appPassword)
-                credentials.userID = await userID(for: credentials)
-                return credentials
+                guard let userID = await userID(for: credentials) else { return credentials }
+                return credentials.confirming(userID: userID)
             }
 
             try? await Task.sleep(for: .seconds(interval))
@@ -149,7 +169,8 @@ public struct NextcloudLoginFlow: Sendable {
             resolvingAgainstBaseURL: false)
         components?.queryItems = [URLQueryItem(name: "format", value: "json")]
         guard let url = components?.url else { return nil }
-        var request = URLRequest(url: url)
+        // Never from the cache, which is shared by the accounts of a server.
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData)
         request.setValue(credentials.basicAuthorization, forHTTPHeaderField: "Authorization")
         request.setValue("true", forHTTPHeaderField: "OCS-APIRequest")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -170,6 +191,44 @@ public struct NextcloudLoginFlow: Sendable {
             return nil
         }
         return id
+    }
+
+    /// Whether the person who approved the connection is the one signed in to
+    /// Social. The browser may have been signed in as somebody else, and then
+    /// the files and the push would be theirs.
+    ///
+    /// Social answers the app password with that user's own account, which
+    /// settles it: a Social username need not be the Nextcloud one. Where it
+    /// does not answer, the names are all there is to compare.
+    public func belongs(
+        _ credentials: Credentials, toAccount accountID: String, username: String, apiBase: URL
+    ) async -> Bool {
+        // Never from the cache, which is shared by the accounts of a server.
+        var request = URLRequest(
+            url: apiBase.appending(path: "api/v1/accounts/verify_credentials"),
+            cachePolicy: .reloadIgnoringLocalCacheData)
+        request.setValue(credentials.basicAuthorization, forHTTPHeaderField: "Authorization")
+        request.setValue("true", forHTTPHeaderField: "OCS-APIRequest")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(AlohaUserAgent.value, forHTTPHeaderField: "User-Agent")
+
+        struct Payload: Decodable { let id: String }
+        if let (data, response) = try? await transport.send(request) {
+            if response.statusCode == 200,
+                let account = try? JSONDecoder().decode(Payload.self, from: data)
+            {
+                return account.id == accountID
+            }
+            // Somebody with no Social account here is not this account.
+            if APIError.from(status: response.statusCode, data: data, headers: [:])?
+                .isAccountNotSetUp == true
+            {
+                return false
+            }
+        }
+        return [credentials.filesUserID, credentials.loginName].contains {
+            $0.caseInsensitiveCompare(username) == .orderedSame
+        }
     }
 
     /// Revokes the app password. Signing out of Aloha should not leave a live

@@ -41,7 +41,7 @@ public enum StoreContainer {
     }
 
     /// Why a container is empty rather than the store.
-    enum Fallback: Equatable {
+    public enum Fallback: String, Sendable {
         case noStoreYet
         case unreadable
         case unopenable
@@ -101,6 +101,32 @@ public enum StoreContainer {
         }
     }
 
+    /// Why this container stands in for a store that could not be opened, or
+    /// nil when it is the store, or was asked to be in memory.
+    ///
+    /// The app has to know: such a container says there are no accounts, and
+    /// nothing may be thrown away on its word.
+    public static func fallback(of container: ModelContainer) -> Fallback? {
+        container.configurations.lazy.compactMap { configuration in
+            configuration.name.hasPrefix(fallbackName)
+                ? Fallback(rawValue: String(configuration.name.dropFirst(fallbackName.count)))
+                : nil
+        }.first
+    }
+
+    /// Names the configuration of a stand-in, followed by the reason.
+    private static let fallbackName = "fallback-"
+
+    private static func emptied(_ reason: Fallback) -> Opened {
+        .fallback(memoryContainer(name: fallbackName + reason.rawValue), reason)
+    }
+
+    /// Whether the folder still holds stores that were moved aside, and may
+    /// be put back: their accounts are not in the store that replaced them.
+    public static func hasStoresMovedAside() -> Bool {
+        !asideCopies(in: storeURL().deletingLastPathComponent()).isEmpty
+    }
+
     /// Opens the store at `url` as `role` may.
     static func open(at url: URL, role: Role) -> Opened {
         let manager = FileManager.default
@@ -108,13 +134,13 @@ public enum StoreContainer {
 
         if role != .app, !exists {
             logger.notice("no store yet; this process does not create one")
-            return .fallback(memoryContainer(), .noStoreYet)
+            return emptied(.noStoreYet)
         }
         if exists, !isReadable(url) {
             // Data protection before the first unlock, most likely. The file
             // is fine; it just cannot be read yet.
             logger.notice("the store cannot be read yet; leaving it as it is")
-            return .fallback(memoryContainer(), .unreadable)
+            return emptied(.unreadable)
         }
         if exists, writtenByNewerBuild(at: url) {
             // Opening it would succeed, and that is the danger: SwiftData's
@@ -123,7 +149,7 @@ public enum StoreContainer {
             logger.fault(
                 "the store was written by a newer build; leaving it as it is, this session runs in memory"
             )
-            return .fallback(memoryContainer(), .newerVersion)
+            return emptied(.newerVersion)
         }
         if role == .app {
             try? manager.createDirectory(
@@ -137,7 +163,7 @@ public enum StoreContainer {
         }
 
         guard role == .app else {
-            return .fallback(memoryContainer(), .unopenable)
+            return emptied(.unopenable)
         }
         // Moving the store aside signs the person out and puts their drafts
         // and send queue out of the app's reach. Worth it for a file that will
@@ -146,20 +172,20 @@ public enum StoreContainer {
             logger.fault(
                 "the store cannot be opened (\(String(describing: passing), privacy: .public)); leaving it in place, this session runs in memory"
             )
-            return .fallback(memoryContainer(), passing)
+            return emptied(passing)
         }
         // Readable and still unopenable: a model this build cannot read, or a
         // damaged file. The app moves it aside — not away — and starts again.
         logger.fault("the store cannot be opened; moving it aside and starting a new one")
         guard moveAside(url) else {
             logger.fault("the store could not be moved aside; this session runs in memory")
-            return .fallback(memoryContainer(), .unopenable)
+            return emptied(.unopenable)
         }
         if case .success(let container) = tryOpen(at: url, role: role) {
             return .store(container)
         }
         logger.fault("a new store failed too; this session runs in memory")
-        return .fallback(memoryContainer(), .unopenable)
+        return emptied(.unopenable)
     }
 
     /// Why the store failed to open, when the reason is one that passes and
@@ -295,11 +321,13 @@ public enum StoreContainer {
         }
     }
 
-    private static func memoryContainer() -> ModelContainer {
+    private static func memoryContainer(name: String? = nil) -> ModelContainer {
         do {
             return try ModelContainer(
                 for: schema,
-                configurations: [ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)])
+                configurations: [
+                    ModelConfiguration(name, schema: schema, isStoredInMemoryOnly: true)
+                ])
         } catch {
             // A memory-only container for a schema that already compiled can
             // only fail because the schema itself is wrong, which is

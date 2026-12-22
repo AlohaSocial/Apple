@@ -42,6 +42,16 @@ struct ImageLoaderSizeTests {
     }
 }
 
+@Suite("Image loader session")
+struct ImageLoaderSessionTests {
+    @Test("Pictures are fetched without cookies, so none signs a request in")
+    func noCookies() {
+        let configuration = URLSessionConfiguration.imageLoading
+        #expect(configuration.httpCookieStorage == nil)
+        #expect(!configuration.httpShouldSetCookies)
+    }
+}
+
 @Suite("Image loader loading", .serialized)
 struct ImageLoaderLoadingTests {
 

@@ -387,6 +387,18 @@ public actor SupportStore {
         try modelContext.save()
     }
 
+    /// What the mention of the account in this post said, where it was stored.
+    public func mention(accountID: UUID, statusID: String) throws -> NotificationPayload? {
+        let kind = NotificationKind.mention.rawValue
+        let descriptor = FetchDescriptor<NotificationRecord>(
+            predicate: #Predicate {
+                $0.accountID == accountID && $0.statusServerID == statusID && $0.kindRaw == kind
+            })
+        return try modelContext.fetch(descriptor).first.flatMap {
+            NotificationPayload.decode($0.payload)
+        }
+    }
+
     public func unannouncedNotifications(accountID: UUID) throws -> [StoredNotification] {
         try modelContext.fetch(
             FetchDescriptor<NotificationRecord>(

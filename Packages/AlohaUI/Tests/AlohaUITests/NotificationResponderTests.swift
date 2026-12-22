@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import AlohaModels
+import AlohaNetwork
 import AlohaStore
 import Foundation
 import Testing
@@ -154,6 +155,95 @@ struct NotificationResponderTests {
         // Bytes an older build stored have no visibility, and are no DM.
         let older = Data(#"{"title":"","body":"","accountHandle":"","statusID":"1"}"#.utf8)
         #expect(NotificationPayload.decode(older)?.isDirect == false)
+    }
+}
+
+/// Typed on the lock screen, a reply exists nowhere else, and it was dropped
+/// without a word when its account or its post could not be loaded.
+@Suite("A lock-screen reply that cannot be sent")
+@MainActor
+struct UnsentReplyTests {
+    /// Refuses everything, as with no network.
+    private struct Offline: HTTPTransport {
+        func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+            throw APIError.transport(URLError(.notConnectedToInternet))
+        }
+        func removeCachedResponses() {}
+    }
+
+    private func environment() -> AppEnvironment {
+        AppEnvironment(
+            container: StoreContainer.make(inMemory: true), transport: Offline(),
+            credentials: CredentialStore(inMemory: true))
+    }
+
+    private func signIn(_ environment: AppEnvironment) async throws -> AccountSession {
+        let base = try #require(URL(string: "https://cloud.example.test/"))
+        return try await environment.addAccount(
+            instanceHost: "cloud.example.test", apiBase: base,
+            account: Account(id: "1", username: "me", acct: "me"),
+            capabilities: .minimal(apiBase: base), token: "token")
+    }
+
+    /// The notifications raised for a reply typed to post 42.
+    private func answer(
+        _ environment: AppEnvironment, accountID: UUID, statusID: String = "42"
+    ) async -> [UNNotificationRequest] {
+        var raised: [UNNotificationRequest] = []
+        await NotificationResponder.respond(
+            NotificationReply(
+                actionIdentifier: "reply",
+                userInfo: ["accountID": accountID.uuidString, "statusID": statusID],
+                typedText: " on my way "),
+            environment: environment, raise: { raised.append($0) })
+        return raised
+    }
+
+    @Test("The post cannot be loaded: the reply is a draft, addressed as the mention was")
+    func postCannotBeLoaded() async throws {
+        let environment = environment()
+        let session = try await signIn(environment)
+        let payload = NotificationPayload(
+            title: "", body: "", avatarURL: nil, accountHandle: "alice@remote.test",
+            statusID: "42", visibility: .private)
+        _ = try await session.supportStore.storeNotifications(
+            [
+                StoredNotification(
+                    serverID: "n1", isGroup: false, kind: .mention, createdAt: Date(),
+                    groupCount: 1, payload: try AlohaJSON.encoder.encode(payload),
+                    statusServerID: "42")
+            ], accountID: session.id)
+
+        let raised = await answer(environment, accountID: session.id)
+
+        let draft = try #require(
+            try await session.supportStore.drafts(accountID: session.id).first)
+        #expect(draft.text == "@alice@remote.test on my way")
+        #expect(draft.inReplyToID == "42")
+        #expect(draft.visibility == .private)
+        #expect(!draft.queuedForSend)
+        #expect(raised.map(\.content.body) == ["on my way"])
+    }
+
+    @Test("Nothing is known about the post: the draft goes to nobody by accident")
+    func unknownAudience() async throws {
+        let environment = environment()
+        let session = try await signIn(environment)
+
+        let raised = await answer(environment, accountID: session.id)
+
+        let draft = try #require(
+            try await session.supportStore.drafts(accountID: session.id).first)
+        #expect(draft.text == "on my way")
+        #expect(draft.visibility == .direct)
+        #expect(raised.count == 1)
+    }
+
+    @Test("The account is not here: the text is handed back")
+    func accountIsMissing() async {
+        let raised = await answer(environment(), accountID: UUID())
+        #expect(raised.map(\.content.body) == ["on my way"])
+        #expect(raised.first?.content.userInfo.isEmpty == true)
     }
 }
 

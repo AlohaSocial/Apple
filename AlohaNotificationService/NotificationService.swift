@@ -221,7 +221,7 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
             // more. For Social's own notifications the post it is about is
             // asked of Social, so the alert carries its text and opens it.
             if payload.app == nil || payload.app == "social",
-                let found = await latestNotification(for: snapshot)
+                let found = await notification(for: payload, snapshot: snapshot)
             {
                 resolved.notificationID = found.id
                 resolved.kind = found.type
@@ -255,26 +255,24 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
                 }
                 NotificationAlert.notePushAnnounced(found.id, accountID: snapshot.id)
             }
+            // Neither a sentence nor a match: the alert keeps the words it
+            // came with rather than being emptied.
+            if resolved.title.isEmpty, resolved.kind == nil { return nil }
             return resolved
         }
         return nil
     }
 
-    /// How old the newest notification may be and still be taken as the one
-    /// this push announces. A push arrives within seconds of the event; a
-    /// notification older than this is one the person has already been told
-    /// about, and labelling the push with it would show the wrong post.
-    static let matchWindow: TimeInterval = 120
-
-    /// The account's newest notification, if it is recent enough to be what
-    /// this push is about.
+    /// The notification this push is about, where it can be told for certain
+    /// (`PushMatch`).
     ///
     /// One small request with the token the app left in the shared Keychain
     /// group, and no store writes: the extension's memory and seconds are
     /// short, and nothing here is worth failing the alert over. Without a
-    /// match the alert keeps Nextcloud's sentence and opens the list.
-    private static func latestNotification(
-        for snapshot: AccountStore.Snapshot
+    /// match the alert keeps Nextcloud's sentence, has no actions and opens
+    /// the list.
+    private static func notification(
+        for payload: NextcloudPushPayload, snapshot: AccountStore.Snapshot
     ) async -> MastodonNotification? {
         guard let token = (try? CredentialStore.shared.token(for: snapshot.id)) ?? nil else {
             return nil
@@ -289,11 +287,11 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
         guard
             let page = try? await client.decode(
                 LossyArray<MastodonNotification>.self,
-                from: Endpoint.notifications.flat(limit: 1)),
-            let newest = page.elements.first,
-            Date().timeIntervalSince(newest.createdAt) < matchWindow
+                from: Endpoint.notifications.flat(limit: PushMatch.candidateCount))
         else { return nil }
-        return newest
+        return PushMatch.notification(
+            for: payload, among: page.elements,
+            announced: NotificationAlert.pushAnnounced(accountID: snapshot.id))
     }
 
     /// Builds before this one cached these answers on disk, in the default

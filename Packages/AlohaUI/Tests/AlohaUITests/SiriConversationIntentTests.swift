@@ -62,7 +62,7 @@ struct SiriConversationIntentTests {
         #expect(!spoken.contains("Spoilers"))
         #expect(!spoken.contains("Film ending"))
 
-        let entity = PostEntity(warned, filterWarning: "Films")
+        let entity = PostEntity(warned, accountID: UUID(), filterWarning: "Films")
         #expect(entity.text == spoken)
     }
 
@@ -70,16 +70,18 @@ struct SiriConversationIntentTests {
     func entityText() {
         let warned = Status(
             id: "2", content: "<p>Spoilers</p>", spoilerText: "Film ending", account: ana)
-        let entity = PostEntity(warned)
+        let entity = PostEntity(warned, accountID: UUID())
         #expect(entity.text.contains("Film ending"))
         #expect(!entity.text.contains("Spoilers"))
         #expect(entity.attributeSet.contentDescription == nil)
 
         let sensitive = PostEntity(
-            Status(id: "3", content: "<p>Words</p>", sensitive: true, account: ana))
+            Status(id: "3", content: "<p>Words</p>", sensitive: true, account: ana),
+            accountID: UUID())
         #expect(sensitive.attributeSet.contentDescription == nil)
 
-        let plain = PostEntity(Status(id: "4", content: "<p>Words</p>", account: ana))
+        let plain = PostEntity(
+            Status(id: "4", content: "<p>Words</p>", account: ana), accountID: UUID())
         #expect(plain.attributeSet.contentDescription == "Words")
     }
 

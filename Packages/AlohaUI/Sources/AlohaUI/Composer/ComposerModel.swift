@@ -181,7 +181,7 @@ public final class ComposerModel {
             if describeAllCancelled { break }
 
             guard let url = attachment.displayImageURL,
-                let (data, _) = try? await URLSession.shared.data(from: url)
+                let (data, _) = try? await URLSession.cookieless.data(from: url)
             else {
                 describeAllError = String(
                     localized: "Couldn't read that image.", bundle: .module,

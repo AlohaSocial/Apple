@@ -1195,7 +1195,7 @@ extension SettingsView {
     private func signOutMessage(for session: AccountSession) -> String {
         String(
             localized:
-                "This removes \(session.snapshot.bestDisplayName) from this device. Your posts stay on the server.",
+                "This removes \(session.snapshot.bestDisplayName) from this device and deletes its drafts. Your posts stay on the server.",
             bundle: .module, comment: "Sign-out explanation")
     }
 
@@ -1208,11 +1208,14 @@ extension SettingsView {
             ForEach(environment.sessions) { session in
                 accountRow(session, isActiveAccount: session.id == activeAccountID)
                     .swipeActions {
-                        Button(role: .destructive) {
-                            Task { await environment.removeAccount(session.id) }
+                        // Not `.destructive`: that role takes the row away
+                        // at once, before the question is answered.
+                        Button {
+                            signOutSession = session
                         } label: {
-                            Text("Remove", bundle: .module, comment: "Account action")
+                            Text("Sign out", bundle: .module, comment: "Settings action")
                         }
+                        .tint(palette.destructive)
                     }
             }
 
@@ -1236,7 +1239,7 @@ extension SettingsView {
         } footer: {
             if environment.activeSession != nil {
                 Text(
-                    "Signing out removes the account from this device. Your posts stay on the server.",
+                    "Signing out removes the account from this device and deletes its drafts. Your posts stay on the server.",
                     bundle: .module, comment: "Sign-out explanation")
             }
         }

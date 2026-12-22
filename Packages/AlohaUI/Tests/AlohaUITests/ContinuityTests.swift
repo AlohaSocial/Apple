@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+import AlohaModels
 import AppIntents
+import CoreSpotlight
 import Foundation
 import Testing
 
@@ -52,6 +54,25 @@ struct ContinuityTests {
         #expect(SpotlightIndexer.domain(for: first).hasSuffix(first.uuidString))
     }
 
+    /// Spotlight shows what it holds to whoever looks at the screen.
+    @Test("Direct messages and followers-only posts never reach Spotlight")
+    func privatePostsAreNotIndexed() {
+        let me = Account(id: "1", username: "me", acct: "me")
+        let posts = [Visibility.public, .unlisted, .private, .direct, .unknownCase].map {
+            Status(id: $0.rawValue, visibility: $0, account: me)
+        }
+        let account = UUID()
+        let expected = [Visibility.public, .unlisted].map {
+            SpotlightIndexer.identifier(statusID: $0.rawValue, accountID: account)
+        }
+        let kept = SpotlightIndexer.items(
+            bookmarks: posts, ownPosts: [], following: [], accountID: account)
+        #expect(kept.map(\.uniqueIdentifier) == expected)
+        let own = SpotlightIndexer.items(
+            bookmarks: [], ownPosts: posts, following: [], accountID: account)
+        #expect(own.map(\.uniqueIdentifier) == expected)
+    }
+
     @Test("A Handoff activity carries the route and the account")
     func activityCarriesAccount() {
         let activity = NSUserActivity(activityType: Continuity.viewingStatus)
@@ -78,6 +99,18 @@ struct ContinuityTests {
         Continuity.configure(activity, route: .notifications, title: "t", account: nil)
         #expect(activity.appEntityIdentifier == nil)
         #expect(Continuity.entityIdentifier(for: .video(statusID: "4"))?.identifier == "4")
+    }
+
+    @Test("The entity on screen names the account it is shown under")
+    func entityCarriesAccount() {
+        let id = UUID()
+        let activity = NSUserActivity(activityType: Continuity.viewingStatus)
+        Continuity.configure(
+            activity, route: .thread(statusID: "3"), title: "t",
+            account: AccountIdentity(handle: "@me@example.test", host: "example.test", id: id))
+        #expect(
+            activity.appEntityIdentifier
+                == EntityIdentifier(for: PostEntity.self, identifier: "\(id.uuidString)/3"))
     }
 
     @Test("Public pages exist only where the web path is knowable")

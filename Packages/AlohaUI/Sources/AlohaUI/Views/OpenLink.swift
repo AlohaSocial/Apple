@@ -97,7 +97,7 @@ enum OpenLinkInput: Equatable {
                     }
                 } message: {
                     Text(
-                        "This removes the account from this Mac. Your posts stay on the server.",
+                        "This removes the account from this Mac and deletes its drafts. Your posts stay on the server.",
                         bundle: .module, comment: "Sign-out explanation")
                 }
         }

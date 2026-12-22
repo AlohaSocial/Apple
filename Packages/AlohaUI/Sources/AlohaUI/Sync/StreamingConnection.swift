@@ -64,7 +64,7 @@ public actor StreamingConnection {
     ) {
         self.url = url
         self.token = token
-        self.session = session ?? URLSession(configuration: .default)
+        self.session = session ?? URLSession(configuration: .cookieless)
         self.ownsSession = session == nil
         self.onEvent = onEvent
     }

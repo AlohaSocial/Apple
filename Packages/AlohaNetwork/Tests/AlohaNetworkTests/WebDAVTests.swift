@@ -232,6 +232,21 @@ struct NextcloudUserIDTests {
         #expect(credentials.filesUserID == "alice")
     }
 
+    @Test("An id stored by a build that sent cookies is asked for once more")
+    func oldUserIDIsNotTrusted() throws {
+        let stored = Data(
+            #"{"server":"https://c.example.test","loginName":"bob","appPassword":"p","userID":"alice"}"#
+                .utf8)
+        let old = try JSONDecoder().decode(NextcloudLoginFlow.Credentials.self, from: stored)
+        #expect(old.needsUserID)
+
+        let confirmed = old.confirming(userID: "bob")
+        #expect(confirmed.filesUserID == "bob")
+        let again = try JSONDecoder().decode(
+            NextcloudLoginFlow.Credentials.self, from: JSONEncoder().encode(confirmed))
+        #expect(!again.needsUserID)
+    }
+
     @Test("The user ID is read from the OCS user endpoint, with the OCS header")
     func readsUserID() async throws {
         let transport = OCSUserTransport(status: 200, id: "a.jones")
@@ -271,6 +286,47 @@ struct NextcloudUserIDTests {
         #expect(credentials.loginName == "alice@example.com")
         #expect(credentials.userID == "a.jones")
         #expect(credentials.filesUserID == "a.jones")
+        #expect(!credentials.needsUserID)
+    }
+}
+
+/// The browser that approves the connection may be signed in as somebody else.
+@Suite("Who approved the Nextcloud connection")
+struct NextcloudConnectionOwnerTests {
+    private let base = URL(string: "https://cloud.example.test/index.php/apps/social/")!
+
+    private func belongs(
+        _ loginName: String, status: Int, body: String
+    ) async -> (Bool, [URLRequest]) {
+        let transport = ScriptedDAVTransport { _ in (status, [:], Data(body.utf8)) }
+        let credentials = NextcloudLoginFlow.Credentials(
+            server: URL(string: "https://cloud.example.test/")!, loginName: loginName,
+            appPassword: "secret")
+        let answer = await NextcloudLoginFlow(transport: transport).belongs(
+            credentials, toAccount: "7", username: "alice", apiBase: base)
+        return (answer, await transport.requests)
+    }
+
+    @Test("Social's own answer decides, whatever the names are")
+    func accountDecides() async throws {
+        let (same, requests) = await belongs("a.jones", status: 200, body: #"{"id":"7"}"#)
+        #expect(same)
+        let request = try #require(requests.first)
+        #expect(request.url?.path().hasSuffix("api/v1/accounts/verify_credentials") == true)
+        #expect(request.value(forHTTPHeaderField: "Authorization")?.hasPrefix("Basic ") == true)
+        #expect(await !belongs("alice", status: 200, body: #"{"id":"8"}"#).0)
+    }
+
+    @Test("A user without a Social account is somebody else")
+    func noSocialAccount() async {
+        let body = #"{"error":"Not set up","code":"account-not-set-up"}"#
+        #expect(await !belongs("alice", status: 403, body: body).0)
+    }
+
+    @Test("Without an answer the names are compared")
+    func namesAreTheFallback() async {
+        #expect(await belongs("Alice", status: 401, body: "{}").0)
+        #expect(await !belongs("bob", status: 401, body: "{}").0)
     }
 }
 
