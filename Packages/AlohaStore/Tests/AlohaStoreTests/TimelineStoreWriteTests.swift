@@ -47,6 +47,22 @@ struct TimelineStoreWriteTests {
         #expect(cached.count { if case .gap = $0 { true } else { false } } == 1)
     }
 
+    @Test("The head of a cached timeline says whether there is more under it")
+    func cachedHead() async throws {
+        let store = timelines
+        try await store.write(
+            page: ["5", "4", "3", "2", "1"].map { status($0) }, accountID: accountID,
+            timelineKey: key, direction: .cold, pageWasFull: false)
+
+        let part = try await store.cachedHead(accountID: accountID, timelineKey: key, limit: 3)
+        #expect(part.rows.map(\.id) == ["5", "4", "3"])
+        #expect(!part.isWhole)
+        // Exactly as many as asked for is all there is.
+        let whole = try await store.cachedHead(accountID: accountID, timelineKey: key, limit: 5)
+        #expect(whole.rows.map(\.id) == ["5", "4", "3", "2", "1"])
+        #expect(whole.isWhole)
+    }
+
     /// Most of every refresh is the head fetched again, unchanged. Writing
     /// each of those forty again — encoded, classified, its HTML parsed for
     /// the plain text — every thirty seconds was the bulk of a poll's cost.

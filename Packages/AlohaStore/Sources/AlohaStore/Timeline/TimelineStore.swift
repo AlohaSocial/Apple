@@ -30,14 +30,16 @@ public actor TimelineStore {
 
     // MARK: - Reading
 
-    public func slots(accountID: UUID, timelineKey: String) throws -> [TimelineMerge.Slot] {
+    public func slots(
+        accountID: UUID, timelineKey: String, limit: Int = CachePolicy.homeTimelineLimit
+    ) throws -> [TimelineMerge.Slot] {
         var descriptor = FetchDescriptor<TimelineEntry>(
             predicate: #Predicate {
                 $0.accountID == accountID && $0.timelineKey == timelineKey
             },
             sortBy: [SortDescriptor(\.position, order: .reverse)]
         )
-        descriptor.fetchLimit = CachePolicy.homeTimelineLimit
+        descriptor.fetchLimit = limit
         return try modelContext.fetch(descriptor).map {
             TimelineMerge.Slot(
                 statusID: $0.statusServerID, position: $0.position, isGapMarker: $0.isGapMarker)
@@ -64,7 +66,23 @@ public actor TimelineStore {
     public func cachedTimeline(
         accountID: UUID, timelineKey: String
     ) throws -> [TimelineRow] {
-        let slots = try slots(accountID: accountID, timelineKey: timelineKey)
+        try rows(of: slots(accountID: accountID, timelineKey: timelineKey), accountID: accountID)
+    }
+
+    /// The top of the cached timeline, and whether that is all of it: what a
+    /// timeline opening paints while the rest, up to five hundred posts to
+    /// decode, is still being read.
+    public func cachedHead(
+        accountID: UUID, timelineKey: String, limit: Int
+    ) throws -> (rows: [TimelineRow], isWhole: Bool) {
+        let found = try slots(accountID: accountID, timelineKey: timelineKey, limit: limit + 1)
+        return (
+            try rows(of: Array(found.prefix(limit)), accountID: accountID),
+            found.count <= limit
+        )
+    }
+
+    private func rows(of slots: [TimelineMerge.Slot], accountID: UUID) throws -> [TimelineRow] {
         let statusIDs = slots.filter { !$0.isGapMarker }.map(\.statusID)
         let resolved = try statuses(accountID: accountID, ids: statusIDs)
 

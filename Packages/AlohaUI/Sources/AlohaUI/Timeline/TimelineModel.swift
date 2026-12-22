@@ -49,6 +49,10 @@ public final class TimelineModel {
     private let session: AccountSession
     private var nextCursor: URL?
     private var refreshTask: Task<Void, Never>?
+    /// Set while the cached rows are being read; the view restores the
+    /// reading position again once it clears.
+    private var cacheLoad: Task<Void, Never>?
+    var isReadingCache: Bool { cacheLoad != nil }
     /// Whether the refresh under way fetches only what is newer than the
     /// newest post (`refreshNewPosts`), which a full refresh cannot wait for.
     @ObservationIgnored private var refreshTaskIsIncremental = false
@@ -424,16 +428,88 @@ public final class TimelineModel {
     }
 
     public func loadFromCache() async {
+        if let cacheLoad {
+            await cacheLoad.value
+            return
+        }
+        let task = Task { await readCache() }
+        cacheLoad = task
+        await task.value
+        cacheLoad = nil
+    }
+
+    /// The cached rows painted first: a page, and more than any screen shows.
+    nonisolated static let firstCachedRows = 40
+
+    /// Two steps: the top of the cache, on screen after decoding and parsing
+    /// forty posts rather than five hundred, and then the rest under it.
+    ///
+    /// Only where the list opens inside those rows. A reader who left off
+    /// further down would see the top first and then be thrown to their post;
+    /// for them the whole cache is read before anything is shown, as ever.
+    private func readCache() async {
         do {
+            let head = try await session.timelineStore.cachedHead(
+                accountID: session.id, timelineKey: storageKey, limit: Self.firstCachedRows)
+            await verdicts.load(from: session)
+            let opensAt = await openingStatusID()
+            let showsHead =
+                head.isWhole || opensAt == nil || head.rows.contains { $0.status?.id == opensAt }
+            if showsHead {
+                await warm(head.rows)
+                commit(Self.appending(applyFilters(to: head.rows), to: rows))
+            }
+            guard !head.isWhole else { return }
+
             let cached = try await session.timelineStore.cachedTimeline(
                 accountID: session.id, timelineKey: storageKey)
-            await verdicts.load(from: session)
-            await verdicts.warm(cached.compactMap(\.status))
-            await indexLinks(cached.compactMap(\.status))
-            commit(applyFilters(to: cached))
+            let rest = showsHead ? Self.rows(in: cached, below: head.rows) : cached
+            await warm(rest)
+            commit(Self.appending(applyFilters(to: rest), to: rows))
         } catch {
             logger.error("cache read failed: \(String(describing: error), privacy: .public)")
         }
+    }
+
+    private func warm(_ rows: [TimelineRow]) async {
+        let statuses = rows.compactMap(\.status)
+        await verdicts.warm(statuses)
+        await indexLinks(statuses)
+    }
+
+    /// The post the view will scroll to as the rows come in, if any: the
+    /// marker, read here because the one `init` asked for may not be back.
+    private func openingStatusID() async -> String? {
+        guard tracksReadingPosition, session.settings.restoreTimelinePosition else { return nil }
+        if let visitMarkerID { return visitMarkerID }
+        let marker = try? await session.supportStore.marker(
+            accountID: session.id, timeline: "home")
+        return marker.flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// What follows the last of `head` in the cache. The cache may have moved
+    /// on between the two reads, so it is found by id rather than counted.
+    nonisolated static func rows(
+        in cached: [TimelineRow], below head: [TimelineRow]
+    ) -> [TimelineRow] {
+        let shown = Set(head.map(\.id))
+        guard let last = cached.lastIndex(where: { shown.contains($0.id) }) else { return cached }
+        return Array(cached[(last + 1)...])
+    }
+
+    /// Cached rows go under what is already on screen and never replace it: a
+    /// post written or liked while they were read is the newer copy.
+    nonisolated static func appending(
+        _ cached: [TimelineRow], to rows: [TimelineRow]
+    ) -> [TimelineRow] {
+        let known = Set(rows.map(\.id))
+        return rows + cached.filter { !known.contains($0.id) }
+    }
+
+    /// Everything that merges a fetched page waits for the rows below the
+    /// first ones: they would otherwise land under the page's own older posts.
+    private func cacheIsRead() async {
+        if let cacheLoad { await cacheLoad.value }
     }
 
     /// How a refresh merges what it fetched.
@@ -512,6 +588,7 @@ public final class TimelineModel {
     }
 
     private func refresh(revealingArrivals: Bool, onlyNewPosts: Bool) async {
+        await cacheIsRead()
         while let running = refreshTask {
             // A refresh fetching only new posts does not answer one that
             // wants the head; that one runs after it.
@@ -856,6 +933,7 @@ public final class TimelineModel {
     static let maximumEmptyOlderPages = 4
 
     public func loadOlder() async {
+        await cacheIsRead()
         guard hasMoreOlderPosts, !isPagingOlder else { return }
         isPagingOlder = true
         defer { isPagingOlder = false }
@@ -976,6 +1054,7 @@ public final class TimelineModel {
     /// loop knows when to stop.
     @discardableResult
     func fillGap(id gapID: String, fromBelow: Bool) async -> Bool {
+        await cacheIsRead()
         let base = mergeBase
         guard let index = base.firstIndex(where: { $0.id == gapID }),
             fillingGapIDs.insert(gapID).inserted
