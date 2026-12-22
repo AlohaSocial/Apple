@@ -417,11 +417,17 @@ public struct LocalNotifier: Sendable {
             ?? String(localized: "Someone", bundle: .module, comment: "Unknown account")
         let others = max(0, notification.groupCount - 1)
         let subject =
-            others == 0
-            ? who
-            : String(
-                localized: "\(who) and \(others) others", bundle: .module,
-                comment: "Grouped notification")
+            switch others {
+            case 0: who
+            case 1:
+                String(
+                    localized: "\(who) and 1 other", bundle: .module,
+                    comment: "Grouped notification")
+            default:
+                String(
+                    localized: "\(who) and \(others) others", bundle: .module,
+                    comment: "Grouped notification")
+            }
 
         // A follow request, a warning, lost follows, the year in review and
         // an administrator's sign-ups and reports are worded once, for the
