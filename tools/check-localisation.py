@@ -10,10 +10,12 @@ reads the call rather than the line (docs/12 §4).
 A package's catalog ships as its own resource bundle inside the app, and a
 lookup that names no bundle searches the app's main bundle, which has none of
 the package's strings, so their translations are never shown. In package
-sources, every `Text("...")`, `String(localized:)` and
-`LocalizedStringResource("...")` therefore passes `bundle: .module`, and
-SwiftUI calls that take a bare literal as their title (`Button("...")`,
-`Tab("...")`, `.alert("...")`) are not used: they cannot name a bundle.
+sources, every `Text("...")`, `String(localized:)`,
+`AttributedString(localized:)` and `LocalizedStringResource("...")` therefore
+passes `bundle: .module`, and so does a `Text` that picks between two
+literals. SwiftUI calls that take a bare literal as their title
+(`Button("...")`, `Tab("...")`, `.alert("...")`) are not used: they cannot name
+a bundle.
 App Intents metadata is the exception. The system reads it from the app, so
 `LocalizedStringResource` in a file that imports AppIntents is left alone.
 """
@@ -29,11 +31,17 @@ PACKAGE_ROOTS = [
 ]
 ROOTS = PACKAGE_ROOTS + [
     "AlohaSocial", "AlohaSocialWatch", "AlohaSocialTV", "AlohaWidgets", "AlohaShareExtension",
+    "AlohaSocialMac",
 ]
 
 CALL = re.compile(r'\bText\(\s*"')
 LOCALIZED = re.compile(
-    r'(?<![\w.])(?:Text\(\s*"|String\(\s*localized:|LocalizedStringResource\(\s*")')
+    r'(?<![\w.])(?:Text\(\s*"|(?:Attributed)?String\(\s*localized:|'
+    r'LocalizedStringResource\(\s*")')
+# `Text(isOn ? "On" : "Off")` is as much a pair of keys as `Text("On")` is one,
+# and `Label` the same.
+CHOSEN = re.compile(
+    r'(?<![\w.])(?:Text|Label|Button|Toggle)\(\s*(?!verbatim:)[\w.!()]+[^"(){},:]*(?<!\?)\?\s*"')
 # A title given as a bare literal is a LocalizedStringKey, which is always
 # looked up in the main bundle. An empty title (a hidden picker label) is not
 # language.
@@ -105,7 +113,7 @@ for root in ROOTS:
         if not in_package:
             continue
         intents = re.search(r"^import AppIntents\b", source, re.M) is not None
-        for pattern in (LOCALIZED, BARE_TITLE):
+        for pattern in (LOCALIZED, BARE_TITLE, CHOSEN):
             for match in pattern.finditer(source):
                 number = source.count("\n", 0, match.start()) + 1
                 line = lines[number - 1]
@@ -121,6 +129,9 @@ for root in ROOTS:
                         continue
                     if re.search(r"\bbundle:", call):
                         continue
+                if pattern is CHOSEN and re.search(
+                        r"\bbundle:", call_text(source, match.start())):
+                    continue
                 unbundled.append(f"{file}:{number}: {line.strip()}")
 
 failed = False

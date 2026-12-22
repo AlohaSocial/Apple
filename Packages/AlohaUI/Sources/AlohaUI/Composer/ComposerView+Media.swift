@@ -187,6 +187,7 @@ extension ComposerView {
                 AttributedString(
                     localized:
                         "^[\(model.describedCount) suggested description](inflect: true) ready to review",
+                    bundle: .module,
                     comment: "Alt text batch finished announcement")
             ).post()
         }

@@ -202,6 +202,15 @@ public struct NotificationsView: View {
                 groups.removeAll { Self.isRemoved($0, statuses: statuses, by: removal) }
             }
         }
+        // A conversation just muted offers to unmute it.
+        .onStatusUpdated(for: session) { updated in
+            for (id, status) in statuses where status.displayed.id == updated.id {
+                statuses[id] = status.following(updated)
+            }
+            for index in flat.indices where flat[index].status?.displayed.id == updated.id {
+                flat[index].status = flat[index].status?.following(updated)
+            }
+        }
         .navigationDestination(item: $destination) { destination in
             switch destination {
             case .annualReport(let year):
@@ -614,15 +623,7 @@ public struct NotificationsView: View {
             .contentShape(Rectangle())
             .contextMenu {
                 if canMuteConversation, let status {
-                    Button {
-                        onAction(.muteConversation(status))
-                    } label: {
-                        Label(
-                            status.displayed.muted
-                                ? "Unmute conversation"
-                                : "Mute conversation",
-                            systemImage: AlohaSymbol.mute)
-                    }
+                    muteConversationButton(status)
                 }
             }
         }
@@ -738,16 +739,24 @@ public struct NotificationsView: View {
                     notification.status != nil
                     && notification.type == .mention
                 if canMute, let status = notification.status {
-                    Button {
-                        onAction(.muteConversation(status))
-                    } label: {
-                        Label(
-                            status.displayed.muted
-                                ? "Unmute conversation"
-                                : "Mute conversation",
-                            systemImage: AlohaSymbol.mute)
-                    }
+                    muteConversationButton(status)
                 }
+            }
+        }
+    }
+
+    private func muteConversationButton(_ status: Status) -> some View {
+        Button {
+            onAction(.muteConversation(status))
+        } label: {
+            Label {
+                if status.displayed.muted {
+                    Text("Unmute conversation", bundle: .module, comment: "Status menu item")
+                } else {
+                    Text("Mute conversation", bundle: .module, comment: "Status menu item")
+                }
+            } icon: {
+                Image(systemName: AlohaSymbol.mute)
             }
         }
     }

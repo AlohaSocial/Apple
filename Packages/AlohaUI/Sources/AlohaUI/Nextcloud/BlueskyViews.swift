@@ -149,11 +149,17 @@ public struct BlueskyFeedsView: View {
                 Text(feed.title)
                     .lineLimit(1)
                 if !feed.creator.isEmpty {
-                    Text(
-                        feed.kind == .list
-                            ? "List by @\(feed.creator)" : "Feed by @\(feed.creator)",
-                        comment: "Bluesky feed byline"
-                    )
+                    Group {
+                        if feed.kind == .list {
+                            Text(
+                                "List by @\(feed.creator)", bundle: .module,
+                                comment: "Bluesky feed byline")
+                        } else {
+                            Text(
+                                "Feed by @\(feed.creator)", bundle: .module,
+                                comment: "Bluesky feed byline")
+                        }
+                    }
                     .font(AlohaType.meta)
                     .foregroundStyle(palette.secondaryLabel)
                     .lineLimit(1)

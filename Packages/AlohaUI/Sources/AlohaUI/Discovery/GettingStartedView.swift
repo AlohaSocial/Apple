@@ -55,6 +55,28 @@ enum GettingStarted {
     /// The accounts being decided right now, so two Home timelines of one
     /// account — two windows — ask once.
     @MainActor static var deciding: Set<UUID> = []
+
+    /// The accounts the flow was opened for since the app started. One that
+    /// could not load is offered again, but not each time Home comes back.
+    @MainActor static var offered: Set<UUID> = []
+
+    /// What to say when the screen has nothing because its requests failed,
+    /// or nil when the server did answer: it has no suggestions, or not the
+    /// route. One answer with something in it is enough to go on with.
+    static func loadFailure(hasContent: Bool, errors: [any Error]) -> String? {
+        guard !hasContent else { return nil }
+        return errors.lazy.filter { !isUnsupported($0) }
+            .compactMap { LoadFailure.message(for: $0) }.first
+    }
+
+    /// The server does not have the route, or keeps it from this account.
+    private static func isUnsupported(_ error: any Error) -> Bool {
+        switch error as? APIError {
+        case .notFound, .forbidden, .unprocessable: true
+        case .server(let status, _): (400..<500).contains(status) || status == 501
+        default: false
+        }
+    }
 }
 
 extension View {
@@ -75,7 +97,8 @@ private struct GettingStartedOffer: ViewModifier {
         content.task(id: isHome ? session.id : nil) {
             guard isHome, !session.needsReauthentication,
                 !GettingStarted.isSettled(accountID: session.id),
-                !GettingStarted.deciding.contains(session.id)
+                !GettingStarted.deciding.contains(session.id),
+                !GettingStarted.offered.contains(session.id)
             else { return }
             GettingStarted.deciding.insert(session.id)
             defer { GettingStarted.deciding.remove(session.id) }
@@ -87,9 +110,13 @@ private struct GettingStartedOffer: ViewModifier {
             else { return }
             let offers = GettingStarted.shouldOffer(
                 followingCount: me.followingCount, isSettled: false)
-            // Decided once, either way: shown now, or not needed.
-            GettingStarted.markSettled(accountID: session.id)
-            if offers { shellRequest(.open(.gettingStarted)) }
+            if offers {
+                // Settled by the flow itself, once it has something to show.
+                GettingStarted.offered.insert(session.id)
+                shellRequest(.open(.gettingStarted))
+            } else {
+                GettingStarted.markSettled(accountID: session.id)
+            }
         }
     }
 }
@@ -109,6 +136,7 @@ public struct GettingStartedView: View {
     @State private var steps: [GettingStarted.Step] = []
     @State private var index = 0
     @State private var isLoading = true
+    @State private var errorMessage: String?
 
     @State private var tags: [Tag] = []
     @State private var followedTags: Set<String> = []
@@ -135,6 +163,13 @@ public struct GettingStartedView: View {
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
+            } else if let errorMessage {
+                AlohaErrorStrip(message: errorMessage, style: .placeholder) {
+                    isLoading = true
+                    Task { await load() }
+                }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
             } else if let step {
                 switch step {
                 case .interests: interestsStep
@@ -163,7 +198,7 @@ public struct GettingStartedView: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if !isLoading { footer }
+            if !isLoading, errorMessage == nil { footer }
         }
         .task { await load() }
     }
@@ -379,33 +414,63 @@ public struct GettingStartedView: View {
     }
 
     /// Everything the steps need, asked at once; whatever does not answer
-    /// takes its step with it.
+    /// takes its step with it. Nothing at all, because the requests failed,
+    /// is an error to try again from rather than a server without
+    /// suggestions — and leaves the flow to be offered another time.
     private func load() async {
         guard isLoading else { return }
         let isNextcloud = session.capabilities.isNextcloudSocial
-        async let trending = try? session.client.decode(
-            LossyArray<Tag>.self, from: Endpoint.search.trendingTags(limit: 16))
-        async let followed = try? session.client.decode(
-            LossyArray<Tag>.self, from: Endpoint.tags.followed(limit: 50))
-        async let suggested = try? session.client.decode(
-            LossyArray<Suggestion>.self, from: Endpoint.search.suggestions)
-        async let starterPacks: [StarterPack]? =
+        async let trending = answer(Tag.self, from: Endpoint.search.trendingTags(limit: 16))
+        async let followed = answer(Tag.self, from: Endpoint.tags.followed(limit: 50))
+        async let suggested = answer(Suggestion.self, from: Endpoint.search.suggestions)
+        async let starterPacks: Result<[StarterPack], any Error> =
             isNextcloud
-            ? (try? await session.client.decode(
-                LossyArray<StarterPack>.self, from: Endpoint.discovery.starterPacks))?.elements
-            : nil
+            ? answer(StarterPack.self, from: Endpoint.discovery.starterPacks) : .success([])
 
-        tags = (await trending)?.elements ?? []
-        followedTags = Set(((await followed)?.elements ?? []).map(\.id))
-        suggestions = ((await suggested)?.elements ?? [])
+        let (tagAnswer, suggestionAnswer, packAnswer) = await (trending, suggested, starterPacks)
+        let followedAnswer = await followed
+        // Left before it answered: coming back loads it again.
+        guard !Task.isCancelled else { return }
+
+        var errors: [any Error] = []
+        func value<T>(_ result: Result<[T], any Error>) -> [T] {
+            switch result {
+            case .success(let elements): return elements
+            case .failure(let error):
+                errors.append(error)
+                return []
+            }
+        }
+        tags = value(tagAnswer)
+        suggestions = value(suggestionAnswer)
             .filter { $0.account.id != session.snapshot.serverAccountID }
-        packs = (await starterPacks) ?? []
+        packs = value(packAnswer)
+        followedTags = Set(((try? followedAnswer.get()) ?? []).map(\.id))
+
+        errorMessage = GettingStarted.loadFailure(
+            hasContent: !tags.isEmpty || !suggestions.isEmpty || !packs.isEmpty, errors: errors)
+        guard errorMessage == nil else {
+            isLoading = false
+            return
+        }
         await loadRelationships()
 
         steps = GettingStarted.steps(
             hasTags: !tags.isEmpty, hasPeople: !suggestions.isEmpty || !packs.isEmpty,
             canBringFollows: isNextcloud)
         isLoading = false
+        GettingStarted.markSettled(accountID: session.id)
+    }
+
+    private func answer<Element: Decodable & Sendable>(
+        _ type: Element.Type, from endpoint: Endpoint
+    ) async -> Result<[Element], any Error> {
+        do {
+            return .success(
+                try await session.client.decode(LossyArray<Element>.self, from: endpoint).elements)
+        } catch {
+            return .failure(error)
+        }
     }
 
     private func loadRelationships() async {

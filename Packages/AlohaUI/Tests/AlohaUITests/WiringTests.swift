@@ -82,7 +82,7 @@ struct StatusActionCoverageTests {
             .bookmark(status), .openProfile(account),
             .openMedia(status: status, index: 0),
             .openCard(Card(title: "x")), .followLink(.web(URL(string: "https://x.test")!)),
-            .vote(pollID: "1", choices: [0]),
+            .vote(status, choices: [0]),
             .react(status: status, name: "👍", add: true),
             .report(status), .share(status), .translate(status), .edit(status),
             .delete(status), .redraft(status), .muteConversation(status), .block(account),

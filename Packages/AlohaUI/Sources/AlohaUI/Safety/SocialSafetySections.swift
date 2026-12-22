@@ -135,12 +135,17 @@ struct SharedModerationListsSection: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(list.name.isEmpty ? list.uri : list.name)
                     .lineLimit(1)
-                Text(
-                    list.kind == .block
-                        ? "Blocks ^[\(list.accounts) account](inflect: true)"
-                        : "Mutes ^[\(list.accounts) account](inflect: true)",
-                    comment: "Shared list row detail"
-                )
+                Group {
+                    if list.kind == .block {
+                        Text(
+                            "Blocks ^[\(list.accounts) account](inflect: true)",
+                            bundle: .module, comment: "Shared list row detail")
+                    } else {
+                        Text(
+                            "Mutes ^[\(list.accounts) account](inflect: true)",
+                            bundle: .module, comment: "Shared list row detail")
+                    }
+                }
                 .font(AlohaType.meta)
                 .foregroundStyle(palette.secondaryLabel)
             }

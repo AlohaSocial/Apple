@@ -26,9 +26,19 @@ public struct PollView: View {
     }
 
     private var current: Poll {
-        if let refreshed, refreshed.id == poll.id { return refreshed }
-        return poll
+        let known = refreshed.flatMap { $0.id == poll.id ? $0 : nil } ?? poll
+        return PollVotes.shared.current(known, for: voteKey)
     }
+
+    private var voteKey: PollVotes.Key? {
+        environment?.session(for: windowAccountID).map {
+            PollVotes.Key(accountID: $0.id, pollID: poll.id)
+        }
+    }
+
+    /// The vote is out. The choice stays as it was made, so a vote that did
+    /// not go through can simply be sent again.
+    private var isVoting: Bool { PollVotes.shared.isSending(voteKey) }
 
     public var body: some View {
         let poll = current
@@ -60,6 +70,7 @@ public struct PollView: View {
                         Text("Vote", bundle: .module, comment: "Poll action")
                     }
                     .font(.footnote.weight(.semibold))
+                    .disabled(isVoting)
                 }
             }
             .font(.caption)
@@ -114,7 +125,7 @@ public struct PollView: View {
         let isChosen = poll.ownVotes.contains(index)
 
         return Button {
-            guard !poll.expired, !poll.voted else { return }
+            guard !poll.expired, !poll.voted, !isVoting else { return }
             if poll.multiple {
                 if selection.contains(index) {
                     selection.remove(index)
@@ -610,11 +621,11 @@ public struct StatusMenu: View {
             onAction(.muteConversation(status))
         } label: {
             Label {
-                Text(
-                    status.displayed.muted
-                        ? "Unmute conversation"
-                        : "Mute conversation",
-                    comment: "Status menu item")
+                if displayed.muted {
+                    Text("Unmute conversation", bundle: .module, comment: "Status menu item")
+                } else {
+                    Text("Mute conversation", bundle: .module, comment: "Status menu item")
+                }
             } icon: {
                 Image(systemName: AlohaSymbol.mute)
             }
@@ -654,21 +665,21 @@ public struct StatusMenu: View {
             }
         }
 
-        Divider()
-
         // Report, block and mute are never more than two taps away, on every
-        // status and every profile (docs/11 §1.2).
-        Button(role: .destructive) {
-            onAction(.report(status))
-        } label: {
-            Label {
-                Text("Report post", bundle: .module, comment: "Status menu item")
-            } icon: {
-                Image(systemName: AlohaSymbol.report)
-            }
-        }
-
+        // status and every profile of somebody else (docs/11 §1.2).
         if !isOwn {
+            Divider()
+
+            Button(role: .destructive) {
+                onAction(.report(status))
+            } label: {
+                Label {
+                    Text("Report post", bundle: .module, comment: "Status menu item")
+                } icon: {
+                    Image(systemName: AlohaSymbol.report)
+                }
+            }
+
             Button(role: .destructive) {
                 onAction(.block(status.displayed.account))
             } label: {

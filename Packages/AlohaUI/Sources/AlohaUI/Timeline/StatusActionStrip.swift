@@ -35,7 +35,7 @@ struct StatusActionStrip: View {
                     ? AlohaSymbol.favouriteFilled : AlohaSymbol.favourite,
                 count: showsCounts ? displayed.favouritesCount : nil,
                 tint: palette.favourite, isOn: displayed.favourited, style: .heart,
-                label: Text("Like", bundle: .module, comment: "Status action"),
+                label: Text(verbatim: StatusActionNames.like(isOn: displayed.favourited)),
                 prominence: prominence,
                 onCountTap: interactions(.favourites, count: displayed.favouritesCount),
                 countHint: Text(
@@ -48,7 +48,7 @@ struct StatusActionStrip: View {
             StatusActionButton(
                 symbol: AlohaSymbol.boost, count: showsCounts ? displayed.reblogsCount : nil,
                 tint: palette.boost, isOn: displayed.reblogged, style: .spin,
-                label: Text("Boost", bundle: .module, comment: "Status action"),
+                label: Text(verbatim: StatusActionNames.boost(isOn: displayed.reblogged)),
                 prominence: prominence,
                 onCountTap: interactions(.boosts, count: displayed.reblogsCount),
                 countHint: Text(
@@ -69,7 +69,7 @@ struct StatusActionStrip: View {
             StatusActionButton(
                 symbol: displayed.bookmarked ? AlohaSymbol.bookmarkFilled : AlohaSymbol.bookmark,
                 count: nil, tint: palette.bookmark, isOn: displayed.bookmarked, style: .pop,
-                label: Text("Bookmark", bundle: .module, comment: "Status action"),
+                label: Text(verbatim: StatusActionNames.bookmark(isOn: displayed.bookmarked)),
                 prominence: prominence, contentAlignment: .center
             ) { onAction(.bookmark(status)) }
             .frame(maxWidth: .infinity)

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+import AlohaIntelligence
 import AlohaModels
 import AlohaStore
 import Foundation
@@ -140,5 +141,62 @@ struct ActivityCatchUpInputTests {
     func kinds() {
         #expect(ActivityCatchUpInput.phrase(.adminSignUp) == nil)
         #expect(ActivityCatchUpInput.phrase(.mention) != nil)
+    }
+}
+
+@Suite("Catch me up: the offer lasts until it is answered")
+struct CatchUpOutcomeTests {
+    private struct Failing: IntelligenceProviding {
+        let error: IntelligenceError
+        var availability: IntelligenceAvailability { .available }
+        var canDescribeImages: Bool { false }
+        func rewrite(
+            _ text: String, style: RewriteStyle, maximumCharacters: Int
+        ) async throws -> String { throw error }
+        func describeImage(_ imageData: Data) async throws -> String { throw error }
+        func summarise(_ passages: [String]) async throws -> String { throw error }
+        func catchUp(
+            _ items: [CatchUpItem], kind: CatchUpKind
+        ) async throws -> CatchUpDigest { throw error }
+    }
+
+    private func request(_ items: [CatchUpItem]) -> CatchUpRequest {
+        CatchUpRequest(kind: .timeline, items: items, authors: [:], markerID: "100")
+    }
+
+    private let item = CatchUpItem(reference: "1", author: "Alice", text: "Hello there")
+
+    @Test("A summary that is not there yet keeps the offer, and can be asked for again")
+    func transientFailure() async {
+        for error in [IntelligenceError.busy, .failed, .modelUnavailable] {
+            let outcome = await CatchUpOutcome.summarize(
+                request([item]), with: Failing(error: error))
+            #expect(!outcome.settlesOffer)
+            guard case .failed(let message, canRetry: true) = outcome else {
+                Issue.record("\(error) offers no retry")
+                continue
+            }
+            #expect(!message.isEmpty)
+        }
+    }
+
+    /// docs/10 §3: a refusal is shown plainly, with no retry loop.
+    @Test("A refusal is an answer")
+    func refusal() async {
+        let outcome = await CatchUpOutcome.summarize(
+            request([item]), with: Failing(error: .refused))
+        #expect(outcome.settlesOffer)
+    }
+
+    @Test("A summary, or nothing to write one from, puts the offer away")
+    func settled() async {
+        let digest = await CatchUpOutcome.summarize(request([item]), with: MockIntelligence())
+        guard case .digest = digest else {
+            Issue.record("No summary")
+            return
+        }
+        #expect(digest.settlesOffer)
+        let empty = await CatchUpOutcome.summarize(request([]), with: MockIntelligence())
+        #expect(empty.settlesOffer)
     }
 }

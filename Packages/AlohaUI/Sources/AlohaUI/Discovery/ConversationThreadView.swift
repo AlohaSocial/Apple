@@ -98,6 +98,11 @@ public struct ConversationThreadView: View {
                 scrollToBottom(proxy, animated: false)
             }
         }
+        .onStatusUpdated(for: session) { updated in
+            for index in messages.indices where messages[index].displayed.id == updated.id {
+                messages[index] = messages[index].following(updated)
+            }
+        }
         .safeAreaBar(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 if let sendError {
@@ -389,7 +394,7 @@ public struct ConversationThreadView: View {
 
             if let poll = message.poll {
                 PollView(poll: poll) { choices in
-                    onAction(.vote(pollID: poll.id, choices: choices))
+                    onAction(.vote(message, choices: choices))
                 }
             }
         }

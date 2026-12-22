@@ -537,7 +537,7 @@ public struct StatusRow: View {
 
             if let poll = displayed.poll {
                 PollView(poll: poll) { choices in
-                    onAction(.vote(pollID: poll.id, choices: choices))
+                    onAction(.vote(displayed, choices: choices))
                 }
             }
 
@@ -766,9 +766,11 @@ public struct StatusRow: View {
         let name = displayed.account.bestDisplayName
         let when = PostAge.spoken(displayed.createdAt)
         if displayed.hasContentWarning && !isSpoilerRevealed {
-            return Text(
-                "\(name), \(when), content warning: \(displayed.spoilerText)",
+            let warned = String(
+                localized: "\(name), \(when), content warning: \(displayed.spoilerText)",
                 bundle: .module, comment: "Accessibility label for a status with a content warning")
+            let parts = [warned, Self.spokenAudience(displayed.visibility)].compactMap(\.self)
+            return Text(verbatim: parts.joined(separator: ". "))
         }
         var parts: [String] = []
         if let booster = status.booster {
@@ -781,19 +783,49 @@ public struct StatusRow: View {
             String(
                 localized: "\(name), \(when)", bundle: .module,
                 comment: "Accessibility label for a status"))
+        if let audience = Self.spokenAudience(displayed.visibility) { parts.append(audience) }
         if let body = spokenBody, !body.isEmpty { parts.append(body) }
         let media = displayed.mediaAttachments.count
         if media > 0 {
+            // Agreement is only applied to attributed text; a plain string
+            // would have the markup itself read out.
             parts.append(
                 String(
-                    localized: "^[\(media) attachment](inflect: true)",
-                    bundle: .module, comment: "Accessibility media count"))
+                    AttributedString(
+                        localized: "^[\(media) attachment](inflect: true)",
+                        bundle: .module, comment: "Accessibility media count"
+                    ).characters))
         }
         if displayed.poll != nil {
             parts.append(
                 String(localized: "Poll", bundle: .module, comment: "Accessibility poll marker"))
         }
         return Text(verbatim: parts.joined(separator: ". "))
+    }
+
+    /// Who may see the post, where that is not everybody: the badge beside
+    /// the name says it by its shape alone.
+    nonisolated static func spokenAudience(
+        _ visibility: AlohaModels.Visibility
+    ) -> String? {
+        switch visibility {
+        case .private:
+            String(
+                localized: "Followers only", bundle: .module,
+                comment: "Accessibility label part: who may see the post")
+        case .direct:
+            String(
+                localized: "Direct message", bundle: .module,
+                comment: "Accessibility label part: who may see the post")
+        case .public, .unlisted, .unknownCase: nil
+        }
+    }
+
+    /// Whoever wrote it, in any list: `isOwn` is only passed by some.
+    private var isReadersOwn: Bool {
+        isOwn
+            || environment.session(for: windowAccountID)?.snapshot.serverAccountID
+                == displayed.account.id
     }
 
     @ViewBuilder
@@ -806,27 +838,29 @@ public struct StatusRow: View {
         Button {
             onAction(.boost(status))
         } label: {
-            Text("Boost", bundle: .module, comment: "Accessibility action")
+            Text(verbatim: StatusActionNames.boost(isOn: displayed.reblogged))
         }
         Button {
             onAction(.favourite(status))
         } label: {
-            Text("Like", bundle: .module, comment: "Accessibility action")
+            Text(verbatim: StatusActionNames.like(isOn: displayed.favourited))
         }
         Button {
             onAction(.bookmark(status))
         } label: {
-            Text("Bookmark", bundle: .module, comment: "Accessibility action")
+            Text(verbatim: StatusActionNames.bookmark(isOn: displayed.bookmarked))
         }
         Button {
             onAction(.openProfile(displayed.account))
         } label: {
             Text("Open profile", bundle: .module, comment: "Accessibility action")
         }
-        Button {
-            onAction(.report(status))
-        } label: {
-            Text("Report", bundle: .module, comment: "Accessibility action")
+        if !isReadersOwn {
+            Button {
+                onAction(.report(status))
+            } label: {
+                Text("Report", bundle: .module, comment: "Accessibility action")
+            }
         }
     }
 }
@@ -1014,7 +1048,7 @@ public enum StatusRowAction: Sendable {
     case openMedia(status: Status, index: Int)
     case openCard(Card)
     case followLink(RichText.Link)
-    case vote(pollID: String, choices: [Int])
+    case vote(Status, choices: [Int])
     case react(status: Status, name: String, add: Bool)
     case report(Status)
     case share(Status)

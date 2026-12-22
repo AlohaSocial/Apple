@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+import AlohaNetwork
 import Foundation
 import Testing
 
@@ -49,5 +50,34 @@ struct GettingStartedTests {
         #expect(
             GettingStarted.steps(hasTags: false, hasPeople: false, canBringFollows: false)
                 .isEmpty)
+    }
+}
+
+@Suite("Getting started: a failed load is not an empty server")
+struct GettingStartedLoadTests {
+    @Test("Offline says so, rather than that there are no suggestions")
+    func offline() {
+        let offline = APIError.transport(URLError(.notConnectedToInternet))
+        #expect(
+            GettingStarted.loadFailure(hasContent: false, errors: [offline, offline]) != nil)
+        #expect(
+            GettingStarted.loadFailure(
+                hasContent: false,
+                errors: [APIError.notFound(), APIError.server(status: 503, body: nil)]) != nil)
+    }
+
+    @Test("A server without the routes, or with nothing in them, has no suggestions")
+    func unsupported() {
+        #expect(GettingStarted.loadFailure(hasContent: false, errors: []) == nil)
+        #expect(
+            GettingStarted.loadFailure(
+                hasContent: false, errors: [APIError.notFound(), APIError.forbidden(message: nil)])
+                == nil)
+    }
+
+    @Test("One answer is enough to go on with")
+    func partial() {
+        let offline = APIError.transport(URLError(.timedOut))
+        #expect(GettingStarted.loadFailure(hasContent: true, errors: [offline]) == nil)
     }
 }

@@ -54,6 +54,26 @@ struct NotificationDeliveryMappingTests {
         #expect(settings.serverDelivery(keeping: bundling).hourlyBatching == true)
     }
 
+    @Test("Quiet hours can be turned on and off again, here and on the server")
+    func quietHoursSwitch() {
+        var settings = AccountSettings()
+        #expect(!settings.hasQuietHours)
+        settings.setQuietHours(true)
+        #expect(settings.quietHoursStart == 22)
+        #expect(settings.quietHoursEnd == 7)
+
+        // Already on: the hours somebody chose are theirs.
+        settings.quietHoursStart = 20
+        settings.setQuietHours(true)
+        #expect(settings.quietHoursStart == 20)
+
+        settings.setQuietHours(false)
+        #expect(!settings.hasQuietHours)
+        let sent = settings.serverDelivery(keeping: NotificationDeliverySettings())
+        #expect(sent.quietFrom.isEmpty)
+        #expect(sent.quietTo.isEmpty)
+    }
+
     @Test("Half a pair of quiet hours goes out as none")
     func halfQuiet() {
         let settings = AccountSettings(quietHoursStart: 22, quietHoursEnd: nil)

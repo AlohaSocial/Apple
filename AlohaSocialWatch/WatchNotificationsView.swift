@@ -134,11 +134,17 @@ struct WatchNotificationGroup: Identifiable {
             ?? String(localized: "Someone", comment: "Watch, unknown account in a notification")
         let others = accounts.count - 1
         let who =
-            others <= 0
-            ? name
-            : String(
-                localized: "\(name) and \(others) others",
-                comment: "Watch, grouped notification participants")
+            switch others {
+            case ...0: name
+            case 1:
+                String(
+                    localized: "\(name) and 1 other",
+                    comment: "Watch, grouped notification participants")
+            default:
+                String(
+                    localized: "\(name) and \(others) others",
+                    comment: "Watch, grouped notification participants")
+            }
         // A follow request, a warning, lost follows, the year in review: the
         // phone's own sentences (`NotificationSummary`).
         if let special = NotificationSummary.title(for: kind, who: who, details: details) {

@@ -24,8 +24,8 @@ optional.
 
 ### 1.2 Reporting
 
-- **Report** is present on every status, every profile, and inside the media
-  viewer. Never more than two taps away.
+- **Report** is present on every status and profile of somebody else, and
+  inside the media viewer. Never more than two taps away.
 - `POST /api/v1/reports` with `account_id`, `status_ids`, `comment`,
   `forward` (to the remote instance), `category`
   (`spam` / `legal` / `violation` / `other`) and `rule_ids` where the instance

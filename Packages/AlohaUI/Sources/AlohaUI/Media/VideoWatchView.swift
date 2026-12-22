@@ -84,6 +84,7 @@ public struct VideoWatchView: View {
         #endif
         .task { await load() }
         .alohaRefreshable { await load() }
+        .onStatusUpdated(for: session) { follow($0) }
     }
 
     /// The shape of the watch screen arriving: a black 16:9 box, then the
@@ -707,6 +708,19 @@ public struct VideoWatchView: View {
         extras.disliked = !wasDisliked
         extras.dislikesCount = max(0, dislikeCount + (wasDisliked ? -1 : 1))
         onAction(.dislike(status))
+    }
+
+    /// A like, a boost or a dislike as the server settled it — or as it was
+    /// before, when the server refused.
+    private func follow(_ updated: Status) {
+        guard let current = status, current.displayed.id == updated.id else { return }
+        status = current.following(updated)
+        // The pill counts from the video's own facts, so only a change of
+        // mind moves it: turned already, there is nothing left to do.
+        let wasDisliked = extras.disliked == true
+        guard updated.disliked != wasDisliked else { return }
+        extras.dislikesCount = max(0, dislikeCount + (updated.disliked ? 1 : -1))
+        extras.disliked = updated.disliked
     }
 
     private func loadRelationship(_ account: Account) async {

@@ -100,6 +100,42 @@ struct EmojiImagesTests {
         #expect(images.hasFailed(CustomEmoji(shortcode: "nothing")))
     }
 
+    /// A failure used to be for good: a moment offline left shortcodes until
+    /// the app was started again.
+    @Test("A picture that did not load is asked for again later, and then drawn")
+    func failureIsRetried() async {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        let clock = Mutex(start)
+        let isOnline = Mutex(false)
+        let requests = Mutex(0)
+        let images = EmojiImages(
+            loader: { _ in
+                requests.withLock { $0 += 1 }
+                return isOnline.withLock { $0 } ? Self.picture : nil
+            }, now: { clock.withLock { $0 } })
+        let blobcat = emoji("blobcat")
+        images.load([blobcat], holding: EmojiImages.Hold())
+        #expect(await eventually { images.hasFailed(blobcat) })
+
+        // Not at once: a picture that is gone is not asked for on every scroll.
+        isOnline.withLock { $0 = true }
+        images.load([blobcat], holding: EmojiImages.Hold())
+        try? await Task.sleep(for: .milliseconds(50))
+        #expect(requests.withLock { $0 } == 1)
+
+        clock.withLock { $0 = start.addingTimeInterval(31) }
+        images.load([blobcat], holding: EmojiImages.Hold())
+        #expect(await eventually { images.image(for: blobcat) != nil })
+        #expect(!images.hasFailed(blobcat))
+    }
+
+    @Test("Each further failure is left alone for longer, up to an hour")
+    func retryBacksOff() {
+        #expect(EmojiImages.retryDelay(afterFailures: 1) == 30)
+        #expect(EmojiImages.retryDelay(afterFailures: 2) == 120)
+        #expect(EmojiImages.retryDelay(afterFailures: 20) == 3_600)
+    }
+
     @Test("Past capacity the least recently drawn pictures nothing holds are let go")
     func leastRecentlyUsedEviction() async {
         let images = images(capacity: 4)

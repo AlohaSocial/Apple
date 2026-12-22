@@ -215,9 +215,12 @@ private struct MacNotificationRow: View {
             : String(localized: "Someone", comment: "Unknown account")
         let others = max(0, record.groupCount - 1)
         let who =
-            others == 0
-            ? name
-            : String(localized: "\(name) and \(others) others", comment: "Grouped notification")
+            switch others {
+            case 0: name
+            case 1: String(localized: "\(name) and 1 other", comment: "Grouped notification")
+            default:
+                String(localized: "\(name) and \(others) others", comment: "Grouped notification")
+            }
         // Worded once for every surface (`NotificationSummary`).
         if let special = payload?.summary(for: kind, who: who)
             ?? NotificationSummary.title(for: kind, who: who)
