@@ -14,6 +14,262 @@ import UniformTypeIdentifiers
 
 // What a composer must never do: lose what somebody wrote, or post it twice.
 
+@Suite("Editing a post keeps what the edit is not about")
+@MainActor
+struct ComposerEditTests {
+    private func pollPost(
+        endsIn seconds: TimeInterval = 3_600, expired: Bool = false, counts: Bool = false
+    ) -> Status {
+        var status = Status(id: "77", account: Account(id: "1", username: "alice", acct: "alice"))
+        status.createdAt = Date().addingTimeInterval(-3 * 86_400)
+        status.sensitive = true
+        status.poll = Poll(
+            id: "p1", expiresAt: Date().addingTimeInterval(seconds), expired: expired,
+            multiple: true,
+            options: ["Yes", "No"].map { .init(title: $0, votesCount: counts ? 3 : nil) })
+        return status
+    }
+
+    private func edit(
+        _ status: Status, text: String = "Lunch?", warning: String = ""
+    ) async throws -> (ComposerModel, ComposerServer) {
+        let (session, server) = try await makeSession()
+        return (
+            ComposerModel(
+                session: session, editing: status, source: try source(text, warning: warning)),
+            server
+        )
+    }
+
+    @Test("The poll goes along unchanged, and the media stay covered")
+    func keepsPollAndSensitive() async throws {
+        let (model, server) = try await edit(pollPost())
+        model.text = "Lunch today?"
+        #expect(model.pollEditConsequences.isEmpty)
+        _ = await model.post(skippingAltTextCheck: true)
+
+        let sent = try #require(await server.first("PUT", "api/v1/statuses/77"))
+        // Without the poll Mastodon deletes it with its votes; with other
+        // choices, or another `multiple`, it deletes the votes.
+        #expect(sent.values("poll[options][]") == ["Yes", "No"])
+        #expect(sent.value("poll[multiple]") == "true")
+        // The counts were left out of a running poll: hidden until it ends.
+        #expect(sent.value("poll[hide_totals]") == "true")
+        let left = try #require(sent.value("poll[expires_in]").flatMap { Int($0) })
+        #expect((3_580...3_600).contains(left))
+        #expect(sent.value("sensitive") == "true")
+    }
+
+    @Test("A poll whose counts show keeps showing them")
+    func keepsVisibleTotals() async throws {
+        let (model, _) = try await edit(pollPost(counts: true))
+        #expect(!model.pollHideTotals)
+    }
+
+    @Test("Changing or removing the poll says what it does to the votes")
+    func saysWhatHappensToVotes() async throws {
+        let (model, _) = try await edit(pollPost())
+        model.pollOptions[1] = "Never"
+        #expect(model.pollEditConsequences == [.resetsVotes])
+        model.pollOptions[1] = "No"
+        #expect(model.pollEditConsequences.isEmpty)
+        model.pollMultiple = false
+        #expect(model.pollEditConsequences == [.resetsVotes])
+        model.pollOptions = []
+        #expect(model.pollEditConsequences == [.removesPoll])
+    }
+
+    @Test("A poll that has ended opens for the server's minimum, and says so")
+    func endedPoll() async throws {
+        let (model, server) = try await edit(
+            pollPost(endsIn: -600, expired: true, counts: true))
+        #expect(model.pollEditConsequences == [.reopens(300)])
+        _ = await model.post(skippingAltTextCheck: true)
+        let sent = try #require(await server.first("PUT", "api/v1/statuses/77"))
+        #expect(sent.value("poll[expires_in]") == "300")
+        #expect(sent.values("poll[options][]") == ["Yes", "No"])
+    }
+
+    @Test("The time left is what is asked for, within the server's bounds")
+    func remainingDuration() {
+        let now = Date(timeIntervalSince1970: 1_000_000)
+        func left(_ seconds: TimeInterval) -> Int {
+            PollRules.remainingDuration(
+                of: Poll(id: "p", expiresAt: now.addingTimeInterval(seconds)),
+                within: .mastodonDefaults, now: now)
+        }
+        #expect(left(4_000) == 4_000)
+        #expect(left(4_000.2) == 4_001)
+        #expect(left(20) == 300)
+        #expect(left(-86_400) == 300)
+        #expect(left(1e12) == Int(ServerLimits.mastodonDefaults.maxPollExpiration))
+    }
+
+    @Test("A redraft keeps the poll whole and the media covered")
+    func redraftKeepsBoth() async throws {
+        let (session, _) = try await makeSession()
+        var status = pollPost()
+        status.poll?.expiresAt = status.createdAt.addingTimeInterval(6 * 3_600)
+        let model = ComposerModel(
+            session: session, redrafting: status, source: try source("Lunch?"))
+        #expect(model.pollOptions == ["Yes", "No"])
+        #expect(model.pollMultiple)
+        #expect(model.pollHideTotals)
+        #expect(model.pollExpiresIn == 6 * 3_600)
+        #expect(model.draftSnapshot.sensitive)
+        // And as a draft reopened.
+        let reopened = ComposerModel(session: session, draft: model.draftSnapshot)
+        #expect(reopened.draftSnapshot.sensitive)
+    }
+
+    @Test("Taking the warning off an edited post says so to the server")
+    func removesWarning() async throws {
+        var status = Status(id: "77", account: Account(id: "1", username: "alice", acct: "alice"))
+        status.sensitive = true
+        let (model, server) = try await edit(status, warning: "politics")
+        model.showsContentWarningField = false
+        _ = await model.post(skippingAltTextCheck: true)
+        let sent = try #require(await server.first("PUT", "api/v1/statuses/77"))
+        #expect(sent.value("spoiler_text") == "")
+        #expect(sent.value("sensitive") == "false")
+    }
+
+    @Test("Any change holds the sheet, not only one to the text")
+    func everyChangeCounts() async throws {
+        var status = pollPost()
+        status.mediaAttachments = [MediaAttachment(id: "m1", type: .image)]
+        func changed(_ change: (ComposerModel) async -> Void) async throws -> Bool {
+            let (model, _) = try await edit(status)
+            #expect(!model.hasEdits)
+            await change(model)
+            return model.hasEdits
+        }
+        #expect(try await changed { $0.visibility = .private })
+        #expect(
+            try await changed {
+                $0.showsContentWarningField = true
+                $0.spoilerText = "food"
+            })
+        #expect(try await changed { $0.removeAttachment("m1") })
+        #expect(try await changed { await $0.saveDescription("A bay", for: "m1").value })
+        #expect(try await changed { $0.keepsPollEnd = false })
+        #expect(
+            try await !changed {
+                $0.text += "!"
+                $0.text = "Lunch?"
+            })
+
+        let held = ComposerDismissal(
+            text: "a", spoilerText: "", hasAttachments: false, hasPoll: false,
+            threadSegments: [], editBaseline: "a", hasOtherEdits: true)
+        #expect(held.isGuarded)
+    }
+}
+
+@Suite("A content warning counts while it is on show")
+@MainActor
+struct HiddenWarningTests {
+    @Test("Closed, it is neither counted, saved nor sent; opened again, it is back")
+    func hiddenWarning() async throws {
+        let (session, server) = try await makeSession()
+        let model = ComposerModel(session: session)
+        model.text = "Hello"
+        model.showsContentWarningField = true
+        model.spoilerText = "politics"
+        let counted = try #require(model.remainingCharacters)
+        #expect(model.draftSnapshot.spoilerText == "politics")
+
+        model.showsContentWarningField = false
+        #expect(model.remainingCharacters == counted + "politics".count)
+        #expect(model.draftSnapshot.spoilerText.isEmpty)
+        #expect(!model.draftSnapshot.sensitive)
+        model.showsContentWarningField = true
+        #expect(model.activeSpoilerText == "politics")
+
+        model.showsContentWarningField = false
+        #expect(await model.post(skippingAltTextCheck: true))
+        let sent = try #require(await server.posts.first)
+        #expect(sent.value("spoiler_text") == nil)
+        #expect(sent.value("sensitive") == "false")
+    }
+
+    @Test("A reply opens behind the warning of what it answers")
+    func replyCarriesWarning() async throws {
+        let (session, server) = try await makeSession()
+        var status = Status(id: "90", account: Account(id: "2", username: "bob", acct: "bob"))
+        status.spoilerText = "politics"
+        let model = ComposerModel(session: session, replyTo: status)
+        await model.prepare()
+        #expect(model.showsContentWarningField)
+        #expect(model.spoilerText == "politics")
+        // Not the person's own words, so nothing a swipe would lose.
+        #expect(model.ownSpoilerText.isEmpty)
+
+        #expect(await model.post(skippingAltTextCheck: true))
+        #expect(await server.posts.first?.value("spoiler_text") == "politics")
+    }
+
+    @Test("Moved to another account, a closed warning stays closed")
+    func staysClosedWhenMoved() async throws {
+        let (session, _) = try await makeSession()
+        let (other, _) = try await makeSession()
+        let model = ComposerModel(session: session)
+        await model.prepare()
+        model.text = "Hello"
+        model.spoilerText = "politics"
+        model.showsContentWarningField = false
+        let moved = try await model.moved(to: other)
+        #expect(moved.activeSpoilerText.isEmpty)
+        #expect(moved.spoilerText == "politics")
+    }
+}
+
+@Suite("Every post of a thread is one the server takes")
+@MainActor
+struct ThreadSegmentTests {
+    @Test("Empty segments are left out, and the rest stay a chain")
+    func blanksAreDropped() async throws {
+        let (session, server) = try await makeSession()
+        let model = ComposerModel(session: session)
+        model.text = "one"
+        model.threadSegments = ["", "two", " \n", "three", ""]
+        #expect(await model.post(skippingAltTextCheck: true))
+        #expect(await server.posts.map { $0.value("status") } == ["one", "two", "three"])
+    }
+
+    @Test("Each is held to the server's limit, with a count of its own")
+    func lengthIsChecked() async throws {
+        let (session, _) = try await makeSession()
+        let model = ComposerModel(session: session)
+        let limit = model.limits.maxStatusCharacters
+        model.text = "one"
+        model.threadSegments = ["", "two"]
+        #expect(model.remainingCharacters(inSegment: 0) == nil)
+        #expect(model.remainingCharacters(inSegment: 1) == limit - 3)
+        #expect(model.canPost)
+
+        model.threadSegments[1] = String(repeating: "x", count: limit)
+        #expect(model.canPost)
+        // The warning goes out with every one of them.
+        model.showsContentWarningField = true
+        model.spoilerText = "cw"
+        #expect(model.remainingCharacters(inSegment: 1) == -2)
+        #expect(!model.canPost)
+        #expect(model.remainingCharacters(inSegment: 7) == nil)
+    }
+
+    @Test("An account that marks its media sensitive does so in every post")
+    func defaultSensitive() async throws {
+        let (session, server) = try await makeSession()
+        await session.updateSettings { $0.defaultSensitive = true }
+        let model = ComposerModel(session: session)
+        model.text = "one"
+        model.threadSegments = ["two"]
+        #expect(await model.post(skippingAltTextCheck: true))
+        #expect(await server.posts.map { $0.value("sensitive") } == ["true", "true"])
+    }
+}
+
 @Suite("Attachments move while the server answers")
 @MainActor
 struct AttachmentRaceTests {

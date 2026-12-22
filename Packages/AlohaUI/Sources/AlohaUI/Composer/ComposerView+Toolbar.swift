@@ -221,7 +221,7 @@ extension ComposerView {
             } label: {
                 Image(systemName: AlohaSymbol.poll)
             }
-            .disabled(!model.attachments.isEmpty)
+            .disabled(!model.attachments.isEmpty || !model.canEditPoll)
             .accessibilityLabel(Text("Add a poll", bundle: .module, comment: "Composer action"))
             .help(Text("Add a poll", bundle: .module, comment: "Composer action"))
 
@@ -339,7 +339,9 @@ extension ComposerView {
             }
             // A thread and a time do not go together: a scheduled post has
             // nothing for the next one to reply to until it is out.
-            .disabled(model.scheduledAt != nil)
+            // Nor an edit and a thread: only the post itself is saved, and
+            // what was written after it would be gone.
+            .disabled(model.scheduledAt != nil || model.editingStatus != nil)
             .accessibilityLabel(Text("Add to thread", bundle: .module, comment: "Composer action"))
             .help(Text("Add to thread", bundle: .module, comment: "Composer action"))
 

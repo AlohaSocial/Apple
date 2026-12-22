@@ -51,6 +51,7 @@ struct ComposerAccountSwitchTests {
         await model.prepare()
         model.text = "@bob hello"
         model.visibility = .unlisted
+        model.showsContentWarningField = true
         model.spoilerText = "spoilers"
 
         let moved = try await model.moved(to: second)

@@ -38,6 +38,35 @@ nonisolated enum PollRules {
         return offered.min { abs($0 - seconds) < abs($1 - seconds) } ?? seconds
     }
 
+    /// Whether a poll was made with its counts hidden until it ends. The
+    /// server does not say so in as many words: it leaves the counts out of
+    /// a running poll, its author's copy included, and shows them all once
+    /// it is over.
+    static func hidesTotals(_ poll: Poll) -> Bool {
+        !poll.expired && !poll.options.isEmpty
+            && poll.options.allSatisfy { $0.votesCount == nil }
+    }
+
+    static func hasEnded(_ poll: Poll, now: Date = Date()) -> Bool {
+        poll.expired || poll.expiresAt.map { $0 <= now } ?? false
+    }
+
+    /// The `expires_in` that leaves a poll ending when it does now, for an
+    /// edit that is not about the poll.
+    ///
+    /// Mastodon counts it from the moment of the edit and will not go without
+    /// it, nor take less than its minimum: a poll that has ended, or is about
+    /// to, cannot be kept as it is, only opened for that long again.
+    static func remainingDuration(
+        of poll: Poll, within limits: ServerLimits, now: Date = Date()
+    ) -> Int {
+        let low = Int(limits.minPollExpiration)
+        let high = max(low, Int(limits.maxPollExpiration))
+        guard let end = poll.expiresAt else { return poll.expired ? low : high }
+        let left = end.timeIntervalSince(now).rounded(.up)
+        return Int(min(max(left, Double(low)), Double(high)))
+    }
+
     /// Characters left in one choice; below zero, it is too long.
     static func remaining(in option: String, limits: ServerLimits) -> Int {
         limits.maxPollOptionCharacters - option.count

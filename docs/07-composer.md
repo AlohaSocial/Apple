@@ -103,7 +103,9 @@ choose is worse than saying so.
 - Direct replies lock to Direct and show the participant list.
 - Content warning: a toggle that reveals the `spoiler_text` field; a setting
   makes it always visible. `sensitive` is set automatically when a CW is present
-  and can be set independently for media.
+  and can be set independently for media. A warning whose field is hidden is
+  neither sent nor counted, but kept, so showing the field again brings it back.
+  A reply takes over the warning of the post it answers.
 - Interaction policy (`PUT /api/v1/statuses/{nid}/interaction_policy`) where
   the capability is present: who may reply, boost, quote. Presented as three
   pickers behind a disclosure, not on the main surface.
@@ -258,7 +260,8 @@ is turned off in Settings, the card stays the ordinary link card.
   returns an id, each subsequent post sends `in_reply_to_id` of the previous.
   A failure mid-thread stops, keeps what posted, and offers Retry from the
   failed segment — it must never post a duplicate. Optional auto-numbering
-  ("1/5") appended at post time, off by default.
+  ("1/5") appended at post time, off by default. Blank segments are left out,
+  each segment is held to the character limit and counts its own characters.
 - **Drafts**: `DraftRecord` in SwiftData, autosaved every 2 s of inactivity and
   on dismissal; on the Mac, ⌘Q waits (two seconds at most) for every open
   composer to save first (`OpenComposers`). A dismissed non-empty composer offers Save Draft / Discard /
@@ -323,6 +326,10 @@ mobile connection this is the difference between possible and not.
   alt-text-only changes.
 - The composer in edit mode fetches `/api/v1/statuses/{id}/source` for the
   original plain text and spoiler — never the rendered HTML.
+- An edit sends everything the post has, `sensitive` and the poll included:
+  Mastodon deletes a poll that is missing from an edit, with its votes. The
+  composer says when saving removes the poll, resets its votes, or opens an
+  ended poll again.
 - Editing shows a note that followers will see the post was edited, and the
   edit appears in `/history`.
 - **Delete & Redraft** is a distinct action: it fetches `/source`, opens a fresh

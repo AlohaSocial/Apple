@@ -32,6 +32,18 @@ extension ComposerView {
                         Text("Thread segment", bundle: .module, comment: "Thread segment label")
                     }
                     .textFieldStyle(.plain)
+                    // Each is a post of its own, with the server's limit to
+                    // itself.
+                    if let remaining = model.remainingCharacters(inSegment: index) {
+                        Text(remaining, format: .number)
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(
+                                remaining < 0 ? palette.destructive : palette.tertiaryLabel
+                            )
+                            .fixedSize()
+                            .padding(.top, 4)
+                            .accessibilityLabel(Self.counterLabel(remaining))
+                    }
                     Button {
                         model.removeThreadSegment(at: index)
                     } label: {
@@ -44,6 +56,9 @@ extension ComposerView {
                 }
             }
         }
+        // Each goes from the list as it goes out; one changed or removed
+        // meanwhile would take its neighbour with it.
+        .disabled(model.isPosting)
         .padding(AlohaMetrics.space3)
         .background(palette.surfaceRaised)
     }

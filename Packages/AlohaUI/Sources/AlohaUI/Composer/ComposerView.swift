@@ -225,7 +225,9 @@ public struct ComposerView: View {
                     }
                     .buttonStyle(.bordered)
                     .padding(AlohaMetrics.space2)
+                    .disabled(!model.canEditPoll)
                 }
+                pollEditNotes
 
                 toolbar
                 if host?.showsInlineActions == true { inlineActions }
@@ -309,6 +311,8 @@ public struct ComposerView: View {
                             }
                             ToolbarItem(placement: .cancellationAction) {
                                 Button(role: .destructive) {
+                                    // The composer says what that means for
+                                    // the votes of a poll already out.
                                     model.pollOptions = []
                                     isShowingPollEditor = false
                                 } label: {
@@ -580,9 +584,10 @@ public struct ComposerView: View {
 
     private var dismissal: ComposerDismissal {
         ComposerDismissal(
-            text: model.text, spoilerText: model.spoilerText,
+            text: model.text, spoilerText: model.ownSpoilerText,
             hasAttachments: !model.attachments.isEmpty, hasPoll: model.hasPoll,
-            threadSegments: model.threadSegments, editBaseline: editBaseline)
+            threadSegments: model.threadSegments, editBaseline: editBaseline,
+            hasOtherEdits: model.hasEdits)
     }
 
     // MARK: - Posting
