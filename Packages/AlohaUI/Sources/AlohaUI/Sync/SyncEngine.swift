@@ -9,10 +9,6 @@ import Observation
 import SwiftUI
 import Synchronization
 
-#if canImport(UIKit)
-    import UIKit
-#endif
-
 /// Coordinates polling for every signed-in account.
 ///
 /// Nextcloud Social serves no streaming API and no Web Push — and says so, with
@@ -68,6 +64,9 @@ public final class SyncEngine {
     /// How long the socket's posts are gathered before the timeline is
     /// asked to refresh for them. A variable only so a test need not wait.
     @ObservationIgnored var streamRefreshDelay: Duration = .seconds(5)
+    /// Accounts with a notifications fetch due from the socket, gathered in
+    /// the same way: a post that takes off brings an event per like.
+    @ObservationIgnored private var pendingStreamNotifications: Set<UUID> = []
     /// Accounts being removed, or removed. Nothing is fetched for them and
     /// nothing a fetch already under way brings back is written: the rows it
     /// would write are the ones the removal is deleting.
@@ -88,6 +87,23 @@ public final class SyncEngine {
     #else
         static let processOutlivesScenes = false
     #endif
+
+    /// What the badge and the widgets were last given, so a poll that found
+    /// nothing new gives them nothing. `nil` until the first poll after launch.
+    @ObservationIgnored private var publishedCounts: [UUID: Int]?
+    /// Set while a background refresh runs: it reloads the widgets once, at
+    /// its end, rather than after every account.
+    @ObservationIgnored private var isRefreshingInBackground = false
+    /// A timeline was on screen since the widgets were last reloaded, so the
+    /// posts the latest-posts widget shows may have moved on.
+    @ObservationIgnored private var timelineShownSinceReload = false
+    /// Where the badge and the widget reloads go; a test puts its own here.
+    /// Both do nothing in a process with neither.
+    @ObservationIgnored var showBadge: @MainActor (Int) -> Void = { _ in }
+    @ObservationIgnored var reloadWidgets: @MainActor () -> Void = {}
+    @ObservationIgnored var isLowPowerMode: @MainActor () -> Bool = {
+        ProcessInfo.processInfo.isLowPowerModeEnabled
+    }
 
     /// What raises local alerts for what a poll found, returning the ids it
     /// dealt with. `nil` where there is nothing to raise them on — a
@@ -119,6 +135,8 @@ public final class SyncEngine {
                 await notifier.announce(
                     fresh, session: session, isQuiet: isQuiet, showAccountName: showAccountName)
             }
+            showBadge = { count in Task { await notifier.setBadge(count) } }
+            reloadWidgets = { WidgetReloader.reloadAll() }
         }
     }
 
@@ -194,6 +212,9 @@ public final class SyncEngine {
 
     private func applySceneState() {
         if foregroundScenes.isEmpty {
+            // The Home Screen is what comes next, and the posts read here
+            // are in the store the latest-posts widget draws from.
+            if timelineShownSinceReload { reloadWidgetsNow() }
             guard isRunning else { return }
             if pollsWithoutScenes {
                 // The loops keep running; each tick reads this and narrows
@@ -214,21 +235,50 @@ public final class SyncEngine {
     /// Whether any window is active or inactive rather than in the background.
     var hasForegroundScene: Bool { !foregroundScenes.isEmpty }
 
+    /// Hands the unread counts to the badge and the widgets where they differ
+    /// from what those have, and says whether they did. Every poll ends up
+    /// here, and most find nothing new: reloading every widget for those
+    /// kept waking the widget extension for the same picture.
+    ///
     /// The app group is where the widgets read it; `UserDefaults.standard`
     /// would be invisible to them.
-    private func publishUnreadTotal() {
-        let total = unreadCounts.values.reduce(0, +)
-        AppGroup.defaults.set(total, forKey: AppGroup.unreadTotalKey)
-        AppGroup.defaults.set(
-            Dictionary(uniqueKeysWithValues: unreadCounts.map { ($0.key.uuidString, $0.value) }),
-            forKey: AppGroup.unreadByAccountKey)
-        guard Self.isAppProcess else { return }
-        WidgetReloader.reloadAll()
+    private func publishUnreadCounts() -> Bool {
         #if os(iOS)
             // The watch face counts the paired account only, not the total.
-            WatchBridge.shared.sendUnread(unreadCounts)
+            // Asked every time: it sends only what the watch does not have,
+            // and one that was out of reach last time may be back.
+            if Self.isAppProcess { WatchBridge.shared.sendUnread(unreadCounts) }
         #endif
-        Task { await notifier.setBadge(total) }
+        let counts = countsToPublish()
+        guard counts != publishedCounts else { return false }
+        publishedCounts = counts
+        let total = counts.values.reduce(0, +)
+        AppGroup.defaults.set(total, forKey: AppGroup.unreadTotalKey)
+        AppGroup.defaults.set(
+            Dictionary(uniqueKeysWithValues: counts.map { ($0.key.uuidString, $0.value) }),
+            forKey: AppGroup.unreadByAccountKey)
+        showBadge(total)
+        return true
+    }
+
+    /// The counts known now, and for an account not polled since launch the
+    /// one published before: without it, the first answer took every other
+    /// account out of the badge until its own arrived.
+    private func countsToPublish() -> [UUID: Int] {
+        var counts = unreadCounts
+        let earlier =
+            AppGroup.defaults.dictionary(forKey: AppGroup.unreadByAccountKey) as? [String: Int]
+        for session in environment?.sessions ?? []
+        where counts[session.id] == nil && isLive(session.id) {
+            counts[session.id] = earlier?[session.id.uuidString]
+        }
+        return counts
+    }
+
+    private func reloadWidgetsNow() {
+        guard !isRefreshingInBackground else { return }
+        timelineShownSinceReload = false
+        reloadWidgets()
     }
 
     /// Whether this process is an app or an extension, with widgets, a
@@ -240,6 +290,7 @@ public final class SyncEngine {
 
     public func noteTimelineVisible(for accountID: UUID) {
         visibleTimelineLastSeen[accountID] = Date()
+        timelineShownSinceReload = true
     }
 
     // MARK: - Removing an account
@@ -264,7 +315,8 @@ public final class SyncEngine {
         visibleTimelineLastSeen[accountID] = nil
         unreadCountMissing.remove(accountID)
         timelineRefreshRequests[accountID] = nil
-        if unreadCounts.removeValue(forKey: accountID) != nil { publishUnreadTotal() }
+        unreadCounts[accountID] = nil
+        if publishUnreadCounts() { reloadWidgetsNow() }
         await tick?.value
     }
 
@@ -448,15 +500,11 @@ public final class SyncEngine {
             isUnattended
             ? .idleLong : (idle < 120 ? .interacting : (idle < 600 ? .idleShort : .idleLong))
 
-        var isLowPower = false
-        #if canImport(UIKit)
-            isLowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
-        #endif
-
         return PollScheduler(
             isActiveAccount: session.id == environment?.activeSession?.id,
             activity: activity,
-            isLowPowerMode: isLowPower,
+            isLowPowerMode: isLowPowerMode(),
+            isLowDataMode: network.isConstrained,
             isCellular: network.isCellular,
             wifiOnlySync: session.settings.syncOverWiFiOnly,
             frequency: session.settings.pollFrequency)
@@ -480,7 +528,9 @@ public final class SyncEngine {
             failureCounts[session.id] = 0
             // Published wherever it changes, not only from background refresh —
             // a badge widget that only moves every fifteen minutes reads as broken.
-            publishUnreadTotal()
+            // The badge goes at once; the widgets wait for the notifications,
+            // which the mentions widget shows, so one reload brings both.
+            let countsChanged = publishUnreadCounts()
 
             let timelineVisible =
                 visibleTimelineLastSeen[session.id]
@@ -497,14 +547,16 @@ public final class SyncEngine {
             if plan.wantsTimeline {
                 requestTimelineRefresh(for: session.id)
             }
+            var hasArrivals = false
             if plan.wantsNotifications {
                 if let arrivals = probe.arrivals {
                     // Counting them already fetched them.
-                    await storeAndAnnounce(arrivals, session: session)
+                    hasArrivals = await storeAndAnnounce(arrivals, session: session)
                 } else {
-                    await fetchAndAnnounceNotifications(session)
+                    hasArrivals = await fetchAndAnnounceNotifications(session)
                 }
             }
+            if countsChanged || hasArrivals { reloadWidgetsNow() }
             return count
         } catch {
             guard isLive(session.id) else { return 0 }
@@ -585,33 +637,37 @@ public final class SyncEngine {
     }
 
     /// Announces at most once per server id; the raised set is persisted, so a
-    /// poll cannot say the same thing twice (docs/08 §5).
-    private func fetchAndAnnounceNotifications(_ session: AccountSession) async {
+    /// poll cannot say the same thing twice (docs/08 §5). Returns whether any
+    /// of them was new to the store.
+    private func fetchAndAnnounceNotifications(_ session: AccountSession) async -> Bool {
         do {
             let arrivals = try await NotificationSync.fetch(session: session)
-            await storeAndAnnounce(arrivals, session: session)
+            return await storeAndAnnounce(arrivals, session: session)
         } catch {
-            guard isLive(session.id) else { return }
+            guard isLive(session.id) else { return false }
             await session.handle(error)
+            return false
         }
     }
 
     private func storeAndAnnounce(
         _ arrivals: [StoredNotification], session: AccountSession
-    ) async {
+    ) async -> Bool {
+        var hasArrivals = false
         do {
             // Each await is a moment the account may have been removed in;
             // what comes back after that is neither stored nor raised.
-            guard isLive(session.id) else { return }
+            guard isLive(session.id) else { return false }
             let arrived = try await session.supportStore.storeNotifications(
                 arrivals, accountID: session.id)
+            hasArrivals = !arrived.isEmpty
             chimeForDirectMessage(in: arrived, session: session)
             // What quiet hours or a Focus held back on an earlier poll is
             // offered again with what just arrived, for the last twelve hours.
             let fresh = try await session.supportStore.pendingAnnouncements(
                 arrived: arrived, accountID: session.id,
                 since: Date().addingTimeInterval(-12 * 3600))
-            guard !fresh.isEmpty, isLive(session.id) else { return }
+            guard !fresh.isEmpty, isLive(session.id) else { return hasArrivals }
 
             // A push subscription that is confirmed delivering — Nextcloud's
             // proxy, or Web Push once subscribed — raises the alert itself,
@@ -622,25 +678,26 @@ public final class SyncEngine {
             guard !session.isPushActive else {
                 try await session.supportStore.markAnnounced(
                     accountID: session.id, serverIDs: fresh.map(\.serverID))
-                return
+                return hasArrivals
             }
 
             let quiet = QuietHours(
                 startHour: session.settings.quietHoursStart,
                 endHour: session.settings.quietHoursEnd)
 
-            guard let announcer else { return }
+            guard let announcer else { return hasArrivals }
             let announced = await announcer(
                 fresh, session, quiet.isQuiet(at: Date()),
                 (environment?.sessions.count ?? 1) > 1)
 
-            guard isLive(session.id) else { return }
+            guard isLive(session.id) else { return hasArrivals }
             try await session.supportStore.markAnnounced(
                 accountID: session.id, serverIDs: announced)
         } catch {
-            guard isLive(session.id) else { return }
+            guard isLive(session.id) else { return hasArrivals }
             await session.handle(error)
         }
+        return hasArrivals
     }
 
     /// The two-note chime Settings → Sound & touch promises for a direct
@@ -691,7 +748,7 @@ public final class SyncEngine {
         case .delete(let id):
             try? await session.timelineStore.deleteStatus(accountID: session.id, serverID: id)
         case .notification:
-            await fetchAndAnnounceNotifications(session)
+            scheduleStreamNotifications(for: session)
         case .filtersChanged:
             await session.refreshServerState()
         case .closed:
@@ -714,18 +771,38 @@ public final class SyncEngine {
         }
     }
 
+    /// Fetches what the socket said arrived, once per burst: each event asks
+    /// for the same page, and forty likes in a minute were forty of them.
+    private func scheduleStreamNotifications(for session: AccountSession) {
+        guard pendingStreamNotifications.insert(session.id).inserted else { return }
+        let delay = streamRefreshDelay
+        Task { [weak self] in
+            try? await Task.sleep(for: delay)
+            guard let self else { return }
+            pendingStreamNotifications.remove(session.id)
+            // Signed out, or in again, while it waited: the token is gone,
+            // and the renewed session's own poll brings these.
+            guard isLive(session.id), !session.needsReauthentication,
+                tickSessions[session.id].map({ $0 === session }) ?? true
+            else { return }
+            if await fetchAndAnnounceNotifications(session) { reloadWidgetsNow() }
+        }
+    }
+
     // MARK: - Background refresh
 
     /// Polls every account, raises what is new, and updates the badge. It does
     /// **not** fetch timelines: a background refresh exists to say something
-    /// happened, not to warm a cache (docs/08 §4).
+    /// happened, not to warm a cache (docs/08 §4). Nor does it reload the
+    /// widgets: its caller does, once, when everything they show is written.
     public func performBackgroundRefresh() async -> Int {
         guard let environment else { return 0 }
+        isRefreshingInBackground = true
+        defer { isRefreshingInBackground = false }
         var total = 0
         for session in environment.sessions {
             total += await poll(session, scope: .notificationsOnly)
         }
-        publishUnreadTotal()
         return total
     }
 }

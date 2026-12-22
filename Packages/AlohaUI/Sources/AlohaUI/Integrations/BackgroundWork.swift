@@ -133,6 +133,8 @@ public enum BackgroundWork {
 
             let work = Task {
                 _ = await environment.performBackgroundRefresh()
+                // The one reload of the whole run, now that everything the
+                // widgets read is written.
                 WidgetReloader.reloadAll()
                 task.setTaskCompleted(success: true)
             }

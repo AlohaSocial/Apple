@@ -884,7 +884,7 @@ public final class AppEnvironment {
     ///
     /// Kept short on purpose: iOS grants fewer wakes to an app whose
     /// refreshes run long, and every wake it withholds is an alert that
-    /// comes late (docs/08 §4).
+    /// comes late (docs/08 §4). The caller reloads the widgets once it returns.
     public func performBackgroundRefresh() async -> Int {
         await loadIfNeeded()
         sync.attach(to: self)
@@ -896,7 +896,7 @@ public final class AppEnvironment {
         await sendQueue.drainAll()
         // Direct messages, photos and the countdowns' scheduled posts and
         // poll, briefly: a snapshot that is still fresh is not fetched again.
-        await WidgetSnapshotWriter.refreshAll(self, budget: .seconds(4))
+        await WidgetSnapshotWriter.refreshAll(self, budget: .seconds(4), reloadsWidgets: false)
         // A countdown whose poll closed or post went out ends (docs/09 §9).
         await EventLiveActivities.endFinished()
         // Drafts are not synced here: they wait happily for the next launch.

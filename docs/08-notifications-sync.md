@@ -43,7 +43,7 @@ still runs in the background where there is no Web Push.
 | Foreground, screen on, user interacting | 30 s | 180 s |
 | Foreground, idle > 2 min | 60 s | 300 s |
 | Foreground, idle > 10 min | 120 s | 600 s |
-| Low Power Mode | ×2 all intervals | ×2 |
+| Low Power Mode or Low Data Mode | ×2 all intervals | ×2 |
 | Cellular + "Wi-Fi only sync" enabled | notifications only | notifications only |
 | Background | `BGAppRefreshTask`, system-scheduled | same task |
 

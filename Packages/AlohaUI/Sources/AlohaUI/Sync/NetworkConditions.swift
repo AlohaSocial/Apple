@@ -18,6 +18,8 @@ public final class NetworkConditions {
     /// Cellular, or a network the system marks expensive — a personal
     /// hotspot is Wi-Fi to the device and a data plan to the person.
     public private(set) var isCellular = false
+    /// Low Data Mode is on for this network.
+    public private(set) var isConstrained = false
 
     @ObservationIgnored private var monitor: NWPathMonitor?
     /// Set by a test that states the conditions itself; the device's own
@@ -37,29 +39,34 @@ public final class NetworkConditions {
         monitor.pathUpdateHandler = { @Sendable [weak self] path in
             let satisfied = path.status == .satisfied
             let cellular = path.usesInterfaceType(.cellular) || path.isExpensive
-            Task { @MainActor in self?.apply(isSatisfied: satisfied, isCellular: cellular) }
+            let constrained = path.isConstrained
+            Task { @MainActor in
+                self?.apply(
+                    isSatisfied: satisfied, isCellular: cellular, isConstrained: constrained)
+            }
         }
         monitor.start(queue: DispatchQueue(label: "social.aloha.app.network-path"))
         self.monitor = monitor
     }
 
     /// For tests: the conditions as stated, whatever the device's path is.
-    func simulate(isSatisfied: Bool, isCellular: Bool = false) {
+    func simulate(isSatisfied: Bool, isCellular: Bool = false, isConstrained: Bool = false) {
         isSimulated = true
         monitor?.cancel()
         monitor = nil
-        set(isSatisfied: isSatisfied, isCellular: isCellular)
+        set(isSatisfied: isSatisfied, isCellular: isCellular, isConstrained: isConstrained)
     }
 
-    private func apply(isSatisfied: Bool, isCellular: Bool) {
+    private func apply(isSatisfied: Bool, isCellular: Bool, isConstrained: Bool) {
         guard !isSimulated else { return }
-        set(isSatisfied: isSatisfied, isCellular: isCellular)
+        set(isSatisfied: isSatisfied, isCellular: isCellular, isConstrained: isConstrained)
     }
 
     /// Written only on a change, so an update that says what was already
     /// known does not wake every paused loop.
-    private func set(isSatisfied: Bool, isCellular: Bool) {
+    private func set(isSatisfied: Bool, isCellular: Bool, isConstrained: Bool) {
         if self.isSatisfied != isSatisfied { self.isSatisfied = isSatisfied }
         if self.isCellular != isCellular { self.isCellular = isCellular }
+        if self.isConstrained != isConstrained { self.isConstrained = isConstrained }
     }
 }

@@ -16,6 +16,7 @@ public struct PollScheduler: Sendable, Hashable {
     public var isActiveAccount: Bool
     public var activity: Activity
     public var isLowPowerMode: Bool
+    public var isLowDataMode: Bool
     public var isCellular: Bool
     public var wifiOnlySync: Bool
     public var frequency: AccountSettings.PollFrequency
@@ -24,6 +25,7 @@ public struct PollScheduler: Sendable, Hashable {
         isActiveAccount: Bool,
         activity: Activity,
         isLowPowerMode: Bool = false,
+        isLowDataMode: Bool = false,
         isCellular: Bool = false,
         wifiOnlySync: Bool = false,
         frequency: AccountSettings.PollFrequency = .normal
@@ -31,6 +33,7 @@ public struct PollScheduler: Sendable, Hashable {
         self.isActiveAccount = isActiveAccount
         self.activity = activity
         self.isLowPowerMode = isLowPowerMode
+        self.isLowDataMode = isLowDataMode
         self.isCellular = isCellular
         self.wifiOnlySync = wifiOnlySync
         self.frequency = frequency
@@ -54,7 +57,8 @@ public struct PollScheduler: Sendable, Hashable {
         }
 
         var interval = base * frequency.multiplier
-        if isLowPowerMode { interval *= 2 }
+        // Once for either: both ask for the same thing, to do less.
+        if isLowPowerMode || isLowDataMode { interval *= 2 }
         return interval
     }
 
