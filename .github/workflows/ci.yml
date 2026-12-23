@@ -99,40 +99,41 @@ jobs:
 
   # Package logic again, on a device simulator, where SwiftUI actually has a
   # trait environment: this is where a colour or a layout crash surfaces.
+  #
+  # xcode-27, like the app builds: the newest Xcode on the macos-26 image has
+  # no simulator that runs the packages' iOS 27 deployment target, so there
+  # xcodebuild finds no destination. This job was green for over a week that way,
+  # because a pipe without pipefail hid the error. Hence also the count at the
+  # end of each package: no tests run is a failure, not a pass.
   test-simulator:
     name: Package tests (iOS simulator)
-    runs-on: macos-26
-    timeout-minutes: 45
+    runs-on: xcode-27
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Select the newest Xcode
+      - name: Select the newest released Xcode
         run: |
-          latest=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          latest=$(for app in /Applications/Xcode*.app; do (cd "$app" && pwd -P); done \
+            | grep -vi beta | sort -uV | tail -1)
+          if [ -z "$latest" ]; then echo "No Xcode installed"; exit 1; fi
           sudo xcode-select --switch "$latest/Contents/Developer"
-      - name: Cache package build products
-        uses: actions/cache@v4
-        with:
-          path: Packages/*/.build
-          key: packages-sim-${{ runner.os }}-${{ hashFiles('Packages/*/Package.swift', 'Packages/*/Sources/**/*.swift') }}
-          restore-keys: |
-            packages-sim-${{ runner.os }}-
+          xcodebuild -version
       - name: Test every package
         run: |
-          # iPhone 17 Pro when the image has it, the first available iPhone
-          # otherwise — a runner's device list is not a promise. Note that
-          # `simctl list -j` puts the per-runtime device lists under a
-          # top-level "devices" key: taking the first value of the root and
-          # then indexing it with [0] reads the device map itself, which
-          # never yields a name no matter what is installed.
+          set -o pipefail
+          # The first available iPhone on the newest runtime, by id: a name
+          # can exist on several runtimes, and a runner's device list is not
+          # a promise.
           device=$(xcrun simctl list devices available -j | python3 -c '
-            import json, sys
+            import json, re, sys
             data = json.load(sys.stdin).get("devices", {})
-            names = [d["name"] for devices in data.values() for d in devices]
-            pick = next((n for n in names if n == "iPhone 17 Pro"), None)
-            if not pick:
-                pick = next((n for n in names if n.startswith("iPhone")), None)
-            if pick:
-                print(pick)
+            def version(runtime):
+                return [int(n) for n in re.findall(r"\d+", runtime.rsplit(".", 1)[-1])]
+            for runtime in sorted((r for r in data if ".iOS-" in r), key=version, reverse=True):
+                for d in data[runtime]:
+                    if d["name"].startswith("iPhone"):
+                        print(d["udid"])
+                        sys.exit()
           ')
           if [ -z "$device" ]; then
             message="No available iPhone simulator on this runner image, so no package suite can be run under an iOS trait environment."
@@ -143,35 +144,29 @@ jobs:
             echo "::error title=Package tests not run::$message Set the repository variable ALLOW_SKIP to true to accept this skip while the runner images lack it."
             exit 1
           fi
-          echo "Testing on $device"
+          xcrun simctl boot "$device" 2>/dev/null || true
+          xcrun simctl bootstatus "$device" -b
           failed=0
           for manifest in Packages/*/Package.swift; do
             package_dir=$(dirname "$manifest")
             scheme=$(basename "$package_dir")
+            bundle="$RUNNER_TEMP/$scheme.xcresult"
             echo "::group::xcodebuild test $package_dir"
-            if (cd "$package_dir" && xcodebuild test -scheme "$scheme" \
-                 -destination "platform=iOS Simulator,name=$device" -quiet 2>&1 \
-                 | tee "$RUNNER_TEMP/sim-package-tests.log"); then
-              :
-            else
-              # The intelligence package's tests need FoundationModels.framework
-              # at run time, which the host OS has to provide. Where it does
-              # not, the suite compiled and linked and the bundle could not be
-              # loaded — reported rather than pointed at the code.
-              if grep -q "Library not loaded: .*FoundationModels.framework" "$RUNNER_TEMP/sim-package-tests.log"; then
-                message="The suite compiled and linked, but this runner's host OS predates FoundationModels.framework, so the test bundle cannot be loaded."
-                if [ "$ALLOW_SKIP" = "true" ]; then
-                  echo "::warning title=$scheme tests skipped::$message"
-                  rm -f "$RUNNER_TEMP/sim-package-tests.log"
-                  echo "::endgroup::"
-                  continue
-                fi
-                echo "::error title=$scheme tests not run::$message Set the repository variable ALLOW_SKIP to true to accept this skip while the runner images lack it."
-              fi
+            if ! (cd "$package_dir" && xcodebuild test -scheme "$scheme" \
+                 -destination "platform=iOS Simulator,id=$device" \
+                 -resultBundlePath "$bundle" \
+                 -collect-test-diagnostics never -quiet); then
+              echo "::error title=$scheme::The package tests failed on the iOS simulator."
               failed=1
             fi
             echo "::endgroup::"
-            rm -f "$RUNNER_TEMP/sim-package-tests.log"
+            ran=$(xcrun xcresulttool get test-results summary --path "$bundle" --compact \
+              | python3 -c 'import json, sys; print(json.load(sys.stdin)["passedTests"])') || ran=0
+            echo "$scheme: $ran tests passed"
+            if [ "$ran" -eq 0 ]; then
+              echo "::error title=$scheme::No test ran on the iOS simulator."
+              failed=1
+            fi
           done
           exit $failed
 
