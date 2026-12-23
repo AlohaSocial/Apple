@@ -242,7 +242,7 @@ struct ReauthenticationCheckTests {
         // Signing in refreshes the profile in the background, which asks
         // too; that one is not what is counted. Waited for rather than slept
         // past: on a busy runner it landed after 300 ms and was counted.
-        let deadline = ContinuousClock.now + .seconds(10)
+        let deadline = ContinuousClock.now + .seconds(60)
         while await transport.verifyCount == 0, ContinuousClock.now < deadline {
             try await Task.sleep(for: .milliseconds(10))
         }

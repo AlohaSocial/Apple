@@ -535,13 +535,46 @@ public final class AppEnvironment {
         // Builds before this one fetched Nextcloud previews, with the app
         // password, through the shared session, whose cache kept them.
         URLCache.shared.removeAllCachedResponses()
-        await notifier.removeAll(for: id)
-        await SpotlightIndexer.removeEverything(for: id)
+        // Asked of the system, which may take its time or never answer:
+        // Spotlight did not, and the secrets below stayed. The requests are
+        // out by then and go on without being waited for.
+        let notifier = notifier
+        let forgetInSpotlight = forgetInSpotlight
+        let system = Task {
+            async let alerts: Void = notifier.removeAll(for: id)
+            async let index: Void = forgetInSpotlight(id)
+            _ = await (alerts, index)
+        }
+        await Self.wait(for: system, atMost: systemLimit)
         // So do the pictures: a direct message's or a private post's are in
         // the image cache like any other, which is not keyed by account
         // either. Public media comes back on the next scroll.
         await imageLoader.clear()
         credentials.removeSecrets(for: id)
+    }
+
+    /// How long signing out waits for the notification centre and Spotlight.
+    @ObservationIgnored var systemLimit: Duration = .seconds(5)
+
+    /// Takes an account's posts out of Spotlight; tests put their own here.
+    @ObservationIgnored var forgetInSpotlight: @Sendable (UUID) async -> Void = {
+        await SpotlightIndexer.removeEverything(for: $0)
+    }
+
+    /// Returns when `work` is done, or after `limit` if that comes first. The
+    /// work is not cancelled, and need not notice that nobody waits any more.
+    private static func wait(for work: Task<Void, Never>, atMost limit: Duration) async {
+        let (done, signal) = AsyncStream<Void>.makeStream()
+        Task {
+            await work.value
+            signal.finish()
+        }
+        let timer = Task {
+            try? await Task.sleep(for: limit)
+            signal.finish()
+        }
+        for await _ in done {}
+        timer.cancel()
     }
 
     /// What the servers granted an account, in memory once the Keychain has
