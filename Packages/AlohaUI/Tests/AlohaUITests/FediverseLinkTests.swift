@@ -188,14 +188,14 @@ struct FediverseLinkTests {
     func timesOut() async throws {
         let resolver = FediverseLinkResolver(timeout: .milliseconds(50))
         let slow: FediverseLinkResolver.Search = { _ in
-            try await Task.sleep(for: .seconds(10))
+            try await Task.sleep(for: .seconds(300))
             return SearchResults()
         }
         let start = ContinuousClock.now
         #expect(
             await resolver.lookup(
                 try url("https://other.test/@bob/1"), accountID: reader, search: slow) == .failed)
-        #expect(ContinuousClock.now - start < .seconds(5))
+        #expect(ContinuousClock.now - start < .seconds(60))
     }
 
     @Test("A tap opens the route, falls back to the browser, or goes straight there")

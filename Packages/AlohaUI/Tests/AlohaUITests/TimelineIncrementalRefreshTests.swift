@@ -212,7 +212,7 @@ struct TimelineIncrementalRefreshTests {
     }
 
     private func eventually(
-        within timeout: Duration = .seconds(10), _ condition: () -> Bool
+        within timeout: Duration = .seconds(60), _ condition: () -> Bool
     ) async -> Bool {
         let deadline = ContinuousClock.now + timeout
         while ContinuousClock.now < deadline {

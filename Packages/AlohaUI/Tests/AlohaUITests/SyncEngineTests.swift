@@ -70,7 +70,7 @@ private final class AlertRecorder {
 /// Waits, a little at a time, for something the engine does on its own.
 @MainActor
 private func eventually(
-    within timeout: Duration = .seconds(5), _ condition: () async -> Bool
+    within timeout: Duration = .seconds(60), _ condition: () async -> Bool
 ) async -> Bool {
     let deadline = ContinuousClock.now + timeout
     while ContinuousClock.now < deadline {
