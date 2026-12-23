@@ -108,7 +108,7 @@ jobs:
   test-simulator:
     name: Package tests (iOS simulator)
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Select the newest released Xcode
@@ -144,22 +144,51 @@ jobs:
             echo "::error title=Package tests not run::$message Set the repository variable ALLOW_SKIP to true to accept this skip while the runner images lack it."
             exit 1
           fi
-          xcrun simctl boot "$device" 2>/dev/null || true
-          xcrun simctl bootstatus "$device" -b
+          start_simulator () {
+            xcrun simctl boot "$device" 2>/dev/null || true
+            perl -e 'alarm 600; exec @ARGV' xcrun simctl bootstatus "$device" -b
+          }
+          start_simulator
+          # Building has no limit of its own, running the tests has: they take
+          # seconds, but a simulator on these runners sometimes never starts
+          # them, and one such stall used up the whole job. Only a stall
+          # (142, ended by the alarm) is repeated, once and on a restarted
+          # simulator. A failed test is a failure the first time.
+          limit=300
+          run_tests () {
+            perl -e 'alarm shift; exec @ARGV' "$limit" \
+              xcodebuild test-without-building -scheme "$scheme" \
+              -destination "platform=iOS Simulator,id=$device" \
+              -resultBundlePath "$1" -collect-test-diagnostics never
+          }
           failed=0
           for manifest in Packages/*/Package.swift; do
             package_dir=$(dirname "$manifest")
             scheme=$(basename "$package_dir")
             bundle="$RUNNER_TEMP/$scheme.xcresult"
             echo "::group::xcodebuild test $package_dir"
-            if ! (cd "$package_dir" && xcodebuild test -scheme "$scheme" \
-                 -destination "platform=iOS Simulator,id=$device" \
-                 -resultBundlePath "$bundle" \
-                 -collect-test-diagnostics never -quiet); then
-              echo "::error title=$scheme::The package tests failed on the iOS simulator."
-              failed=1
+            pushd "$package_dir" >/dev/null
+            status=0
+            xcodebuild build-for-testing -scheme "$scheme" \
+              -destination "platform=iOS Simulator,id=$device" -quiet || status=$?
+            if [ "$status" -eq 0 ]; then
+              run_tests "$bundle" || status=$?
+              if [ "$status" -eq 142 ]; then
+                echo "::warning title=$scheme repeated::The tests did not finish within $limit seconds; repeated on a restarted simulator."
+                xcrun simctl shutdown "$device" || true
+                start_simulator
+                bundle="$RUNNER_TEMP/$scheme-2.xcresult"
+                status=0
+                run_tests "$bundle" || status=$?
+              fi
             fi
+            popd >/dev/null
             echo "::endgroup::"
+            if [ "$status" -ne 0 ]; then
+              echo "::error title=$scheme::The package tests failed on the iOS simulator (exit $status)."
+              failed=1
+              continue
+            fi
             ran=$(xcrun xcresulttool get test-results summary --path "$bundle" --compact \
               | python3 -c 'import json, sys; print(json.load(sys.stdin)["passedTests"])') || ran=0
             echo "$scheme: $ran tests passed"
