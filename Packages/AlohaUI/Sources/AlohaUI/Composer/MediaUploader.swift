@@ -6,6 +6,7 @@ import AlohaNetwork
 import Foundation
 import OSLog
 import Observation
+import UniformTypeIdentifiers
 
 /// Uploads attachments for the composer, one pre-flight at a time.
 @MainActor
@@ -346,7 +347,7 @@ public final class ComposerUploader {
     }
 
     private func upload(
-        data: Data, filename: String, mimeType: String
+        data: Data, filename: String, mimeType: String, description: String? = nil
     ) async throws
         -> MediaAttachment
     {
@@ -355,14 +356,14 @@ public final class ComposerUploader {
                 MediaAttachment.self,
                 from: Endpoint.media.upload(
                     data: data, filename: filename, mimeType: mimeType,
-                    description: nil, v2: true))
+                    description: description, v2: true))
         } catch APIError.notFound {
             // Modern clients POST v2 and only fall back to v1 on a 404.
             return try await session.client.decode(
                 MediaAttachment.self,
                 from: Endpoint.media.upload(
                     data: data, filename: filename, mimeType: mimeType,
-                    description: nil, v2: false))
+                    description: description, v2: false))
         }
     }
 
@@ -697,6 +698,90 @@ public final class ComposerUploader {
         spatialIDs = []
         progress.reset()
         errorMessage = nil
+    }
+
+    /// Uploads what still belongs to the post a redraft started from again,
+    /// as files of the new post's own.
+    ///
+    /// A server gives a file to one post. Mastodon refuses one that is on a
+    /// post already, and before 4.3 it posted without it and without a word;
+    /// Nextcloud deletes a post's files with the post. Either way the
+    /// pictures would be gone once the original is.
+    ///
+    /// `moved` names the new attachments by the old ids, also when it stopped
+    /// on the way (`complete` is false then): trying again goes on from there.
+    func copyFromPost(
+        focalPoints: [String: CGPoint] = [:]
+    ) async -> (moved: [String: String], complete: Bool) {
+        var moved: [String: String] = [:]
+        beginUpload()
+        defer { endUpload() }
+        for old in attachments where attachedIDs.contains(old.id) {
+            guard let source = old.url ?? old.remoteURL else { return (moved, false) }
+            do {
+                let (file, type) = try await session.client.downloadMedia(source)
+                defer { try? FileManager.default.removeItem(at: file) }
+                guard let data = await Self.contents(of: file) else { return (moved, false) }
+                let mimeType = Self.mimeType(answered: type, for: source, kind: old.type)
+                // As it is by now: the person may have written another
+                // description since the redraft opened.
+                guard let description = place(of: old.id).map({ attachments[$0].description })
+                else { continue }
+                var copy = try await upload(
+                    data: data,
+                    filename: SaveToNextcloud.fileName(for: source, contentType: mimeType),
+                    mimeType: mimeType, description: description)
+                // Removed while it went up.
+                guard let index = place(of: old.id) else { continue }
+                copy.description = description ?? copy.description
+                replacedBy[old.id] = copy.id
+                attachedIDs.remove(old.id)
+                attachments[index] = copy
+                moved[old.id] = copy.id
+                if copy.url == nil { awaitProcessing(copy.id) }
+
+                let focus =
+                    focalPoints[old.id]
+                    ?? old.meta?.focus.map { CGPoint(x: $0.x, y: $0.y) }
+                if let focus, focus != .zero {
+                    // Which part a cropped preview shows is not worth
+                    // stopping a post for.
+                    _ = try? await session.client.send(
+                        Endpoint.mediaExtra.updateFocus(
+                            copy.id, x: focus.x, y: focus.y, description: description))
+                }
+            } catch {
+                await session.handle(error)
+                return (moved, false)
+            }
+        }
+        // A video still being processed is refused as well.
+        while !processing.isDisjoint(with: moved.values) {
+            do {
+                try await Task.sleep(for: .milliseconds(200))
+            } catch {
+                return (moved, false)
+            }
+        }
+        return (moved, true)
+    }
+
+    /// What a file is: as the server serves it, or else by its name, or else
+    /// the usual type of its kind.
+    private static func mimeType(
+        answered: String?, for source: URL, kind: AttachmentKind
+    ) -> String {
+        if let answered, answered.contains("/"), answered != "application/octet-stream" {
+            return answered
+        }
+        if let type = UTType(filenameExtension: source.pathExtension)?.preferredMIMEType {
+            return type
+        }
+        return switch kind {
+        case .video, .gifv: "video/mp4"
+        case .audio: "audio/mpeg"
+        default: "image/jpeg"
+        }
     }
 
     /// `attachedToPost` for media already on a post (an edit, a redraft): the

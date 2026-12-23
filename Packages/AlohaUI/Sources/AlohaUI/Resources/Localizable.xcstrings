@@ -18883,6 +18883,17 @@
         }
       }
     },
+    "The original's attachments couldn't be copied, so nothing was posted. The original is still there." : {
+      "comment" : "Redraft: the attachments could not be uploaded again",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anhänge des Originals konnten nicht kopiert werden, daher wurde nichts veröffentlicht. Das Original ist noch da."
+          }
+        }
+      }
+    },
     "The others keep watching." : {
       "comment" : "Accessibility hint for leaving a SharePlay session",
       "localizations" : {

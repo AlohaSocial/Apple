@@ -321,6 +321,102 @@ struct ComposerRestoreTests {
         let delete = try #require(log.firstIndex { $0 == "DELETE api/v1/statuses/77" })
         #expect(post < delete)
     }
+
+    /// Mastodon gives a file to one post: named again it is refused, and
+    /// before 4.3 left out without a word — after which the original, the
+    /// last to have it, was deleted.
+    @Test("A redraft uploads the original's pictures again, in their order")
+    func redraftCopiesMedia() async throws {
+        let (session, transport) = try await makeSession()
+        let model = try redraft(session, pictures: ["m1", "m2"])
+        await model.setFocalPoint(CGPoint(x: 0.5, y: -0.5), for: model.attachments[1])
+
+        #expect(await model.post(skippingAltTextCheck: true))
+
+        #expect(await transport.posts.map(\.mediaIDs) == [["media-1", "media-2"]])
+        #expect(await transport.uploadBodies.count == 2)
+        let bodies = await transport.uploadBodies.map { String(decoding: $0, as: UTF8.self) }
+        #expect(bodies.allSatisfy { $0.contains("bytes of a picture") })
+        #expect(bodies.allSatisfy { $0.contains("image/png") })
+        #expect(bodies[0].contains("About m1"))
+        #expect(bodies[1].contains("About m2"))
+        let log = await transport.log
+        // The one that had a focal point, and only that.
+        #expect(log.contains("PUT api/v1/media/media-2"))
+        #expect(!log.contains("PUT api/v1/media/media-1"))
+        #expect(log.last { $0.hasPrefix("DELETE") } == "DELETE api/v1/statuses/77")
+    }
+
+    @Test("A picture that cannot be fetched stops the redraft, and the original stays")
+    func redraftWithoutItsMediaStops() async throws {
+        let (session, transport) = try await makeSession()
+        let model = try redraft(session, pictures: ["m1", "m2"])
+        await transport.loseFile("m2.png")
+
+        #expect(await model.post(skippingAltTextCheck: true) == false)
+        #expect(model.errorMessage != nil)
+        #expect(await transport.posts.isEmpty)
+        #expect(await !transport.log.contains { $0.hasPrefix("DELETE") })
+
+        // Tried again, only what is missing goes up.
+        await transport.loseFile(nil)
+        #expect(await model.post(skippingAltTextCheck: true))
+        #expect(await transport.uploadBodies.count == 2)
+        #expect(await transport.posts.map(\.mediaIDs) == [["media-1", "media-2"]])
+    }
+
+    @Test("An edit keeps the post's own files")
+    func editUploadsNothing() async throws {
+        let (session, transport) = try await makeSession()
+        let model = ComposerModel(
+            session: session, editing: post(pictures: ["m1"]), source: try source())
+        _ = await model.post(skippingAltTextCheck: true)
+        #expect(await transport.uploadBodies.isEmpty)
+    }
+
+    private func post(pictures: [String]) -> Status {
+        var status = Status(id: "77", account: Account(id: "1", username: "alice", acct: "alice"))
+        status.mediaAttachments = pictures.map { id in
+            var picture = MediaAttachment(id: id, type: .image)
+            picture.url = URL(string: "https://cloud.example.test/files/\(id).png")
+            picture.description = "About \(id)"
+            return picture
+        }
+        return status
+    }
+
+    private func source() throws -> StatusSource {
+        try AlohaJSON.decoder.decode(
+            StatusSource.self, from: Data(#"{"id":"77","text":"Again","spoiler_text":""}"#.utf8))
+    }
+
+    private func redraft(_ session: AccountSession, pictures: [String]) throws -> ComposerModel {
+        ComposerModel(
+            session: session, redrafting: post(pictures: pictures), source: try source())
+    }
+}
+
+@Suite("A message in a conversation")
+@MainActor
+struct ConversationMessageTests {
+    @Test("A warning goes out with the message, and hides it")
+    func warned() {
+        let post = ConversationThreadView.message(
+            "@bob hi", behind: "Food", answering: "9", idempotencyKey: "k")
+        #expect(post.visibility == .direct)
+        #expect(post.spoilerText == "Food")
+        #expect(post.sensitive)
+        #expect(post.inReplyToID == "9")
+    }
+
+    @Test("Without a warning nothing is hidden")
+    func plain() {
+        let post = ConversationThreadView.message(
+            "@bob hi", behind: "", answering: nil, idempotencyKey: "k")
+        #expect(post.visibility == .direct)
+        #expect(post.spoilerText == nil)
+        #expect(!post.sensitive)
+    }
 }
 
 @Suite("Scheduling a post")
@@ -952,10 +1048,14 @@ private actor RecordingTransport: HTTPTransport {
     private(set) var uploadBodies: [Data] = []
     private(set) var log: [String] = []
     private var postFailure: APIError?
+    /// The name of a post's file the server no longer has.
+    private var lostFile: String?
     /// Only this post (1-based, counting every attempt) fails, when set.
     private var failingPostNumber: Int?
 
     init(server: MockAPIServer) { self.server = server }
+
+    func loseFile(_ name: String?) { lostFile = name }
 
     func failPosts(with error: APIError) {
         postFailure = error
@@ -994,6 +1094,16 @@ private actor RecordingTransport: HTTPTransport {
         let method = request.httpMethod ?? "GET"
         let path = request.url?.path().trimmingCharacters(in: CharacterSet(charactersIn: "/")) ?? ""
         log.append("\(method) \(path)")
+
+        if method == "GET", path.hasPrefix("files/"), let url = request.url {
+            let isLost = url.lastPathComponent == lostFile
+            return (
+                Data("bytes of a picture".utf8),
+                HTTPURLResponse(
+                    url: url, statusCode: isLost ? 404 : 200, httpVersion: nil,
+                    headerFields: ["Content-Type": "image/png"])!
+            )
+        }
 
         // The mock server has no upload route; an upload is answered here,
         // with a finished attachment, once it is let through.
