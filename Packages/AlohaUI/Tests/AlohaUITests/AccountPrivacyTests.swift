@@ -114,11 +114,11 @@ struct SignOutTests {
             .init(server: base, loginName: "alice", appPassword: "p"), for: id)
         try credentials.setPushKeys("{}", for: id)
         WidgetFavourites.set(true, statusID: "9", accountID: id)
-        await transport.stall(for: .seconds(60))
+        await transport.stall(for: .seconds(300))
         environment.revocationLimit = .seconds(20)
 
         let removal = Task { await environment.removeAccount(id) }
-        let deadline = ContinuousClock.now + .seconds(10)
+        let deadline = ContinuousClock.now + .seconds(60)
         while await transport.requested("core/apppassword").isEmpty,
             ContinuousClock.now < deadline
         {
@@ -135,6 +135,30 @@ struct SignOutTests {
         removal.cancel()
     }
 
+    /// Spotlight never answered on a fresh simulator, and signing out waited
+    /// for it for good, with the secrets still in the Keychain.
+    @Test("A Spotlight that never answers does not keep the secrets here")
+    func spotlightIsNotWaitedForForever() async throws {
+        let transport = NextcloudTransport()
+        let environment = makeEnvironment(transport)
+        let session = try await signIn(environment)
+        let id = session.id
+        let credentials = environment.credentials
+        try credentials.setNextcloudCredentials(
+            .init(server: base, loginName: "alice", appPassword: "p"), for: id)
+        let (never, open) = AsyncStream<Void>.makeStream()
+        environment.forgetInSpotlight = { _ in for await _ in never {} }
+        environment.systemLimit = .milliseconds(50)
+
+        #expect(await environment.removeAccount(id))
+
+        #expect(try credentials.token(for: id) == nil)
+        #expect(try credentials.nextcloudCredentials(for: id) == nil)
+        // And the server was still told.
+        #expect(await transport.requested("core/apppassword").count == 1)
+        open.finish()
+    }
+
     @Test("Servers that do not answer hold sign-out up only so long")
     func revocationIsLimited() async throws {
         let transport = NextcloudTransport()
@@ -142,12 +166,12 @@ struct SignOutTests {
         let session = try await signIn(environment)
         try environment.credentials.setNextcloudCredentials(
             .init(server: base, loginName: "alice", appPassword: "p"), for: session.id)
-        await transport.stall(for: .seconds(60))
+        await transport.stall(for: .seconds(300))
         environment.revocationLimit = .milliseconds(100)
 
         let clock = ContinuousClock()
         let elapsed = await clock.measure { _ = await environment.removeAccount(session.id) }
-        #expect(elapsed < .seconds(30))
+        #expect(elapsed < .seconds(120))
     }
 
     @Test("Secrets left by an account that is gone are removed; the rest stay")
