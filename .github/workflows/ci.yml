@@ -154,11 +154,16 @@ jobs:
           # them, and one such stall used up the whole job. Only a stall
           # (142, ended by the alarm) is repeated, once and on a restarted
           # simulator. A failed test is a failure the first time.
+          #
+          # One test at a time, unlike the macOS job: the simulator encodes
+          # HEIC in software, on threads it does not get while other encodes
+          # block all three cores, and AlohaMedia's tests hung for good.
           limit=300
           run_tests () {
             perl -e 'alarm shift; exec @ARGV' "$limit" \
               xcodebuild test-without-building -scheme "$scheme" \
               -destination "platform=iOS Simulator,id=$device" \
+              -parallel-testing-enabled NO \
               -resultBundlePath "$1" -collect-test-diagnostics never
           }
           failed=0
