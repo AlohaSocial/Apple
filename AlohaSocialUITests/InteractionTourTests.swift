@@ -330,6 +330,30 @@ import XCTest
                 app.labelled("Hello from the thread").waitForExistence(timeout: 20),
                 "Sent message did not appear")
             shoot("54-conversation-sent")
+
+            // And one behind a warning, written above the message.
+            app.buttons["conversation.warningToggle"].firstMatch.tap()
+            let warning = app.descendants(matching: .any)
+                .matching(identifier: "conversation.warning").firstMatch
+            XCTAssertTrue(
+                warning.waitForExistence(timeout: 20), "No field for the content warning")
+            shoot("54b-conversation-warning-field")
+            warning.tap()
+            warning.typeText("Lunch plans")
+            field.tap()
+            field.typeText("Soup of the day")
+            shoot("54c-conversation-warning-written")
+            app.buttons["Send"].firstMatch.tap()
+            let bubble = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label BEGINSWITH 'You,' AND label CONTAINS 'Lunch plans'")
+            ).firstMatch
+            XCTAssertTrue(
+                bubble.waitForExistence(timeout: 20),
+                "The warned message did not appear behind its warning")
+            XCTAssertTrue(
+                app.labelled("Soup of the day").waitForNonExistence(timeout: 20),
+                "The warned message is shown at once")
+            shoot("54d-conversation-warned")
         }
 
         /// A video card opens the watch page rather than the thread: player,

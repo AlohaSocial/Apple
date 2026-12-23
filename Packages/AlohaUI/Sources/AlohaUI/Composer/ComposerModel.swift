@@ -1063,6 +1063,23 @@ public final class ComposerModel {
             return false
         }
 
+        // First of all: without its pictures there is no new post, and the
+        // original must stay.
+        if redrafting != nil, threadProgress == nil {
+            let copies = await uploader.copyFromPost(focalPoints: focalPoints)
+            for (old, new) in copies.moved {
+                if let point = focalPoints.removeValue(forKey: old) { focalPoints[new] = point }
+            }
+            guard copies.complete else {
+                errorMessage = String(
+                    localized:
+                        "The original's attachments couldn't be copied, so nothing was posted. The original is still there.",
+                    bundle: .module, comment: "Redraft: the attachments could not be uploaded again"
+                )
+                return false
+            }
+        }
+
         // The games are played here, once, and what travels is their result.
         // Rolling in the view would re-roll on every redraw; rolling on the
         // server would let the same post say two different things.

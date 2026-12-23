@@ -34,6 +34,9 @@ public struct ConversationThreadView: View {
     @State private var sendError: String?
     /// The key of the message being sent, the same for every try of it.
     @State private var sendKey = RetryKey()
+    /// The warning the next message goes out behind, while its field shows.
+    @State private var warning = ""
+    @State private var showsWarningField: Bool
     /// Messages whose content warning was opened, by id.
     @State private var revealed: Set<String> = []
     @FocusState private var isFieldFocused: Bool
@@ -50,6 +53,8 @@ public struct ConversationThreadView: View {
         self.conversation = conversation
         self.session = session
         self.onAction = onAction
+        _showsWarningField = State(
+            initialValue: session.settings.alwaysShowContentWarningField)
     }
 
     /// The people in the thread other than you.
@@ -96,6 +101,15 @@ public struct ConversationThreadView: View {
             #endif
             .onChange(of: messages.last?.id) { _, _ in
                 scrollToBottom(proxy)
+            }
+            // The warning's field takes room from the newest message — but
+            // only once it has opened: scrolled to before, it is covered.
+            .onChange(of: showsWarningField) { _, isShown in
+                guard isShown else { return }
+                Task {
+                    try? await Task.sleep(for: .milliseconds(250))
+                    scrollToBottom(proxy)
+                }
             }
             .task {
                 await load()
@@ -533,11 +547,62 @@ public struct ConversationThreadView: View {
     }
 
     private var composer: some View {
+        VStack(spacing: 0) {
+            if showsWarningField { warningField }
+            messageBar
+        }
+    }
+
+    /// The composer's own warning field and presets, above the message.
+    private var warningField: some View {
+        VStack(spacing: 0) {
+            TextField(
+                text: $warning,
+                prompt: Text(
+                    "Content warning", bundle: .module, comment: "Composer field placeholder")
+            ) {
+                Text("Content warning", bundle: .module, comment: "Composer field label")
+            }
+            .textFieldStyle(.plain)
+            .accessibilityIdentifier("conversation.warning")
+            .padding(AlohaMetrics.space3)
+            // The presets bring the same one; it is translucent, so one
+            // behind both would show twice under them.
+            .background(palette.surfaceRaised)
+            .onChange(of: warning) { _, _ in sendError = nil }
+            ContentWarningPresets(spoilerText: $warning)
+        }
+    }
+
+    private var warningToggle: some View {
+        Button {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) {
+                showsWarningField.toggle()
+            }
+        } label: {
+            Image(
+                systemName: showsWarningField
+                    ? "exclamationmark.triangle.fill" : AlohaSymbol.warning
+            )
+            .font(.footnote)
+            .foregroundStyle(palette.secondaryLabel)
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("conversation.warningToggle")
+        .accessibilityLabel(
+            Text("Add content warning", bundle: .module, comment: "Composer action")
+        )
+        .accessibilityAddTraits(showsWarningField ? .isSelected : [])
+        .help(Text("Add content warning", bundle: .module, comment: "Composer action"))
+    }
+
+    private var messageBar: some View {
         AlohaGlassContainer(spacing: AlohaMetrics.space2) {
             HStack(alignment: .bottom, spacing: AlohaMetrics.space2) {
                 Button {
-                    // The full composer, for attachments, polls and a content
-                    // warning. Replying to the last message keeps it direct
+                    // The full composer, for attachments and polls. Replying to the last message keeps it direct
                     // and addressed to everybody in the thread.
                     if let last = messages.last { onAction(.reply(last)) }
                 } label: {
@@ -554,28 +619,31 @@ public struct ConversationThreadView: View {
                 )
                 .help(Text("Attach", bundle: .module, comment: "Conversation composer action"))
 
-                TextField(
-                    String(
-                        localized: "Write a message…", bundle: .module,
-                        comment: "Conversation field prompt"),
-                    text: $draft, axis: .vertical
-                )
-                .lineLimit(1...5)
-                .textFieldStyle(.plain)
-                .focused($isFieldFocused)
-                .accessibilityIdentifier("conversation.field")
-                .padding(.horizontal, AlohaMetrics.space3)
-                .padding(.vertical, AlohaMetrics.space2)
-                .frame(minHeight: 44)
-                .alohaGlassEffect(.regular, in: Capsule())
-                .accessibilityLabel(
-                    Text("Message", bundle: .module, comment: "Conversation field label")
-                )
-                .onChange(of: draft) { _, _ in
-                    // Editing the text means the last failure no longer
-                    // describes what is about to be sent.
-                    sendError = nil
+                HStack(alignment: .bottom, spacing: 0) {
+                    TextField(
+                        String(
+                            localized: "Write a message…", bundle: .module,
+                            comment: "Conversation field prompt"),
+                        text: $draft, axis: .vertical
+                    )
+                    .lineLimit(1...5)
+                    .textFieldStyle(.plain)
+                    .focused($isFieldFocused)
+                    .accessibilityIdentifier("conversation.field")
+                    .padding(.leading, AlohaMetrics.space3)
+                    .padding(.vertical, AlohaMetrics.space2)
+                    .frame(minHeight: 44)
+                    .accessibilityLabel(
+                        Text("Message", bundle: .module, comment: "Conversation field label")
+                    )
+                    .onChange(of: draft) { _, _ in
+                        // Editing the text means the last failure no longer
+                        // describes what is about to be sent.
+                        sendError = nil
+                    }
+                    warningToggle
                 }
+                .alohaGlassEffect(.regular, in: Capsule())
 
                 Button {
                     Task { await send() }
@@ -651,12 +719,22 @@ public struct ConversationThreadView: View {
         guard !text.isEmpty, !isSending else { return }
         isSending = true
         defer { isSending = false }
+        let submittedWarning = warning
+        let spoiler =
+            showsWarningField ? warning.trimmingCharacters(in: .whitespacesAndNewlines) : ""
 
         do {
-            try await post(text, idempotencyKey: sendKey.key(for: text))
+            // Behind another warning it is another message, not a retry.
+            let key = sendKey.key(for: spoiler.isEmpty ? text : "\(spoiler)\n\n\(text)")
+            try await post(text, behind: spoiler, idempotencyKey: key)
             sendKey.forget()
             // Preserve anything typed while the previous message was sending.
             if draft == submittedDraft { draft = "" }
+            // A warning is about one message: the next starts without.
+            if warning == submittedWarning {
+                warning = ""
+                showsWarningField = session.settings.alwaysShowContentWarningField
+            }
             sendError = nil
         } catch {
             await session.handle(error)
@@ -672,14 +750,24 @@ public struct ConversationThreadView: View {
 
     /// Posts `text` into this conversation: direct, addressed to everybody in
     /// it, as a reply to the last message.
-    private func post(_ text: String, idempotencyKey: String) async throws {
-        let post = StatusPost(
-            text: addressed(text), visibility: .direct, inReplyToID: messages.last?.id,
+    private func post(
+        _ text: String, behind warning: String = "", idempotencyKey: String
+    ) async throws {
+        let post = Self.message(
+            addressed(text), behind: warning, answering: messages.last?.id,
             idempotencyKey: idempotencyKey)
         let sent = try await session.client.decode(
             Status.self, from: Endpoint.composing.post(post))
         merge([sent])
         try? await session.timelineStore.updateStatus(accountID: session.id, status: sent)
+    }
+
+    static func message(
+        _ text: String, behind warning: String, answering id: String?, idempotencyKey: String
+    ) -> StatusPost {
+        StatusPost(
+            text: text, visibility: .direct, spoilerText: warning.isEmpty ? nil : warning,
+            sensitive: !warning.isEmpty, inReplyToID: id, idempotencyKey: idempotencyKey)
     }
 
     /// A direct message reaches only who it names, so every participant is

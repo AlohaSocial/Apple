@@ -56,6 +56,21 @@ public actor APIClient {
         return ["Authorization": "Bearer \(accessToken)"]
     }
 
+    /// Fetches a file from a post into a temporary one, which the caller
+    /// removes. The token goes along only to this account's own server.
+    public func downloadMedia(_ url: URL) async throws -> (file: URL, mimeType: String?) {
+        var request = URLRequest(url: url)
+        for (field, value) in mediaRequestHeaders(for: url) {
+            request.setValue(value, forHTTPHeaderField: field)
+        }
+        let (file, response) = try await transport.download(request) { _ in }
+        guard (200..<300).contains(response.statusCode) else {
+            try? FileManager.default.removeItem(at: file)
+            throw APIError.server(status: response.statusCode, body: nil)
+        }
+        return (file, response.mimeType)
+    }
+
     // MARK: - Requests
 
     @discardableResult
