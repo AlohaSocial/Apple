@@ -62,6 +62,9 @@ public nonisolated enum AlohaMotion: Sendable {
 
     /// Content appearing or leaving: quick out, no fade-in delay.
     public static let fadeOut = Animation.easeOut(duration: quick)
+    /// The same over the standard beat — scrolls, notices, anything that was
+    /// tuned to a quarter-second fade.
+    public static let fadeStandard = Animation.easeOut(duration: standard)
     /// The standard dissolve.
     public static let crossfade = Animation.easeInOut(duration: standard)
     /// A page or panel travelling: the system's smooth curve.

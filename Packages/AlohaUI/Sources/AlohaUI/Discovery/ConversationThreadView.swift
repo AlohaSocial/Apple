@@ -793,7 +793,7 @@ public struct ConversationThreadView: View {
     private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool = true) {
         guard !messages.isEmpty else { return }
         if animated && !reduceMotion {
-            withAnimation(.easeOut(duration: 0.25)) { proxy.scrollTo("bottom", anchor: .bottom) }
+            withAnimation(AlohaMotion.fadeStandard) { proxy.scrollTo("bottom", anchor: .bottom) }
         } else {
             proxy.scrollTo("bottom", anchor: .bottom)
         }

@@ -1327,7 +1327,7 @@ public struct StoryPlayer: View {
     private func show(_ text: String) async {
         withAnimation(.easeOut(duration: 0.2)) { notice = text }
         try? await Task.sleep(for: .seconds(1.6))
-        withAnimation(.easeOut(duration: 0.25)) { notice = nil }
+        withAnimation(AlohaMotion.fadeStandard) { notice = nil }
     }
 
     /// What the countdown runs for; a hold ends it, letting go starts it

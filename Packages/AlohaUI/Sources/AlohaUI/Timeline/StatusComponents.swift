@@ -100,7 +100,7 @@ public struct PollView: View {
                 )
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.alohaPressTight)
         .disabled(isRefreshing)
         .accessibilityLabel(Text("Refresh results", bundle: .module, comment: "Poll action"))
     }
