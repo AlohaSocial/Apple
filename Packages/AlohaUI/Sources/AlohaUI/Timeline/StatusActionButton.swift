@@ -234,8 +234,8 @@ struct StatusMetric: View {
     var body: some View {
         HStack(spacing: AlohaMetrics.space1) {
             Image(systemName: symbol)
-                .font(.footnote)
-                .frame(width: 18, height: 18)
+                .font(RowTargets.glyphFont)
+                .frame(width: RowTargets.glyphSide, height: RowTargets.glyphSide)
             Text(count, format: .number.notation(.compactName))
                 .font(.caption.monospacedDigit().weight(.medium))
                 .fontDesign(.rounded)
