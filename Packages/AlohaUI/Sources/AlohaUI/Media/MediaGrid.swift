@@ -177,8 +177,15 @@ public struct MediaGrid: View {
 
     /// `m:ss` for a clip's length on its thumbnail. Never localised: a
     /// colon-and-two-digits clock is the same everywhere.
+    ///
+    /// The bound matters: a server may send any number as a duration
+    /// (`1e20` is valid JSON and was in a fixture), and `Int(_:)` traps on
+    /// anything outside `Int`'s range — a crash from one bad attachment.
+    /// Nothing plays for longer than a day here, so the clock saturates.
     nonisolated static func durationText(_ seconds: Double) -> String {
-        let total = max(0, Int(seconds.rounded()))
+        guard seconds.isFinite else { return "0:00" }
+        let clamped = min(max(seconds, 0), 86_400)
+        let total = Int(clamped.rounded())
         return "\(total / 60):\(total % 60 < 10 ? "0" : "")\(total % 60)"
     }
 

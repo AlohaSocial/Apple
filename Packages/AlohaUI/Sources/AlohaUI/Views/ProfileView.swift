@@ -1033,8 +1033,17 @@ public struct ProfileView: View {
                     comment: "Pinned card without text")
                 : plain
         let policy = session.settings.sensitiveMediaPolicy
+        // A pinned card is seen before it is opened, so it must reveal no
+        // more than a row would: a content warning hides its media until the
+        // reader discloses it, and a sensitive post is hidden unless the
+        // person asked for automatic reveal. Checking `sensitive` alone let
+        // both cases through — a warned post whose flag was false, and any
+        // sensitive post for a reader who reveals media automatically.
+        let hidden =
+            target.hasContentWarning
+            || (target.sensitive && !policy.allowsAutomaticReveal)
         let picture =
-            target.sensitive && !policy.allowsAutomaticReveal
+            hidden
             ? nil
             : target.mediaAttachments.first { $0.type == .image || $0.isVideo }
         let shape = RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
