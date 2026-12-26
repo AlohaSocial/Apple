@@ -389,6 +389,17 @@ public nonisolated struct AlohaMetrics: Sendable, Hashable {
     public static let cornerMedium: Double = 14
     public static let cornerLarge: Double = 22
 
+    /// The smallest side of anything a finger is expected to hit.
+    public static let tapTargetMin: Double = 44
+    /// A hairline: a separation the eye reads without a line being drawn.
+    public static let hairline: Double = 0.5
+
+    /// The three symbol sizes the interface uses: inline in text, a row's
+    /// control, and a hero glyph.
+    public static let iconSmall: Double = 16
+    public static let iconMedium: Double = 20
+    public static let iconLarge: Double = 24
+
     public var avatarSize: Double {
         switch density {
         case .compact: 40

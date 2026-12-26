@@ -891,7 +891,9 @@ public struct PhotoPostCard: View {
                     }
                     if !isCaptionExpanded && caption.count > 90 {
                         Button {
-                            withAnimation(.easeOut(duration: 0.2)) { isCaptionExpanded = true }
+                            withAnimation(reduceMotion ? nil : AlohaMotion.fadeOut) {
+                                isCaptionExpanded = true
+                            }
                         } label: {
                             Text("more", bundle: .module, comment: "Expand a truncated caption")
                                 .font(.subheadline)

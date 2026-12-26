@@ -669,6 +669,7 @@ extension ComposerView {
 /// floating over the post. A fixed 18-point glyph also ignored Dynamic Type.
 private struct ComposerToolStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.alohaPalette) private var palette
     @ScaledMetric(relativeTo: .title3) private var side: CGFloat = 44
 
     func makeBody(configuration: Configuration) -> some View {
@@ -676,8 +677,12 @@ private struct ComposerToolStyle: ButtonStyle {
             .font(.title3.weight(.medium))
             .frame(minWidth: side, minHeight: side)
             .contentShape(Rectangle())
-            .foregroundStyle(.tint)
-            .opacity(!isEnabled ? 0.4 : (configuration.isPressed ? 0.6 : 1))
+            // Quiet glyphs, one loud button: the tools are the same colour as
+            // the words being written, and only Post wears the accent.
+            .foregroundStyle(palette.label.opacity(0.88))
+            .opacity(!isEnabled ? 0.4 : (configuration.isPressed ? AlohaMotion.pressOpacity : 1))
+            .scaleEffect(configuration.isPressed ? AlohaMotion.pressScale : 1)
+            .animation(AlohaMotion.press, value: configuration.isPressed)
     }
 }
 

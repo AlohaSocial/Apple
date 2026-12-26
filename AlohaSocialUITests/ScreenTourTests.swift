@@ -26,6 +26,7 @@ import XCTest
         override func setUp() async throws {
             continueAfterFailure = true
             app = XCUIApplication.tour()
+            app.terminate()
             app.launchArguments = ["-AlohaMockServer"]
             app.launch()
             app.dismissSystemAlertsIfPresent()

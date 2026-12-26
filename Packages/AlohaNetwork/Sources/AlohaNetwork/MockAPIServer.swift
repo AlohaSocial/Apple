@@ -1249,6 +1249,9 @@
             let id = String(1000 - index)
             let isVideo = index % 4 == 1
             let isPhoto = index % 4 == 2
+            let hasMultiplePhotos = index == 10
+            let hasQuote = index == 11
+            let hasLongFederatedHandle = index == 12
             let hasPoll = index == 3
             let hasCard = index == 4
             let isBoost = index == 6
@@ -1273,18 +1276,25 @@
                     ]
                 ]
             } else if isPhoto {
-                media = [
-                    [
-                        "id": "m\(id)",
-                        "type": "image",
-                        "url": "https://\(host)/media/\(id).jpg",
-                        "preview_url": "https://\(host)/media/\(id)_small.jpg",
-                        "remote_url": NSNull(),
-                        "description": "A test photograph.",
-                        "blurhash": "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
-                        "meta": ["original": ["width": 1600, "height": 1200]],
-                    ]
+                let first: [String: Any] = [
+                    "id": "m\(id)",
+                    "type": "image",
+                    "url": "https://\(host)/media/\(id).jpg",
+                    "preview_url": "https://\(host)/media/\(id)_small.jpg",
+                    "remote_url": NSNull(),
+                    "description": "A test photograph.",
+                    "blurhash": "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+                    "meta": ["original": ["width": 1600, "height": 1200]],
                 ]
+                media.append(first)
+                if hasMultiplePhotos {
+                    var second = first
+                    second["id"] = "m\(id)-2"
+                    second["url"] = "https://\(host)/media/second-\(id).jpg"
+                    second["preview_url"] = "https://\(host)/media/second-\(id)_small.jpg"
+                    second["description"] = "A second test photograph."
+                    media.append(second)
+                }
             }
 
             var base: [String: Any] = [
@@ -1326,7 +1336,17 @@
                 "emojis": [],
                 "poll": hasPoll ? poll() : NSNull(),
                 "card": hasCard ? card(host: host) : NSNull(),
+                "quote_id": hasQuote ? "998" : NSNull(),
             ]
+            if hasLongFederatedHandle {
+                var remote = account(
+                    id: "3", username: "fieldnotesfromafederatedphotographer",
+                    host: "a-very-long-instance-name.example")
+                remote["acct"] =
+                    "fieldnotesfromafederatedphotographer@a-very-long-instance-name.example"
+                remote["display_name"] = "Field Notes from the Northern Coast"
+                base["account"] = remote
+            }
             if isVideo {
                 // What a PeerTube-origin video carries on Nextcloud Social.
                 base["video"] = [

@@ -257,7 +257,7 @@ public struct ProfileView: View {
                 HStack(spacing: AlohaMetrics.space2) {
                     ForEach(availableTabs) { option in
                         Button {
-                            withAnimation(.easeOut(duration: 0.2)) { tab = option }
+                            withAnimation(AlohaMotion.fadeOut) { tab = option }
                         } label: {
                             title(for: option)
                                 .font(.subheadline.weight(tab == option ? .semibold : .regular))
@@ -282,7 +282,7 @@ public struct ProfileView: View {
             .accessibilityIdentifier("profile-tabs")
             .onAppear { proxy.scrollTo(tab.id, anchor: .center) }
             .onChange(of: tab) { _, selected in
-                withAnimation(.easeOut(duration: 0.2)) {
+                withAnimation(AlohaMotion.fadeOut) {
                     proxy.scrollTo(selected.id, anchor: .center)
                 }
             }
@@ -374,7 +374,7 @@ public struct ProfileView: View {
         HStack(spacing: AlohaMetrics.space2) {
             if let taggedFilter {
                 Button {
-                    withAnimation(.easeOut(duration: 0.2)) { self.taggedFilter = nil }
+                    withAnimation(AlohaMotion.fadeOut) { self.taggedFilter = nil }
                 } label: {
                     HStack(spacing: AlohaMetrics.space1) {
                         Text(verbatim: "#\(taggedFilter)")
@@ -636,6 +636,12 @@ public struct ProfileView: View {
         // was shown faded on every profile.
         if stories.isEmpty {
             AvatarView(account: account, size: 72)
+                // A ring of the page colour separates the picture from the
+                // banner behind it, whose fallback gradient is drawn in the
+                // very same colour as the avatar's monogram.
+                .overlay {
+                    Circle().strokeBorder(palette.background, lineWidth: 3)
+                }
                 .accessibilityElement()
                 .accessibilityLabel(
                     Text("Profile picture", bundle: .module, comment: "Profile avatar"))
@@ -844,7 +850,7 @@ public struct ProfileView: View {
                     // with it, as Mastodon's own profile page shows them. The
                     // hashtag's timeline everywhere is one long press away.
                     Button {
-                        withAnimation(.easeOut(duration: 0.2)) {
+                        withAnimation(AlohaMotion.fadeOut) {
                             taggedFilter = isPicked ? nil : tag.name
                             tab = .posts
                         }
@@ -1010,45 +1016,90 @@ public struct ProfileView: View {
         .padding(.vertical, AlohaMetrics.space2)
     }
 
+    /// A pinned post on the shelf. A post with a picture shows the picture,
+    /// with its words laid over a soft foot in white; a text post is a quiet
+    /// card that hugs its words. The shelf used to be grey boxes with an icon
+    /// and an age and nothing in them worth tapping.
     private func pinnedCard(_ status: Status) -> some View {
         let target = status.displayed
         let plain = StatusHTMLParser().plainText(target.content)
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        let caption =
+            target.hasContentWarning
+            ? target.spoilerText
+            : plain.isEmpty
+                ? String(
+                    localized: "Media post", bundle: .module,
+                    comment: "Pinned card without text")
+                : plain
+        let policy = session.settings.sensitiveMediaPolicy
+        let picture =
+            target.sensitive && !policy.allowsAutomaticReveal
+            ? nil
+            : target.mediaAttachments.first { $0.type == .image || $0.isVideo }
+        let shape = RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
+
         return Button {
             onAction(.open(status))
         } label: {
-            VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-                Text(
-                    target.hasContentWarning
-                        ? target.spoilerText
-                        : plain.isEmpty
-                            ? String(
-                                localized: "Media post", bundle: .module,
-                                comment: "Pinned card without text")
-                            : plain
-                )
-                .font(.footnote)
-                .lineLimit(4)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                Spacer(minLength: 0)
-                HStack(spacing: AlohaMetrics.space2) {
-                    if !target.mediaAttachments.isEmpty {
-                        Image(systemName: AlohaSymbol.media).font(.caption2)
+            Group {
+                if let picture {
+                    ZStack(alignment: .bottomLeading) {
+                        RemoteImage(
+                            url: picture.displayImageURL, blurhash: picture.blurhash,
+                            contentMode: .fill
+                        )
+                        .frame(width: 220, height: 132)
+                        .clipped()
+                        LinearGradient(
+                            colors: [.clear, .black.opacity(0.72)],
+                            startPoint: .center, endPoint: .bottom
+                        )
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(caption)
+                                .font(.footnote.weight(.medium))
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                            Text(PostAge.short(target.createdAt))
+                                .font(AlohaType.meta)
+                                .opacity(0.85)
+                        }
+                        .foregroundStyle(.white)
+                        .padding(AlohaMetrics.space3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    Text(PostAge.short(target.createdAt))
-                        .font(AlohaType.meta)
+                    .frame(width: 220, height: 132)
+                } else {
+                    VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
+                        Text(caption)
+                            .font(.footnote)
+                            .lineLimit(4)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                        Spacer(minLength: 0)
+                        HStack(spacing: AlohaMetrics.space2) {
+                            if !target.mediaAttachments.isEmpty {
+                                Image(systemName: AlohaSymbol.media).font(.caption2)
+                            }
+                            Text(PostAge.short(target.createdAt))
+                                .font(AlohaType.meta)
+                        }
+                        .foregroundStyle(palette.tertiaryLabel)
+                    }
+                    .padding(AlohaMetrics.space3)
+                    .frame(width: 220, height: 120, alignment: .topLeading)
+                    .background(palette.surfaceRaised)
                 }
-                .foregroundStyle(palette.tertiaryLabel)
             }
-            .padding(AlohaMetrics.space3)
-            .frame(width: 220, height: 120, alignment: .topLeading)
-            .background(
-                palette.surfaceRaised,
-                in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous))
+            .clipShape(shape)
+            .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.alohaPress)
         .contextMenu { StatusMenu(status: status, onAction: onAction) }
+        .accessibilityLabel(
+            Text(
+                "Pinned post: \(target.account.bestDisplayName)", bundle: .module,
+                comment: "Accessibility label for a pinned post card"))
     }
 
     // MARK: - Collections tab

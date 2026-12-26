@@ -173,7 +173,22 @@ struct PrefetchGeometryTests {
         let requests = TimelineModel.prefetchRequests(
             .status(post("1", media: [image("m")])), geometry)
         let media = requests.first { $0.url.lastPathComponent == "m.jpg" }
-        #expect(media?.size == CGSize(width: 300, height: 300))
+        #expect(media?.size == CGSize(width: 300, height: 225))
+    }
+
+    @Test("A portrait image uses the expanded timeline width and its height cap")
+    func portraitImageUsesTimelineGeometry() {
+        let portrait = MediaAttachment(
+            id: "portrait", type: .image,
+            url: URL(string: "https://example.test/portrait.jpg"),
+            meta: .init(original: .init(width: 1080, height: 1920)))
+        let geometry = PrefetchGeometry(
+            contentWidth: 370, avatarSize: 44, scale: 3, maximumMediaHeight: 420)
+
+        let requests = TimelineModel.prefetchRequests(
+            .status(post("1", media: [portrait])), geometry)
+
+        #expect(requests.first?.size == CGSize(width: 336, height: 420))
     }
 
     @Test("Two pictures share a 16:9 strip, more make squares")

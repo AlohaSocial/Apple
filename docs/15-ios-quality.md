@@ -185,3 +185,60 @@ pixels, both 3x) can be captured from the command line, but the app cannot be
 moved between them there — powering a display on or off does not fold the
 device — so the fold itself is covered by the model-level tests, not by a
 recorded fold.
+
+## Premium polish pass (2026-12-26)
+
+A second look at the iPhone and iPad screens against `-AlohaMockServer`, in
+light and dark, after the motion-token and press-feedback work. Every screen
+was examined in the simulator before the changes and again after them.
+
+What changed, and why:
+
+- **The opened post shows its actions again.** The provenance line under the
+  post wrapped its facts in a custom flow layout, which inside a list row
+  measured taller than the row and pushed the five-action strip (reply, boost,
+  favourite, bookmark, share, with their counts) below the reply bar — a
+  368-point-tall footer with only the date visible. `PostDetailFooter` now lays
+  the facts out with `ViewThatFits` (one line, or a short stack at large text)
+  and draws a read-only count as an explicit glyph-and-words pair; a `Label`
+  with an inflected string had collapsed to the icon alone. The strip is at tap
+  size and its glyph and number buttons no longer overlap (26+4+40 = 70 points
+  in a 70–74 point cell).
+- **Your own posts** are marked by a short accent capsule beside the avatar
+  instead of a full-height rule on the screen's edge that looked like the
+  scroll indicator.
+- **Hints** (`AlohaHint`) are a quiet accent wash with a small glyph, footnote
+  copy and a 44-point dismiss target, instead of a second grey banner card at
+  the top of Photos and Activities.
+- **The search screen** no longer shows a \"Recent\" heading with Clear over an
+  empty block; the heading appears only when there is history.
+- **Pinned posts on a profile** show their picture with the words laid over a
+  soft foot (sensitive pictures stay out under the reading policy); a text-only
+  pin is a card that hugs its words. The shelf is no longer empty grey boxes.
+- **Activities** draw the post a notification is about beside a quiet rule
+  inside one surface instead of a second card inside the card.
+- **Tactile undo**: taking a like, boost or bookmark back plays `Senses.Cue
+  .unlike`, a soft release clearly quieter than the action it undoes. A post
+  going out uses the success notification; a bookmark uses a rigid detent.
+- **The composer's tool row** is neutral label-coloured glyphs with the shared
+  press look, so only Post wears the accent.
+- **Read-only counts under a row** (dislikes on a video, quotes, views) are
+  quiet capsules rather than a bare glyph and digit.
+- **Design tokens**: `AlohaElevation` (none, card, raised, floating with
+  `alohaShadow`), plus `tapTargetMin`, `hairline` and three icon sizes on
+  `AlohaMetrics`; tested in `ElevationTests`. Raw ease curves on the spoiler,
+  caption, profile tab, timeline refresh and hint dismissal moved to
+  `AlohaMotion` tokens.
+
+Checked: iOS Simulator build; `swift test` in AlohaDesign (38 tests, including
+the new elevation suite) and AlohaUI (710 tests in 141 suites); the iPhone
+screen tour (`ScreenTourTests`, 10 tests) and its captures of the home feed,
+thread, composer, search, profile, Activities and Photos; home feed on
+iPad Pro 11-inch (M5) in light and dark and on iPhone 17e (skeleton rows were
+seen while the dark launch settled; the loaded dark feed was captured again).
+The macOS app target builds with the same shared code.
+
+Not verifiable here: how the new haptics feel in the hand (simulators do not
+play them), the Mac, visionOS, tvOS and watchOS layouts, and Increase
+Contrast or Reduce Transparency on a device. The Mac and other platform
+targets still need their own runtime pass.

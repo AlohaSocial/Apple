@@ -33,6 +33,10 @@ nonisolated enum RowTargets {
         // The same presence the gaze gets on visionOS: a footnote glyph read
         // as fine print next to a photograph; callout reads as a control.
         static let glyphSide: Double = 20
-        static let glyphFont: Font = .callout
+        // 18/pt medium rather than the 16/pt regular a footnote was set in:
+        // the strip spans the full width of a post, and a thin callout glyph
+        // floating in that much space read as an ornament instead of a
+        // control.
+        static let glyphFont: Font = .system(size: 18, weight: .medium)
     #endif
 }

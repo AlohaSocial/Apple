@@ -86,7 +86,15 @@ struct StatusActionButton: View {
                     Button(action: action) {
                         glyph
                             .frame(
-                                minWidth: max(iconSide + 6, RowTargets.minimumSide),
+                                // An opened post gives each action an equal
+                                // share of the screen. On a phone that share
+                                // is about 70pt, so the glyph and its number
+                                // share it without one button's frame running
+                                // over the next: the glyph keeps its own
+                                // width and the number keeps a full-height
+                                // target beside it.
+                                minWidth: prominence == .detail
+                                    ? iconSide : max(iconSide + 6, RowTargets.minimumSide),
                                 minHeight: minimumHeight
                             )
                             .contentShape(Rectangle())
@@ -100,7 +108,7 @@ struct StatusActionButton: View {
                             // target around a one-digit count; a timeline row
                             // does not, and keeps its number beside the glyph.
                             .frame(
-                                minWidth: prominence == .detail ? 44 : RowTargets.minimumSide,
+                                minWidth: prominence == .detail ? 40 : RowTargets.minimumSide,
                                 minHeight: minimumHeight
                             )
                             .contentShape(Rectangle())
@@ -223,7 +231,9 @@ private struct CountAccessibilityValue: ViewModifier {
 ///
 /// Drawn rather than rendered as a disabled button, because a disabled control
 /// says "not now" and this is "not ever, from here" — the server publishes the
-/// count and serves no route to add to it.
+/// count and serves no route to add to it. It wears the app's quiet chip
+/// rather than a bare glyph and digit, which read as a stray dislike button
+/// on the line under the post's actions.
 struct StatusMetric: View {
     @Environment(\.alohaPalette) private var palette
 
@@ -234,15 +244,18 @@ struct StatusMetric: View {
     var body: some View {
         HStack(spacing: AlohaMetrics.space1) {
             Image(systemName: symbol)
-                .font(RowTargets.glyphFont)
-                .frame(width: RowTargets.glyphSide, height: RowTargets.glyphSide)
+                .font(.caption2.weight(.semibold))
+                .accessibilityHidden(true)
             Text(count, format: .number.notation(.compactName))
                 .font(.caption.monospacedDigit().weight(.medium))
                 .fontDesign(.rounded)
                 .contentTransition(.numericText())
         }
-        .foregroundStyle(palette.tertiaryLabel)
-        .frame(minWidth: 44, minHeight: RowTargets.height, alignment: .leading)
+        .foregroundStyle(palette.secondaryLabel)
+        .padding(.horizontal, AlohaMetrics.space2)
+        .frame(minWidth: 44, minHeight: RowTargets.height, alignment: .center)
+        .background(palette.surfaceRaised, in: Capsule())
+        .contentShape(Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .alohaLargeContentViewer(symbol: symbol, label: label)

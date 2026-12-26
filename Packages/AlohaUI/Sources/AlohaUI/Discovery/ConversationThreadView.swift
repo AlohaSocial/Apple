@@ -610,6 +610,7 @@ public struct ConversationThreadView: View {
                         .font(.body.weight(.medium))
                         .foregroundStyle(palette.secondaryLabel)
                         .frame(width: 44, height: 44)
+                        .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .alohaGlassEffect(.regular.interactive(), in: Circle())

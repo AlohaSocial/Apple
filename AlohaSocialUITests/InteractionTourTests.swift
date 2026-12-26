@@ -14,6 +14,7 @@ import XCTest
 
         private func launch(_ extra: [String] = []) {
             app = XCUIApplication.tour()
+            app.terminate()
             app.launchArguments = ["-AlohaMockServer"] + extra
             app.launch()
             app.dismissSystemAlertsIfPresent()
@@ -272,6 +273,41 @@ import XCTest
             XCTAssertTrue(boosted.exists, "Boost row never appeared")
             XCTAssertTrue(app.labelled("Boosted by Bob").exists, "Boost context line missing")
             shoot("40-boost-reply")
+        }
+
+        func testTimelineTwoPhotoComposition() {
+            launch()
+            let post = app.descendants(matching: .any)
+                .matching(identifier: "status.990")
+                .firstMatch
+            for _ in 0..<18 where !post.isHittable { app.swipeUp() }
+            XCTAssertTrue(post.isHittable, "Two-photo post never became visible")
+            XCTAssertTrue(post.label.contains("2 attachments"), "Post is not multi-photo")
+            shoot("65-timeline-two-photo")
+        }
+
+        func testTimelineQuoteCard() {
+            launch()
+            let post = app.descendants(matching: .any)
+                .matching(identifier: "status.989")
+                .firstMatch
+            for _ in 0..<18 where !post.isHittable { app.swipeUp() }
+            XCTAssertTrue(post.isHittable, "Quote post never became visible")
+            let quote = app.buttons["quotedStatus.998"]
+            XCTAssertTrue(quote.waitForExistence(timeout: 20), "Quoted status did not load")
+            XCTAssertTrue(quote.isHittable, "Quoted status is not visible in its row")
+            shoot("66-timeline-quote")
+        }
+
+        func testTimelineLongFederatedIdentity() {
+            launch()
+            let post = app.descendants(matching: .any)
+                .matching(identifier: "status.988")
+                .firstMatch
+            for _ in 0..<18 where !post.isHittable { app.swipeUp() }
+            XCTAssertTrue(post.isHittable, "Remote author post never became visible")
+            XCTAssertTrue(post.label.contains("Field Notes from the Northern Coast"))
+            shoot("67-timeline-long-federated-handle")
         }
 
         func testLargeText() {

@@ -95,7 +95,7 @@ public struct TimelineView: View {
                         Text("Refreshing", bundle: .module, comment: "Timeline refresh progress"))
                 }
             }
-            .animation(.easeInOut(duration: 0.2), value: model.isRefreshing)
+            .animation(AlohaMotion.crossfade, value: model.isRefreshing)
         #endif
         .actionFeedbackToast()
         .background(palette.background.ignoresSafeArea())
@@ -269,14 +269,15 @@ public struct TimelineView: View {
         }
     }
 
-    /// What the rows will ask the image loader for, so the prefetch asks for
-    /// the same sizes (`TimelineModel.prefetchRequests`).
+    /// What the full-width timeline rows will ask the image loader for, so
+    /// prefetch requests land in those same cache entries.
     private func reportPrefetchGeometry() {
         let avatar = AvatarView.dimension(base: metrics.avatarSize, typeScale: typeScale)
         let inset = readingInset(for: listWidth)
         model.prefetchGeometry = PrefetchGeometry(
-            contentWidth: max(1, listWidth - 2 * inset - avatar - AlohaMetrics.space3),
-            avatarSize: avatar, scale: displayScale)
+            contentWidth: max(1, listWidth - 2 * inset),
+            avatarSize: avatar, scale: displayScale,
+            maximumMediaHeight: MediaGrid.timelineRowHeightLimit)
     }
 
     private func readingInset(for width: CGFloat) -> CGFloat {
@@ -335,6 +336,7 @@ public struct TimelineView: View {
                         canReact: session.capabilities.emojiReactions,
                         isOwn: status.displayed.account.id == session.snapshot.serverAccountID,
                         showsCounts: session.settings.showPopularityCounts,
+                        presentation: .timeline,
                         onAction: onAction
                     )
                     // Only the rows whose post changed redraw (`StatusRow: Equatable`).

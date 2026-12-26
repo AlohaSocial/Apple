@@ -396,6 +396,14 @@ public struct ThreadView: View {
             // and reads as a stripe on the screen's edge, not as "this is
             // yours".
             showsOwnMarker: false,
+            // The timestamp bar underneath the post already carries the
+            // overflow menu; the header must not repeat it.
+            showsMoreMenu: !isFocused,
+            // The opened post is read like the timeline: its words and media
+            // get the full reading width instead of the narrow column beside
+            // the avatar. A thread's replies stay compact so the conversation
+            // keeps its shape.
+            presentation: isFocused ? .timeline : .compact,
             onAction: onAction
         )
         // The post being read keeps its long press for selecting its words;

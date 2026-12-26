@@ -228,53 +228,56 @@ public struct SearchView: View {
         }
     }
 
+    @ViewBuilder
     private var recentsSection: some View {
-        Group {
-            if recents.isEmpty, trendingTags.isEmpty, trendingStatuses.isEmpty {
-                ContentUnavailableView {
-                    Text(
-                        "Search the fediverse", bundle: .module, comment: "Search placeholder title"
-                    )
-                } description: {
-                    Text(
-                        "People, hashtags, posts — or paste a link and it will open here.",
-                        bundle: .module, comment: "Search placeholder detail")
+        if recents.isEmpty, trendingTags.isEmpty, trendingStatuses.isEmpty {
+            ContentUnavailableView {
+                Text(
+                    "Search the fediverse", bundle: .module, comment: "Search placeholder title"
+                )
+            } description: {
+                Text(
+                    "People, hashtags, posts — or paste a link and it will open here.",
+                    bundle: .module, comment: "Search placeholder detail"
+                )
+            }
+            .listRowBackground(palette.background)
+            .listRowSeparator(.hidden)
+        } else if !recents.isEmpty {
+            // No "Recent" heading over an empty section: the first search
+            // screen showed a title, Clear and a blank block where history
+            // would be. The heading belongs to history that exists.
+            Section {
+                ForEach(recents, id: \.self) { recent in
+                    Button {
+                        query = recent
+                    } label: {
+                        Label {
+                            Text(recent)
+                        } icon: {
+                            Image(systemName: "clock.arrow.circlepath")
+                        }
+                    }
+                    .buttonStyle(.alohaPress)
+                    .listRowBackground(palette.background)
                 }
-                .listRowBackground(palette.background)
-                .listRowSeparator(.hidden)
-            } else {
-                Section {
-                    ForEach(recents, id: \.self) { recent in
-                        Button {
-                            query = recent
-                        } label: {
-                            Label {
-                                Text(recent)
-                            } icon: {
-                                Image(systemName: "clock.arrow.circlepath")
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .listRowBackground(palette.background)
+            } header: {
+                HStack {
+                    Text("Recent", bundle: .module, comment: "Search history section")
+                    Spacer()
+                    Button {
+                        SearchHistory.clear()
+                        recents = []
+                    } label: {
+                        // Caption-sized text in a section header: the
+                        // target is widened to the 44-point minimum, or
+                        // the accessibility audit (rightly) calls it too
+                        // small to hit.
+                        Text("Clear", bundle: .module, comment: "Search history action")
+                            .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                            .contentShape(Rectangle())
                     }
-                } header: {
-                    HStack {
-                        Text("Recent", bundle: .module, comment: "Search history section")
-                        Spacer()
-                        Button {
-                            SearchHistory.clear()
-                            recents = []
-                        } label: {
-                            // Caption-sized text in a section header: the
-                            // target is widened to the 44-point minimum, or
-                            // the accessibility audit (rightly) calls it too
-                            // small to hit.
-                            Text("Clear", bundle: .module, comment: "Search history action")
-                                .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                                .contentShape(Rectangle())
-                        }
-                        .font(.caption)
-                    }
+                    .font(.caption)
                 }
             }
         }

@@ -133,11 +133,12 @@ the player. Posting a comment is an ordinary reply through
 
 ### Dislikes are read-only
 
-A federated PeerTube video carries `dislikes_count` and `disliked`, and the row
-shows the count. It is **not** a button: the server publishes the field and
-serves no route to write one (`DislikeService` is wired to no controller), so a
-button there 404s on every video that has one. `Endpoint.statusExtras.dislike`
-exists against the day the server grows the route.
+A federated PeerTube video carries `dislikes_count` and `disliked`; the timeline
+and watch page may show the count as quiet metadata, labelled as coming from
+elsewhere. It is **not** a button: the server publishes the field and serves no
+route to write one (`DislikeService` is wired to no controller), so a button
+there 404s on every video that has one. `Endpoint.statusExtras.dislike` exists
+against the day the server grows the route.
 
 ## 4. Shorts mode
 

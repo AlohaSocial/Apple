@@ -164,9 +164,9 @@ public enum StatusActions {
         "alohasocial.reply.visibilityChanged")
 
     public static func perform(_ action: StatusRowAction, session: AccountSession) async {
-        // A cue for the three things a finger does to a post, and only while
-        // they are being turned *on* — a tick for undoing a like reads as a
-        // second like (docs/05 §3).
+        // A cue for the things a finger does to a post: the action's own
+        // tick when it turns on, and a softer release when it is taken back
+        // (docs/05 §2).
         cue(for: action)
 
         switch action {
@@ -218,10 +218,18 @@ public enum StatusActions {
         switch action {
         case .favourite(let status) where !status.displayed.favourited:
             Senses.shared.feel(.like)
+        case .favourite(let status) where status.displayed.favourited:
+            // Taking one back is a release, not a second like: the same
+            // moment, one step quieter (docs/05 §2).
+            Senses.shared.feel(.unlike)
         case .boost(let status) where !status.displayed.reblogged:
             Senses.shared.feel(.interact)
+        case .boost(let status) where status.displayed.reblogged:
+            Senses.shared.feel(.unlike)
         case .bookmark(let status) where !status.displayed.bookmarked:
             Senses.shared.feel(.save)
+        case .bookmark(let status) where status.displayed.bookmarked:
+            Senses.shared.feel(.unlike)
         case .react(_, _, let add) where add:
             Senses.shared.feel(.interact)
         case .vote:

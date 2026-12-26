@@ -1270,9 +1270,9 @@ public final class TimelineModel {
     ///
     /// A prefetch at one fixed 400×400 landed in a different cache entry from
     /// every request a row actually made, so it downloaded the bytes and then
-    /// decoded twice. These follow `MediaGrid`'s layout: one item spans the
-    /// content width (up to its 300 pt cap), two share a 16:9 strip, more make
-    /// a grid of squares; avatars are the row's own avatar size.
+    /// decoded twice. These follow `MediaGrid`'s layout: one item keeps its
+    /// aspect ratio up to the row's height cap, two share a 16:9 strip, and
+    /// more make squares; avatars are requested at the row's own size.
     nonisolated static func prefetchRequests(
         _ row: TimelineRow, _ geometry: PrefetchGeometry
     ) -> [(url: URL, size: CGSize)] {
@@ -1282,13 +1282,20 @@ public final class TimelineModel {
         var requests: [(url: URL, size: CGSize)] = []
 
         let media = target.mediaAttachments.compactMap(\.displayImageURL)
-        let mediaSize: CGSize =
-            switch media.count {
-            case 0: .zero
-            case 1: CGSize(width: width, height: min(width, MediaGrid.maximumRowHeight))
-            case 2: CGSize(width: width / 2, height: width * 9 / 16)
-            default: CGSize(width: width / 2, height: width / 2)
-            }
+        let mediaSize: CGSize
+        switch target.mediaAttachments.count {
+        case 0:
+            mediaSize = .zero
+        case 1:
+            let aspect = max(
+                target.mediaAttachments[0].displayAspectRatio, MediaGrid.minimumRowAspect)
+            let height = min(width / aspect, geometry.maximumMediaHeight)
+            mediaSize = CGSize(width: min(width, height * aspect), height: height)
+        case 2:
+            mediaSize = CGSize(width: width / 2, height: width * 9 / 16)
+        default:
+            mediaSize = CGSize(width: width / 2, height: width / 2)
+        }
         requests += media.prefix(4).map { ($0, mediaSize) }
 
         if let avatar = target.account.preferredAvatarURL {
@@ -1379,16 +1386,20 @@ struct FilterCacheKey: Hashable {
 
 /// The layout the timeline's rows are drawn in, as the view measured it.
 public struct PrefetchGeometry: Sendable, Equatable {
-    /// The width a row's content column gets: the row less its insets, the
-    /// avatar and the gap after it.
+    /// The full width available to a timeline row's body, after its side insets.
     public var contentWidth: Double
     public var avatarSize: Double
     public var scale: Double
+    public var maximumMediaHeight: Double
 
-    public init(contentWidth: Double = 300, avatarSize: Double = 46, scale: Double = 2) {
+    public init(
+        contentWidth: Double = 300, avatarSize: Double = 46, scale: Double = 2,
+        maximumMediaHeight: Double? = nil
+    ) {
         self.contentWidth = contentWidth
         self.avatarSize = avatarSize
         self.scale = scale
+        self.maximumMediaHeight = maximumMediaHeight ?? MediaGrid.maximumRowHeight
     }
 }
 

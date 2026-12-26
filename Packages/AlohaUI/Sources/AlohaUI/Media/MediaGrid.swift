@@ -14,17 +14,20 @@ public struct MediaGrid: View {
     private let attachments: [MediaAttachment]
     private let isSensitive: Bool
     private let policy: SensitiveMediaPolicy
+    private let rowHeightLimit: Double
     private let onOpen: (Int) -> Void
 
     @State private var isRevealed = false
 
     public init(
         attachments: [MediaAttachment], isSensitive: Bool,
-        policy: SensitiveMediaPolicy, onOpen: @escaping (Int) -> Void
+        policy: SensitiveMediaPolicy, rowHeightLimit: Double? = nil,
+        onOpen: @escaping (Int) -> Void
     ) {
         self.attachments = attachments
         self.isSensitive = isSensitive
         self.policy = policy
+        self.rowHeightLimit = rowHeightLimit ?? Self.maximumRowHeight
         self.onOpen = onOpen
     }
 
@@ -58,10 +61,13 @@ public struct MediaGrid: View {
     }
 
     /// Nothing in a row is drawn taller than 4:5, and never taller than this.
-    static let minimumRowAspect: Double = 0.8
+    nonisolated static let minimumRowAspect: Double = 0.8
     /// `nonisolated`: the timeline's prefetch, off the main actor, sizes its
     /// requests by it.
     nonisolated static let maximumRowHeight: Double = 300
+    /// Full-width timeline rows can show a 4:5 portrait at its natural width
+    /// on iPad; unusually tall media still cannot dominate the whole scroll.
+    nonisolated static let timelineRowHeightLimit: Double = 700
 
     private var shouldCover: Bool {
         isSensitive && !policy.allowsAutomaticReveal
@@ -80,7 +86,7 @@ public struct MediaGrid: View {
                     max(attachments[0].displayAspectRatio, Self.minimumRowAspect),
                     contentMode: .fit
                 )
-                .frame(maxHeight: Self.maximumRowHeight)
+                .frame(maxHeight: rowHeightLimit)
         case 2:
             HStack(spacing: 2) {
                 cell(attachments[0], index: 0)
@@ -114,12 +120,29 @@ public struct MediaGrid: View {
 
                 if attachment.type.isPlayable {
                     Image(systemName: AlohaSymbol.play)
-                        .font(.title3)
+                        .font(.system(size: 22, weight: .semibold))
                         .foregroundStyle(.white)
-                        .padding(8)
-                        .background(.black.opacity(0.45), in: Circle())
+                        .frame(width: 52, height: 52)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .overlay(Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.22), radius: 10, y: 4)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .allowsHitTesting(false)
+                }
+
+                if let duration = attachment.duration, duration > 0 {
+                    Text(verbatim: Self.durationText(duration))
+                        .font(.caption2.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(.black.opacity(0.55), in: Capsule())
+                        .padding(8)
+                        .frame(
+                            maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing
+                        )
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
 
                 // An ALT badge appears only where a description genuinely
@@ -127,11 +150,11 @@ public struct MediaGrid: View {
                 if attachment.hasAltText {
                     Text("ALT", bundle: .module, comment: "Badge on media that carries alt text")
                         .font(AlohaType.micro.weight(.bold))
-                        .padding(.horizontal, 5)
-                        .padding(.vertical, 2)
-                        .background(.black, in: Capsule())
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2.5)
+                        .background(.black.opacity(0.6), in: Capsule())
                         .foregroundStyle(.white)
-                        .padding(6)
+                        .padding(8)
                 }
             }
         }
@@ -150,6 +173,13 @@ public struct MediaGrid: View {
                     "Media without a description", bundle: .module, comment: "Accessibility label")
         )
         .accessibilityAddTraits(.isButton)
+    }
+
+    /// `m:ss` for a clip's length on its thumbnail. Never localised: a
+    /// colon-and-two-digits clock is the same everywhere.
+    nonisolated static func durationText(_ seconds: Double) -> String {
+        let total = max(0, Int(seconds.rounded()))
+        return "\(total / 60):\(total % 60 < 10 ? "0" : "")\(total % 60)"
     }
 
     private var cover: some View {

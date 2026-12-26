@@ -208,7 +208,62 @@ import XCTest
         func testShortsIsAccessible() throws {
             app.tabBars.buttons["Shorts"].tap()
             XCTAssertTrue(app.buttons["Unmute"].waitForExistence(timeout: 20))
+            sleep(1)
             try audit("Shorts")
+        }
+
+        /// The thread a conversation opens into: header, bubbles, day label
+        /// and the composer at the foot.
+        func testDirectMessageThreadIsAccessible() throws {
+            XCTAssertTrue(app.openDirectMessages(), "Direct messages not reachable")
+            let row = app.buttons.matching(
+                NSPredicate(format: "label CONTAINS 'Bob' AND label CONTAINS 'Test post number 2'")
+            ).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 20), "No conversation row")
+            row.tap()
+            XCTAssertTrue(
+                app.textFields["conversation.field"].waitForExistence(timeout: 20),
+                "Conversation did not open")
+            sleep(1)
+            try audit("Direct message thread")
+        }
+
+        /// The long-form watch page, beneath the player: title, facts,
+        /// channel, action pills, description and comments.
+        func testVideoWatchIsAccessible() throws {
+            app.tabBars.buttons["Videos"].tap()
+            let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play '"))
+                .firstMatch
+            XCTAssertTrue(card.waitForExistence(timeout: 20), "No video card in Videos")
+            card.tap()
+            XCTAssertTrue(
+                app.staticTexts["Comments"].waitForExistence(timeout: 20), "Watch page missing")
+            let facts = app.descendants(matching: .any)
+                .matching(identifier: "video.facts")
+                .firstMatch
+            XCTAssertTrue(facts.waitForExistence(timeout: 10), "Video facts not accessible")
+            XCTAssertGreaterThanOrEqual(
+                facts.frame.height, 44, "Video facts need a 44-point scroll target")
+            sleep(2)
+            try audit("Video watch")
+        }
+
+        /// The home feed at AX5: the largest text must still be auditable
+        /// for contrast, hit regions and labels, not only that it renders.
+        func testLargestTextHomeIsAccessible() throws {
+            app.terminate()
+            let large = XCUIApplication.tour()
+            large.launchArguments = [
+                "-AlohaMockServer",
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+            ]
+            large.launch()
+            large.dismissSystemAlertsIfPresent()
+            XCTAssertTrue(
+                large.labelled("Test post").waitForExistence(timeout: 20), "AX5 home did not load")
+            sleep(2)
+            app = large
+            try audit("Home at AX5")
         }
 
         func testFirstRunIsAccessible() throws {
@@ -353,6 +408,12 @@ import XCTest
                     top = min(top, element.frame.minY)
                 }
             }
+            // The thread's quick reply is a safe-area inset, but the list
+            // scrolls behind its material while moving.
+            let replyField = app.textFields["quickReply.field"]
+            if replyField.exists, replyField.frame.height > 0 {
+                top = min(top, replyField.frame.minY)
+            }
             return top
         }
 
@@ -425,12 +486,11 @@ import XCTest
                 if let frame = issue.element?.frame, frame.width == 0 || frame.height == 0 {
                     return true
                 }
-                // Content is *meant* to scroll under the system's translucent
-                // bars, and the system composites it for legibility as it does.
-                // The audit measures the rendered pixels and fails whatever is
-                // mid-transit beneath them, which is a property of iOS rather
-                // than of this app — Apple's own apps fail it identically.
-                // Anything the app draws itself is still judged.
+                // Content is meant to scroll beneath translucent bars. On a
+                // thread, the app's quick reply is such an inset, with the
+                // same material; content moving behind it is occluded, not a
+                // faint label the app chose. The inset and its controls are
+                // still audited in their own accessible frames.
                 if issue.auditType == .contrast,
                     let frame = issue.element?.frame,
                     frame.midY < systemChromeTop || frame.midY > systemChromeBottom

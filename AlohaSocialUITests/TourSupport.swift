@@ -93,9 +93,13 @@ extension XCUIApplication {
     /// timeline source menu, so it is a button ("My Feed, Actions Menu")
     /// rather than text; this finds it either way.
     func navigationTitle(_ title: String) -> XCUIElement {
-        navigationBars.firstMatch.descendants(matching: .any).matching(
-            NSPredicate(format: "label == %@ OR label BEGINSWITH %@", title, title + ",")
-        ).firstMatch
+        let predicate = NSPredicate(
+            format: "label == %@ OR label BEGINSWITH %@", title, title + ",")
+        let inNavigationBar = navigationBars.firstMatch.descendants(matching: .any)
+            .matching(predicate)
+            .firstMatch
+        if inNavigationBar.exists { return inNavigationBar }
+        return descendants(matching: .any).matching(predicate).firstMatch
     }
 
     func labelled(_ text: String) -> XCUIElement {
@@ -200,16 +204,18 @@ extension XCUICoordinate {
 
         func openSettingsFromBrowseMenu() -> Bool { openFromAccountMenu("Settings") }
 
-        /// Direct messages are a toolbar button on the feeds, beside Search;
-        /// its label carries the unread count ("Direct messages, 1 unread").
+        /// Direct messages are a toolbar button on feeds. In compact layouts
+        /// where it overflows, the account menu provides the same destination.
         @discardableResult
         func openDirectMessages() -> Bool {
             let button = buttons.matching(
                 NSPredicate(format: "label BEGINSWITH 'Direct messages'")
             ).firstMatch
-            guard button.waitForExistence(timeout: 8) else { return false }
-            button.tap()
-            return true
+            if button.waitForExistence(timeout: 2) {
+                button.tap()
+                return true
+            }
+            return openFromAccountMenu("Direct messages")
         }
 
         /// Activities is a toolbar button on the feeds, beside Direct

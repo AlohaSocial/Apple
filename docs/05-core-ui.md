@@ -16,8 +16,9 @@ has the same four scopes as a switch along its top.
 **iPhone** — `TabView` with a bottom bar: one tab per feed, then Activities.
 Every feed and Activities fit in five tabs. Direct messages are a toolbar
 button on the feeds, beside Search, with the unread count on it; compose is the
-toolbar's `+`. The account menu (the avatar) holds Discover, Lists, Collections,
-My profile and the account places.
+toolbar's `+`. When that button overflows in a compact layout, the account menu
+(the avatar) also offers Direct messages under Inbox. It holds Discover, Lists,
+Collections, My profile and the account places as well.
 
 **iPad** — a sidebar-adaptable `TabView`, **Mac and Vision Pro** — a
 `NavigationSplitView`.
@@ -129,9 +130,13 @@ screen, and the system does not tie haptics to it either.
 `zoom` for springs, `instant`…`celebration` for durations, and
 `pressScale`/`pressOpacity` for the press every borderless button shares
 (`.alohaPress`, `.alohaPressTight`). A view names the feel it wants; it does
-not invent a spring. Haptic cues are `Senses.Cue` — like, boost, bookmark
+not invent a spring. Haptic cues are `Senses.Cue` — like, unlike, boost, bookmark
 (`.save`), selection (`.select`), post, message, failure — each mapped to the
-platform's own generator, and each fired only for the moment it names.
+platform's own generator, and each fired only for the moment it names. Taking
+a like, boost or bookmark back is `.unlike`: a soft release, clearly quieter
+than the action that turned it on. A post going out is the one clear success
+notification; a bookmark settles with a crisp, rigid detent; a failure is an
+error notification.
 
 **The action signatures.** Favouriting bounces the heart and throws a ring and
 a fan of small hearts; boosting turns the arrows once round; bookmarking
@@ -167,6 +172,20 @@ quite theirs.
 `onAccent` follows the same rule, measured against the *adjusted* colour, and
 prefers the server's `color-text` only where that passes too. Boost green,
 favourite amber and bookmark violet never move: they carry meaning.
+
+### Depth
+
+- **Elevation** (`AlohaElevation`, AlohaDesign): four steps — none, card,
+  raised, floating — each with its own radius, y-offset and low shadow alpha
+  (`alohaShadow`). Most of the interface is flat on purpose; the shadow is only
+  for a toast, a lifted card or a floating pill, and the few layers agree.
+- **Metrics**: `AlohaMetrics` carries the shared rhythm (4-point spacing,
+  corner radii 8/14/22), the minimum touch target (`tapTargetMin`, 44), a
+  hairline (0.5) and three symbol sizes (16/20/24) beside the density and type
+  settings.
+- **Hints** (`AlohaHint`) are a quiet wash of the accent, not a grey card: a
+  small accent glyph, a footnote title and message, a 44-point dismiss target
+  with a 24-point glyph, and a swipe away. They sit in the flow, not over it.
 
 The **app icon** is still a choice (`AlohaIconVariant`), because an icon is
 about finding the app on a crowded Home Screen rather than about the server.
@@ -228,6 +247,13 @@ Rules:
   (`RevealedContent`, session memory only) or in the sheet itself.
 - **Swipe actions** are configurable: leading pair and trailing pair, each
   chosen from reply / boost / favourite / bookmark / share / none.
+- **Your own posts** carry a short accent capsule beside the avatar, as tall
+  as four fifths of it (`StatusRow`). It used to run the full height of the row
+  at the screen's left edge, where it read as the scroll indicator; the short
+  mark says "this is yours" without looking like chrome.
+- **Read-only counts** (a federated video's dislikes, quotes, views on your
+  own post) sit under the actions as quiet raised capsules (`StatusMetric`),
+  never as bare glyphs that read like another button.
 
 ### Performance requirements
 

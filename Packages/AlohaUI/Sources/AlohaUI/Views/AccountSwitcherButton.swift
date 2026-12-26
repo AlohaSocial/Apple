@@ -23,6 +23,14 @@ struct AccountMenuButton: View {
     var body: some View {
         Menu {
             if showsBrowseDestinations {
+                Section {
+                    item(
+                        "Direct messages", symbol: AlohaSymbol.directMessage,
+                        route: .conversations)
+                } header: {
+                    Text("Inbox", bundle: .module, comment: "Account menu section")
+                }
+
                 // No Activities: it is a tab or a sidebar row on every
                 // platform, as in Nextcloud Social's sidebar. No Discover
                 // either: on a phone it shares the Search tab, and in a narrow
