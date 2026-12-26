@@ -38,7 +38,9 @@ public struct CollectionsView: View {
         self.onAction = onAction
     }
 
-    private let columns = [GridItem(.adaptive(minimum: 150), spacing: AlohaMetrics.space3)]
+    /// The width the grid is drawn in, so a wide iPad window fits more
+    /// collections across rather than four stretched ones.
+    @State private var gridWidth: CGFloat = 0
 
     public var body: some View {
         ScrollView {
@@ -55,7 +57,10 @@ public struct CollectionsView: View {
                     .padding(.horizontal, AlohaMetrics.space3)
             }
 
-            LazyVGrid(columns: columns, spacing: AlohaMetrics.space3) {
+            LazyVGrid(
+                columns: AlohaMetrics.gridColumns(forWidth: gridWidth),
+                spacing: AlohaMetrics.space3
+            ) {
                 ForEach(collections) { collection in
                     NavigationLink {
                         CollectionDetailView(

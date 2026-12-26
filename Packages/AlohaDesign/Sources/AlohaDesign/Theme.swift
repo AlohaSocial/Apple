@@ -400,6 +400,28 @@ public nonisolated struct AlohaMetrics: Sendable, Hashable {
     public static let iconMedium: Double = 20
     public static let iconLarge: Double = 24
 
+    /// The narrowest column a card grid gives its items, widened on a wide
+    /// window so a pad shows more of them rather than larger gaps.
+    ///
+    /// Every grid in the app set its own minimum — 150 for collections, 160
+    /// for starter packs — and a single adaptive column then stretched each
+    /// item to fill the pane, so an iPad showed four fat cards where it had
+    /// room for eight. Screens ask here instead, and the number follows the
+    /// width they were given.
+    nonisolated public static func gridMinimum(forWidth width: CGFloat) -> CGFloat {
+        switch width {
+        case ..<520: 150
+        case ..<760: 160
+        case ..<1_000: 180
+        default: 200
+        }
+    }
+
+    /// The columns for a card grid at this width, using `gridMinimum`.
+    nonisolated public static func gridColumns(forWidth width: CGFloat) -> [GridItem] {
+        [GridItem(.adaptive(minimum: gridMinimum(forWidth: width)), spacing: space3)]
+    }
+
     public var avatarSize: Double {
         switch density {
         case .compact: 40

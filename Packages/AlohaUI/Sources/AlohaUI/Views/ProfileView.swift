@@ -29,6 +29,9 @@ public struct ProfileView: View {
     @State private var familiar: [Account] = []
     @State private var stories: [Story] = []
     @State private var collections: [Collection] = []
+    /// The width the collections grid is drawn in, for its column count.
+    /// Zero until the first layout pass, which reads as the narrow case.
+    @State private var collectionsWidth: CGFloat = 0
     @State private var tab: Tab
     /// Which half of Saved is showing: Favorites or Bookmarks.
     @State private var savedKind: SavedKind
@@ -1114,8 +1117,13 @@ public struct ProfileView: View {
     // MARK: - Collections tab
 
     private var collectionsGrid: some View {
+        // The grid takes its width from the pane it is drawn in, so a wide
+        // iPad window shows more collections rather than four stretched ones.
+        // `onGeometryChange` rather than a `GeometryReader` in front of the
+        // grid: a reader would leave the grid with no width of its own and
+        // stretch it to fill the height as well.
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 150), spacing: AlohaMetrics.space3)],
+            columns: AlohaMetrics.gridColumns(forWidth: collectionsWidth),
             spacing: AlohaMetrics.space3
         ) {
             ForEach(collections) { collection in
@@ -1144,6 +1152,11 @@ public struct ProfileView: View {
             }
         }
         .padding(AlohaMetrics.space3)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: { width in
+            collectionsWidth = width
+        }
         .overlay {
             if collections.isEmpty {
                 ContentUnavailableView {

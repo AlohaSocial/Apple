@@ -23,7 +23,9 @@ public struct StarterPacksView: View {
         self.onAction = onAction
     }
 
-    private let columns = [GridItem(.adaptive(minimum: 160), spacing: AlohaMetrics.space3)]
+    /// The width the grid is drawn in, so a wide iPad window fits more
+    /// packs across instead of stretching the three it had room for.
+    @State private var gridWidth: CGFloat = 0
 
     public var body: some View {
         ScrollView {
@@ -43,7 +45,10 @@ public struct StarterPacksView: View {
                     .padding(.top, AlohaMetrics.space3)
             }
 
-            LazyVGrid(columns: columns, spacing: AlohaMetrics.space3) {
+            LazyVGrid(
+                columns: AlohaMetrics.gridColumns(forWidth: gridWidth),
+                spacing: AlohaMetrics.space3
+            ) {
                 ForEach(packs) { pack in
                     NavigationLink(value: Route.starterPack(slug: pack.slug)) {
                         card(pack)
@@ -51,6 +56,11 @@ public struct StarterPacksView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(Text(pack.name))
                 }
+            }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                gridWidth = $0
             }
             .padding(AlohaMetrics.space3)
             // The last row should not end where the bar at the foot begins.
