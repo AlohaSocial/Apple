@@ -10,7 +10,7 @@ import XCTest
     /// reviewer can look at the actual pixels rather than trust a green check.
     /// `@MainActor` like the other tours: `XCUIElement` is main-actor.
     @MainActor
-    final class PremiumTourTests: XCTestCase {
+    final class ExperienceTourTests: XCTestCase {
         private var app: XCUIApplication!
 
         override func setUp() async throws {

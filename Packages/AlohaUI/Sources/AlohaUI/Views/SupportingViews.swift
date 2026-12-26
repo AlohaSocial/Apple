@@ -896,6 +896,18 @@ public struct SidebarView: View {
                 }
             }
         #else
+            // On the iPad the account is the card at the foot of the column,
+            // as on the Mac: whose account this is, and the way to another,
+            // in one place rather than a face among the toolbar's buttons.
+            // The toolbar copy stays for the vision shell, which has no
+            // sidebar to put a card in.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                AccountMenuButton(
+                    session: session,
+                    onOpen: { selection = .route($0) },
+                    onAddAccount: onAddAccount,
+                    showsBrowseDestinations: false, showsName: true, usesCompactMenu: true)
+            }
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     AccountMenuButton(
