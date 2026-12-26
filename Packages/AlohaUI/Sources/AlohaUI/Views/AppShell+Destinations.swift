@@ -125,14 +125,19 @@ extension ThemedAppShell {
             SafetyListsView(session: session)
                 .readerColumn
         case .conversations:
-            #if os(macOS)
+            // Where the shell has a sidebar there is room for two columns,
+            // and a list whose every tap throws it away is a phone's habit.
+            // The same condition the shell uses, so the layout cannot change
+            // part-way through a window: a pad, or an unfolded Duo, keeps the
+            // conversations beside the thread they opened.
+            if usesSidebar {
                 ConversationsSplitView(session: session) { handle($0, session: session) }
-            #else
+            } else {
                 ConversationsView(
                     session: session,
                     onAction: { handle($0, session: session) },
                     onOpen: { open($0) })
-            #endif
+            }
         case .conversation(let conversation):
             ConversationThreadView(conversation: conversation, session: session) {
                 handle($0, session: session)

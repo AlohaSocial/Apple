@@ -4,15 +4,17 @@ import AlohaDesign
 import AlohaModels
 import SwiftUI
 
-#if os(macOS)
-    /// Direct messages on the Mac: the conversations down the left, the one
-    /// being read beside them, the way Messages and Mail are laid out.
+#if os(macOS) || os(iOS)
+    /// Direct messages where there is room for two columns: the conversations
+    /// down the left, the one being read beside them, the way Messages and
+    /// Mail are laid out.
     ///
     /// On a phone a conversation is pushed over the list, because there is
     /// room for one of them. A Mac window pushed the same way showed a list a
     /// third of the window wide in the middle of nothing, and then replaced
-    /// it. Both views are the ones every platform uses; only where the
-    /// conversation opens differs.
+    /// it; an iPad did the same thing one column further in, and every tap on
+    /// a conversation threw the list away. Both views are the ones every
+    /// platform uses; only where the conversation opens differs.
     struct ConversationsSplitView: View {
         @Environment(\.alohaPalette) private var palette
 
@@ -28,7 +30,8 @@ import SwiftUI
                 }
                 .frame(minWidth: 280, idealWidth: 340, maxWidth: 380)
 
-                Divider().ignoresSafeArea()
+                Divider()
+                    .ignoresSafeArea()
 
                 Group {
                     if let selected {
