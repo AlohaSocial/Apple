@@ -301,7 +301,7 @@ extension ThemedAppShell {
                             .transition(.move(edge: .trailing).combined(with: .opacity))
                     }
                 }
-                .animation(.smooth(duration: 0.25), value: detailRoot == nil))
+                .animation(AlohaMotion.pageTurn, value: detailRoot == nil))
         }
 
         /// The detail column: the post or profile opened from the primary
@@ -469,10 +469,10 @@ extension ThemedAppShell {
             }
             #if os(macOS)
                 .animation(
-                    .smooth(duration: 0.25), value: detailPaths[sidebarItem]?.isEmpty ?? true
+                    AlohaMotion.pageTurn, value: detailPaths[sidebarItem]?.isEmpty ?? true
                 )
-                .animation(.easeOut(duration: 0.2), value: sidebarItem)
-                .animation(.smooth(duration: 0.25), value: showsContextColumn)
+                .animation(AlohaMotion.fadeOut, value: sidebarItem)
+                .animation(AlohaMotion.pageTurn, value: showsContextColumn)
             #endif
         }
         #if os(macOS)

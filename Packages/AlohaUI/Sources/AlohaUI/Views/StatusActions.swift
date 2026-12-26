@@ -152,6 +152,9 @@ public enum StatusActions {
     ) async {
         await session.handle(error)
         if case APIError.cancelled = error { return }
+        // The one cue that is not a reward: something the reader did did not
+        // stick, and the toast alone is easy to miss while looking elsewhere.
+        Senses.shared.feel(.failure)
         ActionFeedback.shared.report(failureMessage(error, fallback: failure))
     }
 

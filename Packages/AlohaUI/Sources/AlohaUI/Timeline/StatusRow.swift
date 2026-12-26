@@ -177,7 +177,7 @@ public struct StatusRow: View {
                         account: displayed.account,
                         size: emphasis == .quiet ? metrics.avatarSize * 0.82 : nil)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.alohaPress)
                 .accessibilityHidden(true)
                 .profilePeek(displayed.account, showsCounts: showsCounts) {
                     onAction(.openProfile(displayed.account))
