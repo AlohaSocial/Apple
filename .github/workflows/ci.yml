@@ -333,8 +333,7 @@ jobs:
           - shard: stress
             tests: StressTourTests
           - shard: tours
-            tests: ScreenTourTests ThemeTourTests SidebarTourTests NativeSidebarTests DetailColumnTests
-            MacRowClickTests
+            tests: ScreenTourTests ThemeTourTests SidebarTourTests NativeSidebarTests DetailColumnTests MacRowClickTests
     env:
       ALL_SHARDS: >-
         AccessibilityAuditTests InteractionTourTests ReadingTourTests
