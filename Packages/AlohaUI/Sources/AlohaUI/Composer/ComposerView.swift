@@ -758,8 +758,9 @@ public struct ComposerView: View {
                     .font(.subheadline.weight(.semibold))
             }
         }
-        .buttonStyle(.borderedProminent)
-        .tint(palette.accent)
+        // Not `.borderedProminent`: its translucent fill fails the contrast
+        // audit over some themes — `alohaProminent` paints the accent itself.
+        .buttonStyle(.alohaProminentCompact)
         .disabled(!model.canPost)
         .keyboardShortcut(.return, modifiers: .command)
     }

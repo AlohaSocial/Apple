@@ -119,7 +119,7 @@ public struct FeaturedTagsView: View {
                                 Image(systemName: "checkmark.circle.fill")
                             }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.alohaProminentCompact)
                         .disabled(!isValid(draft) || isSaving)
                         .accessibilityLabel(
                             Text(

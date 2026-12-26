@@ -30,7 +30,9 @@ nonisolated enum RowTargets {
         static let minimumSide: Double = 0
         static let pairSpacing: Double = AlohaMetrics.space1
         static let chipSpacing: Double = AlohaMetrics.space2
-        static let glyphSide: Double = 18
-        static let glyphFont: Font = .footnote
+        // The same presence the gaze gets on visionOS: a footnote glyph read
+        // as fine print next to a photograph; callout reads as a control.
+        static let glyphSide: Double = 20
+        static let glyphFont: Font = .callout
     #endif
 }

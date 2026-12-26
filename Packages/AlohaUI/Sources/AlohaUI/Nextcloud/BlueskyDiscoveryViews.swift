@@ -362,7 +362,7 @@ struct BlueskyStarterPackView: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.alohaProminent)
         .disabled(isFollowing || toFollow.isEmpty)
     }
 

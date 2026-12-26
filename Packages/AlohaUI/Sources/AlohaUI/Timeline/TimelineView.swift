@@ -516,8 +516,7 @@ public struct TimelineView: View {
             } label: {
                 Text("Sign in", bundle: .module, comment: "Re-auth banner action")
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
+            .buttonStyle(.alohaProminentCompact)
             .accessibilityHint(
                 Text(
                     "Opens your server's sign-in page", bundle: .module,

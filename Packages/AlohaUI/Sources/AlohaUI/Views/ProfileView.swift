@@ -1131,8 +1131,7 @@ public struct ProfileView: View {
                     .contentTransition(.symbolEffect(.replace))
             }
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.small)
+        .buttonStyle(.alohaProminentCompact)
         .animation(reduceMotion ? nil : .snappy, value: followSymbol)
         // From "not following" to "following" only: loading the profile
         // of somebody you already follow goes from nil to following, and is

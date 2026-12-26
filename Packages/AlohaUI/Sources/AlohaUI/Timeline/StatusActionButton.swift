@@ -66,6 +66,9 @@ struct StatusActionButton: View {
     /// the glyph — undoing a favourite is not a celebration.
     @State private var burst = 0
     @State private var spin = 0
+    /// The heart's own pop: a quick swell as it lands, the way the big heart
+    /// does in Photos — the burst throws hearts *off* it; this is the heart.
+    @State private var popScale: Double = 1
     /// The celebration on screen, if one is playing. Mounted per tap and
     /// gone when done, so an idle row carries none of it (`CelebrationBurst`).
     @State private var playingBurst: Int?
@@ -138,6 +141,10 @@ struct StatusActionButton: View {
             case .heart, .pop:
                 burst += 1
                 if Self.celebrates(style, reduceMotion: reduceMotion) { playingBurst = burst }
+                if style == .heart, !reduceMotion {
+                    popScale = 1.32
+                    withAnimation(AlohaMotion.settle) { popScale = 1 }
+                }
             case .spin: spin += 1
             case .plain: break
             }
@@ -162,6 +169,7 @@ struct StatusActionButton: View {
                 // replace transition, and turning an action on bounces
                 // or turns the glyph the way the system's own do.
                 .contentTransition(.symbolEffect(.replace))
+                .scaleEffect(popScale)
                 .symbolEffect(.bounce.up, options: .nonRepeating, value: burst)
                 .symbolEffect(.rotate.clockwise, options: .nonRepeating, value: spin)
                 .symbolEffectsRemoved(reduceMotion)

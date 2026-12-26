@@ -187,7 +187,7 @@ public struct StarterPackView: View {
             .font(.subheadline.weight(.semibold))
             .frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.alohaProminent)
         .disabled(isFollowing || followedCount != nil || pack.accounts.isEmpty)
     }
 

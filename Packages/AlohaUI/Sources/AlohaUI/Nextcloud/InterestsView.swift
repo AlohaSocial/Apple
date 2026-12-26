@@ -200,7 +200,7 @@ public struct InterestsView: View {
                 } label: {
                     Text("Got it", bundle: .module, comment: "For you notice action")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.alohaProminentCompact)
             }
             .disabled(isAnsweringNotice)
         }
@@ -279,7 +279,7 @@ public struct InterestsView: View {
             NavigationLink(value: Route.interests) {
                 Text("For you settings", bundle: .module, comment: "Empty interests feed action")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.alohaProminent)
         }
         .padding(.top, AlohaMetrics.space6)
     }
@@ -679,7 +679,7 @@ struct InterestsSettingsView: View {
                         .font(.title2)
                         .frame(width: 44, height: 44)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.alohaProminentCompact)
                 .disabled(!isLanguageDraftValid)
                 .accessibilityLabel(
                     Text("Add language", bundle: .module, comment: "Interests language add action"))

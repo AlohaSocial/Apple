@@ -242,8 +242,7 @@ public struct AltTextEditor: View {
         } label: {
             Text("Accept", bundle: .module, comment: "Alt text suggestion action")
         }
-        .buttonStyle(.borderedProminent)
-        .tint(palette.accent)
+        .buttonStyle(.alohaProminentCompact)
         .disabled(suggestion.count > AltTextGuidance.maximumCharacters)
 
         Button {

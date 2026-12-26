@@ -132,8 +132,7 @@ extension View {
                         Text("Open profile", bundle: .module, comment: "Profile hover card action")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.regular)
+                    .buttonStyle(.alohaProminent)
                 }
                 .padding(AlohaMetrics.space3)
             }

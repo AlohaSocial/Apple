@@ -131,7 +131,7 @@ public struct NextcloudConnectView: View {
                             bundle: .module, comment: "Nextcloud connect action")
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.alohaProminentCompact)
                 .disabled(isStarting)
             }
         }

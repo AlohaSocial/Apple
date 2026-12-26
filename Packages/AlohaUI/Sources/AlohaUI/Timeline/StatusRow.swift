@@ -592,7 +592,7 @@ public struct StatusRow: View {
                 HStack(spacing: 0) { countMetrics }
             }
         }
-        .padding(.top, AlohaMetrics.space1)
+        .padding(.top, AlohaMetrics.space2)
         .animation(AlohaMotion.heart, value: displayed.favourited)
         .animation(AlohaMotion.settle, value: displayed.reblogged)
     }

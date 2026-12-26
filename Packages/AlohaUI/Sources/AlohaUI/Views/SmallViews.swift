@@ -345,8 +345,7 @@ public struct NotificationRequestsView: View {
                                 "Show these", bundle: .module,
                                 comment: "Notification request action")
                         }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
+                        .buttonStyle(.alohaProminentCompact)
 
                         Button {
                             Task { await dismiss(request) }

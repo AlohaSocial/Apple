@@ -363,7 +363,7 @@ public struct ConversationsView: View {
                         "Start a conversation", bundle: .module,
                         comment: "Empty conversations action")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.alohaProminent)
             }
         }
         .frame(maxWidth: .infinity)
