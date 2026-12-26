@@ -329,18 +329,20 @@ jobs:
           # the step's 45 minutes, and a run cut off at the limit reports the
           # same as a hung one.
           - shard: screens
-            tests: AddedScreensTourTests PseudolocalisationTourTests
+            tests: AddedScreensTourTests PseudolocalisationTourTests ExperienceTourTests FeedVisualTourTests
           - shard: stress
             tests: StressTourTests
           - shard: tours
             tests: ScreenTourTests ThemeTourTests SidebarTourTests NativeSidebarTests DetailColumnTests
+            MacRowClickTests
     env:
       ALL_SHARDS: >-
         AccessibilityAuditTests InteractionTourTests ReadingTourTests
         VideoPlaybackTests
-        AddedScreensTourTests PseudolocalisationTourTests StressTourTests
+        AddedScreensTourTests PseudolocalisationTourTests ExperienceTourTests
+        FeedVisualTourTests StressTourTests
         ScreenTourTests ThemeTourTests SidebarTourTests NativeSidebarTests
-        DetailColumnTests
+        DetailColumnTests MacRowClickTests
     steps:
       - uses: actions/checkout@v4
       - name: Every tour class is in a shard

@@ -185,7 +185,6 @@ extension ThemedAppShell {
         }
     #endif
 
-
     #if os(iOS) || os(visionOS)
         /// A tab's screen, built the first time the tab is selected.
         ///
