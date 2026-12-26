@@ -85,7 +85,7 @@ struct StatusActionStrip: View {
                         )
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.alohaPressTight)
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel(
                     Text("Share post", bundle: .module, comment: "Thread share action"))

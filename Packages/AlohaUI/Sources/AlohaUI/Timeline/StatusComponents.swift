@@ -426,10 +426,10 @@ private struct ReactionChip: View {
         Button {
             onToggle()
             guard !reduceMotion, !reaction.me else { return }
-            withAnimation(.spring(response: 0.26, dampingFraction: 0.45)) { isPopping = true }
+            withAnimation(AlohaMotion.heart) { isPopping = true }
             Task {
                 try? await Task.sleep(for: .milliseconds(180))
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { isPopping = false }
+                withAnimation(AlohaMotion.settle) { isPopping = false }
             }
         } label: {
             HStack(spacing: AlohaMetrics.space1) {
@@ -451,7 +451,7 @@ private struct ReactionChip: View {
             )
             .scaleEffect(isPopping ? 1.22 : 1)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.alohaPress)
         .alohaSensoryFeedback(.impact(weight: .light), trigger: reaction.me)
         .accessibilityLabel(
             Text(

@@ -849,12 +849,12 @@ public struct PhotoPostCard: View {
             unlikeTick += 1
             return
         }
-        withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.5)) {
+        withAnimation(reduceMotion ? nil : AlohaMotion.heart) {
             isHearting = true
         }
         Task {
             try? await Task.sleep(for: .milliseconds(650))
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { isHearting = false }
+            withAnimation(reduceMotion ? nil : AlohaMotion.fadeOut) { isHearting = false }
         }
     }
 
@@ -871,7 +871,7 @@ public struct PhotoPostCard: View {
         .padding(.horizontal, AlohaMetrics.space1)
         .padding(.top, AlohaMetrics.space1)
         .animation(
-            reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.55),
+            reduceMotion ? nil : AlohaMotion.heart,
             value: displayed.favourited)
     }
 
@@ -1206,7 +1206,7 @@ public struct StoryPlayer: View {
     }
 
     private func react(_ emoji: String, to story: Story) async {
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.55)) { floatingReaction = emoji }
+        withAnimation(AlohaMotion.heart) { floatingReaction = emoji }
         do {
             _ = try await session.client.send(Endpoint.storyExtras.react(story.id, reaction: emoji))
         } catch {
@@ -1217,7 +1217,7 @@ public struct StoryPlayer: View {
                     comment: "Story reaction failure"))
         }
         try? await Task.sleep(for: .milliseconds(700))
-        withAnimation(.easeOut(duration: 0.25)) { floatingReaction = nil }
+        withAnimation(AlohaMotion.fadeOut) { floatingReaction = nil }
     }
 
     private func sendReply(to story: Story) async {

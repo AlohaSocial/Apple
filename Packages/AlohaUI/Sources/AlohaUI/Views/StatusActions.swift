@@ -217,8 +217,12 @@ public enum StatusActions {
             Senses.shared.feel(.like)
         case .boost(let status) where !status.displayed.reblogged:
             Senses.shared.feel(.interact)
+        case .bookmark(let status) where !status.displayed.bookmarked:
+            Senses.shared.feel(.save)
         case .react(_, _, let add) where add:
             Senses.shared.feel(.interact)
+        case .vote:
+            Senses.shared.feel(.select)
         default:
             break
         }

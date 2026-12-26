@@ -566,10 +566,10 @@ public struct ShortsView: View {
         }
         // The heart is the whole reward for liking; without it a double tap
         // feels like it did nothing. Undoing a like shows itself in the rail.
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.5)) { hearted = status.id }
+        withAnimation(AlohaMotion.heart) { hearted = status.id }
         Task {
             try? await Task.sleep(for: .milliseconds(650))
-            withAnimation(.easeOut(duration: 0.25)) { hearted = nil }
+            withAnimation(AlohaMotion.fadeOut) { hearted = nil }
         }
     }
 
@@ -747,7 +747,7 @@ public struct ShortsView: View {
                 symbol: AlohaSymbol.more,
                 label: Text("More actions", bundle: .module, comment: "Shorts action"))
         }
-        .animation(.spring(response: 0.32, dampingFraction: 0.55), value: displayed.favourited)
+        .animation(AlohaMotion.heart, value: displayed.favourited)
     }
 
     /// The run of shorts from this one on, as the call will watch it: what

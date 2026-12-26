@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+import AlohaDesign
 import SwiftUI
 
 /// The small celebration thrown off an action as it turns on: a ring and a
@@ -31,7 +32,7 @@ struct CelebrationBurst: View {
 
     /// About as long as the system's own bounce, so the glyph and its burst
     /// land together; and as long as the Senses tick takes to fade.
-    static let duration = 0.5
+    static let duration = AlohaMotion.celebration
 
     var body: some View {
         ZStack {
@@ -48,7 +49,7 @@ struct CelebrationBurst: View {
         .allowsHitTesting(false)
         .accessibilityHidden(true)
         .onAppear {
-            withAnimation(.easeOut(duration: Self.duration)) {
+            withAnimation(AlohaMotion.fade(Self.duration)) {
                 progress = 1
             } completion: {
                 onFinished()

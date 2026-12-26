@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+import AlohaDesign
 import SwiftUI
 
 /// The namespace that lets a photo fly out of the grid and back into it.
@@ -56,7 +57,7 @@ extension View {
                 .scaleEffect(hasSettled || reduceMotion ? 1 : 0.94)
                 .opacity(hasSettled ? 1 : 0)
                 .onAppear {
-                    withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+                    withAnimation(AlohaMotion.page) {
                         hasSettled = true
                     }
                 }

@@ -593,8 +593,8 @@ public struct StatusRow: View {
             }
         }
         .padding(.top, AlohaMetrics.space1)
-        .animation(.spring(response: 0.32, dampingFraction: 0.55), value: displayed.favourited)
-        .animation(.spring(response: 0.42, dampingFraction: 0.7), value: displayed.reblogged)
+        .animation(AlohaMotion.heart, value: displayed.favourited)
+        .animation(AlohaMotion.settle, value: displayed.reblogged)
     }
 
     /// Whether the read-only line has anything on it, so an empty row is not

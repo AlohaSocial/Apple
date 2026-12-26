@@ -88,7 +88,7 @@ struct StatusActionButton: View {
                             )
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.alohaPressTight)
                     .accessibilityLabel(label)
 
                     Button(action: onCountTap) {
@@ -102,7 +102,7 @@ struct StatusActionButton: View {
                             )
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.alohaPressTight)
                     .accessibilityLabel(
                         Text("\(label) \(Text(count, format: .number))", bundle: .module)
                     )
@@ -117,7 +117,7 @@ struct StatusActionButton: View {
                     .frame(maxWidth: .infinity, alignment: alignment)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.alohaPressTight)
                 .accessibilityLabel(label)
                 .modifier(CountAccessibilityValue(count: count))
             }

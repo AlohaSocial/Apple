@@ -22,9 +22,9 @@ public struct AlohaProminentButtonStyle: ButtonStyle {
             .padding(.horizontal, AlohaMetrics.space4)
             .frame(minHeight: 44)
             .background(palette.accent.opacity(isEnabled ? 1 : 0.4), in: Capsule())
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .opacity(configuration.isPressed ? AlohaMotion.pressOpacity : 1)
+            .scaleEffect(configuration.isPressed ? AlohaMotion.pressScale : 1)
+            .animation(AlohaMotion.press, value: configuration.isPressed)
     }
 }
 

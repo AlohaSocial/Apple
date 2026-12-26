@@ -242,7 +242,7 @@ public struct MediaViewer: View {
         .scaleEffect(zoom, anchor: .center)
         .offset(offset)
         .onTapGesture(count: 2) {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+            withAnimation(AlohaMotion.zoom) {
                 zoom = zoom > 1 ? 1 : MediaZoom.doubleTap
                 committedZoom = zoom
                 if zoom == 1 { resetOffset() }
@@ -579,7 +579,7 @@ public struct MediaViewer: View {
                 {
                     dismiss()
                 } else {
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                    withAnimation(AlohaMotion.zoom) {
                         dragOffset = .zero
                     }
                 }
@@ -593,7 +593,7 @@ public struct MediaViewer: View {
             }
             .onEnded { _ in
                 committedZoom = zoom
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                withAnimation(AlohaMotion.zoom) {
                     if zoom <= 1 {
                         resetOffset()
                     } else {

@@ -124,6 +124,15 @@ scales with cross-fades and disables the Shorts auto-advance animation. Haptics
 follow the app's own Vibrate switch only: Reduce Motion is about what moves on
 screen, and the system does not tie haptics to it either.
 
+**The motion tokens.** Durations, curves and springs live in `AlohaMotion`
+(AlohaDesign), not in the views: `press`/`snap`/`heart`/`settle`/`lift`/`page`/
+`zoom` for springs, `instant`…`celebration` for durations, and
+`pressScale`/`pressOpacity` for the press every borderless button shares
+(`.alohaPress`, `.alohaPressTight`). A view names the feel it wants; it does
+not invent a spring. Haptic cues are `Senses.Cue` — like, boost, bookmark
+(`.save`), selection (`.select`), post, message, failure — each mapped to the
+platform's own generator, and each fired only for the moment it names.
+
 **The action signatures.** Favouriting bounces the heart and throws a ring and
 a fan of small hearts; boosting turns the arrows once round; bookmarking
 throws sparks — each in the action's colour, landing with the tick and tap

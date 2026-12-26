@@ -177,7 +177,7 @@ public struct TimelineView: View {
     }
 
     private var pillAnimation: Animation {
-        reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.72)
+        reduceMotion ? AlohaMotion.crossfade : AlohaMotion.settle
     }
 
     /// Scrolling the list for the reader is a jump, not a glide, with Reduce

@@ -65,8 +65,13 @@ public final class Senses {
         case post
         /// Two notes, for a direct message arriving.
         case directMessage
-        /// A boost or a reaction — the same tick as a like, one step lighter.
+        /// A boost or a reaction — the same tick as a like, one step heavier.
         case interact
+        /// A choice landing: a poll vote, a filter chip. Lighter than a like —
+        /// a selection is frequent and should feel like a detent, not a event.
+        case select
+        /// Something kept for later: a bookmark clicking into place.
+        case save
         /// Something did not work.
         case failure
 
@@ -75,6 +80,8 @@ public final class Senses {
         var systemSoundID: UInt32 {
             switch self {
             case .like, .interact: 1103  // Tink
+            case .select: 1103  // Tink — a selection is the same tick, quieter in the hand
+            case .save: 1104
             case .post: 1004  // SentMessage
             case .directMessage: 1003  // ReceivedMessage
             case .failure: 1053
@@ -85,7 +92,8 @@ public final class Senses {
         /// Settings → Sound, which every Mac has.
         var macSoundName: String {
             switch self {
-            case .like, .interact: "Tink"
+            case .like, .interact, .select: "Tink"
+            case .save: "Pop"
             case .post: "Blow"
             case .directMessage: "Glass"
             case .failure: "Basso"
@@ -133,7 +141,9 @@ public final class Senses {
             switch cue {
             case .failure:
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
-            case .post:
+            case .select:
+                UISelectionFeedbackGenerator().selectionChanged()
+            case .post, .save:
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             default:
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -141,7 +151,7 @@ public final class Senses {
         #elseif os(watchOS)
             switch cue {
             case .failure: WKInterfaceDevice.current().play(.failure)
-            case .post: WKInterfaceDevice.current().play(.success)
+            case .post, .save: WKInterfaceDevice.current().play(.success)
             case .directMessage: WKInterfaceDevice.current().play(.notification)
             default: WKInterfaceDevice.current().play(.click)
             }
@@ -151,8 +161,8 @@ public final class Senses {
             // nothing at all.
             let pattern: NSHapticFeedbackManager.FeedbackPattern =
                 switch cue {
-                case .like, .interact: .alignment
-                case .post, .directMessage, .failure: .levelChange
+                case .like, .interact, .select: .alignment
+                case .post, .directMessage, .save, .failure: .levelChange
                 }
             NSHapticFeedbackManager.defaultPerformer.perform(pattern, performanceTime: .now)
         #endif

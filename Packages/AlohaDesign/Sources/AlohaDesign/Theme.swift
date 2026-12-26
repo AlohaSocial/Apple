@@ -742,7 +742,7 @@ extension View {
                     radius: isPointerOver ? 14 : 0, y: isPointerOver ? 6 : 0
                 )
                 .onHover { isPointerOver = $0 }
-                .animation(.spring(response: 0.28, dampingFraction: 0.8), value: isPointerOver)
+                .animation(AlohaMotion.lift, value: isPointerOver)
         }
     }
 #endif
