@@ -23,13 +23,25 @@ public struct AlohaErrorStrip: View {
         case placeholder
     }
 
+    public enum Tone: Sendable, Hashable {
+        case failure
+        case attention
+    }
+
+    public enum ActionEmphasis: Sendable, Hashable {
+        case quiet
+        case prominent
+    }
+
     @Environment(\.alohaPalette) private var palette
-    @Environment(\.alohaMetrics) private var metrics
 
     private let message: String
     private let title: String?
     private let style: Style
+    private let tone: Tone
+    private let actionEmphasis: ActionEmphasis
     private let retryLabel: String
+    private let retryEnabled: Bool
     /// On nil the button is hidden: a strip with nothing to press is just a
     /// line of text, and "Retry" next to a server that never comes back is a
     /// lie.
@@ -38,18 +50,24 @@ public struct AlohaErrorStrip: View {
     /// `retryLabel` defaults to "Retry" from this package's catalog ("Try
     /// again" for a placeholder). The default is filled in here, not in the
     /// signature, because a public default argument cannot use
-    /// `Bundle.module`, which is internal. `title` is shown only by a
-    /// placeholder, above the message.
+    /// `Bundle.module`, which is internal. The optional title is shown above
+    /// the message in either presentation.
     public init(
         message: String,
         title: String? = nil,
         style: Style = .strip,
+        tone: Tone = .failure,
+        actionEmphasis: ActionEmphasis = .quiet,
         retryLabel: String? = nil,
+        retryEnabled: Bool = true,
         retry: (() -> Void)? = nil
     ) {
         self.message = message
         self.title = title
         self.style = style
+        self.tone = tone
+        self.actionEmphasis = actionEmphasis
+        self.retryEnabled = retryEnabled
         self.retryLabel =
             retryLabel
             ?? (style == .placeholder
@@ -71,16 +89,16 @@ public struct AlohaErrorStrip: View {
         VStack(spacing: AlohaMetrics.space3) {
             Image(systemName: "exclamationmark.circle")
                 .font(.title2)
-                .foregroundStyle(palette.tertiaryLabel)
+                .foregroundStyle(toneColor)
                 .accessibilityHidden(true)
 
             VStack(spacing: AlohaMetrics.space1) {
                 if let title {
-                    Text(title)
+                    Text(verbatim: title)
                         .font(.headline)
                         .foregroundStyle(palette.label)
                 }
-                Text(message)
+                Text(verbatim: message)
                     .font(.footnote)
                     .foregroundStyle(palette.secondaryLabel)
             }
@@ -95,6 +113,7 @@ public struct AlohaErrorStrip: View {
                 .buttonStyle(.bordered)
                 .controlSize(.small)
                 .tint(palette.secondaryLabel)
+                .disabled(!retryEnabled)
             }
         }
         .frame(maxWidth: 420)
@@ -104,34 +123,105 @@ public struct AlohaErrorStrip: View {
     }
 
     private var strip: some View {
-        HStack(spacing: AlohaMetrics.space2) {
-            Image(systemName: AlohaSymbol.warning)
-                .accessibilityHidden(true)
-
-            Text(message)
-                .font(.caption)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: AlohaMetrics.space2)
-
-            if let retry {
-                Button(action: retry) {
-                    Text(retryLabel)
-                        .font(.caption.weight(.semibold))
-                }
-                .buttonStyle(.borderless)
-            }
+        ViewThatFits(in: .horizontal) {
+            horizontalStrip
+            verticalStrip
         }
-        .foregroundStyle(palette.destructive)
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, AlohaMetrics.space3)
-        .padding(.vertical, AlohaMetrics.space2)
+        .padding(.vertical, AlohaMetrics.space3)
+        .frame(maxWidth: 680)
         .background(
             palette.surfaceRaised,
-            in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerSmall, style: .continuous)
+            in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
         )
-        // The strip states what is wrong; it does not also shout twice.
+        .overlay {
+            RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
+                .strokeBorder(toneColor.opacity(0.18), lineWidth: 1)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .contain)
+    }
+
+    private var horizontalStrip: some View {
+        HStack(alignment: .top, spacing: AlohaMetrics.space3) {
+            icon
+            messageContent
+                .frame(minWidth: 132, maxWidth: .infinity, alignment: .leading)
+            if retry != nil { actionButton }
+        }
+    }
+
+    private var verticalStrip: some View {
+        VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
+            HStack(alignment: .top, spacing: AlohaMetrics.space3) {
+                icon
+                messageContent
+            }
+            if retry != nil {
+                HStack {
+                    Spacer(minLength: 0)
+                    actionButton
+                }
+            }
+        }
+    }
+
+    private var icon: some View {
+        Image(systemName: tone == .attention ? "exclamationmark.triangle.fill" : AlohaSymbol.warning)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(toneColor)
+            .frame(width: 28, height: 28)
+            .background(toneColor.opacity(0.12), in: Circle())
+            .accessibilityHidden(true)
+    }
+
+    private var messageContent: some View {
+        VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
+            if let title {
+                Text(verbatim: title)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(palette.label)
+            }
+            Text(verbatim: message)
+                .font(.footnote)
+                .foregroundStyle(palette.secondaryLabel)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text(message))
+    }
+
+    @ViewBuilder
+    private var actionButton: some View {
+        if let retry {
+            if actionEmphasis == .prominent {
+                Button(action: retry) {
+                    Text(verbatim: retryLabel)
+                        .font(.footnote.weight(.semibold))
+                        .lineLimit(1)
+                }
+                .buttonStyle(.alohaProminentCompact)
+                .controlSize(.small)
+                .disabled(!retryEnabled)
+                .accessibilityHint(Text(message))
+            } else {
+                Button(action: retry) {
+                    Text(verbatim: retryLabel)
+                        .font(.footnote.weight(.semibold))
+                        .lineLimit(1)
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .tint(palette.accent)
+                .disabled(!retryEnabled)
+                .accessibilityHint(Text(message))
+            }
+        }
+    }
+
+    private var toneColor: Color {
+        tone == .attention ? palette.accent : palette.destructive
     }
 }
 
@@ -146,6 +236,13 @@ public struct AlohaErrorStrip: View {
             style: .placeholder
         ) {
             print("retry")
+        }
+        AlohaErrorStrip(
+            message: "Your posts are still here. Sign in again to refresh.",
+            title: "Your sign-in has expired", tone: .attention,
+            actionEmphasis: .prominent, retryLabel: "Sign in"
+        ) {
+            print("sign in")
         }
     }
     .padding()

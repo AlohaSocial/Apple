@@ -134,14 +134,18 @@ public nonisolated struct PhotoColours: Sendable, Hashable {
     /// in order, as the image loader cached it — or else of its blurhash.
     /// `nil` when there is neither: never a network request.
     @concurrent
-    public static func cached(imageURLs urls: [URL], blurhash: String?) async -> PhotoColours? {
-        let key = urls.first?.absoluteString ?? blurhash ?? ""
+    public static func cached(
+        imageURLs urls: [URL], blurhash: String?, accountID: UUID? = nil
+    ) async -> PhotoColours? {
+        let resource = urls.first?.absoluteString ?? blurhash ?? ""
+        let key = "\(accountID?.uuidString ?? "shared")-\(resource)"
         if !key.isEmpty, let hit = memory.colours(for: key) { return hit }
 
         for url in urls {
             // The disk cache, read straight to a thumbnail: the bytes of
             // whatever size the row or the viewer drew.
-            if let image = ImageLoader.cachedImage(for: url, maxPixels: 64),
+            if let image = ImageLoader.cachedImage(
+                for: url, maxPixels: 64, accountID: accountID),
                 let colours = extract(from: image)
             {
                 if !key.isEmpty { memory.store(colours, for: key) }

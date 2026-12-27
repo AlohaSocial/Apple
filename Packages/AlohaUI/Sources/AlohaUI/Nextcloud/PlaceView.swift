@@ -50,23 +50,16 @@ public struct PlaceView: View {
                 header
 
                 if let errorMessage, !isLoading {
-                    VStack(spacing: AlohaMetrics.space2) {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(palette.destructive)
-                        Button {
+                    AlohaErrorStrip(
+                        message: errorMessage,
+                        title: String(localized: "Couldn't load posts from this place", bundle: .module),
+                        retryLabel: String(localized: "Retry", bundle: .module, comment: "Place retry action"),
+                        retryEnabled: !isLoading,
+                        retry: {
                             Task {
                                 if retryOlder { await loadMore() } else { await load() }
                             }
-                        } label: {
-                            Text("Retry", bundle: .module, comment: "Place retry action")
-                                .font(.footnote.weight(.semibold))
-                        }
-                        .buttonStyle(.bordered)
-                        .disabled(isLoading)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, AlohaMetrics.space3)
+                        })
                 }
 
                 if !withMedia.isEmpty {

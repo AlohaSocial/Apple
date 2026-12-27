@@ -196,12 +196,9 @@ extension ComposerView {
             // not undo the ones that succeeded, and it should not be surfaced
             // as a modal the person has to dismiss to see their remaining work.
             if let describeAllError = model.describeAllError, !model.isDescribingAll {
-                Text(describeAllError)
-                    .font(.caption2)
-                    .foregroundStyle(palette.destructive)
+                AlohaInlineError(describeAllError)
                     .padding(.horizontal, AlohaMetrics.space3)
                     .padding(.vertical, AlohaMetrics.space1)
-                    .background(.regularMaterial, in: Capsule())
             }
         }
     }

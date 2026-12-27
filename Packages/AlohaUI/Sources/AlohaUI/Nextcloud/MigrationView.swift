@@ -81,13 +81,7 @@ public struct MigrationView: View {
         Form {
             if let errorMessage {
                 Section {
-                    Label {
-                        Text(errorMessage)
-                    } icon: {
-                        Image(systemName: AlohaSymbol.warning)
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(palette.destructive)
+                    AlohaInlineError(errorMessage)
                 }
             }
 

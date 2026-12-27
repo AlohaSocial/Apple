@@ -497,36 +497,18 @@ public struct TimelineView: View {
     // MARK: - Non-content states
 
     private var reauthenticationBanner: some View {
-        HStack(spacing: AlohaMetrics.space3) {
-            Image(systemName: AlohaSymbol.warning)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Your sign-in has expired", bundle: .module, comment: "Re-auth banner title")
-                    .font(.footnote.weight(.semibold))
-                // Nothing is deleted: the cache stays, and so does the account.
-                Text(
-                    "Your posts are still here. Sign in again to refresh.",
-                    bundle: .module, comment: "Re-auth banner detail"
-                )
-                .font(.caption)
-                .foregroundStyle(palette.secondaryLabel)
-            }
-            Spacer()
-            // The banner said what to do and offered no way to do it; the
-            // sheet this opens goes straight to the account's own server.
-            Button {
-                signInAgain(session.id)
-            } label: {
-                Text("Sign in", bundle: .module, comment: "Re-auth banner action")
-            }
-            .buttonStyle(.alohaProminentCompact)
-            .accessibilityHint(
-                Text(
-                    "Opens your server's sign-in page", bundle: .module,
-                    comment: "Re-auth banner action hint"))
+        AlohaErrorStrip(
+            message: String(
+                localized: "Your posts are still here. Sign in again to refresh.",
+                bundle: .module, comment: "Re-auth banner detail"),
+            title: String(
+                localized: "Your sign-in has expired", bundle: .module,
+                comment: "Re-auth banner title"),
+            tone: .attention, actionEmphasis: .prominent,
+            retryLabel: String(localized: "Sign in", bundle: .module, comment: "Re-auth action")
+        ) {
+            signInAgain(session.id)
         }
-        .padding(AlohaMetrics.space3)
-        .background(palette.surfaceRaised)
-        .unifiedGlass(.regular)
         .listRowInsets(EdgeInsets())
         .listRowBackground(palette.background)
     }
@@ -544,9 +526,12 @@ public struct TimelineView: View {
     }
 
     private func errorStrip(_ message: String) -> some View {
-        AlohaErrorStrip(message: message) {
+        AlohaErrorStrip(
+            message: message,
+            title: String(localized: "Couldn't refresh this feed", bundle: .module),
+            retry: {
             Task { await model.refresh() }
-        }
+            })
         .listRowBackground(palette.background)
     }
 

@@ -142,4 +142,85 @@ struct TimelineStoreWriteTests {
         let context = ModelContext(container)
         #expect(try context.fetchCount(FetchDescriptor<StatusRecord>()) == 1)
     }
+
+    @Test("A partial status response cannot erase cached content or media")
+    func partialStatusPreservesCachedFields() async throws {
+        let store = timelines
+        let attachment = MediaAttachment(
+            id: "media-1", type: .image,
+            url: URL(string: "https://media.example.test/full.png"))
+        let complete = Status(
+            id: "partial-1", content: "<p>Complete</p>",
+            account: Account(id: "1", username: "alice", acct: "alice@example.test"),
+            mediaAttachments: [attachment])
+        _ = try await store.apply(
+            page: [complete], accountID: accountID, timelineKey: key,
+            direction: .cold, pageWasFull: false)
+
+        var object = try #require(
+            JSONSerialization.jsonObject(with: StatusRecord.payloadEncoder.encode(complete))
+                as? [String: Any])
+        object.removeValue(forKey: "content")
+        object.removeValue(forKey: "media_attachments")
+        let partialData = try JSONSerialization.data(withJSONObject: object)
+        let partial = try AlohaJSON.decoder.decode(Status.self, from: partialData)
+        #expect(partial.content.isEmpty)
+        #expect(partial.mediaAttachments.isEmpty)
+
+        let rows = try await store.apply(
+            page: [partial], accountID: accountID, timelineKey: key,
+            direction: .newer, pageWasFull: false)
+
+        let displayed = try #require(rows.compactMap(\.status).first)
+        let stored = try #require(try records()["partial-1"]?.status)
+        #expect(displayed.content == complete.content)
+        #expect(displayed.mediaAttachments == complete.mediaAttachments)
+        #expect(stored.content == complete.content)
+        #expect(stored.mediaAttachments == complete.mediaAttachments)
+
+        var emptyObject = try #require(
+            JSONSerialization.jsonObject(with: StatusRecord.payloadEncoder.encode(complete))
+                as? [String: Any])
+        emptyObject["content"] = ""
+        emptyObject["media_attachments"] = []
+        let explicitEmpty = try AlohaJSON.decoder.decode(
+            Status.self, from: JSONSerialization.data(withJSONObject: emptyObject))
+        try await store.updateStatus(accountID: accountID, status: explicitEmpty)
+        let cleared = try #require(try records()["partial-1"]?.status)
+        #expect(cleared.content.isEmpty)
+        #expect(cleared.mediaAttachments.isEmpty)
+    }
+
+    @Test("One malformed attachment preserves the complete cached attachment list")
+    func lossyAttachmentsDoNotEraseCachedMedia() async throws {
+        let store = timelines
+        let attachments = [
+            MediaAttachment(
+                id: "media-1", type: .image,
+                url: URL(string: "https://media.example.test/one.png")),
+            MediaAttachment(
+                id: "media-2", type: .image,
+                url: URL(string: "https://media.example.test/two.png")),
+        ]
+        let complete = Status(
+            id: "lossy-media", content: "<p>Complete</p>",
+            account: Account(id: "1", username: "alice", acct: "alice@example.test"),
+            mediaAttachments: attachments)
+        try await store.updateStatus(accountID: accountID, status: complete)
+
+        var object = try #require(
+            JSONSerialization.jsonObject(with: StatusRecord.payloadEncoder.encode(complete))
+                as? [String: Any])
+        let validAttachments = try #require(object["media_attachments"] as? [Any])
+        object["media_attachments"] = [validAttachments[0], "malformed"]
+        let partial = try AlohaJSON.decoder.decode(
+            Status.self, from: JSONSerialization.data(withJSONObject: object))
+        #expect(partial.mediaAttachments.count == 1)
+        #expect(!partial.hasWireField("media_attachments"))
+
+        try await store.updateStatus(accountID: accountID, status: partial)
+
+        let stored = try #require(try records()["lossy-media"]?.status)
+        #expect(stored.mediaAttachments.map(\.id) == ["media-1", "media-2"])
+    }
 }

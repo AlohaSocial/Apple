@@ -195,6 +195,28 @@ struct ImageLoaderCancellationTests {
         row.cancel()
         #expect(await eventually { StallingProtocol.stopped(url) })
     }
+
+    @Test("Removing an account waits for and clears its in-flight image fetch")
+    func accountRemovalWaitsForDownload() async throws {
+        let (loader, directory) = makeLoader()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = URL(string: "https://images.test/account-removal-\(UUID().uuidString)")!
+        let accountID = UUID()
+        let size = CGSize(width: 40, height: 40)
+
+        await loader.prefetch([url], targetSize: size, accountID: accountID)
+        #expect(await eventually { StallingProtocol.started(url) })
+        #expect(await loader.isLoading(url, targetSize: size, accountID: accountID))
+
+        await loader.clear(accountID: accountID)
+
+        let file = ImageLoader.diskURL(
+            in: directory, resource: ImageLoader.resourceKey(url, accountID: accountID))
+        #expect(await eventually { StallingProtocol.stopped(url) })
+        #expect(await !loader.isLoading(url, targetSize: size, accountID: accountID))
+        #expect(loader.memoryImage(for: url, targetSize: size, accountID: accountID) == nil)
+        #expect(!FileManager.default.fileExists(atPath: file.path()))
+    }
 }
 
 /// Serves `chunks` × 400 bytes, with or without a Content-Length.

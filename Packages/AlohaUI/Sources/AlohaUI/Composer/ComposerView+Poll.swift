@@ -72,13 +72,7 @@ extension ComposerView {
             .font(.footnote)
 
             if let problem = model.pollProblem {
-                Label {
-                    Text(problem.message)
-                } icon: {
-                    Image(systemName: AlohaSymbol.warning)
-                }
-                .font(.footnote)
-                .foregroundStyle(palette.destructive)
+                AlohaInlineError(problem.message)
             }
 
             Picker(selection: pollDuration) {

@@ -55,20 +55,11 @@ struct TaggedGrid: View {
     var body: some View {
         LazyVStack(spacing: 0) {
             if let errorMessage {
-                VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-                    Label(errorMessage, systemImage: AlohaSymbol.warning)
-                        .font(.footnote)
-                        .foregroundStyle(palette.destructive)
-                    Button {
-                        Task { await load() }
-                    } label: {
-                        Text("Retry", bundle: .module, comment: "Tagged photos retry action")
-                    }
-                    .font(.footnote.weight(.semibold))
-                    .buttonStyle(.bordered)
-                    .disabled(isLoading || !removing.isEmpty)
-                }
-                .padding(AlohaMetrics.space3)
+                AlohaErrorStrip(
+                    message: errorMessage,
+                    title: String(localized: "Couldn't load tagged posts", bundle: .module),
+                    retryEnabled: !isLoading && removing.isEmpty,
+                    retry: { Task { await load() } })
             }
 
             LazyVGrid(

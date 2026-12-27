@@ -71,14 +71,11 @@ public struct QuoteControlsSheet: View {
 
                 Section {
                     if let errorMessage {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(palette.destructive)
-                        Button(
-                            String(localized: "Try again", bundle: .module, comment: "Retry action")
-                        ) { retry() }
-                        .buttonStyle(.bordered)
-                        .disabled(isLoading || isSaving || !revoking.isEmpty)
+                        AlohaErrorStrip(
+                            message: errorMessage,
+                            title: String(localized: "Couldn't load these quotes", bundle: .module),
+                            retryEnabled: !isLoading && !isSaving && revoking.isEmpty,
+                            retry: { retry() })
                     }
                     ForEach(quotes) { quote in
                         row(quote)

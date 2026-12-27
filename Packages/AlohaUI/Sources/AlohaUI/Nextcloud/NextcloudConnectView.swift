@@ -52,9 +52,7 @@ public struct NextcloudConnectView: View {
 
                 if let errorMessage {
                     Section {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(palette.destructive)
+                        AlohaInlineError(errorMessage)
                     }
                 }
             }

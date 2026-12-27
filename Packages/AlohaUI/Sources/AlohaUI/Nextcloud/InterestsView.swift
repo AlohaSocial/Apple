@@ -64,21 +64,11 @@ public struct InterestsView: View {
     private var feed: some View {
         List {
             if let errorMessage {
-                HStack(spacing: AlohaMetrics.space2) {
-                    Image(systemName: AlohaSymbol.warning)
-                        .accessibilityHidden(true)
-                    Text(errorMessage).font(.footnote)
-                    Spacer()
-                    Button {
-                        Task { await refresh() }
-                    } label: {
-                        Text("Retry", bundle: .module, comment: "Interests retry action")
-                    }
-                    .font(.footnote.weight(.semibold))
-                }
-                .foregroundStyle(palette.destructive)
-                .padding(.vertical, AlohaMetrics.space2)
-                .listRowBackground(palette.background)
+                AlohaErrorStrip(
+                    message: errorMessage,
+                    title: String(localized: "Couldn't refresh For you", bundle: .module),
+                    retry: { Task { await refresh() } })
+                    .listRowBackground(palette.background)
             }
 
             if isStateLoaded && state.settings.needsNotice {
@@ -517,21 +507,12 @@ struct InterestsSettingsView: View {
     var body: some View {
         List {
             if let errorMessage {
-                HStack(spacing: AlohaMetrics.space2) {
-                    Image(systemName: AlohaSymbol.warning)
-                        .accessibilityHidden(true)
-                    Text(errorMessage).font(.footnote)
-                    Spacer()
-                    Button {
-                        Task { await load() }
-                    } label: {
-                        Text("Retry", bundle: .module, comment: "Interests retry action")
-                    }
-                    .font(.footnote.weight(.semibold))
-                    .buttonStyle(.bordered)
-                    .disabled(isWorking || isLoadingState)
-                }
-                .foregroundStyle(palette.destructive)
+                AlohaErrorStrip(
+                    message: errorMessage,
+                    title: String(localized: "Couldn't load your interests", bundle: .module),
+                    retryEnabled: !isWorking && !isLoadingState,
+                    retry: { Task { await load() } })
+                    .listRowBackground(palette.background)
             }
 
             Group {

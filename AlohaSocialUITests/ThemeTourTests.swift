@@ -154,16 +154,20 @@ import XCTest
             XCTAssertTrue(
                 app.navigationBars["Appearance"].waitForExistence(timeout: 20),
                 "\(theme): Appearance did not open")
-            let picker = app.buttons.matching(
+            let picker = app.descendants(matching: .any).matching(
                 NSPredicate(format: "label BEGINSWITH 'Theme'")
             ).firstMatch
             XCTAssertTrue(picker.waitForExistence(timeout: 20), "\(theme): no theme picker")
             // On a slow CI host the menu can take a tap before it accepts
             // touches: the tap is lost and the menu stays open. The picker's
             // own label says what was chosen, so check it and choose again.
-            let chosen = app.buttons["Theme, \(theme)"].firstMatch
+            let chosen = app.descendants(matching: .any).matching(
+                NSPredicate(format: "label == %@", "Theme, \(theme)")
+            ).firstMatch
             for _ in 0..<3 where !chosen.exists {
-                let option = app.buttons[theme].firstMatch
+                let option = app.descendants(matching: .any).matching(
+                    NSPredicate(format: "label == %@", theme)
+                ).firstMatch
                 if !option.exists { picker.tap() }
                 XCTAssertTrue(option.waitForExistence(timeout: 20), "\(theme): not offered")
                 sleep(1)

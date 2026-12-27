@@ -97,13 +97,13 @@ enum WidgetData {
                     ?? target.bookmarked,
                 avatar: images.avatar.flatMap { pixels in
                     target.account.preferredAvatarURL.flatMap {
-                        WidgetImages.cached($0, pixels: pixels)
+                        WidgetImages.cached($0, pixels: pixels, accountID: accountID)
                     }
                 },
                 thumbnail: images.thumbnail.flatMap { pixels in
                     guard filterWarning == nil else { return nil }
                     return WidgetImages.thumbnailURL(of: target).flatMap {
-                        WidgetImages.cached($0, pixels: pixels)
+                        WidgetImages.cached($0, pixels: pixels, accountID: accountID)
                     }
                 })
         }
@@ -182,7 +182,9 @@ enum WidgetData {
                 favourited: favourited ?? false,
                 bookmarked: bookmarked ?? false,
                 avatar: avatarPixels.flatMap { pixels in
-                    payload.avatarURL.flatMap { WidgetImages.cached($0, pixels: pixels) }
+                    payload.avatarURL.flatMap {
+                        WidgetImages.cached($0, pixels: pixels, accountID: accountID)
+                    }
                 })
         }
     }
@@ -216,8 +218,8 @@ enum WidgetImages {
         static let none = Sizes(avatar: nil, thumbnail: nil)
     }
 
-    static func cached(_ url: URL, pixels: Int) -> CGImage? {
-        ImageLoader.cachedImage(for: url, maxPixels: pixels)
+    static func cached(_ url: URL, pixels: Int, accountID: UUID) -> CGImage? {
+        ImageLoader.cachedImage(for: url, maxPixels: pixels, accountID: accountID)
     }
 
     /// The first picture of a post, unless it is behind a warning: a Home

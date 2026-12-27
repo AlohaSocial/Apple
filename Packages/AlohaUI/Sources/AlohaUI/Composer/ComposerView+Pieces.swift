@@ -304,13 +304,8 @@ extension ComposerView {
     }
 
     func uploadError(_ message: String) -> some View {
-        HStack(spacing: AlohaMetrics.space2) {
-            Image(systemName: AlohaSymbol.warning)
-            Text(message).font(.caption)
-            Spacer()
-        }
-        .foregroundStyle(palette.destructive)
+        AlohaInlineError(message)
         .padding(.horizontal, AlohaMetrics.space4)
-        .padding(.vertical, AlohaMetrics.space2)
+        .padding(.vertical, AlohaMetrics.space1)
     }
 }

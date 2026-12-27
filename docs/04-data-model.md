@@ -45,6 +45,12 @@ servers are forks of forks; a strict decoder will fail on real data.
    (`/api/v1/instance/activity` keys weeks by unix time as strings).
 6. **HTML is not decoded at decode time.** `Status.content` stays a `String`.
    Parsing happens lazily, off the main actor, cached by content hash.
+7. **A partial refresh never erases a fuller cached status.** `Status` retains
+   wire-key presence as non-serialized metadata. When `content` or
+   `media_attachments` is absent, null, or lossy, the cache fills only that
+   missing field; an explicit empty string or attachment array remains an
+   authoritative update. The same completion rule applies to the persisted
+   upsert and the in-memory timeline merge.
 
 ## 3. SwiftData schema
 
@@ -182,14 +188,14 @@ stays where it was on screen while rows land above it.
 | Stories | until `expires_at`, hard ceiling 24 h from insert |
 | Drafts | forever, until sent or deleted |
 | Watch positions | mirrored from the server; local copy 30 days |
-| Images on disk | LRU, 512 MB default ceiling, trimmed on write; in the group's `Library/Caches` |
+| Images on disk | LRU, 512 MB default ceiling, trimmed on write; account-scoped filenames in the group's `Library/Caches`; removed on account removal |
 
 The timeline limits cap **what is persisted** for the next launch, not how far
 anybody can scroll. The timeline on screen merges each page into its own rows in
 memory by the same rules (`TimelineModel.merging`), so paging older goes on as far
 as the server does. A page entirely below the cap is not written, and its statuses
 are not stored, because they would be orphans as soon as they were saved.
-| Video segments | `URLCache`, 1 GB ceiling, purged on low disk |
+| Video segments | `URLCache`, 1 GB ceiling, purged on low disk; authenticated API responses are not stored in a shared `URLCache` |
 
 Sweeping — the store, the image cache's LRU eviction, and composer originals
 left in the temporary folder for more than a day — runs once a day, never on the

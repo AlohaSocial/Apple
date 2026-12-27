@@ -26,6 +26,8 @@ public struct ConversationThreadView: View {
     private let externalSendKey: Binding<RetryKey>?
 
     @State private var messages: [Status] = []
+    @State private var loadID = UUID()
+    @State private var updatedMessageIDs = Set<String>()
     @State private var draft = ""
     @State private var isLoading = true
     @State private var isSending = false
@@ -144,8 +146,16 @@ public struct ConversationThreadView: View {
             }
         }
         .onStatusUpdated(for: session) { updated in
-            for index in messages.indices where messages[index].displayed.id == updated.id {
-                messages[index] = messages[index].following(updated)
+            let existingIndex = messages.firstIndex { $0.displayed.id == updated.id }
+            let isDirectReply = ConversationThreadLoadMerge.acceptsDirectReply(
+                updated, to: messages)
+            guard existingIndex != nil || isDirectReply else { return }
+            updatedMessageIDs.insert(updated.id)
+            if let existingIndex {
+                messages[existingIndex] = messages[existingIndex].following(updated)
+            }
+            if isDirectReply {
+                merge([updated])
             }
         }
         .safeAreaBar(edge: .bottom, spacing: 0) {
@@ -547,23 +557,18 @@ public struct ConversationThreadView: View {
     /// The failure sits above the field, not at the head of a scroll that
     /// has already moved on to the newest message.
     private func failureStrip(_ message: String, retry: Retry) -> some View {
-        HStack(spacing: AlohaMetrics.space2) {
-            Image(systemName: AlohaSymbol.warning)
-            Text(message).font(.footnote)
-            Spacer()
-            Button {
-                Task { await perform(retry) }
-            } label: {
-                Text("Retry", bundle: .module, comment: "Conversation reload action")
-            }
-            .font(.footnote.weight(.semibold))
+        let title: String
+        switch retry {
+        case .load:
+            title = String(localized: "Couldn't load this conversation", bundle: .module)
+        case .send:
+            title = String(localized: "Message not sent", bundle: .module)
         }
-        .foregroundStyle(palette.destructive)
-        .padding(.horizontal, AlohaMetrics.space3)
-        .padding(.vertical, AlohaMetrics.space2)
-        .overlay(alignment: .top) {
-            Rectangle().fill(palette.separator).frame(height: 0.5)
-        }
+        return AlohaErrorStrip(
+            message: message, title: title,
+            retry: { Task { await perform(retry) } })
+            .padding(.horizontal, AlohaMetrics.space3)
+            .padding(.vertical, AlohaMetrics.space1)
     }
 
     private func perform(_ retry: Retry) async {
@@ -702,8 +707,13 @@ public struct ConversationThreadView: View {
     // MARK: - Loading and sending
 
     private func load() async {
+        let requestID = UUID()
+        loadID = requestID
+        updatedMessageIDs = []
         isLoading = true
-        defer { isLoading = false }
+        defer {
+            if loadID == requestID { isLoading = false }
+        }
         guard let last = conversation.lastStatus else {
             messages = []
             return
@@ -716,12 +726,13 @@ public struct ConversationThreadView: View {
                 StatusContext.self, from: Endpoint.statuses.context(last.id))
             let focused = try await statusTask
             let context = try await contextTask
-            merge(context.ancestors + [focused] + context.descendants)
+            guard !Task.isCancelled, loadID == requestID else { return }
+            merge(context.ancestors + [focused] + context.descendants, requestID: requestID)
             errorMessage = nil
         } catch {
             // The last message is still worth showing on its own.
-            guard !Task.isCancelled else { return }
-            merge([last])
+            guard !Task.isCancelled, loadID == requestID else { return }
+            merge([last], requestID: requestID)
             await session.handle(error)
             errorMessage =
                 (error as? APIError)?.errorDescription
@@ -734,11 +745,11 @@ public struct ConversationThreadView: View {
     /// Everything in the thread, oldest first, without duplicates. The
     /// context of a direct status already holds only what this reader may
     /// see, so nothing is filtered out here.
-    private func merge(_ incoming: [Status]) {
-        var byID: [String: Status] = Dictionary(
-            messages.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
-        for status in incoming { byID[status.id] = status }
-        messages = byID.values.sorted { $0.createdAt < $1.createdAt }
+    private func merge(_ incoming: [Status], requestID: UUID? = nil) {
+        let requestID = requestID ?? loadID
+        messages = ConversationThreadLoadMerge.merging(
+            incoming, into: messages, requestID: requestID, currentRequestID: loadID,
+            preservingIDs: updatedMessageIDs)
     }
 
     private func send() async {
@@ -826,6 +837,28 @@ public struct ConversationThreadView: View {
         } else {
             proxy.scrollTo("bottom", anchor: .bottom)
         }
+    }
+}
+
+nonisolated enum ConversationThreadLoadMerge {
+    static func acceptsDirectReply(_ reply: Status, to messages: [Status]) -> Bool {
+        guard reply.visibility == .direct, let parentID = reply.inReplyToID else { return false }
+        return messages.contains(where: { $0.id == parentID })
+            && !messages.contains(where: { $0.id == reply.id })
+    }
+
+    static func merging(
+        _ incoming: [Status], into messages: [Status], requestID: UUID,
+        currentRequestID: UUID, preservingIDs: Set<String> = []
+    ) -> [Status] {
+        guard requestID == currentRequestID else { return messages }
+        var byID: [String: Status] = Dictionary(
+            messages.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
+        for status in incoming {
+            if preservingIDs.contains(status.id), byID[status.id] != nil { continue }
+            byID[status.id] = status
+        }
+        return byID.values.sorted { $0.createdAt < $1.createdAt }
     }
 }
 

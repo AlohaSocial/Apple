@@ -114,6 +114,10 @@ public struct ShortsView: View {
 
     private var shorts: [Status] { model.shorts }
 
+    private var pageMaxWidth: CGFloat {
+        PlatformBehavior.shortsColumnWidth(fullScreen: shellUsesTabBar) ?? .infinity
+    }
+
     /// What is behind the column. Black on a phone, where the short fills
     /// the screen. On the Mac the column has a window's worth of room either
     /// side of it, and two black bars that size are most of what is on
@@ -135,6 +139,20 @@ public struct ShortsView: View {
                     .id(attachment.id)
                     .transition(.opacity)
                     .accessibilityHidden(true)
+                }
+            #endif
+            #if os(iOS)
+                if !shellUsesTabBar,
+                    let attachment = shorts.first(where: { $0.id == currentID })?
+                        .displayed.mediaAttachments.first(where: { $0.isVideo }),
+                    let blurhash = attachment.blurhash
+                {
+                    RemoteImage(url: nil, blurhash: blurhash, contentMode: .fill)
+                        .blur(radius: 64)
+                        .opacity(0.5)
+                        .id(attachment.id)
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
                 }
             #endif
         }
@@ -181,17 +199,14 @@ public struct ShortsView: View {
                     .scrollPosition(id: $currentID)
                     .scrollIndicators(.hidden)
                     .ignoresSafeArea()
-                    // A short is a phone-shaped thing: on a regular-width
-                    // shell it stays a vertical column in the middle of the
-                    // window rather than becoming a letterboxed sprawl, the
-                    // way TikTok and Reels do on an iPad.
-                    .frame(
-                        maxWidth: PlatformBehavior.shortsColumnWidth(fullScreen: shellUsesTabBar)
-                    )
+                    // A short keeps a phone's 9:16 width within a tablet's
+                    // available height; the phone remains edge-to-edge.
+                    .frame(maxWidth: pageMaxWidth)
                     .onGeometryChange(for: CGSize.self) {
                         $0.size
                     } action: { size in
-                        pageSize = size
+                        pageSize = ShortsPageGeometry.videoSize(
+                            in: size, maxWidth: pageMaxWidth, fullScreen: shellUsesTabBar)
                     }
                 }
 
@@ -207,9 +222,6 @@ public struct ShortsView: View {
                 .padding(.top, proxy.safeAreaInsets.top)
                 .frame(maxHeight: .infinity, alignment: .top)
 
-                ShortsProgressBar(progress: progress)
-                    .padding(.bottom, proxy.safeAreaInsets.bottom)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
             }
             .ignoresSafeArea()
         }
@@ -300,7 +312,10 @@ public struct ShortsView: View {
         guard !urls.isEmpty else { return }
         let size = pageSize
         let scale = displayScale
-        Task { await ImageLoader.shared.prefetch(urls, targetSize: size, scale: scale) }
+        Task {
+            await ImageLoader.shared.prefetch(
+                urls, targetSize: size, scale: scale, accountID: session.id)
+        }
     }
 
     // MARK: - Chrome
@@ -443,108 +458,124 @@ public struct ShortsView: View {
     // MARK: - Page
 
     private func page(_ status: Status, isCurrent: Bool, insets: EdgeInsets) -> some View {
-        ZStack {
-            if let attachment = status.displayed.mediaAttachments.first(where: { $0.isVideo }) {
-                ShortPlayer(
-                    attachment: attachment,
-                    statusID: status.displayed.id,
-                    apiBase: session.capabilities.apiBase,
-                    session: session,
-                    isCurrent: isCurrent,
-                    isMuted: isMuted,
-                    isPaused: isPaused,
-                    loops: session.settings.loopShorts,
-                    // Sensitive shorts are not autoplayed under blur or hide —
-                    // a consent decision, and it stands.
-                    isCovered: status.displayed.sensitive
-                        && !session.settings.sensitiveMediaPolicy.allowsAutomaticReveal,
-                    progress: isCurrent ? progress : nil,
-                    onWatched: { position, duration in
-                        await report(status: status, position: position, duration: duration)
-                    })
-            }
+        GeometryReader { geometry in
+            let videoSize = ShortsPageGeometry.videoSize(
+                in: geometry.size, maxWidth: pageMaxWidth, fullScreen: shellUsesTabBar)
+            let contentInsets = shellUsesTabBar
+                ? insets : EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
+            ZStack {
+                if !shellUsesTabBar,
+                    let attachment = status.displayed.mediaAttachments.first(where: { $0.isVideo })
+                {
+                    RemoteImage(
+                        url: nil, blurhash: attachment.blurhash, contentMode: .fill)
+                        .blur(radius: 48)
+                        .overlay(.black.opacity(0.42))
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                } else {
+                    Color.black
+                }
 
-            // Without scrims, white overlay text vanishes over a bright frame.
-            // The top one holds its depth down past the scope switch, which
-            // used to sit where it had already faded to a quarter.
-            LinearGradient(
-                stops: [
-                    .init(color: .black.opacity(0.6), location: 0),
-                    .init(color: .black.opacity(0.5), location: 0.55),
-                    .init(color: .clear, location: 1),
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-            .frame(height: 200)
-            .frame(maxHeight: .infinity, alignment: .top)
-            .allowsHitTesting(false)
-
-            LinearGradient(
-                colors: [.clear, .black.opacity(0.7)],
-                startPoint: .top, endPoint: .bottom
-            )
-            .frame(height: 260)
-            .frame(maxHeight: .infinity, alignment: .bottom)
-            .allowsHitTesting(false)
-
-            overlay(status)
-                .padding(.top, insets.top)
-                .padding(.bottom, insets.bottom)
-
-            if isPaused && isCurrent {
-                Image(systemName: AlohaSymbol.play)
-                    .font(.system(size: 64))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .shadow(radius: 8)
-                    .transition(.opacity)
-                    .allowsHitTesting(false)
-            }
-
-            if hearted == status.id {
-                Image(systemName: "heart.fill")
-                    .font(.system(size: 110))
-                    .foregroundStyle(palette.favourite)
-                    .shadow(radius: 12)
-                    // The action row's own burst, at the big heart's scale.
-                    .background {
-                        if !reduceMotion {
-                            CelebrationBurst(kind: .hearts, tint: palette.favourite) {}
-                                .frame(width: 18, height: 18)
-                                .scaleEffect(6)
-                        }
+                ZStack {
+                    if let attachment = status.displayed.mediaAttachments.first(
+                        where: { $0.isVideo })
+                    {
+                        ShortPlayer(
+                            attachment: attachment,
+                            statusID: status.displayed.id,
+                            apiBase: session.capabilities.apiBase,
+                            session: session,
+                            isCurrent: isCurrent,
+                            isMuted: isMuted,
+                            isPaused: isPaused,
+                            loops: session.settings.loopShorts,
+                            // Sensitive shorts are not autoplayed under blur or hide —
+                            // a consent decision, and it stands.
+                            isCovered: status.displayed.sensitive
+                                && !session.settings.sensitiveMediaPolicy.allowsAutomaticReveal,
+                            progress: isCurrent ? progress : nil,
+                            onWatched: { position, duration in
+                                await report(status: status, position: position, duration: duration)
+                            })
                     }
-                    .transition(
-                        reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity)
+
+                    // Without scrims, white overlay text vanishes over a bright frame.
+                    LinearGradient(
+                        stops: [
+                            .init(color: .black.opacity(0.6), location: 0),
+                            .init(color: .black.opacity(0.5), location: 0.55),
+                            .init(color: .clear, location: 1),
+                        ],
+                        startPoint: .top, endPoint: .bottom
                     )
+                    .frame(height: 200)
+                    .frame(maxHeight: .infinity, alignment: .top)
                     .allowsHitTesting(false)
-            }
-        }
-        .contentShape(Rectangle())
-        .onTapGesture(count: 2) { heart(status) }
-        // A tap plays or pauses — the only way to start a short when Autoplay
-        // video is off.
-        .onTapGesture { togglePlayback() }
-        // Holding pauses, as it does everywhere else of this shape; letting go
-        // puts back whatever was there before.
-        .onLongPressGesture(
-            minimumDuration: 0.25,
-            pressing: { pressing in
-                withAnimation(.easeOut(duration: 0.15)) {
-                    if pressing {
-                        pausedBeforeHold = isPaused
-                        isPaused = true
-                    } else {
-                        isPaused = pausedBeforeHold ?? false
-                        pausedBeforeHold = nil
+
+                    LinearGradient(
+                        colors: [.clear, .black.opacity(0.7)],
+                        startPoint: .top, endPoint: .bottom
+                    )
+                    .frame(height: 260)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .allowsHitTesting(false)
+
+                    overlay(status)
+                        .padding(.top, contentInsets.top)
+                        .padding(.bottom, contentInsets.bottom)
+
+                    if isCurrent {
+                        ShortsProgressBar(progress: progress)
+                            .padding(.bottom, contentInsets.bottom)
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                    }
+
+                    if hearted == status.id {
+                        Image(systemName: "heart.fill")
+                            .font(.system(size: 110))
+                            .foregroundStyle(palette.favourite)
+                            .shadow(radius: 12)
+                            .background {
+                                if !reduceMotion {
+                                    CelebrationBurst(kind: .hearts, tint: palette.favourite) {}
+                                        .frame(width: 18, height: 18)
+                                        .scaleEffect(6)
+                                }
+                            }
+                            .transition(
+                                reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity)
+                            )
+                            .allowsHitTesting(false)
                     }
                 }
-            }, perform: {}
-        )
-        #if os(iOS) || os(visionOS)
-            // VoiceOver's own play/pause gesture, a two-finger double tap.
-            .accessibilityAction(.magicTap) { togglePlayback() }
-        #endif
-        // Liking taps through `Senses`, with the like's own tick.
+                .frame(width: videoSize.width, height: videoSize.height)
+                .clipShape(
+                    RoundedRectangle(
+                        cornerRadius: shellUsesTabBar ? 0 : 24, style: .continuous))
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { heart(status) }
+                .onTapGesture { togglePlayback() }
+                .onLongPressGesture(
+                    minimumDuration: 0.25,
+                    pressing: { pressing in
+                        withAnimation(.easeOut(duration: 0.15)) {
+                            if pressing {
+                                pausedBeforeHold = isPaused
+                                isPaused = true
+                            } else {
+                                isPaused = pausedBeforeHold ?? false
+                                pausedBeforeHold = nil
+                            }
+                        }
+                    }, perform: {}
+                )
+                #if os(iOS) || os(visionOS)
+                    .accessibilityAction(.magicTap) { togglePlayback() }
+                #endif
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 
     private func togglePlayback() {
@@ -864,6 +895,16 @@ public struct ShortsView: View {
 }
 
 /// The hairline of playback along the foot of the pager.
+nonisolated enum ShortsPageGeometry {
+    static func videoSize(
+        in available: CGSize, maxWidth: CGFloat, fullScreen: Bool
+    ) -> CGSize {
+        guard !fullScreen, available.width > 0, available.height > 0 else { return available }
+        let width = min(available.width, maxWidth, available.height * 9 / 16)
+        return CGSize(width: width, height: min(available.height, width * 16 / 9))
+    }
+}
+
 private struct ShortsProgressBar: View {
     let progress: PlaybackProgress
 
@@ -961,6 +1002,14 @@ struct ShortPlayer: View {
                 } else {
                     ProgressView().tint(.white)
                 }
+            }
+            if isCurrent && !isCovered && isReady && isPaused {
+                Image(systemName: AlohaSymbol.play)
+                    .font(.system(size: 64))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .shadow(radius: 8)
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
             }
         }
         .task(id: "\(isCurrent):\(isCovered):\(sourceIndex):\(retryCount)") { await manage() }

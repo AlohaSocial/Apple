@@ -24,8 +24,13 @@ public struct AppShell: View {
 
     public var body: some View {
         let session = environment.session(for: windowAccountID)
+        #if DEBUG
+            let displayedRoute = MockMode.isEnabled ? nil : initialRoute
+        #else
+            let displayedRoute = initialRoute
+        #endif
         ThemedAppShell(
-            initialRoute: initialRoute, pinnedAccountID: pinnedAccountID,
+            initialRoute: displayedRoute, pinnedAccountID: pinnedAccountID,
             storedAccountID: $storedAccountID
         )
         .environment(\.windowAccountID, session?.id)
@@ -49,6 +54,8 @@ public struct AppShell: View {
 struct ThemedAppShell: View {
     @Environment(AppEnvironment.self) var environment
     @Environment(\.alohaPalette) var palette
+    @Environment(\.colorScheme) var colorScheme
+    @Environment(\.colorSchemeContrast) var colorSchemeContrast
 
     /// A tab bar selection that can be a mode *or* one of the other tabs.
     typealias TabSelection = ShellTab
@@ -114,12 +121,10 @@ struct ThemedAppShell: View {
     @State var mediaPresentation: MediaPresentation?
     /// The post being looked at over the list it is in (`StatusRowAction.peek`).
     @State var peeked: PeekedRoute?
-    /// Which of the split view's columns show. On the Mac the mini timeline
-    /// starts with the sidebar put away. On the iPad a reading column keeps
-    /// the sidebar, which the narrowed split view would otherwise fold away.
+    /// Which of the split view's columns show. The native iPad sidebar keeps
+    /// its own state here, including when the window changes size class.
     @State var columnVisibility: NavigationSplitViewVisibility = .all
-    /// Whether the iPad's sidebar is folded away. The iPad lays its columns
-    /// out itself; the reader can give the feed the whole window.
+    /// Whether the reader left the native iPad sidebar folded away.
     @AppStorage("aloha.ipad.sidebarHidden") var isSidebarHidden = false
     /// The column of trends and suggestions beside the feed, and the
     /// multi-column view in its place: the Mac's options (`MacOptions`).
@@ -336,7 +341,18 @@ struct ThemedAppShell: View {
 
     var body: some View {
         windowChrome(content)
+            .environment(\.alohaPalette, shellPalette)
             .modifier(StoreProblemLine(problem: environment.storeProblem))
+    }
+
+    var shellPalette: AlohaPalette {
+        #if os(iOS)
+            guard usesSidebar else { return palette }
+            return IPadPalette.resolve(
+                palette, scheme: colorScheme, increaseContrast: colorSchemeContrast == .increased)
+        #else
+            palette
+        #endif
     }
 
     /// What this window adds around the shell: the account it keeps, and on
@@ -575,7 +591,7 @@ struct ThemedAppShell: View {
                     .fontDesign(.rounded)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(palette.background)
+            .background(shellPalette.background)
         } else if let session = windowSession {
             shell(session)
                 // Switching accounts has to change view identity: every
@@ -621,6 +637,7 @@ struct ThemedAppShell: View {
         #if DEBUG
             if MockMode.isEnabled {
                 await MockMode.seedIfNeeded(environment)
+                resetMockNavigation()
             }
         #endif
         environment.sync.attach(to: environment)
@@ -688,6 +705,29 @@ struct ThemedAppShell: View {
         }
         repairFeedSelection(session.visibleModes)
     }
+
+    #if DEBUG
+        /// A mock-server launch is a reproducible tour start, not a restored
+        /// destination from the previous simulator run.
+        private func resetMockNavigation() {
+            selectedTab = .mode(.home)
+            selectedMode = .home
+            sidebarItem = .mode(.home)
+            selectedSource = .home
+            searchTabScope = .search
+            tabPaths = [:]
+            sidebarPaths = [:]
+            detailPaths = [:]
+            selectedConversation = nil
+            conversationDrafts = [:]
+            conversationSendKeys = [:]
+            peeked = nil
+            showsContextColumn = false
+            isSidebarHidden = false
+            columnVisibility = .all
+            storedRestoration = nil
+        }
+    #endif
 
     /// What the scene would restore to now; nil until the stored state has
     /// been read back, so that read cannot be overwritten before it happens.

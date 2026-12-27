@@ -388,7 +388,7 @@
       }
     },
     "%@, %@" : {
-      "comment" : "Accessibility label for a status\nAccessibility label for an account row\nAudio player menu button value: the speed, then the sleep timer status\nVoiceOver rotor entry for a post: author, then age",
+      "comment" : "Accessibility label for a status\nAccessibility label for an account row\nAccessibility label for an account row in the account menu\nAudio player menu button value: the speed, then the sleep timer status\nVoiceOver rotor entry for a post: author, then age",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2205,7 +2205,7 @@
       }
     },
     "Accounts" : {
-      "comment" : "Moderation section\nScreen title\nSettings section",
+      "comment" : "Account menu section\nModeration section\nScreen title\nSettings section",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2259,7 +2259,7 @@
       }
     },
     "Activities" : {
-      "comment" : "Filter context\nMenu item\nScreen title\nSidebar item\nTab title\nToolbar button",
+      "comment" : "Filter context\nMenu item\nScreen title\nSidebar item\nToolbar button",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5913,7 +5913,7 @@
       }
     },
     "Direct messages" : {
-      "comment" : "Menu item\nSafety section\nScreen title\nSidebar item\nTab title\nToolbar button",
+      "comment" : "Menu item\nSafety section\nScreen title\nSidebar item\nToolbar button",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5968,7 +5968,7 @@
       }
     },
     "Discover" : {
-      "comment" : "Menu item\nScreen title\nSearch tab scope\nTab title",
+      "comment" : "Menu item\nScreen title\nSearch tab scope",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8115,6 +8115,9 @@
         }
       }
     },
+    "Hide Highlights" : {
+      "comment" : "Toolbar action"
+    },
     "Hide it" : {
       "comment" : "Filter action",
       "localizations" : {
@@ -8202,6 +8205,9 @@
           }
         }
       }
+    },
+    "Highlights" : {
+      "comment" : "iPad context column title"
     },
     "Hold an activity" : {
       "comment" : "Activities hint title",
@@ -9966,7 +9972,7 @@
       }
     },
     "More" : {
-      "comment" : "Voice Control name for the post's More actions menu\niPad sidebar section holding the less used places",
+      "comment" : "Voice Control name for the post's More actions menu",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12706,7 +12712,7 @@
       }
     },
     "People to follow" : {
-      "comment" : "Explore section\nGetting started step title",
+      "comment" : "Context column section\nExplore section\nGetting started step title",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -16267,6 +16273,9 @@
           }
         }
       }
+    },
+    "Show Highlights" : {
+      "comment" : "Toolbar action"
     },
     "Show my Aloha mentions" : {
       "comment" : "Title of the intent that shows the user's latest mentions.",
@@ -22126,7 +22135,7 @@
       }
     },
     "Your lists" : {
-      "comment" : "Migration list\nScreen title",
+      "comment" : "Context column section\nMigration list\nScreen title",
       "localizations" : {
         "de" : {
           "stringUnit" : {

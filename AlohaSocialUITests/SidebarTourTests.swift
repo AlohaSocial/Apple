@@ -101,10 +101,7 @@ import XCTest
             sleep(2)
             shoot("27-split-conversations")
 
-            // The search field at the top of the sidebar, where the web has it.
-            #if os(iOS)
-                app.sidebarRow("Search").tapOrClick()
-            #endif
+            // The native sidebar search field submits directly to results.
             let field = app.searchFields.firstMatch
             XCTAssertTrue(field.waitForExistence(timeout: 20), "No search field in the sidebar")
             field.tapOrClick()

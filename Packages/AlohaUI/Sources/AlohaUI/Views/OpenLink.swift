@@ -137,9 +137,7 @@ enum OpenLinkInput: Equatable {
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { Task { await resolve() } }
                 if let failure {
-                    Text(failure)
-                        .font(.callout)
-                        .foregroundStyle(palette.destructive)
+                    AlohaInlineError(failure)
                 }
                 HStack {
                     if isResolving { ProgressView().controlSize(.small) }

@@ -65,6 +65,12 @@ naming the behaviour it works around and, where possible, the route:
 
 Framework: **Swift Testing** (`import Testing`). XCTest only for UI tests.
 
+Run all independent package suites with `Scripts/test-packages.sh`; it uses at
+most four concurrent SwiftPM builds by default. Set `ALOHA_TEST_JOBS=2` on a
+memory-limited machine, or `ALOHA_TEST_JOBS=1` to run them sequentially. For a
+focused simulator check, prefer `xcodebuild test -only-testing:…` and disable
+parallel simulator cloning; keep the full UI suite for release validation.
+
 ### Required coverage
 
 | Area | Requirement |
@@ -77,6 +83,10 @@ Framework: **Swift Testing** (`import Testing`). XCTest only for UI tests.
 | `AlohaHTML` | A corpus of real status HTML: mentions, hashtags, custom emoji, nested formatting, malformed tags, entity edge cases, and a 50 KB pathological input with a time bound. |
 | `ContentClassifier` | The short/photo/video/audio/news decision over a fixture corpus, including the missing-`meta` deferral path. |
 | Timeline merge | Gap insertion, gap closing, no-duplicate insertion, position stability, deletion propagation. |
+| Partial status refresh | Missing or lossy `content`/attachments preserve cached fields; explicit empty values still clear them in both SwiftData and in-memory merges. |
+| Account media privacy | Same URL is fetched and cached separately per account; removing one account clears only its files and waits out its downloads. |
+| Conversation sync | Stale thread loads cannot replace current messages; read failures do not clear unread badges; duplicate IDs within pages are removed. |
+| iPad adaptive layout | Native sidebar and system visibility, native three-column post detail, 9:16 Shorts framing and system-light palette without changing dark mode. |
 | Filters | `warn` vs `hide`, expiry, context matching. |
 | Character counting | URL cost, spoiler inclusion, against both a 500- and a 5000-character server. |
 | Capability detection | Each flag's detection path, and the "unknown means absent" rule. |

@@ -173,7 +173,7 @@ extension ThemedAppShell {
                     }
                     .toolbar { detailCloseToolbar(item) }
             }
-            .alohaWindowGround(palette)
+            .alohaWindowGround(shellPalette)
         }
 
         /// The leading control that puts the detail column away. It travels
@@ -234,7 +234,7 @@ extension ThemedAppShell {
                         comment: "iPad context column title"))
                 ContextColumn(session: session) { open($0) }
             }
-            .alohaWindowGround(palette)
+            .alohaWindowGround(shellPalette)
         }
 
     #endif
@@ -289,7 +289,11 @@ extension ThemedAppShell {
             onAddAccount: { presentSignIn() },
             onSwitchAccount: { switchAccount(to: $0) }
         )
-        .navigationSplitViewColumnWidth(min: 230, ideal: 260, max: 320)
+        #if os(iOS)
+            .navigationSplitViewColumnWidth(min: 240, ideal: 281, max: 320)
+        #else
+            .navigationSplitViewColumnWidth(min: 230, ideal: 260, max: 320)
+        #endif
     }
 
     /// The column a sidebar row opens: its own stack, so every row keeps what
@@ -339,7 +343,7 @@ extension ThemedAppShell {
         // centred in this space, and without this the space around it was
         // window background — a cool white the app never uses — so the
         // column read as a sheet of paper dropped on the wrong desk.
-        .alohaWindowGround(palette)
+        .alohaWindowGround(shellPalette)
     }
 
     #if os(iOS)
@@ -347,52 +351,84 @@ extension ThemedAppShell {
         /// and the third column joins only when a post, a profile or the
         /// optional highlights rail is there to show.
         ///
-        /// A system split view was asked for this and kept folding its
-        /// sidebar away, including after turning the tablet, so the columns
-        /// are laid out here and the sidebar only closes when the reader says
-        /// so.
+        /// The native sidebar provides iPad's glass material and adaptive
+        /// search. The primary stack and optional reading rail remain in its
+        /// detail column so the existing routing stays independent.
+        @ViewBuilder
         private func ipadSplitShell(_ session: AccountSession) -> some View {
             let detailRoot = showsDetailColumn ? detailPaths[sidebarItem]?.first : nil
-            return HStack(spacing: 0) {
-                if !isSidebarHidden {
-                    splitSidebar(session)
-                        .frame(width: 280)
-                        .transition(.move(edge: .leading))
-                    Divider()
-                }
-                primaryStack(session)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                if let detailRoot {
-                    Divider()
-                    detailColumn(sidebarItem, root: detailRoot, session: session)
-                        .frame(
-                            width: ShellLayout.detailColumnWidth(forWindowWidth: ipadContentWidth)
-                        )
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
-                } else if ipadShowsRail {
-                    Divider()
-                    ipadContextColumn(session)
-                        .frame(width: 300)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
-                }
+            if let detailRoot {
+                synchronizedSplit(
+                    NavigationSplitView(columnVisibility: $columnVisibility) {
+                        splitSidebar(session)
+                    } content: {
+                        primaryStack(session)
+                    } detail: {
+                        detailColumn(sidebarItem, root: detailRoot, session: session)
+                            .navigationSplitViewColumnWidth(min: 320, ideal: 420, max: 560)
+                    },
+                    hasThirdColumn: true)
+            } else if ipadShowsRail {
+                synchronizedSplit(
+                    NavigationSplitView(columnVisibility: $columnVisibility) {
+                        splitSidebar(session)
+                    } content: {
+                        primaryStack(session)
+                    } detail: {
+                        ipadContextColumn(session)
+                            .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 360)
+                    },
+                    hasThirdColumn: true)
+            } else {
+                synchronizedSplit(
+                    splitView {
+                        splitSidebar(session)
+                    } detail: {
+                        primaryStack(session)
+                    },
+                    hasThirdColumn: false)
             }
-            .animation(.smooth(duration: 0.28), value: isSidebarHidden)
-            .animation(.smooth(duration: 0.28), value: detailRoot == nil)
-            .animation(.smooth(duration: 0.28), value: ipadShowsRail)
-            // The whole window's width, sidebar included: whether there is
-            // room for a post beside the list it was opened from.
+        }
+
+        private func synchronizedSplit<Split: View>(
+            _ split: Split, hasThirdColumn: Bool
+        ) -> some View {
+            split
+            .navigationSplitViewStyle(.balanced)
+            .onAppear {
+                columnVisibility = sidebarVisibility(
+                    hidden: isSidebarHidden, hasThirdColumn: hasThirdColumn)
+            }
+            .onChange(of: isSidebarHidden) { _, hidden in
+                let visibility = sidebarVisibility(hidden: hidden, hasThirdColumn: hasThirdColumn)
+                if columnVisibility != visibility { columnVisibility = visibility }
+                updateDetailColumnAvailability(forWindowWidth: windowWidth)
+            }
+            .onChange(of: columnVisibility) { _, visibility in
+                let hidden = hasThirdColumn
+                    ? visibility == .doubleColumn || visibility == .detailOnly
+                    : visibility == .detailOnly
+                if isSidebarHidden != hidden { isSidebarHidden = hidden }
+                updateDetailColumnAvailability(forWindowWidth: windowWidth)
+            }
+            .onChange(of: sidebarItem) { _, item in
+                if case .mode(let mode) = item { selectedMode = mode }
+            }
+            // Measure the split as a whole; the native sidebar's width is
+            // already included when deciding whether a third column fits.
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
             } action: { width in
                 windowWidth = width
                 updateDetailColumnAvailability(forWindowWidth: width)
             }
-            .onChange(of: isSidebarHidden) { _, _ in
-                updateDetailColumnAvailability(forWindowWidth: windowWidth)
-            }
-            .onChange(of: sidebarItem) { _, item in
-                if case .mode(let mode) = item { selectedMode = mode }
-            }
+        }
+
+        private func sidebarVisibility(
+            hidden: Bool, hasThirdColumn: Bool
+        ) -> NavigationSplitViewVisibility {
+            if hasThirdColumn { return hidden ? .doubleColumn : .all }
+            return hidden ? .detailOnly : .all
         }
 
         /// The list and the post share the window with a sidebar when it is
@@ -404,7 +440,6 @@ extension ThemedAppShell {
 
         private var ipadSidebarWidth: CGFloat { isSidebarHidden ? 0 : 281 }
 
-        private var ipadContentWidth: CGFloat { max(0, windowWidth - ipadSidebarWidth) }
 
         /// The highlights rail stays out of the way until asked for, and
         /// never takes the place of a post the reader has open.
@@ -513,7 +548,7 @@ extension ThemedAppShell {
                     .environment(\.statusListTakesFocus, false)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .background(palette.background)
+            .background(shellPalette.background)
         }
     #endif
 
@@ -529,7 +564,7 @@ extension ThemedAppShell {
                 }
                 .navigationDestination(for: Route.self) { destination($0, session: session) }
             }
-            .alohaWindowGround(palette)
+            .alohaWindowGround(shellPalette)
             // Titled by whose post it is, like a message window is titled by
             // its subject, rather than every window reading "Post".
             .environment(\.titlesWindowByAuthor, true)
@@ -575,24 +610,6 @@ extension ThemedAppShell {
                 composeButton
             }
             .matchedTransitionSource(id: ComposeTransition.sourceID, in: composeTransition)
-            if usesSidebar {
-                ToolbarItem(placement: .topBarLeading) {
-                    Button {
-                        withAnimation { isSidebarHidden.toggle() }
-                    } label: {
-                        Image(systemName: "sidebar.left")
-                    }
-                    .accessibilityLabel(
-                        Text(
-                            isSidebarHidden ? "Show Sidebar" : "Hide Sidebar",
-                            bundle: .module, comment: "Toolbar action")
-                    )
-                    .help(
-                        Text(
-                            "Show or hide the sidebar", bundle: .module,
-                            comment: "Toolbar action help"))
-                }
-            }
             if usesSidebar, sidebarItem == .mode(.home), column == .primary,
                 windowWidth >= 900, detailPaths[sidebarItem]?.isEmpty ?? true
             {
@@ -754,7 +771,7 @@ extension ThemedAppShell {
             case .home where showsDeck:
                 DeckView(session: session) { handle($0, session: session) }
                     .navigationTitle(modeTitle(mode))
-                    .alohaWindowGround(palette)
+                    .alohaWindowGround(shellPalette)
         #endif
 
         case .home:

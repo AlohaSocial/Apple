@@ -43,13 +43,25 @@ enum SpatialOriginal {
     /// not a spatial photo.
     static func previewFile(
         for attachment: MediaAttachment, policy: PlaybackPolicy = MediaNetworkPath.shared.policy(),
-        loader: ImageLoader = .shared
+        loader: ImageLoader = .shared, accountID: UUID? = nil
     ) async -> URL? {
         guard !attachment.type.isPlayable, let url = attachment.url, mayBeHEIC(url),
             let original = policy.allowsUnaskedOriginals
-                ? await loader.original(for: url) : await loader.cachedOriginal(for: url)
+                ? await loader.original(for: url, accountID: accountID)
+                : await loader.cachedOriginal(for: url, accountID: accountID)
         else { return nil }
-        return await copyIfSpatial(original, named: attachment.id)
+        return await copyIfSpatial(original, named: attachment.id, accountID: accountID)
+    }
+
+    @concurrent
+    static func clear(accountID: UUID) async {
+        let prefix = "spatial-\(accountID.uuidString)-"
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: FileManager.default.temporaryDirectory, includingPropertiesForKeys: nil)
+        else { return }
+        for file in files where file.lastPathComponent.hasPrefix(prefix) {
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     static func mayBeHEIC(_ url: URL) -> Bool {
@@ -60,11 +72,14 @@ enum SpatialOriginal {
     }
 
     @concurrent
-    private static func copyIfSpatial(_ original: URL, named id: String) async -> URL? {
-        guard SpatialPhoto.isSpatial(fileAt: original) else { return nil }
+    private static func copyIfSpatial(
+        _ original: URL, named id: String, accountID: UUID?
+    ) async -> URL? {
+        guard !Task.isCancelled, SpatialPhoto.isSpatial(fileAt: original) else { return nil }
         let safeName = id.filter { $0.isLetter || $0.isNumber }
+        let scope = accountID?.uuidString ?? "shared"
         let copy = FileManager.default.temporaryDirectory
-            .appending(path: "spatial-\(safeName.isEmpty ? "photo" : safeName).heic")
+            .appending(path: "spatial-\(scope)-\(safeName.isEmpty ? "photo" : safeName).heic")
         if !FileManager.default.fileExists(atPath: copy.path()) {
             guard (try? FileManager.default.copyItem(at: original, to: copy)) != nil else {
                 return nil

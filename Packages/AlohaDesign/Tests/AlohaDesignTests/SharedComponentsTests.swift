@@ -33,6 +33,19 @@ struct SharedComponentsTests {
         #expect(render(view))
     }
 
+    @Test("An account attention strip has a title and an emphasized recovery action")
+    func attentionStripDraws() {
+        let view = AlohaErrorStrip(
+            message: "Your posts are still here.", title: "Your sign-in has expired",
+            tone: .attention, actionEmphasis: .prominent, retryLabel: "Sign in") {}
+        #expect(render(view))
+    }
+
+    @Test("An inline error keeps the message visible in its surrounding form")
+    func inlineErrorDraws() {
+        #expect(render(AlohaInlineError("This value could not be saved.")))
+    }
+
     /// A screen that failed as a whole shows the same component centred,
     /// with or without a title and a retry.
     @Test("A placeholder error draws with and without a title and retry")

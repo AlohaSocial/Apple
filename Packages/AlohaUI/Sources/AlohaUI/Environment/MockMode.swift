@@ -112,6 +112,9 @@ import Foundation
         /// Seeds one signed-in account so the shell lands on Home.
         @MainActor
         public static func seedIfNeeded(_ environment: AppEnvironment) async {
+            // A route left by an earlier notification or shortcut must not
+            // steer a mock UI tour away from its deterministic Home start.
+            _ = IntentNavigation.take()
             // The theme is persisted in `UserDefaults`, which survives a
             // relaunch of the same install. A tour that chose a theme left it
             // chosen for whatever ran next, so the screenshots of every other

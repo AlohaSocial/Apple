@@ -417,6 +417,55 @@ struct ConversationMessageTests {
         #expect(post.spoilerText == nil)
         #expect(!post.sensitive)
     }
+
+    @Test("A late response from an earlier load cannot replace a newer message")
+    func staleLoadCannotOverwrite() {
+        let author = Account(id: "1", username: "alice", acct: "alice")
+        var fresh = Status(id: "9", account: author)
+        fresh.content = "fresh"
+        var stale = Status(id: "9", account: author)
+        stale.content = "stale"
+        let olderRequest = UUID()
+        let newerRequest = UUID()
+
+        let afterNewer = ConversationThreadLoadMerge.merging(
+            [fresh], into: [], requestID: newerRequest, currentRequestID: newerRequest)
+        let afterOlder = ConversationThreadLoadMerge.merging(
+            [stale], into: afterNewer, requestID: olderRequest, currentRequestID: newerRequest)
+
+        #expect(afterOlder.first?.content == "fresh")
+    }
+
+    @Test("A response cannot overwrite a streamed edit to the same message")
+    func streamedEditSurvivesContextLoad() {
+        let author = Account(id: "1", username: "alice", acct: "alice")
+        var edited = Status(id: "9", account: author)
+        edited.content = "edited"
+        var response = Status(id: "9", account: author)
+        response.content = "old"
+        let requestID = UUID()
+
+        let result = ConversationThreadLoadMerge.merging(
+            [response], into: [edited], requestID: requestID, currentRequestID: requestID,
+            preservingIDs: [edited.id])
+
+        #expect(result.first?.content == "edited")
+    }
+
+    @Test("Only replies to a message already in this direct thread are appended")
+    func acceptsOnlyDirectRepliesToKnownMessages() {
+        let author = Account(id: "1", username: "alice", acct: "alice")
+        let parent = Status(id: "9", account: author)
+        var reply = Status(id: "10", account: author)
+        reply.visibility = .direct
+        reply.inReplyToID = parent.id
+        var publicReply = reply
+        publicReply.visibility = .public
+
+        #expect(ConversationThreadLoadMerge.acceptsDirectReply(reply, to: [parent]))
+        #expect(!ConversationThreadLoadMerge.acceptsDirectReply(publicReply, to: [parent]))
+        #expect(!ConversationThreadLoadMerge.acceptsDirectReply(reply, to: []))
+    }
 }
 
 @Suite("Scheduling a post")

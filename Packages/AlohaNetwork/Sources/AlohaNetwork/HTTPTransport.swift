@@ -273,10 +273,10 @@ extension URLSessionConfiguration {
         configuration.timeoutIntervalForRequest = 30
         configuration.timeoutIntervalForResource = 120
         configuration.httpAdditionalHeaders = ["User-Agent": AlohaUserAgent.value]
-        configuration.urlCache = URLCache(
-            memoryCapacity: 16 * 1024 * 1024,
-            diskCapacity: 256 * 1024 * 1024
-        )
+        // Responses vary by account even when the endpoint URL is identical.
+        // The model store is the offline cache; URLCache must not reuse one
+        // account's authenticated response for another account's request.
+        configuration.urlCache = nil
         return configuration
     }
 

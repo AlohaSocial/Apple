@@ -36,11 +36,14 @@ import XCTest
         }
 
         func testEveryTabIsAccessible() throws {
-            for name in ["Photos", "Videos", "Search"] {
-                app.tabBars.buttons[name].tap()
+            for name in ["Photos", "Videos"] {
+                XCTAssertTrue(app.selectMode(name), "\(name) is not reachable")
                 sleep(2)
                 try audit(name)
             }
+            XCTAssertTrue(app.openSearch(), "Search is not reachable")
+            sleep(2)
+            try audit("Search")
             // The Search tab opens with its field focused, and the keyboard's
             // backdrop then covers the tab bar to the bottom of the screen: a
             // tap on My Feed lands on the keyboard and changes nothing, as it
@@ -52,12 +55,12 @@ import XCTest
                     app.keyboards.firstMatch.waitForNonExistence(timeout: 5),
                     "Closing the search left the keyboard up")
             }
-            app.tabBars.buttons["My Feed"].tap()
+            XCTAssertTrue(app.selectMode("My Feed"))
             XCTAssertTrue(app.openActivities(), "Activities not reachable")
             sleep(2)
             try audit("Activities")
             // Tapping the tab on show pops it back to the feed.
-            app.tabBars.buttons["My Feed"].tap()
+            XCTAssertTrue(app.selectMode("My Feed"))
             XCTAssertTrue(app.openDirectMessages(), "Direct messages not reachable")
             sleep(2)
             try audit("Direct messages")
@@ -122,7 +125,7 @@ import XCTest
             try audit("Discover")
 
             // Activities is on the feeds' toolbar, not the search tab's.
-            app.tabBars.buttons["My Feed"].tap()
+            XCTAssertTrue(app.selectMode("My Feed"))
             XCTAssertTrue(app.openActivities(), "Activities not reachable")
             sleep(2)
             try audit("Activities")
@@ -193,7 +196,7 @@ import XCTest
         }
 
         func testMediaViewerIsAccessible() throws {
-            app.tabBars.buttons["Photos"].tap()
+            XCTAssertTrue(app.selectMode("Photos"))
             app.buttons["Photo layout"].firstMatch.tap()
             app.buttons["Grid"].firstMatch.tap()
             let tile = app.buttons.matching(
@@ -206,7 +209,7 @@ import XCTest
         }
 
         func testShortsIsAccessible() throws {
-            app.tabBars.buttons["Shorts"].tap()
+            XCTAssertTrue(app.selectMode("Shorts"))
             XCTAssertTrue(app.buttons["Unmute"].waitForExistence(timeout: 20))
             sleep(1)
             try audit("Shorts")
@@ -231,7 +234,7 @@ import XCTest
         /// The long-form watch page, beneath the player: title, facts,
         /// channel, action pills, description and comments.
         func testVideoWatchIsAccessible() throws {
-            app.tabBars.buttons["Videos"].tap()
+            XCTAssertTrue(app.selectMode("Videos"))
             let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play '"))
                 .firstMatch
             XCTAssertTrue(card.waitForExistence(timeout: 20), "No video card in Videos")

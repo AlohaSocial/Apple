@@ -1,22 +1,28 @@
 // SPDX-License-Identifier: MIT
 
 import XCTest
+import UIKit
 
 #if os(iOS)
     /// Screens and conditions of the premium pass: direct messages, shorts, the
     /// video watch page, and all of them again at the largest text size.
     ///
-    /// Every shot goes to `/tmp/shots/` and into the result bundle, so a
-    /// reviewer can look at the actual pixels rather than trust a green check.
+    /// Every shot is attached to the result bundle, so a reviewer can look at
+    /// the actual pixels rather than trust a green check.
     /// `@MainActor` like the other tours: `XCUIElement` is main-actor.
     @MainActor
     final class ExperienceTourTests: XCTestCase {
         private var app: XCUIApplication!
 
+        override func tearDown() async throws {
+            XCUIDevice.shared.orientation = .portrait
+            XCUIDevice.shared.appearance = .light
+        }
+
         override func setUp() async throws {
             continueAfterFailure = true
             app = XCUIApplication.tour()
-            app.launchArguments = ["-AlohaMockServer"]
+            app.launchArguments = ["-AlohaMockServer", "-AlohaMockMedia"]
             app.launch()
             app.dismissSystemAlertsIfPresent()
             XCTAssertTrue(
@@ -76,15 +82,35 @@ import XCTest
 
         // MARK: - Shorts
 
+        private func selectMode(_ name: String) {
+            if app.tabBars.buttons[name].exists {
+                app.tabBars.buttons[name].tap()
+                return
+            }
+            let row = app.sidebarRow(name)
+            if !row.isHittable {
+                app.buttons["Show Sidebar"].firstMatch.tapOrClick()
+            }
+            row.tapOrClick()
+        }
+
+        private func selectShorts() { selectMode("Shorts") }
+
         private func openShorts() {
-            app.tabBars.buttons["Shorts"].tap()
+            selectShorts()
             XCTAssertTrue(app.buttons["Unmute"].waitForExistence(timeout: 20), "Shorts missing")
             sleep(1)
         }
 
         func testShortsChrome() {
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                XCUIDevice.shared.orientation = .landscapeLeft
+            } else {
+                XCUIDevice.shared.orientation = .portrait
+            }
+            XCUIDevice.shared.appearance = .light
             openShorts()
-            shoot("23-shorts")
+            shoot("23-shorts-ipad-landscape")
 
             // The rail's own actions are labelled and hittable over the video.
             for name in ["Like", "Boost", "Reply", "Bookmark", "Share", "More actions"] {
@@ -101,13 +127,13 @@ import XCTest
             // Pausing shows the play badge; the same tap resumes.
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
             sleep(1)
-            shoot("24-shorts-paused")
+            shoot("24-shorts-paused-ipad-landscape")
         }
 
         // MARK: - Videos
 
         func testVideoWatchPage() {
-            app.tabBars.buttons["Videos"].tap()
+            selectMode("Videos")
             let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play '"))
                 .firstMatch
             XCTAssertTrue(card.waitForExistence(timeout: 20), "No video card in Videos")
@@ -156,7 +182,7 @@ import XCTest
             app.navigationBars.buttons.firstMatch.tap()
             XCTAssertTrue(app.openDirectMessages() || app.tabBars.buttons["Shorts"].exists)
 
-            app.tabBars.buttons["Shorts"].tap()
+            selectShorts()
             XCTAssertTrue(
                 app.buttons["Unmute"].waitForExistence(timeout: 20), "AX5: shorts missing")
             sleep(2)

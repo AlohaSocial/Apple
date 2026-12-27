@@ -36,6 +36,28 @@ struct ImageLoaderSizeTests {
         #expect(prefetched == measured)
     }
 
+    @Test("The same private image has a different cache key for each account")
+    func privateImagesAreAccountScoped() {
+        let url = URL(string: "https://cloud.example.test/media/private.png")!
+        let first = UUID()
+        let second = UUID()
+
+        #expect(
+            ImageLoader.resourceKey(url, accountID: first)
+                != ImageLoader.resourceKey(url, accountID: second))
+        #expect(
+            ImageLoader.resourceKey(url, accountID: first)
+                == ImageLoader.resourceKey(url, accountID: first))
+    }
+
+    @Test("Old URL-only disk entries are recognized for retirement")
+    func legacyEntriesAreUnscoped() {
+        #expect(ImageLoader.isLegacyUnscopedResource(String(repeating: "a", count: 64)))
+        #expect(!ImageLoader.isLegacyUnscopedResource("shared-\(String(repeating: "a", count: 64))"))
+        #expect(!ImageLoader.isLegacyUnscopedResource("\(UUID().uuidString)-\(String(repeating: "a", count: 64))"))
+        #expect(ImageLoader.isLegacyUnscopedResource("dm-picture"))
+    }
+
     @Test("Beyond the table, sizes step by 512 pixels")
     func largeSizes() {
         #expect(ImageLoader.pixelBucket(for: CGSize(width: 1000, height: 800), scale: 3) == 3072)
@@ -121,6 +143,81 @@ struct ImageLoaderLoadingTests {
         #expect(loader.memoryImage(for: url, targetSize: size, scale: 2) != nil)
     }
 
+    @Test("Removing one account leaves another account's copy of the same URL")
+    func clearIsAccountScoped() async throws {
+        let (loader, directory) = makeLoader()
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let url = URL(string: "https://images.test/account-scope-\(UUID().uuidString).png")!
+        let first = UUID()
+        let second = UUID()
+        let size = CGSize(width: 64, height: 64)
+
+        #expect(await loader.image(for: url, targetSize: size, accountID: first) != nil)
+        #expect(await loader.image(for: url, targetSize: size, accountID: second) != nil)
+        #expect(CountingImageProtocol.requests(for: url) == 2)
+        #expect(loader.memoryImage(for: url, targetSize: size, accountID: first) != nil)
+        #expect(loader.memoryImage(for: url, targetSize: size, accountID: second) != nil)
+
+        let firstFile = ImageLoader.diskURL(
+            in: directory, resource: ImageLoader.resourceKey(url, accountID: first))
+        let secondFile = ImageLoader.diskURL(
+            in: directory, resource: ImageLoader.resourceKey(url, accountID: second))
+        #expect(FileManager.default.fileExists(atPath: firstFile.path()))
+        #expect(FileManager.default.fileExists(atPath: secondFile.path()))
+
+        await loader.clear(accountID: first)
+
+        #expect(loader.memoryImage(for: url, targetSize: size, accountID: first) == nil)
+        #expect(loader.memoryImage(for: url, targetSize: size, accountID: second) != nil)
+        #expect(!FileManager.default.fileExists(atPath: firstFile.path()))
+        #expect(FileManager.default.fileExists(atPath: secondFile.path()))
+    }
+
+    @Test("An expired account-scoped image revalidates with its ETag and accepts 304")
+    func conditionalRevalidation() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "ImageLoaderETag-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [RevalidatingImageProtocol.self]
+        let loader = ImageLoader(
+            session: URLSession(configuration: configuration), diskDirectory: directory)
+        let url = URL(string: "https://images.test/etag-\(UUID().uuidString).png")!
+        let accountID = UUID()
+        let size = CGSize(width: 64, height: 64)
+        RevalidatingImageProtocol.reset(url)
+
+        #expect(await loader.image(for: url, targetSize: size, accountID: accountID) != nil)
+        #expect(await loader.image(for: url, targetSize: size, accountID: accountID) != nil)
+
+        #expect(RevalidatingImageProtocol.requests(for: url) == 2)
+        #expect(RevalidatingImageProtocol.validator(for: url, request: 2) == "\"v1\"")
+    }
+
+    @Test("A no-store image is returned without entering memory or disk caches")
+    func noStoreIsNotCached() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appending(path: "ImageLoaderNoStore-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [NoStoreImageProtocol.self]
+        let loader = ImageLoader(
+            session: URLSession(configuration: configuration), diskDirectory: directory)
+        let url = URL(string: "https://images.test/no-store-\(UUID().uuidString).png")!
+        let accountID = UUID()
+        let size = CGSize(width: 64, height: 64)
+
+        #expect(await loader.image(for: url, targetSize: size, accountID: accountID) != nil)
+
+        let file = ImageLoader.diskURL(
+            in: directory, resource: ImageLoader.resourceKey(url, accountID: accountID))
+        #expect(loader.memoryImage(for: url, targetSize: size, accountID: accountID) == nil)
+        #expect(!FileManager.default.fileExists(atPath: file.path()))
+        #expect(
+            !FileManager.default.fileExists(
+                atPath: file.appendingPathExtension("httpcache").path()))
+    }
+
     @Test("The decode is no larger than the bucket asked for")
     func decodeIsBounded() async throws {
         let (loader, directory) = makeLoader()
@@ -176,6 +273,69 @@ final class CountingImageProtocol: URLProtocol {
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         }
         client?.urlProtocol(self, didLoad: Self.png)
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
+final class RevalidatingImageProtocol: URLProtocol {
+    private struct RequestState: Sendable {
+        var count = 0
+        var validators: [String?] = []
+    }
+
+    private static let state = Mutex<[URL: RequestState]>([:])
+
+    static func reset(_ url: URL) { state.withLock { $0[url] = RequestState() } }
+    static func requests(for url: URL) -> Int { state.withLock { $0[url]?.count ?? 0 } }
+    static func validator(for url: URL, request: Int) -> String? {
+        state.withLock { $0[url]?.validators.dropFirst(request - 1).first ?? nil }
+    }
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url else { return }
+        let requestNumber = Self.state.withLock { state -> Int in
+            var entry = state[url] ?? RequestState()
+            entry.count += 1
+            entry.validators.append(request.value(forHTTPHeaderField: "If-None-Match"))
+            state[url] = entry
+            return entry.count
+        }
+        let isNotModified = requestNumber > 1
+            && request.value(forHTTPHeaderField: "If-None-Match") == "\"v1\""
+        let statusCode = isNotModified ? 304 : 200
+        let headers = [
+            "Content-Type": "image/png",
+            "ETag": "\"v1\"",
+            "Cache-Control": isNotModified ? "max-age=3600" : "max-age=0",
+        ]
+        guard let response = HTTPURLResponse(
+            url: url, statusCode: statusCode, httpVersion: "HTTP/1.1", headerFields: headers)
+        else { return }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        if !isNotModified { client?.urlProtocol(self, didLoad: CountingImageProtocol.png) }
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
+}
+
+final class NoStoreImageProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        guard let url = request.url,
+            let response = HTTPURLResponse(
+                url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+                headerFields: ["Content-Type": "image/png", "Cache-Control": "no-store"])
+        else { return }
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: CountingImageProtocol.png)
         client?.urlProtocolDidFinishLoading(self)
     }
 

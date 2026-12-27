@@ -6,7 +6,7 @@ import XCTest
     /// The design pass's own tour: photographs the feed at several scroll
     /// depths, an opened post, a profile and the composer, so each visual
     /// change can be judged from pixels rather than from a green check.
-    /// Every shot lands in `/tmp/shots/` under `va-…`.
+    /// Every shot is attached to the result bundle under `va-…`.
     @MainActor
     final class FeedVisualTourTests: XCTestCase {
         private var app: XCUIApplication!

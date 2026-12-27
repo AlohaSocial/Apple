@@ -44,6 +44,14 @@ private actor SendOnlyTransport: HTTPTransport {
     }
 }
 
+@Suite("Authenticated response cache privacy")
+struct ResponseCachePrivacyTests {
+    @Test("Authenticated API responses are not stored in a shared URL cache")
+    func authenticatedResponsesAreNotCached() {
+        #expect(URLSessionConfiguration.aloha.urlCache == nil)
+    }
+}
+
 @Suite("Uploads")
 struct UploadTests {
 

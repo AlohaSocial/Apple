@@ -130,9 +130,7 @@ import SwiftUI
                         .strokeBorder(palette.separator.opacity(0.5), lineWidth: 0.5))
 
                 if let errorMessage {
-                    Text(verbatim: errorMessage)
-                        .font(.caption)
-                        .foregroundStyle(palette.destructive)
+                    AlohaInlineError(errorMessage)
                 }
             }
         }

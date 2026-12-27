@@ -41,6 +41,9 @@ public actor ImageLoader {
     /// The trim under way, if any, and what was written while it listed.
     private var trimTask: Task<Void, Never>?
     private var writtenDuringTrim = 0
+    private var originals: [String: OriginalFlight] = [:]
+    private var clearingAccounts = Set<UUID>()
+    private var isClearing = false
 
     public init(
         session: URLSession = URLSession(configuration: .imageLoading),
@@ -55,6 +58,11 @@ public actor ImageLoader {
         if let directory = self.diskDirectory {
             try? FileManager.default.createDirectory(
                 at: directory, withIntermediateDirectories: true)
+            if diskDirectory == nil {
+                Task.detached(priority: .utility) {
+                    await Self.removeUnscopedCacheEntries(in: directory)
+                }
+            }
         }
         if diskDirectory == nil, let group = Self.groupContainer() {
             Task.detached(priority: .background) {
@@ -67,13 +75,22 @@ public actor ImageLoader {
     /// waits for any more is cancelled; one another row still wants keeps
     /// going.
     private struct Flight {
-        let task: Task<CGImage?, Never>
+        let task: Task<Loaded, Never>
         var waiters: Set<UUID>
+    }
+
+    private struct OriginalFlight {
+        let id: UUID
+        let task: Task<Int?, Never>
     }
 
     final class CGImageBox: NSObject, @unchecked Sendable {
         let image: CGImage
-        init(_ image: CGImage) { self.image = image }
+        let expiresAt: Date
+        init(_ image: CGImage, expiresAt: Date) {
+            self.image = image
+            self.expiresAt = expiresAt
+        }
     }
 
     // MARK: - Sizes
@@ -100,6 +117,12 @@ public actor ImageLoader {
         "\(resource)-\(bucket)"
     }
 
+    private func mayLoad(_ accountID: UUID?) -> Bool {
+        guard !isClearing else { return false }
+        guard let accountID else { return true }
+        return !clearingAccounts.contains(accountID)
+    }
+
     // MARK: - Prefetching
 
     /// Warms the cache for rows about to arrive, and cancels what is no longer
@@ -107,10 +130,13 @@ public actor ImageLoader {
     /// row and then a pop, which is most of why a timeline feels slow.
     private var prefetching: [String: Task<Void, Never>] = [:]
 
-    public func prefetch(_ urls: [URL], targetSize: CGSize, scale: CGFloat = 2) {
-        guard let bucket = Self.pixelBucket(for: targetSize, scale: scale) else { return }
+    public func prefetch(
+        _ urls: [URL], targetSize: CGSize, scale: CGFloat = 2, accountID: UUID? = nil
+    ) {
+        guard mayLoad(accountID), let bucket = Self.pixelBucket(for: targetSize, scale: scale)
+        else { return }
         for url in urls {
-            let resource = Self.resourceKey(url)
+            let resource = Self.resourceKey(url, accountID: accountID)
             let key = Self.cacheKey(resource: resource, bucket: bucket)
             guard cached(resource: resource, bucket: bucket) == nil,
                 inFlight[key] == nil,
@@ -118,7 +144,8 @@ public actor ImageLoader {
             else { continue }
 
             prefetching[key] = Task(priority: .utility) { [weak self] in
-                _ = await self?.image(for: url, targetSize: targetSize, scale: scale)
+                _ = await self?.image(
+                    for: url, targetSize: targetSize, scale: scale, accountID: accountID)
                 await self?.finishPrefetch(key)
             }
         }
@@ -126,10 +153,13 @@ public actor ImageLoader {
 
     /// Called on a scroll-direction change: whatever was being fetched for rows
     /// now moving away is no longer worth the bandwidth.
-    public func cancelPrefetch(_ urls: [URL], targetSize: CGSize, scale: CGFloat = 2) {
+    public func cancelPrefetch(
+        _ urls: [URL], targetSize: CGSize, scale: CGFloat = 2, accountID: UUID? = nil
+    ) {
         guard let bucket = Self.pixelBucket(for: targetSize, scale: scale) else { return }
         for url in urls {
-            let key = Self.cacheKey(resource: Self.resourceKey(url), bucket: bucket)
+            let key = Self.cacheKey(
+                resource: Self.resourceKey(url, accountID: accountID), bucket: bucket)
             prefetching.removeValue(forKey: key)?.cancel()
         }
     }
@@ -144,15 +174,18 @@ public actor ImageLoader {
     ///
     /// Concurrent requests for the same resource and size share one load;
     /// a larger decode already in memory answers a smaller request.
-    public func image(for url: URL, targetSize: CGSize, scale: CGFloat = 2) async -> CGImage? {
-        guard let bucket = Self.pixelBucket(for: targetSize, scale: scale) else { return nil }
-        let resource = Self.resourceKey(url)
+    public func image(
+        for url: URL, targetSize: CGSize, scale: CGFloat = 2, accountID: UUID? = nil
+    ) async -> CGImage? {
+        guard mayLoad(accountID), let bucket = Self.pixelBucket(for: targetSize, scale: scale)
+        else { return nil }
+        let resource = Self.resourceKey(url, accountID: accountID)
         let key = Self.cacheKey(resource: resource, bucket: bucket)
 
         if let cached = cached(resource: resource, bucket: bucket) { return cached }
 
         let waiter = UUID()
-        let task: Task<CGImage?, Never>
+        let task: Task<Loaded, Never>
         if var flight = inFlight[key] {
             flight.waiters.insert(waiter)
             inFlight[key] = flight
@@ -164,12 +197,12 @@ public actor ImageLoader {
             // Off the actor from the start: it comes back only to count a
             // write, and does so here rather than through a waiter, so a
             // write is counted even when everyone stopped waiting for it.
-            task = Task<CGImage?, Never>(priority: .userInitiated) { @concurrent in
+            task = Task<Loaded, Never>(priority: .userInitiated) { @concurrent in
                 let loaded = await Self.load(
                     url: url, pixels: bucket, resource: resource, session: session,
                     diskDirectory: directory, logger: logger)
                 if loaded.written > 0 { await self.recordDiskWrite(loaded.written) }
-                return loaded.image
+                return loaded
             }
             inFlight[key] = Flight(task: task, waiters: [waiter])
         }
@@ -185,9 +218,13 @@ public actor ImageLoader {
         // The first waiter back files the result for everyone.
         if inFlight[key]?.task == task {
             inFlight[key] = nil
-            if let result { store(result, resource: resource, bucket: bucket) }
+            if mayLoad(accountID), result.cacheable, let image = result.image {
+                store(
+                    image, resource: resource, bucket: bucket,
+                    expiresAt: result.expiresAt)
+            }
         }
-        return result
+        return mayLoad(accountID) ? result.image : nil
     }
 
     /// A waiter gave up. The download stops once nobody is left waiting.
@@ -202,9 +239,13 @@ public actor ImageLoader {
     }
 
     /// Whether a load for this size is under way: for tests.
-    func isLoading(_ url: URL, targetSize: CGSize, scale: CGFloat = 2) -> Bool {
+    func isLoading(
+        _ url: URL, targetSize: CGSize, scale: CGFloat = 2, accountID: UUID? = nil
+    ) -> Bool {
         guard let bucket = Self.pixelBucket(for: targetSize, scale: scale) else { return false }
-        return inFlight[Self.cacheKey(resource: Self.resourceKey(url), bucket: bucket)] != nil
+        return inFlight[
+            Self.cacheKey(resource: Self.resourceKey(url, accountID: accountID), bucket: bucket)
+        ] != nil
     }
 
     /// What memory already holds for exactly this size, without waiting.
@@ -213,29 +254,42 @@ public actor ImageLoader {
     /// a moment ago is there in its first frame instead of fading in again
     /// behind the placeholder.
     public nonisolated func memoryImage(
-        for url: URL, targetSize: CGSize, scale: CGFloat = 2
+        for url: URL, targetSize: CGSize, scale: CGFloat = 2, accountID: UUID? = nil
     ) -> CGImage? {
         guard let bucket = Self.pixelBucket(for: targetSize, scale: scale) else { return nil }
-        let key = Self.cacheKey(resource: Self.resourceKey(url), bucket: bucket)
-        return memory.object(forKey: key as NSString)?.image
+        let key = Self.cacheKey(
+            resource: Self.resourceKey(url, accountID: accountID), bucket: bucket)
+        guard let hit = memory.object(forKey: key as NSString), hit.expiresAt > .now else {
+            memory.removeObject(forKey: key as NSString)
+            return nil
+        }
+        return hit.image
     }
 
     /// Exact bucket first, then the smallest larger decode still in memory.
     private func cached(resource: String, bucket: Int) -> CGImage? {
         let exact = Self.cacheKey(resource: resource, bucket: bucket)
-        if let hit = memory.object(forKey: exact as NSString) { return hit.image }
+        if let hit = memory.object(forKey: exact as NSString) {
+            if hit.expiresAt > .now { return hit.image }
+            memory.removeObject(forKey: exact as NSString)
+            decodedBuckets[resource]?.remove(bucket)
+        }
         guard let known = decodedBuckets[resource] else { return nil }
         for larger in known.sorted() where larger > bucket {
             let key = Self.cacheKey(resource: resource, bucket: larger)
-            if let hit = memory.object(forKey: key as NSString) { return hit.image }
+            if let hit = memory.object(forKey: key as NSString) {
+                if hit.expiresAt > .now { return hit.image }
+                memory.removeObject(forKey: key as NSString)
+                decodedBuckets[resource]?.remove(larger)
+            }
         }
         return nil
     }
 
-    private func store(_ image: CGImage, resource: String, bucket: Int) {
+    private func store(_ image: CGImage, resource: String, bucket: Int, expiresAt: Date) {
         let cost = image.bytesPerRow * image.height
         let key = Self.cacheKey(resource: resource, bucket: bucket)
-        memory.setObject(CGImageBox(image), forKey: key as NSString, cost: cost)
+        memory.setObject(CGImageBox(image, expiresAt: expiresAt), forKey: key as NSString, cost: cost)
         decodedBuckets[resource, default: []].insert(bucket)
     }
 
@@ -243,6 +297,15 @@ public actor ImageLoader {
     private struct Loaded: Sendable {
         var image: CGImage?
         var written = 0
+        var expiresAt = Date.distantFuture
+        var cacheable = true
+    }
+
+    private struct CacheMetadata: Codable, Sendable {
+        var etag: String?
+        var lastModified: String?
+        var expiresAt: Date
+        var isNoStore: Bool
     }
 
     /// Disk, then network, then decode — all off the actor.
@@ -251,14 +314,13 @@ public actor ImageLoader {
         url: URL, pixels: Int, resource: String, session: URLSession,
         diskDirectory: URL?, logger: Logger
     ) async -> Loaded {
-        // Original bytes are independent of the display size. A prefetched
-        // image can therefore serve both an avatar and a larger profile view.
         let file = diskDirectory.map { diskURL(in: $0, resource: resource) }
-        if let file, let data = try? Data(contentsOf: file),
-            let image = downsample(data, maxPixels: pixels)
-        {
-            touch(file)
-            return Loaded(image: image)
+        let cachedData = file.flatMap { try? Data(contentsOf: $0) }
+        let cachedMetadata = file.flatMap { readMetadata(for: $0) }
+        let cachedImage = cachedData.flatMap { downsample($0, maxPixels: pixels) }
+        if let cachedImage, let cachedMetadata, cachedMetadata.expiresAt > .now {
+            if let file { touch(file) }
+            return Loaded(image: cachedImage, expiresAt: cachedMetadata.expiresAt)
         }
         guard !Task.isCancelled else { return Loaded() }
 
@@ -267,22 +329,99 @@ public actor ImageLoader {
             request.setValue(
                 "image/avif,image/webp,image/*,*/*;q=0.8", forHTTPHeaderField: "Accept")
             request.timeoutInterval = 20
-            guard let data = try await fetch(request, session: session) else { return Loaded() }
-
-            guard let image = downsample(data, maxPixels: pixels) else { return Loaded() }
-            // Only persist bytes ImageIO actually accepted. Error pages and
-            // mislabeled media otherwise poison the custom cache until it is
-            // manually cleared.
-            if let file, (try? data.write(to: file, options: .atomic)) != nil {
-                return Loaded(image: image, written: data.count)
+            if cachedImage != nil {
+                if let etag = cachedMetadata?.etag {
+                    request.setValue(etag, forHTTPHeaderField: "If-None-Match")
+                }
+                if let lastModified = cachedMetadata?.lastModified {
+                    request.setValue(lastModified, forHTTPHeaderField: "If-Modified-Since")
+                }
             }
-            return Loaded(image: image)
+            guard let response = try await fetchResponse(request, session: session) else {
+                return stale(cachedImage)
+            }
+
+            if response.statusCode == 304 {
+                guard let file, let cachedImage else { return Loaded() }
+                let metadata = updatedMetadata(response, previous: cachedMetadata)
+                guard !metadata.isNoStore else {
+                    removeCachedFile(file)
+                    return Loaded(
+                        image: cachedImage, expiresAt: metadata.expiresAt, cacheable: false)
+                }
+                let written = writeMetadata(metadata, for: file)
+                touch(file)
+                return Loaded(
+                    image: cachedImage, written: written, expiresAt: metadata.expiresAt)
+            }
+
+            guard (200..<300).contains(response.statusCode) else {
+                if [401, 403, 404].contains(response.statusCode), let file {
+                    removeCachedFile(file)
+                    return Loaded()
+                }
+                return stale(cachedImage)
+            }
+
+            guard let image = downsample(response.data, maxPixels: pixels) else { return Loaded() }
+            let metadata = updatedMetadata(response, previous: nil)
+            let cacheable = !metadata.isNoStore
+            guard cacheable else {
+                if let file { removeCachedFile(file) }
+                return Loaded(image: image, expiresAt: metadata.expiresAt, cacheable: false)
+            }
+            if let file, (try? response.data.write(to: file, options: .atomic)) != nil {
+                let metadataBytes = writeMetadata(metadata, for: file)
+                return Loaded(
+                    image: image, written: response.data.count + metadataBytes,
+                    expiresAt: metadata.expiresAt)
+            }
+            return Loaded(image: image, expiresAt: metadata.expiresAt)
         } catch {
             logger.debug(
                 "image request failed for \(url.host() ?? "unknown", privacy: .public): \(error.localizedDescription, privacy: .public)"
             )
-            return Loaded()
+            return stale(cachedImage)
         }
+    }
+
+    private static func stale(_ image: CGImage?) -> Loaded {
+        guard let image else { return Loaded() }
+        return Loaded(image: image, expiresAt: .now.addingTimeInterval(300))
+    }
+
+    private static func updatedMetadata(
+        _ response: BoundedImageResponse, previous: CacheMetadata?
+    ) -> CacheMetadata {
+        let directives = (response.headers["cache-control"] ?? "")
+            .split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+        let maxAge = directives.first(where: { $0.hasPrefix("max-age=") })
+            .flatMap { Int($0.dropFirst("max-age=".count)) }
+        let lifetime = maxAge.map(TimeInterval.init) ?? 3_600
+        return CacheMetadata(
+            etag: response.headers["etag"] ?? previous?.etag,
+            lastModified: response.headers["last-modified"] ?? previous?.lastModified,
+            expiresAt: .now.addingTimeInterval(directives.contains("no-cache") ? 0 : lifetime),
+            isNoStore: directives.contains("no-store"))
+    }
+
+    private static func readMetadata(for file: URL) -> CacheMetadata? {
+        guard let data = try? Data(contentsOf: metadataURL(for: file)) else { return nil }
+        return try? JSONDecoder().decode(CacheMetadata.self, from: data)
+    }
+
+    @discardableResult
+    private static func writeMetadata(_ metadata: CacheMetadata, for file: URL) -> Int {
+        guard let data = try? JSONEncoder().encode(metadata),
+            (try? data.write(to: metadataURL(for: file), options: .atomic)) != nil
+        else { return 0 }
+        return data.count
+    }
+
+    private static func removeCachedFile(_ file: URL) {
+        try? FileManager.default.removeItem(at: file)
+        try? FileManager.default.removeItem(at: metadataURL(for: file))
     }
 
     // MARK: - Originals
@@ -295,22 +434,37 @@ public actor ImageLoader {
     /// photo (`SpatialPhoto`) from a flat one and to hand it to Quick Look,
     /// which needs the file itself — both eyes are in the original, never
     /// in the preview.
-    public func original(for url: URL) async -> URL? {
-        guard let directory = diskDirectory else { return nil }
-        if let cached = cachedOriginal(for: url) { return cached }
-        let file = Self.diskURL(in: directory, resource: Self.resourceKey(url))
-        guard let written = await Self.download(url, to: file, session: session) else {
-            return nil
+    public func original(for url: URL, accountID: UUID? = nil) async -> URL? {
+        guard mayLoad(accountID), let directory = diskDirectory else { return nil }
+        if let cached = cachedOriginal(for: url, accountID: accountID) { return cached }
+        let resource = Self.resourceKey(url, accountID: accountID)
+        let file = Self.diskURL(in: directory, resource: resource)
+        let flight: OriginalFlight
+        if let loading = originals[resource] {
+            flight = loading
+        } else {
+            let id = UUID()
+            let session = session
+            let task = Task { @concurrent in await Self.download(url, to: file, session: session) }
+            flight = OriginalFlight(id: id, task: task)
+            originals[resource] = flight
         }
+        let written = await flight.task.value
+        if originals[resource]?.id == flight.id { originals[resource] = nil }
+        guard let written, mayLoad(accountID) else { return nil }
         recordDiskWrite(written)
         return file
     }
 
     /// The file behind `url` where the cache already has it. Never downloads.
-    public func cachedOriginal(for url: URL) -> URL? {
-        guard let directory = diskDirectory else { return nil }
-        let file = Self.diskURL(in: directory, resource: Self.resourceKey(url))
-        guard FileManager.default.fileExists(atPath: file.path()) else { return nil }
+    public func cachedOriginal(for url: URL, accountID: UUID? = nil) -> URL? {
+        guard mayLoad(accountID), let directory = diskDirectory else { return nil }
+        let file = Self.diskURL(
+            in: directory, resource: Self.resourceKey(url, accountID: accountID))
+        guard FileManager.default.fileExists(atPath: file.path()),
+            let metadata = Self.readMetadata(for: file), metadata.expiresAt > .now,
+            !metadata.isNoStore
+        else { return nil }
         Self.touch(file)
         return file
     }
@@ -318,16 +472,40 @@ public actor ImageLoader {
     /// Downloads `url` into `file`; the bytes written, or nil.
     @concurrent
     private static func download(_ url: URL, to file: URL, session: URLSession) async -> Int? {
+        let cachedData = try? Data(contentsOf: file)
+        let previous = readMetadata(for: file)
         var request = URLRequest(url: url)
         request.setValue("image/heic,image/*,*/*;q=0.8", forHTTPHeaderField: "Accept")
         request.timeoutInterval = 30
-        guard let data = try? await fetch(request, session: session),
-            // The same rule as the cache: only bytes ImageIO reads as a picture.
-            let source = CGImageSourceCreateWithData(data as CFData, nil),
-            CGImageSourceGetCount(source) > 0,
-            (try? data.write(to: file, options: .atomic)) != nil
+        if cachedData != nil, let etag = previous?.etag {
+            request.setValue(etag, forHTTPHeaderField: "If-None-Match")
+        }
+        if cachedData != nil, let lastModified = previous?.lastModified {
+            request.setValue(lastModified, forHTTPHeaderField: "If-Modified-Since")
+        }
+        guard let response = try? await fetchResponse(request, session: session),
+            !Task.isCancelled
         else { return nil }
-        return data.count
+        if response.statusCode == 304 {
+            guard cachedData != nil, let previous else { return nil }
+            let metadata = updatedMetadata(response, previous: previous)
+            guard !metadata.isNoStore else { removeCachedFile(file); return nil }
+            return writeMetadata(metadata, for: file)
+        }
+        guard (200..<300).contains(response.statusCode) else {
+            if [401, 403, 404].contains(response.statusCode) { removeCachedFile(file) }
+            return nil
+        }
+        let data = response.data
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+            CGImageSourceGetCount(source) > 0
+        else { return nil }
+        let metadata = updatedMetadata(response, previous: nil)
+        guard !metadata.isNoStore, (try? data.write(to: file, options: .atomic)) != nil else {
+            removeCachedFile(file)
+            return nil
+        }
+        return data.count + writeMetadata(metadata, for: file)
     }
 
     // MARK: - Limits
@@ -378,6 +556,15 @@ public actor ImageLoader {
     static func fetch(
         _ request: URLRequest, session: URLSession, limit: Int = maximumResponseBytes
     ) async throws -> Data? {
+        guard let response = try await fetchResponse(request, session: session, limit: limit),
+            (200..<300).contains(response.statusCode)
+        else { return nil }
+        return response.data
+    }
+
+    private static func fetchResponse(
+        _ request: URLRequest, session: URLSession, limit: Int = maximumResponseBytes
+    ) async throws -> BoundedImageResponse? {
         let reader = BoundedBodyReader(limit: limit)
         let task = session.dataTask(with: request)
         task.delegate = reader
@@ -433,10 +620,11 @@ public actor ImageLoader {
     /// SHA-256 filename stays valid after the next app launch. Rows ask for
     /// this on every memory lookup, so it is spelled out from a table into
     /// one string rather than through 32 `String(format:)` calls.
-    static func resourceKey(_ url: URL) -> String {
+    static func resourceKey(_ url: URL, accountID: UUID? = nil) -> String {
+        let prefix = accountID.map { "\($0.uuidString)-" } ?? "shared-"
         var absolute = url.absoluteString
         let digest = absolute.withUTF8 { SHA256.hash(data: UnsafeRawBufferPointer($0)) }
-        return String(unsafeUninitializedCapacity: SHA256.byteCount * 2) { buffer in
+        let hash = String(unsafeUninitializedCapacity: SHA256.byteCount * 2) { buffer in
             var index = 0
             for byte in digest {
                 buffer[index] = hexDigits[Int(byte >> 4)]
@@ -445,6 +633,7 @@ public actor ImageLoader {
             }
             return index
         }
+        return prefix + hash
     }
 
     // MARK: - Disk
@@ -486,14 +675,48 @@ public actor ImageLoader {
         try? FileManager.default.removeItem(at: legacy)
     }
 
+    static func isLegacyUnscopedResource(_ name: String) -> Bool {
+        let name = URL(fileURLWithPath: name).deletingPathExtension().lastPathComponent
+        if name.hasPrefix("shared-") {
+            return !isResourceHash(String(name.dropFirst("shared-".count)))
+        }
+        let accountPrefixLength = UUID().uuidString.count
+        let account = String(name.prefix(accountPrefixLength))
+        guard UUID(uuidString: account) != nil,
+            name.dropFirst(accountPrefixLength).first == "-",
+            isResourceHash(String(name.dropFirst(accountPrefixLength + 1)))
+        else { return true }
+        return false
+    }
+
+    private static func isResourceHash(_ value: String) -> Bool {
+        value.utf8.count == SHA256.byteCount * 2
+            && value.utf8.allSatisfy { (48...57).contains($0) || (97...102).contains($0) }
+    }
+
+    @concurrent
+    static func removeUnscopedCacheEntries(in directory: URL) async {
+        guard let entries = try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: nil)
+        else { return }
+        for entry in entries where isLegacyUnscopedResource(entry.lastPathComponent) {
+            try? FileManager.default.removeItem(at: entry)
+        }
+    }
+
     /// What the disk cache already holds for `url`, decoded at `maxPixels`,
     /// and nothing from the network: a widget never downloads (docs/09 §8),
     /// but may show an avatar the app has already fetched. The file is read
     /// through ImageIO straight to the small size, so a large original costs
     /// a widget a thumbnail's memory, not the photograph's.
-    public static func cachedImage(for url: URL, maxPixels: Int) -> CGImage? {
+    public static func cachedImage(
+        for url: URL, maxPixels: Int, accountID: UUID? = nil
+    ) -> CGImage? {
         guard let directory = defaultDiskDirectory() else { return nil }
-        let file = diskURL(in: directory, resource: resourceKey(url))
+        let file = diskURL(in: directory, resource: resourceKey(url, accountID: accountID))
+        guard let metadata = readMetadata(for: file), metadata.expiresAt > .now,
+            !metadata.isNoStore
+        else { return nil }
         let sourceOptions = [kCGImageSourceShouldCache: false] as CFDictionary
         guard let source = CGImageSourceCreateWithURL(file as CFURL, sourceOptions) else {
             return nil
@@ -510,6 +733,10 @@ public actor ImageLoader {
     static func diskURL(in directory: URL, resource: String) -> URL {
         // Hex only: nothing in the name needs escaping.
         directory.appending(path: resource, directoryHint: .notDirectory)
+    }
+
+    private static func metadataURL(for file: URL) -> URL {
+        file.appendingPathExtension("httpcache")
     }
 
     // MARK: - Disk eviction
@@ -540,7 +767,7 @@ public actor ImageLoader {
     /// that takes the cache over its ceiling, and the first time, when what
     /// the cache holds is not known yet.
     private func recordDiskWrite(_ bytes: Int) {
-        guard bytes > 0 else { return }
+        guard bytes > 0, !isClearing else { return }
         if trimTask != nil {
             writtenDuringTrim += bytes
             return
@@ -582,18 +809,33 @@ public actor ImageLoader {
                 at: directory, includingPropertiesForKeys: Array(keys))
         else { return 0 }
 
-        var files = entries.compactMap { url -> (url: URL, date: Date, size: Int)? in
+        let files = entries.compactMap { url -> (url: URL, resource: URL, date: Date, size: Int)? in
             guard let values = try? url.resourceValues(forKeys: keys) else { return nil }
-            return (url, values.contentModificationDate ?? .distantPast, values.fileSize ?? 0)
+            let resource = url.pathExtension == "httpcache" ? url.deletingPathExtension() : url
+            return (
+                url, resource, values.contentModificationDate ?? .distantPast,
+                values.fileSize ?? 0)
         }
         var total = files.reduce(0) { $0 + $1.size }
         guard total > ceiling else { return total }
 
         let target = Int(Double(ceiling) * trimTarget)
-        files.sort { $0.date < $1.date }
-        for file in files where total > target {
-            guard (try? manager.removeItem(at: file.url)) != nil else { continue }
-            total -= file.size
+        var groups: [URL: (date: Date, files: [(url: URL, size: Int)])] = [:]
+        for file in files {
+            var group = groups[file.resource] ?? (date: .distantPast, files: [])
+            group.files.append((file.url, file.size))
+            if file.url == file.resource || !manager.fileExists(atPath: file.resource.path()) {
+                group.date = max(group.date, file.date)
+            }
+            groups[file.resource] = group
+        }
+        let ordered = groups.map { (date: $0.value.date, files: $0.value.files) }
+            .sorted { $0.date < $1.date }
+        for group in ordered where total > target {
+            for file in group.files {
+                guard (try? manager.removeItem(at: file.url)) != nil else { continue }
+                total -= file.size
+            }
         }
         logger.debug("image cache evicted to \(total, privacy: .public) bytes")
         return total
@@ -613,14 +855,76 @@ public actor ImageLoader {
         await trimTask?.value
     }
 
-    public func clear() {
+    public func clear() async {
+        guard !isClearing else { return }
+        isClearing = true
         memory.removeAllObjects()
         decodedBuckets.removeAll()
-        guard let diskDirectory else { return }
-        try? FileManager.default.removeItem(at: diskDirectory)
-        try? FileManager.default.createDirectory(
-            at: diskDirectory, withIntermediateDirectories: true)
+        let loads = inFlight.values.map(\.task)
+        let prefetches = Array(prefetching.values)
+        let originals = self.originals.values.map(\.task)
+        for task in loads { task.cancel() }
+        for task in prefetches { task.cancel() }
+        for task in originals { task.cancel() }
+        for task in loads { _ = await task.value }
+        for task in originals { _ = await task.value }
+        for task in prefetches { await task.value }
+        trimTask?.cancel()
+        await trimTask?.value
+        inFlight.removeAll()
+        prefetching.removeAll()
+        self.originals.removeAll()
+        trimTask = nil
+        if let diskDirectory {
+            try? FileManager.default.removeItem(at: diskDirectory)
+            try? FileManager.default.createDirectory(
+                at: diskDirectory, withIntermediateDirectories: true)
+        }
         diskUsage = 0
+        isClearing = false
+    }
+
+    public func clear(accountID: UUID) async {
+        guard !isClearing, clearingAccounts.insert(accountID).inserted else { return }
+        defer { _ = clearingAccounts.remove(accountID) }
+        let prefix = "\(accountID.uuidString)-"
+        let resources = decodedBuckets.keys.filter { $0.hasPrefix(prefix) }
+        for resource in resources {
+            let buckets = decodedBuckets.removeValue(forKey: resource) ?? []
+            for bucket in buckets {
+                memory.removeObject(
+                    forKey: Self.cacheKey(resource: resource, bucket: bucket) as NSString)
+            }
+        }
+
+        let loadKeys = inFlight.keys.filter { $0.hasPrefix(prefix) }
+        let prefetchKeys = prefetching.keys.filter { $0.hasPrefix(prefix) }
+        let originalKeys = originals.keys.filter { $0.hasPrefix(prefix) }
+        let loads = loadKeys.compactMap { inFlight[$0]?.task }
+        let prefetches = prefetchKeys.compactMap { prefetching[$0] }
+        let originals = originalKeys.compactMap { self.originals[$0]?.task }
+        for task in loads { task.cancel() }
+        for task in prefetches { task.cancel() }
+        for task in originals { task.cancel() }
+        for task in loads { _ = await task.value }
+        for task in originals { _ = await task.value }
+        for task in prefetches { await task.value }
+        for key in loadKeys { inFlight[key] = nil }
+        for key in prefetchKeys { prefetching[key] = nil }
+        for key in originalKeys { self.originals[key] = nil }
+
+        if let diskDirectory,
+            let files = try? FileManager.default.contentsOfDirectory(
+                at: diskDirectory, includingPropertiesForKeys: nil)
+        {
+            for file in files where file.lastPathComponent.hasPrefix(prefix) {
+                try? FileManager.default.removeItem(at: file)
+            }
+            // Previous releases stored URL-only filenames; their account
+            // cannot be recovered, so retire those entries during migration.
+            await Self.removeUnscopedCacheEntries(in: diskDirectory)
+        }
+        diskUsage = nil
     }
 
     public func currentDiskSize() async -> Int {
@@ -642,12 +946,24 @@ public actor ImageLoader {
     }
 }
 
+private struct BoundedImageResponse: Sendable {
+    let data: Data
+    let statusCode: Int
+    let headers: [String: String]
+}
+
 /// Collects one response body for `ImageLoader.fetch`, chunk by chunk, and
 /// gives up as soon as the response says or shows it is over the limit.
 private final class BoundedBodyReader: NSObject, URLSessionDataDelegate, Sendable {
+    private struct Headers {
+        let statusCode: Int
+        let values: [String: String]
+    }
+
     private struct State {
         var body = Data()
-        var continuation: CheckedContinuation<Data?, any Error>?
+        var headers: Headers?
+        var continuation: CheckedContinuation<BoundedImageResponse?, any Error>?
     }
 
     private let limit: Int
@@ -657,17 +973,21 @@ private final class BoundedBodyReader: NSObject, URLSessionDataDelegate, Sendabl
         self.limit = limit
     }
 
-    func start(_ task: URLSessionDataTask, continuation: CheckedContinuation<Data?, any Error>) {
+    func start(
+        _ task: URLSessionDataTask,
+        continuation: CheckedContinuation<BoundedImageResponse?, any Error>
+    ) {
         state.withLock { $0.continuation = continuation }
         task.resume()
     }
 
     /// Answers the caller once; whatever the task says after that is late.
-    private func finish(_ result: Result<Data?, any Error>) {
+    private func finish(_ result: Result<BoundedImageResponse?, any Error>) {
         let continuation = state.withLock { state in
             defer {
                 state.continuation = nil
                 state.body = Data()
+                state.headers = nil
             }
             return state.continuation
         }
@@ -679,13 +999,27 @@ private final class BoundedBodyReader: NSObject, URLSessionDataDelegate, Sendabl
         didReceive response: URLResponse,
         completionHandler: @escaping @Sendable (URLSession.ResponseDisposition) -> Void
     ) {
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-            ImageLoader.admits(expectedLength: response.expectedContentLength, limit: limit)
-        else {
+        guard let http = response as? HTTPURLResponse else {
             finish(.success(nil))
             completionHandler(.cancel)
             return
         }
+        var values: [String: String] = [:]
+        for (key, value) in http.allHeaderFields {
+            if let key = key as? String { values[key.lowercased()] = String(describing: value) }
+        }
+        if http.statusCode == 304 || !(200..<300).contains(http.statusCode) {
+            finish(.success(BoundedImageResponse(
+                data: Data(), statusCode: http.statusCode, headers: values)))
+            completionHandler(.cancel)
+            return
+        }
+        guard ImageLoader.admits(expectedLength: response.expectedContentLength, limit: limit) else {
+            finish(.success(nil))
+            completionHandler(.cancel)
+            return
+        }
+        state.withLock { $0.headers = Headers(statusCode: http.statusCode, values: values) }
         if response.expectedContentLength > 0 {
             let expected = Int(response.expectedContentLength)
             state.withLock { $0.body.reserveCapacity(expected) }
@@ -711,8 +1045,12 @@ private final class BoundedBodyReader: NSObject, URLSessionDataDelegate, Sendabl
         if let error {
             finish(.failure(error))
         } else {
-            let body = state.withLock { $0.body }
-            finish(.success(body))
+            let result = state.withLock { state -> BoundedImageResponse? in
+                guard let headers = state.headers else { return nil }
+                return BoundedImageResponse(
+                    data: state.body, statusCode: headers.statusCode, headers: headers.values)
+            }
+            finish(.success(result))
         }
     }
 }

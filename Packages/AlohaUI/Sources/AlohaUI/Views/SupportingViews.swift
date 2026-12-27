@@ -519,10 +519,8 @@ public enum SidebarItem: Hashable, Sendable {
 }
 
 extension View {
-    /// The selected sidebar row wears the server's colour in its words as
-    /// well as its symbol. The system's own selection is left as it is —
-    /// on the Mac that is a neutral capsule, which says "selected" and
-    /// nothing about whose app this is.
+    /// Only the Mac customizes its selected row; iOS draws the native sidebar
+    /// highlight supplied by `NavigationSplitView`.
     @ViewBuilder
     fileprivate func sidebarSelectionAccent(_ isSelected: Bool) -> some View {
         #if os(macOS)
@@ -683,20 +681,6 @@ public struct SidebarView: View {
             // group of timelines and messages, then Explore, then everything
             // about your own account at the foot.
             Section {
-                #if os(iOS)
-                    // The custom iPad shell no longer has a system sidebar
-                    // container, so a `.sidebar` search field has nowhere to
-                    // draw. A row that opens the search screen keeps search
-                    // where it has always been: at the top of the navigation.
-                    Label {
-                        Text("Search", bundle: .module, comment: "Sidebar item")
-                    } icon: {
-                        Image(systemName: AlohaSymbol.search)
-                    }
-                    .sidebarSelectionAccent(selectedRoute == .search(query: nil))
-                    .tag(SidebarItem.route(.search(query: nil)))
-                #endif
-
                 ForEach(session.visibleModes, id: \.self) { mode in
                     modeRow(mode)
                 }
@@ -855,8 +839,8 @@ public struct SidebarView: View {
                 prompt: Text("Search", bundle: .module, comment: "Sidebar search field")
             )
             .onSubmit(of: .search, submitSearch)
-        #endif
-        .navigationTitle(Text("Aloha Social", bundle: .module, comment: "App name"))
+            #endif
+            .navigationTitle(Text("Aloha Social", bundle: .module, comment: "App name"))
         #if os(macOS)
             .task(id: session.id) {
                 async let lists = try? session.client.decode(
@@ -910,18 +894,17 @@ public struct SidebarView: View {
                 }
             }
         #else
-            // On the iPad the account is the card at the foot of the column,
-            // as on the Mac: whose account this is, and the way to another,
-            // in one place rather than a face among the toolbar's buttons.
-            // The toolbar copy stays for the vision shell, which has no
-            // sidebar to put a card in.
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                AccountMenuButton(
-                    session: session,
-                    onOpen: { selection = .route($0) },
-                    onAddAccount: onAddAccount,
-                    showsBrowseDestinations: false, showsName: true, usesCompactMenu: true)
-            }
+            // The iPad's navigation bar already has the account switcher.
+            // visionOS keeps the card in its sidebar as well as its toolbar.
+            #if !os(iOS)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    AccountMenuButton(
+                        session: session,
+                        onOpen: { selection = .route($0) },
+                        onAddAccount: onAddAccount,
+                        showsBrowseDestinations: false, showsName: true, usesCompactMenu: true)
+                }
+            #endif
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     AccountMenuButton(

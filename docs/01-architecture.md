@@ -133,7 +133,8 @@ scrolling list, so it is forbidden.
 
 - `APIClient` — an actor. One per account. Owns a `URLSession` configured with
   `waitsForConnectivity`, HTTP/3 allowed, and per-account `Authorization` header
-  injection.
+  injection. Authenticated API responses are not placed in a shared
+  `URLCache`; offline reads come from account-scoped SwiftData.
 - `Endpoint` — a value describing method, path relative to the account's API
   base, query items, body, and required OAuth scope. Endpoints are declared as
   static factory methods grouped by area (`Endpoint.timelines`, `.accounts`,
@@ -164,11 +165,14 @@ SwiftData model container, repositories, and the sync engine.
 ### `AlohaMedia`
 
 - `ImageLoader` — an actor. Two-tier cache: `NSCache` in memory keyed by
-  URL+target size, and a disk cache in the app group's `Library/Caches` (which
-  the system may empty when space runs short) with a hard ceiling (default
+  account+URL+target size for account media, and a disk cache with the same
+  account scope in the app group's `Library/Caches` (which the system may
+  empty when space runs short) with a hard ceiling (default
   512 MB, configurable). A write that crosses the ceiling trims the least
   recently used files, by modification date, which a read renews at most once
-  an hour. Downsamples with
+  an hour. Removing an account cancels and waits for its downloads before
+  deleting its scoped files; ambiguous URL-only legacy files are retired.
+  Downsamples with
   `CGImageSourceCreateThumbnailAtIndex` at decode time; full-size bitmaps are
   never held for list cells.
 - `BlurHashDecoder` — pure Swift, renders the `blurhash` field as the placeholder.
@@ -221,11 +225,13 @@ All SwiftUI views and view models. Organised by feature folder, mirroring
 
 ## 5. Navigation
 
-- `NavigationStack` with a typed, `Codable` `Route` enum per tab, so state
-  restoration and Handoff are the same mechanism.
+- `NavigationStack` with a typed, `Codable` `Route` enum per iPhone tab or iPad
+  column, so state restoration and Handoff are the same mechanism.
 - iPhone: `TabView` with the modes as tabs.
-- iPad / Mac / visionOS: `NavigationSplitView`, sidebar listing modes plus
-  lists, hashtags and saved searches; content column; detail column.
+- iPad: a native sidebar and content column, with a native third column while a
+  post or profile is open; the system sidebar owns its search and visibility.
+- Mac / visionOS: `NavigationSplitView`, sidebar listing modes plus lists,
+  hashtags and saved searches; content column; detail column.
 - Mac additionally supports multiple windows, each with its own
   `NavigationStack`, opened via `openWindow` with a `Route` value.
 - Deep links and universal links resolve to a `Route` and are handled in exactly

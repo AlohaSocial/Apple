@@ -51,9 +51,7 @@ struct BreakReminderSettingsRow: View {
             .font(.footnote)
             .foregroundStyle(palette.secondaryLabel)
             if let errorMessage {
-                Text(errorMessage)
-                    .font(.footnote)
-                    .foregroundStyle(palette.secondaryLabel)
+                AlohaInlineError(errorMessage)
             }
         }
     }

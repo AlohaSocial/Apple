@@ -106,9 +106,7 @@ public struct AltTextEditor: View {
                     }
 
                     if let errorMessage {
-                        Text(errorMessage)
-                            .font(.caption)
-                            .foregroundStyle(palette.destructive)
+                        AlohaInlineError(errorMessage)
                     }
 
                     Text(

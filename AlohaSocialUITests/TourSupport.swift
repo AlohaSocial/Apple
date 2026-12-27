@@ -55,9 +55,8 @@ import XCTest
 
 /// Shared plumbing for the screen tours.
 extension XCTestCase {
-    /// Saves a PNG to `/tmp/shots/` (iOS; the simulator shares the host disk)
-    /// and attaches it to the result bundle (everywhere — the macOS runner is
-    /// sandboxed and cannot write to `/tmp`).
+    /// Attaches every screenshot to the result bundle. A local PNG copy is
+    /// written only when `ALOHA_UI_SHOTS_DIR` is configured explicitly.
     /// `@MainActor` because `XCUIScreen` and `XCTAttachment` are: every caller
     /// is a main-actor test class, so saying so costs nothing and clears three
     /// isolation warnings that `ui` now treats as errors.
@@ -69,7 +68,10 @@ extension XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
 
-        let directory = URL(fileURLWithPath: "/tmp/shots", isDirectory: true)
+        guard let outputPath = ProcessInfo.processInfo.environment["ALOHA_UI_SHOTS_DIR"] else {
+            return
+        }
+        let directory = URL(fileURLWithPath: outputPath, isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? screenshot.pngRepresentation.write(to: directory.appending(path: "\(name).png"))
     }
@@ -116,6 +118,12 @@ extension XCUIApplication {
             NSPredicate(
                 format: "label CONTAINS %@ OR title CONTAINS %@ OR value CONTAINS %@",
                 text, text, text)
+        ).firstMatch
+    }
+
+    func identified(_ identifier: String) -> XCUIElement {
+        descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == %@", identifier)
         ).firstMatch
     }
 
@@ -243,18 +251,49 @@ extension XCUICoordinate {
             return true
         }
 
-        /// Search is the tab bar's search tab, the last of the five.
+        /// Selects a mode through the phone's tab bar or the iPad's native
+        /// sidebar, so the same tour exercises both shells.
+        @discardableResult
+        func selectMode(_ name: String) -> Bool {
+            let tab = tabBars.buttons[name].firstMatch
+            if tab.waitForExistence(timeout: 1) {
+                tab.tapOrClick()
+                return true
+            }
+            let row = sidebarRow(name)
+            if !row.isHittable {
+                let showSidebar = buttons["Show Sidebar"].firstMatch
+                if showSidebar.waitForExistence(timeout: 5) { showSidebar.tapOrClick() }
+            }
+            guard row.waitForExistence(timeout: 10), row.isHittable else { return false }
+            row.tapOrClick()
+            return true
+        }
+
+        /// Opens Search from the phone's tab bar or submits a query through
+        /// the native iPad sidebar search field.
         @discardableResult
         func openSearch() -> Bool {
             let tab = tabBars.buttons["Search"].firstMatch
-            guard tab.waitForExistence(timeout: 8) else { return false }
-            tab.tap()
+            if tab.exists {
+                tab.tapOrClick()
+                return true
+            }
+            let field = searchFields.firstMatch
+            if !field.isHittable {
+                let showSidebar = buttons["Show Sidebar"].firstMatch
+                if showSidebar.waitForExistence(timeout: 5) { showSidebar.tapOrClick() }
+            }
+            guard field.waitForExistence(timeout: 10) else { return false }
+            field.tapOrClick()
+            field.typeText("alice\n")
             return true
         }
 
         /// Discover shares the search tab, chosen at the top of it.
         @discardableResult
         func openDiscover() -> Bool {
+            if !tabBars.buttons["Search"].exists { return selectMode("Discover") }
             guard openSearch() else { return false }
             let scope = segmentedControls.buttons["Discover"].firstMatch
             guard scope.waitForExistence(timeout: 5) else { return false }
@@ -319,7 +358,7 @@ extension XCUICoordinate {
         func tapRow(_ title: String) -> Bool {
             let predicate = NSPredicate(
                 format: "label CONTAINS %@ OR title CONTAINS %@", title, title)
-            for query in [buttons, cells, staticTexts] {
+            for query in [buttons, popUpButtons, cells, otherElements, staticTexts] {
                 let row = query.matching(predicate).firstMatch
                 guard scrollTo(row) else { continue }
                 row.tapOrClick()

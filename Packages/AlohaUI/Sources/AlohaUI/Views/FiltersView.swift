@@ -385,7 +385,7 @@ struct FilterEditorView: View {
         NavigationStack {
             List {
                 if let errorMessage {
-                    Text(errorMessage).font(.footnote).foregroundStyle(palette.destructive)
+                    AlohaInlineError(errorMessage)
                 }
 
                 Section {
@@ -468,11 +468,10 @@ struct FilterEditorView: View {
                     Text("Where it applies", bundle: .module, comment: "Filter section")
                 } footer: {
                     if draft.contexts.isEmpty {
-                        Text(
-                            "Pick at least one.", bundle: .module,
-                            comment: "Filter context validation"
-                        )
-                        .foregroundStyle(palette.destructive)
+                        AlohaInlineError(
+                            String(
+                                localized: "Pick at least one.", bundle: .module,
+                                comment: "Filter context validation"))
                     }
                 }
 

@@ -163,6 +163,12 @@ file picker (`ComposerHost.isAppExtension`).
   - a credential is only ever attached to a request for the account's own
     origin, so a `Link` cursor pointing elsewhere is refused rather than
     followed with the token (`APIClient.perform`).
+- Authenticated API sessions have no shared `URLCache`; the offline source of
+  truth is the account-scoped store. Media cache entries and original-file
+  copies are keyed by the local account ID, and account removal waits for that
+  account's in-flight image downloads before deleting its cache and temporary
+  media copies. Unscoped legacy image files are retired because their owner
+  cannot be determined safely.
 - No third-party analytics, ad, or attribution network can be added without
   amending this document.
 - Media is loaded from the instance's own host (and, for federated video, from

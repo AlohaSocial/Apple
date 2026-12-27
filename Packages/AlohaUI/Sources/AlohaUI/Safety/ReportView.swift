@@ -88,19 +88,13 @@ public struct ReportView: View {
     private var form: some View {
         if let sendError {
             Section {
-                HStack(spacing: AlohaMetrics.space2) {
-                    Image(systemName: AlohaSymbol.warning)
-                    Text(sendError).font(.footnote)
-                    Spacer()
-                    Button {
-                        Task { await send() }
-                    } label: {
-                        Text("Try again", bundle: .module, comment: "Report send retry")
-                    }
-                    .font(.footnote.weight(.semibold))
-                }
-                .foregroundStyle(palette.destructive)
-                .listRowSeparator(.hidden)
+                AlohaErrorStrip(
+                    message: sendError,
+                    title: String(localized: "Couldn't send this report", bundle: .module),
+                    retryLabel: String(localized: "Try again", bundle: .module),
+                    retryEnabled: !isSending,
+                    retry: { Task { await send() } })
+                    .listRowSeparator(.hidden)
             }
         }
 
@@ -197,13 +191,7 @@ public struct ReportView: View {
                 .foregroundStyle(palette.secondaryLabel)
 
                 ForEach(moderationFailures, id: \.self) { failure in
-                    Label {
-                        Text(failure)
-                    } icon: {
-                        Image(systemName: AlohaSymbol.warning)
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(palette.destructive)
+                    AlohaInlineError(failure)
                 }
 
                 Button {

@@ -14,7 +14,7 @@ import XCTest
     /// are the system's own switches, the ones Xcode's scheme options set.
     ///
     /// The checks are deliberately few: that the tab bar and a post are still
-    /// reachable. The screenshots, kept as attachments and in `/tmp/shots`,
+    /// reachable. The screenshots, kept as attachments in the result bundle,
     /// are what a person reviews.
     @MainActor
     final class PseudolocalisationTourTests: XCTestCase {

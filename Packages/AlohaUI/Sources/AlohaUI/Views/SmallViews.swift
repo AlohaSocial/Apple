@@ -199,13 +199,7 @@ public struct DraftsView: View {
             }
 
             if let reason = draft.lastSendError {
-                Label {
-                    Text(reason)
-                } icon: {
-                    Image(systemName: AlohaSymbol.warning)
-                }
-                .font(.caption)
-                .foregroundStyle(palette.destructive)
+                AlohaInlineError(reason)
             }
 
             HStack(spacing: AlohaMetrics.space2) {

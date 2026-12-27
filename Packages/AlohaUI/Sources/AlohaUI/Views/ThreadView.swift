@@ -127,7 +127,7 @@ public struct ThreadView: View {
                 refresh: { _ = await load() }
             )
             .photoTintGround(tint, palette: palette)
-            .loadsPhotoColours(of: tintAttachment, into: $photoColours)
+            .loadsPhotoColours(of: tintAttachment, into: $photoColours, accountID: session.id)
             .onChange(of: tintInputs, initial: true) { tint = makeTint() }
             .environment(\.filterVerdicts, verdicts)
             .navigationTitle(windowTitle)

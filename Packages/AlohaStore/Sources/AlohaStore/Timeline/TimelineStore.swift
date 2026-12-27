@@ -223,15 +223,20 @@ public actor TimelineStore: ModelActor {
         // the cache never held is written from the page, or its row would
         // point at nothing. A boost of a preserved post keeps the boost and
         // carries the cached copy of the post inside it.
-        let kept =
-            preserving.isEmpty
+        let incompleteIDs = Set(page.filter(\.hasIncompleteContent).map(\.id))
+        let cached = incompleteIDs.isEmpty
+            ? [:] : try statuses(accountID: accountID, ids: Array(incompleteIDs))
+        let kept = preserving.isEmpty
             ? [:] : try statuses(accountID: accountID, ids: Array(preserving))
         let pageCopies: [Status] = page.compactMap { status in
             if kept[status.id] != nil { return nil }
-            guard let inner = status.reblog?.value.id, let cachedInner = kept[inner] else {
-                return status
+            let completed = cached[status.id].map {
+                status.preservingMissingFields(from: $0)
+            } ?? status
+            guard let inner = completed.reblog?.value.id, let cachedInner = kept[inner] else {
+                return completed
             }
-            var boost = status
+            var boost = completed
             boost.reblog = Box(cachedInner)
             return boost
         }
@@ -289,8 +294,11 @@ public actor TimelineStore: ModelActor {
             uniquingKeysWith: { first, _ in first })
 
         for status in statuses {
-            let payload = (try? StatusRecord.payloadEncoder.encode(status)) ?? Data()
             if let existing = records[status.id] {
+                let status = existing.status.map {
+                    status.preservingMissingFields(from: $0)
+                } ?? status
+                let payload = (try? StatusRecord.payloadEncoder.encode(status)) ?? Data()
                 if !payload.isEmpty, existing.payload == payload {
                     if now.timeIntervalSince(existing.cachedAt) > Self.cachedAtRefreshInterval {
                         existing.cachedAt = now

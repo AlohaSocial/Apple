@@ -20,8 +20,10 @@ toolbar's `+`. When that button overflows in a compact layout, the account menu
 (the avatar) also offers Direct messages under Inbox. It holds Discover, Lists,
 Collections, My profile and the account places as well.
 
-**iPad** — a sidebar-adaptable `TabView`, **Mac and Vision Pro** — a
-`NavigationSplitView`.
+**iPad** — a native, glass `NavigationSplitView`: two columns for browsing,
+three when a post or profile is open. Its system sidebar supplies the search,
+selection and collapse controls; the account chooser appears once in its
+navigation bar. **Mac and Vision Pro** also use `NavigationSplitView`.
 
 **iPhone Duo** is an iPhone, in the same iOS target. Folded it has the iPhone's
 tab bar; unfolded, its inner screen is regular in both size classes and it
@@ -42,9 +44,10 @@ regular wide but compact tall, and keeps the tab bar.
   view. The rest — My profile, Bookmarks, Liked posts, Lists, Collections, Follow
   requests, Blocking, Archived posts, Statistics, Settings — is folded into one
   **More** section on iPad, closed until opened; every row in it can still be
-  pinned to the tab bar. The search field is at the top, as it is on the web,
-  and the account menu is at the bottom. (Feed subscriptions were removed: the
-  server dropped them in 0.26.95.)
+  pinned to the tab bar. Search stays at the top, as on the web. iPad uses the
+  system sidebar's native search and selection; its account chooser is in the
+  sidebar navigation bar. Mac keeps its account card at the sidebar's foot.
+  (Feed subscriptions were removed: the server dropped them in 0.26.95.)
 - *Account menu*: My profile, Follow requests, Liked posts, Bookmarks, Archived
   posts, Statistics, Blocking, Settings, and the other accounts to switch to.
   For you's own settings — what the server has learned, and the learning
@@ -471,6 +474,13 @@ A conversation can be deleted and the whole list marked read. Deleting takes the
 conversation off the list and leaves the messages alone on both sides — a later
 message brings it back — which the row says, because "delete" reads stronger
 than what it does.
+
+Conversation pages follow the server's `Link` cursor and deduplicate IDs both
+within a page and across pages. A read marker changes the local unread dot and
+badge only after the server confirms it; a failed request leaves both intact.
+Thread context responses are generation-checked so a late load cannot replace
+newer content, and a streamed edit is not overwritten by an older context copy.
+New direct replies are appended only when their parent is already in that thread.
 
 ## 8. Lists, hashtags, bookmarks, favourites, conversations
 

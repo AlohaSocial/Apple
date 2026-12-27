@@ -63,12 +63,11 @@ public struct EditProfileView: View {
                     // A failed first load leaves `original` nil, which makes
                     // Save impossible for as long as it stands: the way back
                     // has to be on screen, not assumed.
-                    HStack(spacing: AlohaMetrics.space2) {
-                        Image(systemName: AlohaSymbol.warning)
-                        Text(errorMessage)
-                            .font(.footnote)
-                        Spacer()
-                        Button {
+                    AlohaErrorStrip(
+                        message: errorMessage,
+                        title: String(localized: "Couldn't update your profile", bundle: .module),
+                        retryEnabled: !isLoading && !isSaving,
+                        retry: {
                             Task {
                                 switch retryAction {
                                 case .load: await load()
@@ -77,12 +76,7 @@ public struct EditProfileView: View {
                                 case .removeHeader: await removeHeader()
                                 }
                             }
-                        } label: {
-                            Text("Retry", bundle: .module, comment: "Error strip action")
-                        }
-                        .font(.footnote.weight(.semibold))
-                    }
-                    .foregroundStyle(palette.destructive)
+                        })
                 }
             }
 

@@ -878,7 +878,11 @@ public final class TimelineModel {
         var byID = Dictionary(
             held.compactMap { row in row.status.map { ($0.id, $0) } },
             uniquingKeysWith: { first, _ in first })
-        for status in page { byID[status.id] = status }
+        for status in page {
+            byID[status.id] = byID[status.id].map {
+                status.preservingMissingFields(from: $0)
+            } ?? status
+        }
         return plan.slots.compactMap { slot in
             if slot.isGapMarker { return .gap(id: slot.statusID) }
             return byID[slot.statusID].map(TimelineRow.status)
@@ -1241,13 +1245,14 @@ public final class TimelineModel {
 
         Task {
             for (size, urls) in wanted {
-                await ImageLoader.shared.prefetch(urls, targetSize: size, scale: geometry.scale)
+                await ImageLoader.shared.prefetch(
+                    urls, targetSize: size, scale: geometry.scale, accountID: session.id)
             }
             // Only cancel on a direction change; cancelling on every row would
             // undo the work the previous row just started.
             for (size, urls) in unwanted {
                 await ImageLoader.shared.cancelPrefetch(
-                    urls, targetSize: size, scale: geometry.scale)
+                    urls, targetSize: size, scale: geometry.scale, accountID: session.id)
             }
         }
     }

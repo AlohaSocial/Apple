@@ -159,14 +159,13 @@ public struct NextcloudFileBrowser: View {
                         .foregroundStyle(palette.secondaryLabel)
 
                         if let limit = sizeLimit(for: entry), entry.size > limit {
-                            Text(
-                                "Larger than your server takes (\(limit.formatted(.byteCount(style: .file))))",
-                                bundle: .module,
-                                comment:
-                                    "Nextcloud browser: file over the server's size limit. The argument is the limit."
-                            )
-                            .font(.caption)
-                            .foregroundStyle(palette.destructive)
+                            AlohaInlineError(
+                                String(
+                                    localized:
+                                        "Larger than your server takes (\(limit.formatted(.byteCount(style: .file))))",
+                                    bundle: .module,
+                                    comment:
+                                        "Nextcloud browser: file over the server's size limit. The argument is the limit."))
                         }
                     }
                 }

@@ -81,19 +81,11 @@ public struct AuthorizedAppsView: View {
     }
 
     private func errorRow(_ message: String) -> some View {
-        VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-            Label(message, systemImage: AlohaSymbol.warning)
-                .font(.footnote)
-                .foregroundStyle(palette.destructive)
-            Button {
-                Task { await load() }
-            } label: {
-                Text("Retry", bundle: .module, comment: "Authorized apps retry action")
-            }
-            .font(.footnote.weight(.semibold))
-            .buttonStyle(.bordered)
-            .disabled(isLoading || pendingRevocation != nil)
-        }
+        AlohaErrorStrip(
+            message: message,
+            title: String(localized: "Couldn't load authorized apps", bundle: .module),
+            retryEnabled: !isLoading && pendingRevocation == nil,
+            retry: { Task { await load() } })
     }
 
     private func row(_ app: AuthorizedApp) -> some View {
