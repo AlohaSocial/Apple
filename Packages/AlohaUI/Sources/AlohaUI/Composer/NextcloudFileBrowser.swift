@@ -165,7 +165,8 @@ public struct NextcloudFileBrowser: View {
                                         "Larger than your server takes (\(limit.formatted(.byteCount(style: .file))))",
                                     bundle: .module,
                                     comment:
-                                        "Nextcloud browser: file over the server's size limit. The argument is the limit."))
+                                        "Nextcloud browser: file over the server's size limit. The argument is the limit."
+                                ))
                         }
                     }
                 }

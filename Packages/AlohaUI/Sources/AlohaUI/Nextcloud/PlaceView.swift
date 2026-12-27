@@ -52,8 +52,10 @@ public struct PlaceView: View {
                 if let errorMessage, !isLoading {
                     AlohaErrorStrip(
                         message: errorMessage,
-                        title: String(localized: "Couldn't load posts from this place", bundle: .module),
-                        retryLabel: String(localized: "Retry", bundle: .module, comment: "Place retry action"),
+                        title: String(
+                            localized: "Couldn't load posts from this place", bundle: .module),
+                        retryLabel: String(
+                            localized: "Retry", bundle: .module, comment: "Place retry action"),
                         retryEnabled: !isLoading,
                         retry: {
                             Task {

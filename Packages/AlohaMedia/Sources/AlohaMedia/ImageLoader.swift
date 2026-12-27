@@ -289,7 +289,8 @@ public actor ImageLoader {
     private func store(_ image: CGImage, resource: String, bucket: Int, expiresAt: Date) {
         let cost = image.bytesPerRow * image.height
         let key = Self.cacheKey(resource: resource, bucket: bucket)
-        memory.setObject(CGImageBox(image, expiresAt: expiresAt), forKey: key as NSString, cost: cost)
+        memory.setObject(
+            CGImageBox(image, expiresAt: expiresAt), forKey: key as NSString, cost: cost)
         decodedBuckets[resource, default: []].insert(bucket)
     }
 
@@ -489,7 +490,10 @@ public actor ImageLoader {
         if response.statusCode == 304 {
             guard cachedData != nil, let previous else { return nil }
             let metadata = updatedMetadata(response, previous: previous)
-            guard !metadata.isNoStore else { removeCachedFile(file); return nil }
+            guard !metadata.isNoStore else {
+                removeCachedFile(file)
+                return nil
+            }
             return writeMetadata(metadata, for: file)
         }
         guard (200..<300).contains(response.statusCode) else {
@@ -696,8 +700,9 @@ public actor ImageLoader {
 
     @concurrent
     static func removeUnscopedCacheEntries(in directory: URL) async {
-        guard let entries = try? FileManager.default.contentsOfDirectory(
-            at: directory, includingPropertiesForKeys: nil)
+        guard
+            let entries = try? FileManager.default.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: nil)
         else { return }
         for entry in entries where isLegacyUnscopedResource(entry.lastPathComponent) {
             try? FileManager.default.removeItem(at: entry)
@@ -814,7 +819,8 @@ public actor ImageLoader {
             let resource = url.pathExtension == "httpcache" ? url.deletingPathExtension() : url
             return (
                 url, resource, values.contentModificationDate ?? .distantPast,
-                values.fileSize ?? 0)
+                values.fileSize ?? 0
+            )
         }
         var total = files.reduce(0) { $0 + $1.size }
         guard total > ceiling else { return total }
@@ -1009,12 +1015,15 @@ private final class BoundedBodyReader: NSObject, URLSessionDataDelegate, Sendabl
             if let key = key as? String { values[key.lowercased()] = String(describing: value) }
         }
         if http.statusCode == 304 || !(200..<300).contains(http.statusCode) {
-            finish(.success(BoundedImageResponse(
-                data: Data(), statusCode: http.statusCode, headers: values)))
+            finish(
+                .success(
+                    BoundedImageResponse(
+                        data: Data(), statusCode: http.statusCode, headers: values)))
             completionHandler(.cancel)
             return
         }
-        guard ImageLoader.admits(expectedLength: response.expectedContentLength, limit: limit) else {
+        guard ImageLoader.admits(expectedLength: response.expectedContentLength, limit: limit)
+        else {
             finish(.success(nil))
             completionHandler(.cancel)
             return

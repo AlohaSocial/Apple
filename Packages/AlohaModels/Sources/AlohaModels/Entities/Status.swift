@@ -537,7 +537,9 @@ extension Status {
             quote.quotedStatus = Box(incoming.preservingMissingFields(from: previous))
             status.quote = quote
         }
-        if !present(.quoteApprovalPolicy) { status.quoteApprovalPolicy = cached.quoteApprovalPolicy }
+        if !present(.quoteApprovalPolicy) {
+            status.quoteApprovalPolicy = cached.quoteApprovalPolicy
+        }
         if !present(.quoteApproval) { status.quoteApproval = cached.quoteApproval }
         if !present(.interactionPolicy) { status.interactionPolicy = cached.interactionPolicy }
         if !present(.dislikesCount) { status.dislikesCount = cached.dislikesCount }

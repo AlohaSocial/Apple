@@ -67,8 +67,9 @@ public struct InterestsView: View {
                 AlohaErrorStrip(
                     message: errorMessage,
                     title: String(localized: "Couldn't refresh For you", bundle: .module),
-                    retry: { Task { await refresh() } })
-                    .listRowBackground(palette.background)
+                    retry: { Task { await refresh() } }
+                )
+                .listRowBackground(palette.background)
             }
 
             if isStateLoaded && state.settings.needsNotice {
@@ -511,8 +512,9 @@ struct InterestsSettingsView: View {
                     message: errorMessage,
                     title: String(localized: "Couldn't load your interests", bundle: .module),
                     retryEnabled: !isWorking && !isLoadingState,
-                    retry: { Task { await load() } })
-                    .listRowBackground(palette.background)
+                    retry: { Task { await load() } }
+                )
+                .listRowBackground(palette.background)
             }
 
             Group {

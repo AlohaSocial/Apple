@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
-import XCTest
 import UIKit
+import XCTest
 
 #if os(iOS)
     /// Screens and conditions of the premium pass: direct messages, shorts, the

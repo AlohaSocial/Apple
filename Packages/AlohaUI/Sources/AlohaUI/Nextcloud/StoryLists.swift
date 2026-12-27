@@ -26,7 +26,8 @@ struct StoryViewersSheet: View {
                         message: errorMessage,
                         title: String(localized: "Couldn't load viewers", bundle: .module),
                         retryEnabled: !isLoading,
-                        retry: { Task { await load() } })
+                        retry: { Task { await load() } }
+                    )
                     .listRowBackground(palette.background)
                 }
                 ForEach(viewers) { account in
@@ -132,7 +133,8 @@ struct StoryReactionsSheet: View {
                         message: errorMessage,
                         title: String(localized: "Couldn't load reactions", bundle: .module),
                         retryEnabled: !isLoading,
-                        retry: { Task { await load() } })
+                        retry: { Task { await load() } }
+                    )
                     .listRowBackground(palette.background)
                 }
                 ForEach(reactions) { reaction in

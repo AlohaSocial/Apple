@@ -567,7 +567,9 @@ nonisolated enum ConversationReadUpdate {
     static func markAllSucceeded(
         conversations: [Conversation], unreadCount: Int?, confirmed: Bool
     ) -> Result {
-        guard confirmed else { return Result(conversations: conversations, unreadCount: unreadCount) }
+        guard confirmed else {
+            return Result(conversations: conversations, unreadCount: unreadCount)
+        }
         var updated = conversations
         for index in updated.indices { updated[index].unread = false }
         return Result(conversations: updated, unreadCount: 0)
@@ -817,7 +819,8 @@ struct NewMessageView: View {
             title: String(localized: "Couldn't search for people", bundle: .module),
             retry: {
                 Task { await search() }
-            })
+            }
+        )
         .listRowBackground(palette.background)
         .listRowSeparator(.hidden)
     }

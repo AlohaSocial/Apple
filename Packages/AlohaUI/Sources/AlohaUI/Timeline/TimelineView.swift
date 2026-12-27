@@ -530,8 +530,9 @@ public struct TimelineView: View {
             message: message,
             title: String(localized: "Couldn't refresh this feed", bundle: .module),
             retry: {
-            Task { await model.refresh() }
-            })
+                Task { await model.refresh() }
+            }
+        )
         .listRowBackground(palette.background)
     }
 

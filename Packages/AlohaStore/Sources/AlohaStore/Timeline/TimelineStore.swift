@@ -224,15 +224,18 @@ public actor TimelineStore: ModelActor {
         // point at nothing. A boost of a preserved post keeps the boost and
         // carries the cached copy of the post inside it.
         let incompleteIDs = Set(page.filter(\.hasIncompleteContent).map(\.id))
-        let cached = incompleteIDs.isEmpty
+        let cached =
+            incompleteIDs.isEmpty
             ? [:] : try statuses(accountID: accountID, ids: Array(incompleteIDs))
-        let kept = preserving.isEmpty
+        let kept =
+            preserving.isEmpty
             ? [:] : try statuses(accountID: accountID, ids: Array(preserving))
         let pageCopies: [Status] = page.compactMap { status in
             if kept[status.id] != nil { return nil }
-            let completed = cached[status.id].map {
-                status.preservingMissingFields(from: $0)
-            } ?? status
+            let completed =
+                cached[status.id].map {
+                    status.preservingMissingFields(from: $0)
+                } ?? status
             guard let inner = completed.reblog?.value.id, let cachedInner = kept[inner] else {
                 return completed
             }
@@ -295,9 +298,10 @@ public actor TimelineStore: ModelActor {
 
         for status in statuses {
             if let existing = records[status.id] {
-                let status = existing.status.map {
-                    status.preservingMissingFields(from: $0)
-                } ?? status
+                let status =
+                    existing.status.map {
+                        status.preservingMissingFields(from: $0)
+                    } ?? status
                 let payload = (try? StatusRecord.payloadEncoder.encode(status)) ?? Data()
                 if !payload.isEmpty, existing.payload == payload {
                     if now.timeIntervalSince(existing.cachedAt) > Self.cachedAtRefreshInterval {

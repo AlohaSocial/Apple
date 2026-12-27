@@ -119,8 +119,9 @@ public struct QuotesView: View {
                 Task {
                     if retryOlder { await loadMore() } else { await load() }
                 }
-            })
-            .listRowBackground(palette.background)
+            }
+        )
+        .listRowBackground(palette.background)
     }
 
     private func load() async {

@@ -151,8 +151,9 @@ public struct AnnualReportView: View {
                 style: .placeholder,
                 retryLabel: String(localized: "Retry", bundle: .module),
                 retryEnabled: !isLoading,
-                retry: { Task { await load() } })
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                retry: { Task { await load() } }
+            )
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ContentUnavailableView {
                 Text("No year to look back on yet", bundle: .module, comment: "Annual report empty")

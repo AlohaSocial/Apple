@@ -21,10 +21,11 @@ struct StoreProblemLine: ViewModifier {
                     title: String(
                         localized: "Your accounts and drafts are still here.",
                         bundle: .module, comment: "Store recovery banner title"),
-                    tone: .attention)
-                    .padding(.horizontal, AlohaMetrics.space3)
-                    .padding(.vertical, AlohaMetrics.space2)
-                    .background(palette.background)
+                    tone: .attention
+                )
+                .padding(.horizontal, AlohaMetrics.space3)
+                .padding(.vertical, AlohaMetrics.space2)
+                .background(palette.background)
             }
         }
     }

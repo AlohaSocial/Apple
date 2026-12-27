@@ -879,9 +879,10 @@ public final class TimelineModel {
             held.compactMap { row in row.status.map { ($0.id, $0) } },
             uniquingKeysWith: { first, _ in first })
         for status in page {
-            byID[status.id] = byID[status.id].map {
-                status.preservingMissingFields(from: $0)
-            } ?? status
+            byID[status.id] =
+                byID[status.id].map {
+                    status.preservingMissingFields(from: $0)
+                } ?? status
         }
         return plan.slots.compactMap { slot in
             if slot.isGapMarker { return .gap(id: slot.statusID) }

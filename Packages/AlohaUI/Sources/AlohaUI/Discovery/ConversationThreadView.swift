@@ -566,9 +566,10 @@ public struct ConversationThreadView: View {
         }
         return AlohaErrorStrip(
             message: message, title: title,
-            retry: { Task { await perform(retry) } })
-            .padding(.horizontal, AlohaMetrics.space3)
-            .padding(.vertical, AlohaMetrics.space1)
+            retry: { Task { await perform(retry) } }
+        )
+        .padding(.horizontal, AlohaMetrics.space3)
+        .padding(.vertical, AlohaMetrics.space1)
     }
 
     private func perform(_ retry: Retry) async {

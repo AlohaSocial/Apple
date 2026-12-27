@@ -53,8 +53,11 @@ struct ImageLoaderSizeTests {
     @Test("Old URL-only disk entries are recognized for retirement")
     func legacyEntriesAreUnscoped() {
         #expect(ImageLoader.isLegacyUnscopedResource(String(repeating: "a", count: 64)))
-        #expect(!ImageLoader.isLegacyUnscopedResource("shared-\(String(repeating: "a", count: 64))"))
-        #expect(!ImageLoader.isLegacyUnscopedResource("\(UUID().uuidString)-\(String(repeating: "a", count: 64))"))
+        #expect(
+            !ImageLoader.isLegacyUnscopedResource("shared-\(String(repeating: "a", count: 64))"))
+        #expect(
+            !ImageLoader.isLegacyUnscopedResource(
+                "\(UUID().uuidString)-\(String(repeating: "a", count: 64))"))
         #expect(ImageLoader.isLegacyUnscopedResource("dm-picture"))
     }
 
@@ -305,7 +308,8 @@ final class RevalidatingImageProtocol: URLProtocol {
             state[url] = entry
             return entry.count
         }
-        let isNotModified = requestNumber > 1
+        let isNotModified =
+            requestNumber > 1
             && request.value(forHTTPHeaderField: "If-None-Match") == "\"v1\""
         let statusCode = isNotModified ? 304 : 200
         let headers = [
@@ -313,8 +317,9 @@ final class RevalidatingImageProtocol: URLProtocol {
             "ETag": "\"v1\"",
             "Cache-Control": isNotModified ? "max-age=3600" : "max-age=0",
         ]
-        guard let response = HTTPURLResponse(
-            url: url, statusCode: statusCode, httpVersion: "HTTP/1.1", headerFields: headers)
+        guard
+            let response = HTTPURLResponse(
+                url: url, statusCode: statusCode, httpVersion: "HTTP/1.1", headerFields: headers)
         else { return }
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
         if !isNotModified { client?.urlProtocol(self, didLoad: CountingImageProtocol.png) }

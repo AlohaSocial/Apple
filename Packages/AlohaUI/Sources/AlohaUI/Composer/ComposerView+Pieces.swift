@@ -305,7 +305,7 @@ extension ComposerView {
 
     func uploadError(_ message: String) -> some View {
         AlohaInlineError(message)
-        .padding(.horizontal, AlohaMetrics.space4)
-        .padding(.vertical, AlohaMetrics.space1)
+            .padding(.horizontal, AlohaMetrics.space4)
+            .padding(.vertical, AlohaMetrics.space1)
     }
 }

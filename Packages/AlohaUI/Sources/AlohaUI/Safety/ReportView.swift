@@ -93,8 +93,9 @@ public struct ReportView: View {
                     title: String(localized: "Couldn't send this report", bundle: .module),
                     retryLabel: String(localized: "Try again", bundle: .module),
                     retryEnabled: !isSending,
-                    retry: { Task { await send() } })
-                    .listRowSeparator(.hidden)
+                    retry: { Task { await send() } }
+                )
+                .listRowSeparator(.hidden)
             }
         }
 

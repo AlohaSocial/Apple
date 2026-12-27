@@ -839,8 +839,8 @@ public struct SidebarView: View {
                 prompt: Text("Search", bundle: .module, comment: "Sidebar search field")
             )
             .onSubmit(of: .search, submitSearch)
-            #endif
-            .navigationTitle(Text("Aloha Social", bundle: .module, comment: "App name"))
+        #endif
+        .navigationTitle(Text("Aloha Social", bundle: .module, comment: "App name"))
         #if os(macOS)
             .task(id: session.id) {
                 async let lists = try? session.client.decode(
