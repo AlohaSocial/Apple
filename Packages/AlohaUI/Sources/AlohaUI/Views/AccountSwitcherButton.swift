@@ -149,6 +149,12 @@ struct AccountMenuButton: View {
                                 ? "checkmark.circle.fill" : "circle")
                     }
                 }
+                .accessibilityLabel(
+                    Text(
+                        "\(account.snapshot.bestDisplayName), \(account.snapshot.qualifiedHandle)",
+                        bundle: .module,
+                        comment: "Accessibility label for an account row in the account menu")
+                )
                 .accessibilityAddTraits(account.id == activeID ? .isSelected : [])
             }
             // An expired account says so where accounts are chosen, with the

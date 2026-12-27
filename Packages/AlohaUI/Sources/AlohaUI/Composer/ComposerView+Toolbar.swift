@@ -670,6 +670,7 @@ extension ComposerView {
 private struct ComposerToolStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.alohaPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title3) private var side: CGFloat = 44
 
     func makeBody(configuration: Configuration) -> some View {
@@ -681,8 +682,8 @@ private struct ComposerToolStyle: ButtonStyle {
             // the words being written, and only Post wears the accent.
             .foregroundStyle(palette.label.opacity(0.88))
             .opacity(!isEnabled ? 0.4 : (configuration.isPressed ? AlohaMotion.pressOpacity : 1))
-            .scaleEffect(configuration.isPressed ? AlohaMotion.pressScale : 1)
-            .animation(AlohaMotion.press, value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? AlohaMotion.pressScale : 1)
+            .animation(reduceMotion ? nil : AlohaMotion.press, value: configuration.isPressed)
     }
 }
 

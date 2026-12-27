@@ -99,7 +99,16 @@ extension XCUIApplication {
             .matching(predicate)
             .firstMatch
         if inNavigationBar.exists { return inNavigationBar }
-        return descendants(matching: .any).matching(predicate).firstMatch
+        #if os(macOS)
+            // The Mac draws a navigation title in the window's toolbar rather
+            // than in a navigation bar. Search only that chrome, so a sidebar
+            // row or tab with the same words is not mistaken for the title.
+            let inToolbar = toolbars.firstMatch.descendants(matching: .any)
+                .matching(predicate)
+                .firstMatch
+            if inToolbar.exists { return inToolbar }
+        #endif
+        return inNavigationBar
     }
 
     func labelled(_ text: String) -> XCUIElement {
@@ -125,8 +134,11 @@ extension XCUIApplication {
                 }
             }
             if UIDevice.current.userInterfaceIdiom == .pad && sidebarContainer() == nil {
+                // Only a "Show Sidebar" button opens it. A toggle that is
+                // currently labelled "Hide Sidebar" would close a sidebar
+                // that is already there.
                 let toggle = buttons.matching(
-                    NSPredicate(format: "label CONTAINS[c] %@", "sidebar")
+                    NSPredicate(format: "label CONTAINS[c] %@", "show sidebar")
                 )
                 .firstMatch
                 if toggle.exists && toggle.isHittable { toggle.tap() }

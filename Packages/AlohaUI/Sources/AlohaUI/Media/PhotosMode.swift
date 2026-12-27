@@ -545,9 +545,6 @@ public struct PhotoPostCard: View {
     @State private var isRevealed = false
     @State private var isCaptionExpanded = false
     @State private var isHearting = false
-    /// Counts the double taps that undid a like, so the lighter haptic has
-    /// something of the person's own to trigger on rather than a server sync.
-    @State private var unlikeTick = 0
     /// A pointer over the card — a trackpad or mouse on iPad — which has no
     /// swipe to page with and needs the arrows the Mac always shows.
     @State private var isPointerOver = false
@@ -766,9 +763,7 @@ public struct PhotoPostCard: View {
             }
         }
         // Liking taps through `Senses`, with the like's own tick, wherever
-        // it comes from; a second haptic here doubled it. Unliking has no
-        // cue there, so it keeps its light one.
-        .alohaSensoryFeedback(.impact(weight: .light), trigger: unlikeTick)
+        // it comes from.
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(
@@ -845,10 +840,7 @@ public struct PhotoPostCard: View {
         guard !isCovered else { return }
         let wasFavourited = displayed.favourited
         onAction(.favourite(status))
-        guard !wasFavourited else {
-            unlikeTick += 1
-            return
-        }
+        guard !wasFavourited else { return }
         withAnimation(reduceMotion ? nil : AlohaMotion.heart) {
             isHearting = true
         }

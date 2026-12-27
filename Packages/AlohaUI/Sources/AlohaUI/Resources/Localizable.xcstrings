@@ -13014,8 +13014,16 @@
         }
       }
     },
-    "Pinned post: %@" : {
-      "comment" : "Accessibility label for a pinned post card"
+    "Pinned post: %@. %@. %@" : {
+      "comment" : "Accessibility label for a pinned post card: author, caption, age",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angehefteter Beitrag: %@. %@. %@"
+          }
+        }
+      }
     },
     "Place" : {
       "comment" : "Place fallback title",

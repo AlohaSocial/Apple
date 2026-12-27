@@ -23,11 +23,26 @@ import XCTest
         // class's isolation instead.
         override func setUp() async throws {
             continueAfterFailure = true
+            #if os(iOS)
+                // A sidebar is a landscape layout on this tablet. Upright it
+                // is folded behind the system toggle, which these rows test.
+                if UIDevice.current.userInterfaceIdiom == .pad {
+                    XCUIDevice.shared.orientation = .landscapeLeft
+                }
+            #endif
             app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer"]
             app.launch()
             #if os(iOS)
                 app.dismissSystemAlertsIfPresent()
+            #endif
+        }
+
+        override func tearDown() async throws {
+            #if os(iOS)
+                if UIDevice.current.userInterfaceIdiom == .pad {
+                    XCUIDevice.shared.orientation = .portrait
+                }
             #endif
         }
 
@@ -47,7 +62,7 @@ import XCTest
             XCTAssertTrue(body.waitForExistence(timeout: 20))
             body.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tapOrClick()
             XCTAssertTrue(
-                app.labelled("Reply 1 to that").waitForExistence(timeout: 20), "Thread did not open"
+                app.navigationBars["Post"].waitForExistence(timeout: 20), "Thread did not open"
             )
             shoot("22-split-thread")
 
@@ -181,6 +196,52 @@ import XCTest
                     "\(row) did not show '\(marker)'")
                 shoot("21-mac-\(row.lowercased())")
             }
+        }
+
+        /// Changing sidebar rows used to rebuild the direct-message split
+        /// view, discarding the open conversation and the typed reply. The
+        /// shell owns both now, so returning finds them where they were left.
+        func testDirectMessageDraftSurvivesSidebarRowChange() throws {
+            #if os(iOS)
+                try XCTSkipIf(
+                    UIDevice.current.userInterfaceIdiom != .pad, "Sidebar exists on iPad only")
+            #endif
+            XCTAssertTrue(
+                app.labelled("Alice").waitForExistence(timeout: 20), "Home did not render")
+            app.sidebarRow("Direct messages").tapOrClick()
+            let row = app.buttons.matching(
+                NSPredicate(format: "label BEGINSWITH 'Unread. Bob'")
+            ).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 20), "No conversation row")
+            row.tapOrClick()
+
+            let field = app.descendants(matching: .any)
+                .matching(identifier: "conversation.field").firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 20), "Message field missing")
+            field.tapOrClick()
+            field.typeText("Draft survives sidebar switches")
+
+            // Typing on the tablet puts the sidebar away behind the keyboard.
+            // Bring it back and wait for the row before reaching for it.
+            let photos = app.sidebarRow("Photos")
+            if !photos.exists {
+                let toggle = app.buttons.matching(
+                    NSPredicate(format: "label CONTAINS[c] %@", "sidebar")
+                ).firstMatch
+                if toggle.waitForExistence(timeout: 5) { toggle.tap() }
+            }
+            XCTAssertTrue(photos.waitForExistence(timeout: 10), "No Photos row")
+            photos.tapOrClick()
+            XCTAssertTrue(
+                app.navigationBars["Photos"].waitForExistence(timeout: 20),
+                "Photos did not open")
+            app.sidebarRow("Direct messages").tapOrClick()
+            XCTAssertTrue(
+                field.waitForExistence(timeout: 20),
+                "Returning to Direct messages lost the open conversation")
+            XCTAssertEqual(
+                field.value as? String, "Draft survives sidebar switches",
+                "Returning to Direct messages lost the unsent reply")
         }
     }
 #endif

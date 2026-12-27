@@ -151,6 +151,11 @@ extension ThemedAppShell {
         /// The detail column: the post or profile opened from the primary
         /// column, on a stack of its own. Its screens are built by a copy of
         /// the shell marked `.detail`, so what they open is pushed here too.
+        ///
+        /// The list and the post each keep their own navigation bar; the
+        /// columns sit beside one another instead of inside a system split
+        /// view, so the bars never merge. A Close button at the leading edge
+        /// puts the column away.
         private func detailColumn(
             _ item: SidebarItem, root: Route, session: AccountSession
         ) -> some View {
@@ -164,25 +169,74 @@ extension ThemedAppShell {
                     .id(root)
                     .navigationDestination(for: Route.self) {
                         detail.destination($0, session: session)
+                            .toolbar { detailCloseToolbar(item) }
                     }
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar {
-                        ToolbarItem(placement: .topBarLeading) {
-                            Button {
-                                closeDetailColumn(item)
-                            } label: {
-                                Label {
-                                    Text("Close", bundle: .module, comment: "Detail column action")
-                                } icon: {
-                                    Image(systemName: "xmark")
-                                }
-                            }
-                            .help(Text("Close", bundle: .module, comment: "Detail column action"))
-                        }
-                    }
+                    .toolbar { detailCloseToolbar(item) }
             }
             .alohaWindowGround(palette)
         }
+
+        /// The leading control that puts the detail column away. It travels
+        /// with every screen on the detail stack so a profile opened from a
+        /// thread still offers a way back to the list.
+        @ToolbarContentBuilder
+        private func detailCloseToolbar(_ item: SidebarItem) -> some ToolbarContent {
+            ToolbarItem(placement: .topBarLeading) {
+                Button {
+                    closeDetailColumn(item)
+                } label: {
+                    Label {
+                        Text("Close", bundle: .module, comment: "Detail column action")
+                    } icon: {
+                        Image(systemName: "xmark")
+                    }
+                }
+            }
+        }
+
+        /// A column's title, with Close where the column can be closed.
+        private func ipadPaneHeader(
+            _ title: String, close: (() -> Void)? = nil
+        ) -> some View {
+            ZStack {
+                Text(verbatim: title)
+                    .font(.headline)
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                if let close {
+                    HStack {
+                        Button(action: close) {
+                            Image(systemName: "xmark")
+                                .font(.system(size: 12, weight: .bold))
+                                .frame(width: 30, height: 30)
+                                .background(.thinMaterial, in: Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(
+                            Text("Close", bundle: .module, comment: "Detail column action"))
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity)
+            .frame(height: 54)
+            .background(.bar, ignoresSafeAreaEdges: .top)
+            .overlay(alignment: .bottom) { Divider() }
+        }
+
+        /// The feed's side rail: what is going on around the timeline.
+        private func ipadContextColumn(_ session: AccountSession) -> some View {
+            VStack(spacing: 0) {
+                ipadPaneHeader(
+                    String(
+                        localized: "Highlights", bundle: .module,
+                        comment: "iPad context column title"))
+                ContextColumn(session: session) { open($0) }
+            }
+            .alohaWindowGround(palette)
+        }
+
     #endif
 
     #if os(iOS) || os(visionOS)
@@ -218,116 +272,186 @@ extension ThemedAppShell {
     // MARK: - iPad, Mac, Vision
 
     func splitShell(_ session: AccountSession) -> some View {
-        splitView {
-            SidebarView(
-                session: session,
-                selection: $sidebarItem,
-                selectedSource: $selectedSource,
-                onAddAccount: { presentSignIn() },
-                onSwitchAccount: { switchAccount(to: $0) }
-            )
-            .navigationSplitViewColumnWidth(min: 230, ideal: 260, max: 320)
-        } detail: {
-            HStack(spacing: 0) {
-                NavigationStack(path: sidebarPath(sidebarItem)) {
-                    Group {
-                        switch sidebarItem {
-                        case .mode(let mode):
-                            modeRoot(mode, session: session)
-                        case .route(let route):
-                            destination(route, session: session, isRoot: true)
-                        }
-                    }
-                    // On the root; a pushed screen carries its own (`destination`).
-                    // Declared once each, rather than on the stack *and* on every
-                    // screen, which drew two "New post" buttons side by side.
-                    .toolbar { composeToolbar }
-                    .navigationDestination(for: Route.self) { destination($0, session: session) }
+        #if os(iOS)
+            ipadSplitShell(session)
+        #else
+            desktopSplitShell(session)
+        #endif
+    }
+
+    /// The sidebar column, shared by the iPad and the desktop shells.
+    @ViewBuilder
+    private func splitSidebar(_ session: AccountSession) -> some View {
+        SidebarView(
+            session: session,
+            selection: $sidebarItem,
+            selectedSource: $selectedSource,
+            onAddAccount: { presentSignIn() },
+            onSwitchAccount: { switchAccount(to: $0) }
+        )
+        .navigationSplitViewColumnWidth(min: 230, ideal: 260, max: 320)
+    }
+
+    /// The column a sidebar row opens: its own stack, so every row keeps what
+    /// was pushed on it.
+    @ViewBuilder
+    private func primaryStack(_ session: AccountSession) -> some View {
+        NavigationStack(path: sidebarPath(sidebarItem)) {
+            Group {
+                switch sidebarItem {
+                case .mode(let mode):
+                    modeRoot(mode, session: session)
+                case .route(let route):
+                    destination(route, session: session, isRoot: true)
                 }
-                #if os(macOS)
-                    // On the stack rather than its root, so the field stays in
-                    // the toolbar while a post or a profile is pushed.
-                    .modifier(
-                        GlobalSearchField(
-                            isShown: !hasOwnSearchField(sidebarItem), text: $searchText,
-                            isFocused: $isSearchFocused
-                        ) { query in
-                            sidebarItem = .route(.search(query: query.isEmpty ? nil : query))
-                        }
-                    )
-                #endif
-                // A stack per sidebar row, as on iPad: each row keeps what was
-                // pushed on it. A fresh stack for each row rather than one stack
-                // whose path is swapped, which would animate as a pop and a push.
-                .id(sidebarItem)
-                #if os(macOS)
-                    // A place arrives rather than replacing the last one in a
-                    // single frame.
-                    .transition(.opacity.combined(with: .offset(y: 8)))
-                #endif
-                #if os(iOS)
-                    .navigationBarTitleDisplayMode(.inline)
-                #endif
-                // The window's own ground, not the system's. A reading column is
-                // centred in this space, and without this the space around it was
-                // window background — a cool white the app never uses — so the
-                // column read as a sheet of paper dropped on the wrong desk.
-                .alohaWindowGround(palette)
-                #if os(macOS)
-                    if showsContextColumn, sidebarItem == .mode(.home), !showsDeck,
-                        windowWidth >= ShellLayout.contextColumnMinimumWidth,
-                        detailPaths[sidebarItem]?.isEmpty ?? true
-                    {
-                        Divider().ignoresSafeArea()
-                        ContextColumn(session: session) { open($0) }
-                            .frame(width: 270)
-                            .transition(.move(edge: .trailing).combined(with: .opacity))
-                    }
-                    if showsDetailColumn, let opened = detailPaths[sidebarItem],
-                        let top = opened.last
-                    {
-                        Divider().ignoresSafeArea()
-                        macDetailColumn(top, depth: opened.count, session: session)
-                            .frame(
-                                width: ShellLayout.detailColumnWidth(forWindowWidth: windowWidth)
-                            )
-                            .transition(.move(edge: .trailing).combined(with: .opacity))
-                    }
-                #endif
             }
-            #if os(macOS)
-                .animation(
-                    AlohaMotion.pageTurn, value: detailPaths[sidebarItem]?.isEmpty ?? true
-                )
-                .animation(AlohaMotion.fadeOut, value: sidebarItem)
-                .animation(AlohaMotion.pageTurn, value: showsContextColumn)
-            #endif
+            // On the root; a pushed screen carries its own (`destination`).
+            // Declared once each, rather than on the stack *and* on every
+            // screen, which drew two "New post" buttons side by side.
+            .toolbar { composeToolbar }
+            .navigationDestination(for: Route.self) { destination($0, session: session) }
         }
         #if os(macOS)
+            // On the stack rather than its root, so the field stays in
+            // the toolbar while a post or a profile is pushed.
+            .modifier(
+                GlobalSearchField(
+                    isShown: !hasOwnSearchField(sidebarItem), text: $searchText,
+                    isFocused: $isSearchFocused
+                ) { query in
+                    sidebarItem = .route(.search(query: query.isEmpty ? nil : query))
+                }
+            )
+        #endif
+        // A stack per sidebar row, as on iPad: each row keeps what was
+        // pushed on it. A fresh stack for each row rather than one stack
+        // whose path is swapped, which would animate as a pop and a push.
+        .id(sidebarItem)
+        #if os(macOS)
+            // A place arrives rather than replacing the last one in a
+            // single frame.
+            .transition(.opacity.combined(with: .offset(y: 8)))
+        #endif
+        #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+        #endif
+        // The window's own ground, not the system's. A reading column is
+        // centred in this space, and without this the space around it was
+        // window background — a cool white the app never uses — so the
+        // column read as a sheet of paper dropped on the wrong desk.
+        .alohaWindowGround(palette)
+    }
+
+    #if os(iOS)
+        /// The iPad: the sidebar and the list take the window between them,
+        /// and the third column joins only when a post, a profile or the
+        /// optional highlights rail is there to show.
+        ///
+        /// A system split view was asked for this and kept folding its
+        /// sidebar away, including after turning the tablet, so the columns
+        /// are laid out here and the sidebar only closes when the reader says
+        /// so.
+        private func ipadSplitShell(_ session: AccountSession) -> some View {
+            let detailRoot = showsDetailColumn ? detailPaths[sidebarItem]?.first : nil
+            return HStack(spacing: 0) {
+                if !isSidebarHidden {
+                    splitSidebar(session)
+                        .frame(width: 280)
+                        .transition(.move(edge: .leading))
+                    Divider()
+                }
+                primaryStack(session)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                if let detailRoot {
+                    Divider()
+                    detailColumn(sidebarItem, root: detailRoot, session: session)
+                        .frame(
+                            width: ShellLayout.detailColumnWidth(forWindowWidth: windowWidth)
+                        )
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                } else if ipadShowsRail {
+                    Divider()
+                    ipadContextColumn(session)
+                        .frame(width: 300)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
+            }
+            .animation(.smooth(duration: 0.28), value: isSidebarHidden)
+            .animation(.smooth(duration: 0.28), value: detailRoot == nil)
+            .animation(.smooth(duration: 0.28), value: ipadShowsRail)
             // The whole window's width, sidebar included: whether there is
             // room for a post beside the list it was opened from.
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
             } action: { width in
                 windowWidth = width
-                isDetailColumnAvailable = width >= ShellLayout.macDetailColumnMinimumWidth
+                isDetailColumnAvailable = ShellLayout.showsDetailColumn(forWindowWidth: width)
             }
-        #endif
-        // A sidebar the width of its content, not the default narrow sliver:
-        // "Direct messages" and "Waiting to be looked at" are two-line labels at the
-        // default, and this is the navigation for a reading app on a big
-        // screen.
-        //
-        // Balanced on the Mac too, as Mail, Notes and Finder are: the sidebar
-        // button and ⌃⌘S move the content aside to make room for the sidebar
-        // and give it back when it closes. The prominent-detail style slid
-        // the sidebar in over the timeline instead, covering the start of
-        // every post until it was dismissed again.
-        .navigationSplitViewStyle(.balanced)
-        .onChange(of: sidebarItem) { _, item in
-            if case .mode(let mode) = item { selectedMode = mode }
+            .onChange(of: sidebarItem) { _, item in
+                if case .mode(let mode) = item { selectedMode = mode }
+            }
         }
-    }
+
+        /// The highlights rail stays out of the way until asked for, and
+        /// never takes the place of a post the reader has open.
+        private var ipadShowsRail: Bool {
+            showsContextColumn && sidebarItem == .mode(.home) && windowWidth >= 900
+                && (detailPaths[sidebarItem]?.isEmpty ?? true)
+        }
+    #else
+        private func desktopSplitShell(_ session: AccountSession) -> some View {
+            splitView {
+                splitSidebar(session)
+            } detail: {
+                HStack(spacing: 0) {
+                    primaryStack(session)
+                    #if os(macOS)
+                        if showsContextColumn, sidebarItem == .mode(.home), !showsDeck,
+                            windowWidth >= ShellLayout.contextColumnMinimumWidth,
+                            detailPaths[sidebarItem]?.isEmpty ?? true
+                        {
+                            Divider().ignoresSafeArea()
+                            ContextColumn(session: session) { open($0) }
+                                .frame(width: 270)
+                                .transition(.move(edge: .trailing).combined(with: .opacity))
+                        }
+                        if showsDetailColumn, let opened = detailPaths[sidebarItem],
+                            let top = opened.last
+                        {
+                            Divider().ignoresSafeArea()
+                            macDetailColumn(top, depth: opened.count, session: session)
+                                .frame(
+                                    width: ShellLayout.detailColumnWidth(
+                                        forWindowWidth: windowWidth)
+                                )
+                                .transition(.move(edge: .trailing).combined(with: .opacity))
+                        }
+                    #endif
+                }
+                #if os(macOS)
+                    .animation(
+                        AlohaMotion.pageTurn, value: detailPaths[sidebarItem]?.isEmpty ?? true
+                    )
+                    .animation(AlohaMotion.fadeOut, value: sidebarItem)
+                    .animation(AlohaMotion.pageTurn, value: showsContextColumn)
+                #endif
+            }
+            #if os(macOS)
+                // The whole window's width, sidebar included: whether there is
+                // room for a post beside the list it was opened from.
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.size.width
+                } action: { width in
+                    windowWidth = width
+                    isDetailColumnAvailable = width >= ShellLayout.macDetailColumnMinimumWidth
+                }
+            #endif
+            .navigationSplitViewStyle(.balanced)
+            .onChange(of: sidebarItem) { _, item in
+                if case .mode(let mode) = item { selectedMode = mode }
+            }
+        }
+    #endif
 
     #if os(macOS)
         /// The post or profile opened from the list, beside it, in a window
@@ -402,18 +526,23 @@ extension ThemedAppShell {
     /// The split view, with its columns under the shell's control on the
     /// Mac so the mini timeline can open without its sidebar.
     private func splitView(
+        visibility: Binding<NavigationSplitViewVisibility>? = nil,
         @ViewBuilder sidebar: () -> some View, @ViewBuilder detail: () -> some View
     ) -> some View {
-        #if os(macOS)
-            NavigationSplitView(
-                columnVisibility: $columnVisibility, sidebar: sidebar, detail: detail
-            )
-            .onAppear {
-                if isMiniWindow { columnVisibility = .detailOnly }
-            }
-        #else
-            NavigationSplitView(sidebar: sidebar, detail: detail)
-        #endif
+        let visibility = visibility ?? $columnVisibility
+        return Group {
+            #if os(macOS)
+                NavigationSplitView(
+                    columnVisibility: visibility, sidebar: sidebar, detail: detail
+                )
+                .onAppear {
+                    if isMiniWindow { columnVisibility = .detailOnly }
+                }
+            #else
+                NavigationSplitView(
+                    columnVisibility: visibility, sidebar: sidebar, detail: detail)
+            #endif
+        }
     }
 
     /// The screens that search themselves — conversations, people, search —
@@ -432,6 +561,53 @@ extension ThemedAppShell {
                 composeButton
             }
             .matchedTransitionSource(id: ComposeTransition.sourceID, in: composeTransition)
+            if usesSidebar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        withAnimation { isSidebarHidden.toggle() }
+                    } label: {
+                        Image(systemName: "sidebar.left")
+                    }
+                    .accessibilityLabel(
+                        Text(
+                            isSidebarHidden ? "Show Sidebar" : "Hide Sidebar",
+                            bundle: .module, comment: "Toolbar action")
+                    )
+                    .help(
+                        Text(
+                            "Show or hide the sidebar", bundle: .module,
+                            comment: "Toolbar action help"))
+                }
+            }
+            if usesSidebar, sidebarItem == .mode(.home), column == .primary,
+                windowWidth >= 900, detailPaths[sidebarItem]?.isEmpty ?? true
+            {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showsContextColumn.toggle()
+                    } label: {
+                        Label {
+                            if showsContextColumn {
+                                Text("Hide Highlights", bundle: .module, comment: "Toolbar action")
+                            } else {
+                                Text("Show Highlights", bundle: .module, comment: "Toolbar action")
+                            }
+                        } icon: {
+                            Image(systemName: "sidebar.trailing")
+                        }
+                        .labelStyle(.titleAndIcon)
+                    }
+                    .accessibilityLabel(
+                        Text(
+                            showsContextColumn ? "Hide Highlights" : "Show Highlights",
+                            bundle: .module, comment: "Toolbar action")
+                    )
+                    .help(
+                        Text(
+                            "Show or hide trends, suggestions and your lists",
+                            bundle: .module, comment: "Toolbar action help"))
+                }
+            }
         #else
             // No identifier off iOS. The root screen and a pushed one each
             // declare this button, and for the length of a push both are in

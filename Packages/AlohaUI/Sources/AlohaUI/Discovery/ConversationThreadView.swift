@@ -22,6 +22,7 @@ public struct ConversationThreadView: View {
     private let conversation: Conversation
     private let session: AccountSession
     private let onAction: (StatusRowAction) -> Void
+    private let externalDraft: Binding<String>?
 
     @State private var messages: [Status] = []
     @State private var draft = ""
@@ -48,14 +49,21 @@ public struct ConversationThreadView: View {
 
     public init(
         conversation: Conversation, session: AccountSession,
-        onAction: @escaping (StatusRowAction) -> Void
+        onAction: @escaping (StatusRowAction) -> Void,
+        draft: Binding<String>? = nil
     ) {
         self.conversation = conversation
         self.session = session
         self.onAction = onAction
+        externalDraft = draft
         _showsWarningField = State(
             initialValue: session.settings.alwaysShowContentWarningField)
     }
+
+    /// The reply text. On a split view the shell owns it so leaving the row
+    /// and coming back finds the unsent message; elsewhere it is local.
+    private var draftBinding: Binding<String> { externalDraft ?? $draft }
+    private var draftText: String { draftBinding.wrappedValue }
 
     /// The people in the thread other than you.
     private var others: [Account] {
@@ -625,7 +633,7 @@ public struct ConversationThreadView: View {
                         String(
                             localized: "Write a message…", bundle: .module,
                             comment: "Conversation field prompt"),
-                        text: $draft, axis: .vertical
+                        text: draftBinding, axis: .vertical
                     )
                     .lineLimit(1...5)
                     .textFieldStyle(.plain)
@@ -637,7 +645,7 @@ public struct ConversationThreadView: View {
                     .accessibilityLabel(
                         Text("Message", bundle: .module, comment: "Conversation field label")
                     )
-                    .onChange(of: draft) { _, _ in
+                    .onChange(of: draftText) { _, _ in
                         // Editing the text means the last failure no longer
                         // describes what is about to be sent.
                         sendError = nil
@@ -669,7 +677,7 @@ public struct ConversationThreadView: View {
     }
 
     private var canSend: Bool {
-        !isSending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !isSending && !draftText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     // MARK: - Loading and sending
@@ -715,8 +723,8 @@ public struct ConversationThreadView: View {
     }
 
     private func send() async {
-        let submittedDraft = draft
-        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let submittedDraft = draftText
+        let text = draftText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isSending else { return }
         isSending = true
         defer { isSending = false }
@@ -730,7 +738,7 @@ public struct ConversationThreadView: View {
             try await post(text, behind: spoiler, idempotencyKey: key)
             sendKey.forget()
             // Preserve anything typed while the previous message was sending.
-            if draft == submittedDraft { draft = "" }
+            if draftText == submittedDraft { draftBinding.wrappedValue = "" }
             // A warning is about one message: the next starts without.
             if warning == submittedWarning {
                 warning = ""

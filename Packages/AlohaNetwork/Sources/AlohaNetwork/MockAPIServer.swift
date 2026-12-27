@@ -807,17 +807,27 @@
                     return answered
                 }
                 let parts = route.dropFirst("api/v1/accounts/".count).split(separator: "/")
-                // Carol (4) is the follow request in Activities.
-                guard let id = parts.first.map(String.init), ["1", "2", "4"].contains(id) else {
+                // Carol (4) is the follow request in Activities; the remote
+                // photographer (3) writes the post with a very long handle.
+                guard let id = parts.first.map(String.init), ["1", "2", "3", "4"].contains(id)
+                else {
                     return respond(url: url, status: 404, body: #"{"error":"Record not found"}"#)
                 }
-                let username = ["1": "alice", "2": "bob", "4": "carol"][id] ?? "bob"
+                let username =
+                    [
+                        "1": "alice", "2": "bob",
+                        "3": "fieldnotesfromafederatedphotographer", "4": "carol",
+                    ][id] ?? "bob"
+                let remoteHost = "a-very-long-instance-name.example"
                 switch parts.dropFirst().first {
                 case nil:
-                    return respond(
-                        url: url, status: 200,
-                        json: Fixtures.account(
-                            id: id, username: username, host: host))
+                    var profile = Fixtures.account(
+                        id: id, username: username, host: id == "3" ? remoteHost : host)
+                    if id == "3" {
+                        profile["acct"] = "\(username)@\(remoteHost)"
+                        profile["display_name"] = "Field Notes from the Northern Coast"
+                    }
+                    return respond(url: url, status: 200, json: profile)
                 case "statuses":
                     let own = statusFixtures.filter {
                         (($0["account"] as? [String: Any])?["id"] as? String) == id

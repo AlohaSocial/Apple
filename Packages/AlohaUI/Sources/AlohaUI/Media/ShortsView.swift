@@ -82,8 +82,6 @@ public struct ShortsView: View {
     /// Read by the bar at the foot and nothing else (`PlaybackProgress`).
     @State private var progress = PlaybackProgress()
     @State private var hearted: String?
-    /// Counts the double taps that undid a like, for the lighter haptic.
-    @State private var unlikeTick = 0
     @State private var expandedCaption: String?
 
     public init(session: AccountSession, onAction: @escaping (StatusRowAction) -> Void) {
@@ -546,10 +544,7 @@ public struct ShortsView: View {
             // VoiceOver's own play/pause gesture, a two-finger double tap.
             .accessibilityAction(.magicTap) { togglePlayback() }
         #endif
-        // Liking taps through `Senses`, with the like's own tick; a second
-        // haptic here doubled it. Unliking has no cue there, so it keeps its
-        // light one.
-        .alohaSensoryFeedback(.impact(weight: .light), trigger: unlikeTick)
+        // Liking taps through `Senses`, with the like's own tick.
     }
 
     private func togglePlayback() {
@@ -560,10 +555,7 @@ public struct ShortsView: View {
         ShortsDoubleTapTip().invalidate(reason: .actionPerformed)
         let wasFavourited = status.displayed.favourited
         onAction(.favourite(status))
-        guard !wasFavourited else {
-            unlikeTick += 1
-            return
-        }
+        guard !wasFavourited else { return }
         // The heart is the whole reward for liking; without it a double tap
         // feels like it did nothing. Undoing a like shows itself in the rail.
         withAnimation(AlohaMotion.heart) { hearted = status.id }

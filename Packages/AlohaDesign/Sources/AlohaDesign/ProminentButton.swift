@@ -11,6 +11,7 @@ import SwiftUI
 public struct AlohaProminentButtonStyle: ButtonStyle {
     @Environment(\.alohaPalette) private var palette
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The toolbar size: same guaranteed-contrast fill, drawn for a bar's
     /// height rather than a form's. `.borderedProminent` was the style every
@@ -30,8 +31,8 @@ public struct AlohaProminentButtonStyle: ButtonStyle {
             .frame(minHeight: compact ? 34 : 44)
             .background(palette.accent.opacity(isEnabled ? 1 : 0.4), in: Capsule())
             .opacity(configuration.isPressed ? AlohaMotion.pressOpacity : 1)
-            .scaleEffect(configuration.isPressed ? AlohaMotion.pressScale : 1)
-            .animation(AlohaMotion.press, value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? AlohaMotion.pressScale : 1)
+            .animation(reduceMotion ? nil : AlohaMotion.press, value: configuration.isPressed)
     }
 }
 

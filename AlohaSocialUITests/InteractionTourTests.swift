@@ -206,7 +206,8 @@ import XCTest
             ).firstMatch
             XCTAssertTrue(switcher.waitForExistence(timeout: 20), "No account switcher")
             switcher.tap()
-            app.buttons["Switch account"].firstMatch.tap()
+            // The accounts are rows in this menu now: no "Switch account"
+            // submenu stands between the reader and the account they want.
             shoot("99-phone-account-options")
             print("PHONE ACCOUNT OPTIONS:\n\(app.debugDescription)")
             let other = app.buttons.matching(
@@ -260,7 +261,7 @@ import XCTest
             for _ in 0..<6 where !pollRow.exists { app.swipeUp() }
             XCTAssertTrue(pollRow.exists, "Poll row never appeared")
             shoot("39-poll-card")
-            pollRow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+            pollRow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             XCTAssertTrue(
                 app.labelled("Nextcloud Social").waitForExistence(timeout: 20),
                 "Poll options did not render")

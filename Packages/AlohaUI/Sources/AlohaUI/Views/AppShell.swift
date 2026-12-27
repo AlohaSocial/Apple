@@ -69,6 +69,14 @@ struct ThemedAppShell: View {
     /// thread or profile at its root, then whatever was pushed inside it.
     /// Empty for a row whose column is closed (`push`).
     @State var detailPaths: [SidebarItem: [Route]] = [:]
+    /// The direct-message conversation open beside the list. Owned here, not
+    /// by the split view, so changing sidebar rows and returning finds it
+    /// still open, and folding the window can carry it onto the phone's stack.
+    @State var selectedConversation: Conversation?
+    /// Unsent direct-message replies, by conversation id. The thread view
+    /// normally keeps this in its own state, which a sidebar row change would
+    /// throw away; the shell outlives the row and keeps the text.
+    @State var conversationDrafts: [String: String] = [:]
     /// Whether the window is wide enough for a detail column beside the
     /// primary one (`ShellLayout.detailColumnMinimumWidth`).
     @State var isDetailColumnAvailable = false
@@ -103,15 +111,18 @@ struct ThemedAppShell: View {
     @State var mediaPresentation: MediaPresentation?
     /// The post being looked at over the list it is in (`StatusRowAction.peek`).
     @State var peeked: PeekedRoute?
+    /// Which of the split view's columns show. On the Mac the mini timeline
+    /// starts with the sidebar put away. On the iPad a reading column keeps
+    /// the sidebar, which the narrowed split view would otherwise fold away.
+    @State var columnVisibility: NavigationSplitViewVisibility = .all
+    /// Whether the iPad's sidebar is folded away. The iPad lays its columns
+    /// out itself; the reader can give the feed the whole window.
+    @AppStorage("aloha.ipad.sidebarHidden") var isSidebarHidden = false
+    /// The column of trends and suggestions beside the feed, and the
+    /// multi-column view in its place: the Mac's options (`MacOptions`).
+    @AppStorage(MacOptions.contextColumnKey) var showsContextColumn = false
     #if os(macOS)
         @Environment(\.alohaMiniWindow) var isMiniWindow
-        /// Which of the split view's columns show. The mini timeline starts
-        /// with the sidebar put away; every other window leaves it to the
-        /// system and the person.
-        @State var columnVisibility: NavigationSplitViewVisibility = .automatic
-        /// The column of trends and suggestions beside the feed, and the
-        /// multi-column view in its place: the Mac's options (`MacOptions`).
-        @AppStorage(MacOptions.contextColumnKey) var showsContextColumn = false
         @AppStorage(MacOptions.deckKey) var showsDeck = false
     #endif
     /// Whether the Mac's "Go to…" field is up (⌘K).

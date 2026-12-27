@@ -924,6 +924,17 @@ public struct StatusRow: View {
             parts.append(
                 String(localized: "Poll", bundle: .module, comment: "Accessibility poll marker"))
         }
+        if showsCounts,
+            displayed.mediaAttachments.contains(where: { $0.type.isPlayable }),
+            displayed.dislikesCount > 0
+        {
+            parts.append(
+                String(
+                    AttributedString(
+                        localized: "^[\(displayed.dislikesCount) dislike](inflect: true) elsewhere",
+                        bundle: .module, comment: "Read-only dislike count on a federated video"
+                    ).characters))
+        }
         return Text(verbatim: parts.joined(separator: ". "))
     }
 

@@ -489,11 +489,14 @@ import XCTest
                 // Content is meant to scroll beneath translucent bars. On a
                 // thread, the app's quick reply is such an inset, with the
                 // same material; content moving behind it is occluded, not a
-                // faint label the app chose. The inset and its controls are
-                // still audited in their own accessible frames.
+                // faint label the app chose. The inset's own controls stay
+                // eligible: their frames sit inside the excluded band, so
+                // they are named here rather than filtered out by geometry.
+                let quickReplyIdentifiers: Set<String> = ["quickReply.field", "quickReply.send"]
                 if issue.auditType == .contrast,
                     let frame = issue.element?.frame,
-                    frame.midY < systemChromeTop || frame.midY > systemChromeBottom
+                    frame.midY < systemChromeTop || frame.midY > systemChromeBottom,
+                    !quickReplyIdentifiers.contains(issue.element?.identifier ?? "")
                 {
                     return true
                 }

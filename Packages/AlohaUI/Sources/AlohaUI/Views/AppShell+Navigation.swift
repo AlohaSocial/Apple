@@ -104,7 +104,32 @@ extension ThemedAppShell {
             let state = ShellLayout.sidebarState(tab: selectedTab, tabPaths: tabPaths)
             sidebarItem = state.item
             sidebarPaths = state.paths
+            // A place with no tab of its own is pushed onto the feed tab on
+            // a phone. Unfolding returns to that place's row, not to the feed
+            // that happened to carry it.
+            let phonePath = tabPaths[selectedTab, default: []]
+            if case .mode = sidebarItem, let root = phonePath.first,
+                SidebarItem.sidebarRoutes.contains(root)
+            {
+                sidebarItem = .route(root)
+                let rest = Array(phonePath.dropFirst())
+                sidebarPaths[.route(root)] = rest
+                if case .conversation(let conversation) = rest.first {
+                    selectedConversation = conversation
+                    sidebarPaths[.route(root)] = Array(rest.dropFirst())
+                }
+            }
         } else {
+            // Carrying the open direct-message conversation to the phone's
+            // stack, above the list, so a narrow window shows the thread it
+            // was showing beside the list.
+            if sidebarItem == .route(.conversations), let selectedConversation {
+                var path = sidebarPaths[.route(.conversations), default: []]
+                if path.last != .conversation(selectedConversation) {
+                    path.append(.conversation(selectedConversation))
+                }
+                sidebarPaths[.route(.conversations)] = path
+            }
             let feed =
                 session.visibleModes.contains(selectedMode)
                 ? selectedMode : session.visibleModes.first ?? .home

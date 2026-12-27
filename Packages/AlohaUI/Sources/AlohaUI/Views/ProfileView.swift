@@ -1110,8 +1110,9 @@ public struct ProfileView: View {
         .contextMenu { StatusMenu(status: status, onAction: onAction) }
         .accessibilityLabel(
             Text(
-                "Pinned post: \(target.account.bestDisplayName)", bundle: .module,
-                comment: "Accessibility label for a pinned post card"))
+                "Pinned post: \(target.account.bestDisplayName). \(caption). \(PostAge.short(target.createdAt))",
+                bundle: .module,
+                comment: "Accessibility label for a pinned post card: author, caption, age"))
     }
 
     // MARK: - Collections tab

@@ -60,5 +60,54 @@ import XCTest
             app.buttons["Close"].firstMatch.tap()
             XCTAssertFalse(app.navigationBars["Post"].waitForExistence(timeout: 2))
         }
+
+        /// What the shell looks like before anything is opened: the sidebar
+        /// and the feed, no third column. The highlights rail is a choice the
+        /// reader makes, and the toolbar is where they make it.
+        func testFeedComesFirstAndHighlightsAreOptional() throws {
+            try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "iPad only")
+            continueAfterFailure = false
+            XCUIDevice.shared.orientation = .landscapeLeft
+            let app = XCUIApplication.tour()
+            app.launchArguments = ["-AlohaMockServer"]
+            app.launch()
+            app.dismissSystemAlertsIfPresent()
+
+            let body = app.staticTexts.matching(
+                NSPredicate(format: "label BEGINSWITH 'Test post number'")
+            ).firstMatch
+            XCTAssertTrue(body.waitForExistence(timeout: 20), "No feed body found")
+
+            // Earlier tests in this class leave the reader's preferences as a
+            // person would; put this one back where the default is.
+            if app.buttons["Show Sidebar"].firstMatch.waitForExistence(timeout: 1) {
+                app.buttons["Show Sidebar"].firstMatch.tap()
+            }
+            if app.buttons["Hide Highlights"].firstMatch.waitForExistence(timeout: 1) {
+                app.buttons["Hide Highlights"].firstMatch.tap()
+                XCTAssertTrue(
+                    app.staticTexts["Highlights"].waitForNonExistence(timeout: 5),
+                    "The third column stayed open")
+            }
+
+            XCTAssertFalse(
+                app.staticTexts["Highlights"].exists,
+                "The feed did not get the window on its own")
+            shoot("98-ipad-feed-first")
+
+            let highlights = app.buttons["Show Highlights"].firstMatch
+            XCTAssertTrue(highlights.waitForExistence(timeout: 10), "No highlights toggle")
+            highlights.tap()
+            XCTAssertTrue(
+                app.staticTexts["Highlights"].waitForExistence(timeout: 10),
+                "The highlights column did not open")
+            XCTAssertTrue(body.isHittable, "The feed was pushed away by the highlights")
+            shoot("98-ipad-highlights")
+
+            app.buttons["Hide Highlights"].firstMatch.tap()
+            XCTAssertTrue(
+                app.staticTexts["Highlights"].waitForNonExistence(timeout: 5),
+                "The highlights column did not close again")
+        }
     }
 #endif

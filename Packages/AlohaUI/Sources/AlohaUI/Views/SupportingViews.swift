@@ -683,6 +683,20 @@ public struct SidebarView: View {
             // group of timelines and messages, then Explore, then everything
             // about your own account at the foot.
             Section {
+                #if os(iOS)
+                    // The custom iPad shell no longer has a system sidebar
+                    // container, so a `.sidebar` search field has nowhere to
+                    // draw. A row that opens the search screen keeps search
+                    // where it has always been: at the top of the navigation.
+                    Label {
+                        Text("Search", bundle: .module, comment: "Sidebar item")
+                    } icon: {
+                        Image(systemName: AlohaSymbol.search)
+                    }
+                    .sidebarSelectionAccent(selectedRoute == .search(query: nil))
+                    .tag(SidebarItem.route(.search(query: nil)))
+                #endif
+
                 ForEach(session.visibleModes, id: \.self) { mode in
                     modeRow(mode)
                 }

@@ -131,7 +131,18 @@ extension ThemedAppShell {
             // part-way through a window: a pad, or an unfolded Duo, keeps the
             // conversations beside the thread they opened.
             if usesSidebar {
-                ConversationsSplitView(session: session) { handle($0, session: session) }
+                #if os(macOS) || os(iOS)
+                    ConversationsSplitView(
+                        session: session,
+                        onAction: { handle($0, session: session) },
+                        selected: $selectedConversation,
+                        drafts: $conversationDrafts)
+                #else
+                    ConversationsView(
+                        session: session,
+                        onAction: { handle($0, session: session) },
+                        onOpen: { open($0) })
+                #endif
             } else {
                 ConversationsView(
                     session: session,

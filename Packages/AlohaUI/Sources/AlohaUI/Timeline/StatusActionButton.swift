@@ -94,7 +94,8 @@ struct StatusActionButton: View {
                                 // width and the number keeps a full-height
                                 // target beside it.
                                 minWidth: prominence == .detail
-                                    ? iconSide : max(iconSide + 6, RowTargets.minimumSide),
+                                    ? max(iconSide, RowTargets.minimumSide)
+                                    : max(iconSide + 6, RowTargets.minimumSide),
                                 minHeight: minimumHeight
                             )
                             .contentShape(Rectangle())
@@ -108,7 +109,8 @@ struct StatusActionButton: View {
                             // target around a one-digit count; a timeline row
                             // does not, and keeps its number beside the glyph.
                             .frame(
-                                minWidth: prominence == .detail ? 40 : RowTargets.minimumSide,
+                                minWidth: prominence == .detail
+                                    ? max(40, RowTargets.minimumSide) : RowTargets.minimumSide,
                                 minHeight: minimumHeight
                             )
                             .contentShape(Rectangle())
