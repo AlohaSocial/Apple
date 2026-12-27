@@ -120,15 +120,18 @@ extension ThemedAppShell {
             // a phone. Unfolding returns to that place's row, not to the feed
             // that happened to carry it.
             let phonePath = tabPaths[selectedTab, default: []]
-            if case .mode = sidebarItem, let root = phonePath.first,
-                SidebarItem.sidebarRoutes.contains(root)
+            if case .mode(let feed) = sidebarItem,
+                let carried = ShellLayout.carriedSidebarPlace(in: phonePath)
             {
-                sidebarItem = .route(root)
-                let rest = Array(phonePath.dropFirst())
-                sidebarPaths[.route(root)] = rest
-                if case .conversation(let conversation) = rest.first {
+                sidebarItem = .route(carried.root)
+                sidebarPaths[.route(carried.root)] = carried.path
+                // The place came over on the feed's stack. Take the suffix
+                // back, leaving the feed's own routes where they were.
+                sidebarPaths[.mode(feed)] = carried.feedPrefix
+                tabPaths[selectedTab] = carried.feedPrefix
+                if case .conversation(let conversation) = carried.path.first {
                     selectedConversation = conversation
-                    sidebarPaths[.route(root)] = Array(rest.dropFirst())
+                    sidebarPaths[.route(carried.root)] = Array(carried.path.dropFirst())
                 }
             }
         } else {

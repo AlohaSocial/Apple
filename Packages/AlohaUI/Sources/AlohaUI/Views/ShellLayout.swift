@@ -151,6 +151,22 @@ enum ShellLayout {
         return (feedTab, paths)
     }
 
+    /// The sidebar place a fold pushed onto the feed stack, if there is one.
+    /// Folding appends `[route] + its stack` after the feed's own routes, so
+    /// unfolding takes that suffix back and leaves the feed's prefix behind.
+    static func carriedSidebarPlace(
+        in path: [Route]
+    ) -> (root: Route, path: [Route], feedPrefix: [Route])? {
+        guard
+            let start = path.firstIndex(where: { SidebarItem.sidebarRoutes.contains($0) })
+        else { return nil }
+        return (
+            root: path[start],
+            path: Array(path.dropFirst(start + 1)),
+            feedPrefix: Array(path[..<start])
+        )
+    }
+
     private static func sidebarItem(for tab: ShellTab) -> SidebarItem {
         switch tab {
         case .mode(let mode): .mode(mode)

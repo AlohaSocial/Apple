@@ -756,7 +756,7 @@ public struct ConversationThreadView: View {
             let key = sendKeyBinding.wrappedValue.key(
                 for: spoiler.isEmpty ? text : "\(spoiler)\n\n\(text)")
             try await post(text, behind: spoiler, idempotencyKey: key)
-            sendKeyBinding.wrappedValue.forget()
+            sendKeyBinding.wrappedValue.forget(key)
             // Preserve anything typed while the previous message was sending.
             if draftText == submittedDraft { draftBinding.wrappedValue = "" }
             // A warning is about one message: the next starts without.
@@ -848,6 +848,12 @@ nonisolated struct RetryKey {
 
     /// The message is out: the same words again are a new one.
     mutating func forget() { attempt = nil }
+
+    /// Forget only the attempt that just succeeded. A newer send may have
+    /// replaced the stored key while this one was still in flight.
+    mutating func forget(_ key: String) {
+        if attempt?.key == key { attempt = nil }
+    }
 }
 
 /// A chat bubble: three round corners, and the one nearest the sender sharp.

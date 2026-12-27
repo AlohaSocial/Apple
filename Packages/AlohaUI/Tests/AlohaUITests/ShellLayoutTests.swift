@@ -73,6 +73,17 @@ struct ShellLayoutTests {
         #expect(state.paths.count == 1)
     }
 
+    @Test("Unfolding takes the sidebar suffix off the feed and keeps its prefix")
+    func carryingASidebarPlace() {
+        let carried = ShellLayout.carriedSidebarPlace(
+            in: [.thread(statusID: "1"), .conversations, .hashtag("swift")])
+        #expect(carried?.root == .conversations)
+        #expect(carried?.path == [.hashtag("swift")])
+        #expect(carried?.feedPrefix == [.thread(statusID: "1")])
+        // A feed with no carried place is left alone.
+        #expect(ShellLayout.carriedSidebarPlace(in: [.thread(statusID: "1")]) == nil)
+    }
+
     // MARK: - The iPad's detail column
 
     @Test("Posts and profiles open in the detail column; places of their own do not")
