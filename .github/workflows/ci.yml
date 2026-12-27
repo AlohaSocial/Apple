@@ -42,6 +42,7 @@ jobs:
   # macOS 15 host. macos-26 hosts have the framework, so the suites run.
   test:
     name: Package tests (macOS)
+    needs: lint
     runs-on: macos-26
     timeout-minutes: 45
     steps:
@@ -107,6 +108,7 @@ jobs:
   # end of each package: no tests run is a failure, not a pass.
   test-simulator:
     name: Package tests (iOS simulator)
+    needs: lint
     runs-on: xcode-27
     timeout-minutes: 75
     steps:
@@ -215,6 +217,7 @@ jobs:
   # Xcode 27 on a macOS 27 host (actions/runner-images#14404).
   build:
     name: Build (${{ matrix.name }})
+    needs: lint
     runs-on: xcode-27
     timeout-minutes: 60
     strategy:
@@ -304,6 +307,7 @@ jobs:
   # next, which is what a crash mid-job looked like.
   ui:
     name: UI tours (${{ matrix.shard }})
+    needs: lint
     # xcode-27 for the same reason as the build job.
     runs-on: xcode-27
     # The whole suite is over half an hour on a fast Mac, too close to an
@@ -525,6 +529,7 @@ jobs:
   # dependency has crept in.
   licence:
     name: Licence and dependency gate
+    needs: lint
     # Plain Python: no reason to wait for one of the few Mac runners.
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -536,6 +541,7 @@ jobs:
   # The localisation gate: every user-facing string has a translator comment.
   localisation:
     name: Localisation gate
+    needs: lint
     # Plain Python: no reason to wait for one of the few Mac runners.
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -551,6 +557,7 @@ jobs:
   # as one rather than buried among the package suites.
   design-tokens:
     name: Design tokens (contrast)
+    needs: lint
     runs-on: macos-26
     timeout-minutes: 20
     steps:
@@ -572,6 +579,7 @@ jobs:
   # failure. Running it locally is described in docs/12 §2.
   live-contract:
     name: Live server contract (opt-in)
+    needs: lint
     runs-on: macos-26
     timeout-minutes: 30
     env:
