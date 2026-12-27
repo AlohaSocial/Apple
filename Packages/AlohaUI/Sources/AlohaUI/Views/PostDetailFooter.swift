@@ -88,9 +88,11 @@ struct PostDetailFooter: View {
                 HStack(alignment: .firstTextBaseline, spacing: AlohaMetrics.space2) {
                     provenancePieces
                 }
+                .fixedSize(horizontal: true, vertical: false)
                 VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
                     provenancePieces
                 }
+                .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -102,15 +104,11 @@ struct PostDetailFooter: View {
 
     @ViewBuilder
     private var provenancePieces: some View {
-        // Each piece keeps its own width, so ViewThatFits moves a piece to
-        // the next line instead of breaking a date in the middle.
         Text(verbatim: PostAge.absolute(displayed.createdAt))
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
+            .monospacedDigit()
 
         if let application = displayed.application {
             applicationLabel(application)
-                .lineLimit(1)
         }
 
         if let editedAt = displayed.editedAt {
@@ -118,8 +116,7 @@ struct PostDetailFooter: View {
                 "Edited \(PostAge.absolute(editedAt))",
                 bundle: .module, comment: "When the focused post was last edited"
             )
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
+            .monospacedDigit()
         }
 
         if showsCounts {
@@ -204,8 +201,7 @@ struct PostDetailFooter: View {
                 .accessibilityHidden(true)
             text
         }
-        .lineLimit(1)
-        .fixedSize(horizontal: true, vertical: false)
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Menu

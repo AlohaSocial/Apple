@@ -98,13 +98,12 @@
                 // The fixtures are mostly the signed-in account's own posts,
                 // which nobody needs caught up on; while away, other people
                 // wrote them.
-                let people = ["carol", "dave", "erin"]
+                let people = ["4", "6", "7"]
                 for index in 0..<unread
                 where (statusFixtures[index]["account"] as? [String: Any])?["id"] as? String == "1"
                 {
-                    let name = people[index % people.count]
-                    statusFixtures[index]["account"] = Fixtures.account(
-                        id: String(3 + index % people.count), username: name, host: host)
+                    statusFixtures[index]["account"] = Fixtures.profile(
+                        people[index % people.count], host: host)
                 }
             } else {
                 activityCount = 3
@@ -810,28 +809,13 @@
                     return answered
                 }
                 let parts = route.dropFirst("api/v1/accounts/".count).split(separator: "/")
-                // Carol (4) is the follow request in Activities; the remote
-                // photographer (5) writes the post with a very long handle.
-                // Carol (3) is the suggestion in Discover: both Carol fixtures
-                // keep their own server's identity.
-                guard let id = parts.first.map(String.init), ["1", "2", "3", "4", "5"].contains(id)
+                guard let id = parts.first.map(String.init),
+                    let profile = Fixtures.profile(id, host: host)
                 else {
                     return respond(url: url, status: 404, body: #"{"error":"Record not found"}"#)
                 }
-                let username =
-                    [
-                        "1": "alice", "2": "bob", "3": "carol",
-                        "4": "carol", "5": "fieldnotesfromafederatedphotographer",
-                    ][id] ?? "bob"
-                let remoteHost = "a-very-long-instance-name.example"
                 switch parts.dropFirst().first {
                 case nil:
-                    var profile = Fixtures.account(
-                        id: id, username: username, host: id == "5" ? remoteHost : host)
-                    if id == "5" {
-                        profile["acct"] = "\(username)@\(remoteHost)"
-                        profile["display_name"] = "Field Notes from the Northern Coast"
-                    }
                     return respond(url: url, status: 200, json: profile)
                 case "statuses":
                     let own = statusFixtures.filter {
@@ -1056,6 +1040,20 @@
             return payload
         }
 
+        static func profile(_ id: String, host: String) -> [String: Any]? {
+            let names = [
+                "1": "alice", "2": "bob", "3": "carol", "4": "carol",
+                "5": "fieldnotesfromafederatedphotographer", "6": "dave", "7": "erin",
+                "8": "mallory",
+            ]
+            guard let name = names[id] else { return nil }
+            let remote = ["3": "mastodon.example", "5": "a-very-long-instance-name.example"][id]
+            var result = account(id: id, username: name, host: remote ?? host)
+            if let remote { result["acct"] = "\(name)@\(remote)" }
+            if id == "5" { result["display_name"] = "Field Notes from the Northern Coast" }
+            return result
+        }
+
         public static func account(id: String, username: String, host: String) -> [String: Any] {
             [
                 "id": id,
@@ -1115,7 +1113,7 @@
         ) -> [[String: Any]] {
             let year = Calendar.current.component(.year, from: Date()) - 1
             let carol = account(id: "4", username: "carol", host: host)
-            let mallory = account(id: "3", username: "mallory", host: host)
+            let mallory = account(id: "8", username: "mallory", host: host)
             let alice = account(id: "1", username: "alice", host: host)
             return [
                 [
@@ -1354,13 +1352,7 @@
                 "quote_id": hasQuote ? "998" : NSNull(),
             ]
             if hasLongFederatedHandle {
-                var remote = account(
-                    id: "5", username: "fieldnotesfromafederatedphotographer",
-                    host: "a-very-long-instance-name.example")
-                remote["acct"] =
-                    "fieldnotesfromafederatedphotographer@a-very-long-instance-name.example"
-                remote["display_name"] = "Field Notes from the Northern Coast"
-                base["account"] = remote
+                base["account"] = profile("5", host: host)
             }
             if isVideo {
                 // What a PeerTube-origin video carries on Nextcloud Social.

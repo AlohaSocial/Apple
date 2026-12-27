@@ -560,19 +560,31 @@ public struct ProfileView: View {
     /// their own field so a client does not have to know which spellings of
     /// "Pronouns" a profile row might use.
     private func handleLine(_ account: Account) -> some View {
-        HStack(spacing: AlohaMetrics.space1) {
-            Text(account.qualifiedHandle(localHost: session.snapshot.instanceHost))
-                .textSelection(.enabled)
-            if let pronouns = account.pronouns {
-                Text(verbatim: "·").accessibilityHidden(true)
-                Text(pronouns)
-                    .accessibilityLabel(
-                        Text("Pronouns: \(pronouns)", bundle: .module, comment: "Profile pronouns"))
+        let handle = Text(account.qualifiedHandle(localHost: session.snapshot.instanceHost))
+            .textSelection(.enabled)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: AlohaMetrics.space1) {
+                handle
+                if let pronouns = account.pronouns {
+                    Text(verbatim: "·").accessibilityHidden(true)
+                    pronounLabel(pronouns)
+                }
             }
+            .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
+                handle
+                if let pronouns = account.pronouns { pronounLabel(pronouns) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .font(.subheadline)
         .foregroundStyle(palette.secondaryLabel)
-        .lineLimit(1)
+    }
+
+    private func pronounLabel(_ pronouns: String) -> some View {
+        Text(pronouns)
+            .accessibilityLabel(
+                Text("Pronouns: \(pronouns)", bundle: .module, comment: "Profile pronouns"))
     }
 
     /// This instance's verification: who it is in the name of, said in the
@@ -743,25 +755,36 @@ public struct ProfileView: View {
     private func stats(_ account: Account) -> some View {
         // The reader may prefer not to see the crowd's size; the lists stay
         // navigable either way (docs/05 §4).
-        let showsCounts = session.settings.showPopularityCounts
-        return HStack(spacing: AlohaMetrics.space4) {
-            stat(
-                showsCounts ? account.statusesCount : nil,
-                Text("Posts", bundle: .module, comment: "Profile stat"))
-            NavigationLink(value: Route.following(accountID: accountID)) {
-                stat(
-                    showsCounts ? account.followingCount : nil,
-                    Text("Following", bundle: .module, comment: "Profile stat"))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AlohaMetrics.space4) {
+                profileStatistics(account)
             }
-            .buttonStyle(.plain)
-            NavigationLink(value: Route.followers(accountID: accountID)) {
-                stat(
-                    showsCounts ? account.followersCount : nil,
-                    Text("Followers", bundle: .module, comment: "Profile stat"))
+            .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 0) {
+                profileStatistics(account)
             }
-            .buttonStyle(.plain)
         }
         .font(.footnote)
+    }
+
+    @ViewBuilder
+    private func profileStatistics(_ account: Account) -> some View {
+        let showsCounts = session.settings.showPopularityCounts
+        stat(
+            showsCounts ? account.statusesCount : nil,
+            Text("Posts", bundle: .module, comment: "Profile stat"))
+        NavigationLink(value: Route.following(accountID: accountID)) {
+            stat(
+                showsCounts ? account.followingCount : nil,
+                Text("Following", bundle: .module, comment: "Profile stat"))
+        }
+        .buttonStyle(.plain)
+        NavigationLink(value: Route.followers(accountID: accountID)) {
+            stat(
+                showsCounts ? account.followersCount : nil,
+                Text("Followers", bundle: .module, comment: "Profile stat"))
+        }
+        .buttonStyle(.plain)
     }
 
     private func stat(_ value: Int?, _ label: Text) -> some View {
@@ -773,8 +796,9 @@ public struct ProfileView: View {
             }
             label.foregroundStyle(palette.secondaryLabel)
         }
-        .frame(minHeight: 32)
+        .frame(minHeight: AlohaMetrics.tapTargetMin)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     /// "Followed by Alice, Bob and 3 others you follow."

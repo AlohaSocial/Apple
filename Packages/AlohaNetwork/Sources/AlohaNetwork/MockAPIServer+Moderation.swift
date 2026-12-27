@@ -195,7 +195,7 @@
                     json: [
                         adminAccount(id: "2", username: "bob", domain: "other.example"),
                         adminAccount(
-                            id: "3", username: "mallory", domain: "spam.example", suspended: true),
+                            id: "8", username: "mallory", domain: "spam.example", suspended: true),
                     ])
 
             case ("api/v1/admin/trends/tags", "GET"):
@@ -319,7 +319,7 @@
                 "created_at": "2026-09-20T08:30:00.000Z",
                 "updated_at": "2026-09-20T08:30:00.000Z",
                 "account": Fixtures.account(id: "1", username: "alice", host: host),
-                "target_account": Fixtures.account(id: "3", username: "mallory", host: host),
+                "target_account": Fixtures.account(id: "8", username: "mallory", host: host),
                 "assigned_account": NSNull(),
                 "action_taken_by_account": NSNull(),
                 "statuses": [Fixtures.status(index: 1, host: host)],

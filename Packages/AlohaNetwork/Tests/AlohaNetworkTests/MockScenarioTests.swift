@@ -59,6 +59,16 @@ struct MockScenarioTests {
         // Other people wrote what was missed; below the marker is as before.
         let home = try await client.decode(
             LossyArray<Status>.self, from: Endpoint.timelines.timeline(.home, limit: 40))
+        for author in home.elements.map(\.account) {
+            let profile = try await client.decode(
+                Account.self, from: Endpoint.accounts.account(author.id))
+            #expect(profile.acct == author.acct)
+            #expect(profile.url == author.url)
+        }
+        let remote = try await client.decode(Account.self, from: Endpoint.accounts.account("3"))
+        #expect(remote.acct == "carol@mastodon.example")
+        let reported = try await client.decode(Account.self, from: Endpoint.accounts.account("8"))
+        #expect(reported.username == "mallory")
         let missed = home.elements.prefix(24)
         #expect(missed.contains { $0.account.username == "carol" })
         #expect(!missed.contains { $0.account.id == "1" })

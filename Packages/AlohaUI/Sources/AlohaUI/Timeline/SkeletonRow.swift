@@ -44,7 +44,8 @@ struct SkeletonRow: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, metrics.density.rowPadding)
-        .task {
+        .task(id: reduceMotion) {
+            phase = -1
             guard !reduceMotion else { return }
             withAnimation(.linear(duration: 1.3).repeatForever(autoreverses: false)) {
                 phase = 2
@@ -56,20 +57,21 @@ struct SkeletonRow: View {
     private func bar(width: CGFloat?, height: CGFloat) -> some View {
         RoundedRectangle(cornerRadius: 4, style: .continuous)
             .fill(fill)
-            .frame(width: width, height: height)
-            .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
+            .frame(maxWidth: width ?? .infinity)
+            .frame(height: height)
     }
 
     /// The sweep is a gradient moved across the shape rather than an opacity
     /// pulse: it reads as light travelling, not as flicker.
     private var fill: some ShapeStyle {
-        LinearGradient(
+        let position = reduceMotion ? -1 : phase
+        return LinearGradient(
             stops: [
                 .init(color: palette.surfaceRaised, location: 0),
                 .init(color: palette.separator.opacity(0.55), location: 0.5),
                 .init(color: palette.surfaceRaised, location: 1),
             ],
-            startPoint: UnitPoint(x: phase, y: 0.5),
-            endPoint: UnitPoint(x: phase + 1, y: 0.5))
+            startPoint: UnitPoint(x: position, y: 0.5),
+            endPoint: UnitPoint(x: position + 1, y: 0.5))
     }
 }

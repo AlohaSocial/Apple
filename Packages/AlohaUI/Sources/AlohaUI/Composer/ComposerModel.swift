@@ -1428,8 +1428,16 @@ public final class ComposerModel {
         await uploader.uploadsSettled()
         // The draft may have been reopened from Drafts in the meantime, and
         // edited or posted there: that composer's version stands.
-        guard await !draftChangedElsewhere() else { return }
-        await saveDraftIfNeeded()
+        if hasSavedDraft {
+            guard let savedAt, !hasPosted, !hasMovedAway, editingStatus == nil else { return }
+            var snapshot = draftSnapshot
+            snapshot.queuedForSend = isQueuedForSend
+            guard !snapshot.isEmpty else { return }
+            _ = try? await session.supportStore.updateDraft(snapshot, ifUnchangedSince: savedAt)
+        } else {
+            // A file-only draft may have had nothing to save on dismissal.
+            await saveDraftIfNeeded()
+        }
     }
 
     /// Whether the post failed for want of a network, or a server that was
