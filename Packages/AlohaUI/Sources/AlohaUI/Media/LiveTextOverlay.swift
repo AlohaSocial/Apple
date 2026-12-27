@@ -52,10 +52,11 @@ import SwiftUI
                         .aspectRatio(imageSize, contentMode: .fit)
                     }
                 }
-                .task(id: AnalysisKey(
-                    url: url, accountID: accountID, isActive: isActive,
-                    hasSize: pageSize != .zero))
-                {
+                .task(
+                    id: AnalysisKey(
+                        url: url, accountID: accountID, isActive: isActive,
+                        hasSize: pageSize != .zero)
+                ) {
                     await analyse()
                 }
         }

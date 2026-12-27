@@ -461,18 +461,20 @@ public struct ShortsView: View {
         GeometryReader { geometry in
             let videoSize = ShortsPageGeometry.videoSize(
                 in: geometry.size, maxWidth: pageMaxWidth, fullScreen: shellUsesTabBar)
-            let contentInsets = shellUsesTabBar
+            let contentInsets =
+                shellUsesTabBar
                 ? insets : EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
             ZStack {
                 if !shellUsesTabBar,
                     let attachment = status.displayed.mediaAttachments.first(where: { $0.isVideo })
                 {
                     RemoteImage(
-                        url: nil, blurhash: attachment.blurhash, contentMode: .fill)
-                        .blur(radius: 48)
-                        .overlay(.black.opacity(0.42))
-                        .accessibilityHidden(true)
-                        .allowsHitTesting(false)
+                        url: nil, blurhash: attachment.blurhash, contentMode: .fill
+                    )
+                    .blur(radius: 48)
+                    .overlay(.black.opacity(0.42))
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
                 } else {
                     Color.black
                 }
@@ -544,7 +546,8 @@ public struct ShortsView: View {
                                 }
                             }
                             .transition(
-                                reduceMotion ? .opacity : .scale(scale: 0.4).combined(with: .opacity)
+                                reduceMotion
+                                    ? .opacity : .scale(scale: 0.4).combined(with: .opacity)
                             )
                             .allowsHitTesting(false)
                     }
@@ -552,7 +555,8 @@ public struct ShortsView: View {
                 .frame(width: videoSize.width, height: videoSize.height)
                 .clipShape(
                     RoundedRectangle(
-                        cornerRadius: shellUsesTabBar ? 0 : 24, style: .continuous))
+                        cornerRadius: shellUsesTabBar ? 0 : 24, style: .continuous)
+                )
                 .contentShape(Rectangle())
                 .onTapGesture(count: 2) { heart(status) }
                 .onTapGesture { togglePlayback() }

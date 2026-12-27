@@ -28,7 +28,8 @@ public struct AlohaInlineError: View {
         .padding(.vertical, AlohaMetrics.space2)
         .background(
             palette.destructive.opacity(0.07),
-            in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerSmall, style: .continuous))
+            in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerSmall, style: .continuous)
+        )
         .accessibilityElement(children: .combine)
     }
 }

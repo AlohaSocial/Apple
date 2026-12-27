@@ -37,7 +37,8 @@ struct SharedComponentsTests {
     func attentionStripDraws() {
         let view = AlohaErrorStrip(
             message: "Your posts are still here.", title: "Your sign-in has expired",
-            tone: .attention, actionEmphasis: .prominent, retryLabel: "Sign in") {}
+            tone: .attention, actionEmphasis: .prominent, retryLabel: "Sign in"
+        ) {}
         #expect(render(view))
     }
 

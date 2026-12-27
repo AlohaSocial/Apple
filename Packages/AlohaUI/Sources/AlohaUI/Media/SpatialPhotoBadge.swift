@@ -56,8 +56,9 @@ enum SpatialOriginal {
     @concurrent
     static func clear(accountID: UUID) async {
         let prefix = "spatial-\(accountID.uuidString)-"
-        guard let files = try? FileManager.default.contentsOfDirectory(
-            at: FileManager.default.temporaryDirectory, includingPropertiesForKeys: nil)
+        guard
+            let files = try? FileManager.default.contentsOfDirectory(
+                at: FileManager.default.temporaryDirectory, includingPropertiesForKeys: nil)
         else { return }
         for file in files where file.lastPathComponent.hasPrefix(prefix) {
             try? FileManager.default.removeItem(at: file)

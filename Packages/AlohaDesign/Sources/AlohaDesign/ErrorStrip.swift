@@ -168,12 +168,14 @@ public struct AlohaErrorStrip: View {
     }
 
     private var icon: some View {
-        Image(systemName: tone == .attention ? "exclamationmark.triangle.fill" : AlohaSymbol.warning)
-            .font(.body.weight(.semibold))
-            .foregroundStyle(toneColor)
-            .frame(width: 28, height: 28)
-            .background(toneColor.opacity(0.12), in: Circle())
-            .accessibilityHidden(true)
+        Image(
+            systemName: tone == .attention ? "exclamationmark.triangle.fill" : AlohaSymbol.warning
+        )
+        .font(.body.weight(.semibold))
+        .foregroundStyle(toneColor)
+        .frame(width: 28, height: 28)
+        .background(toneColor.opacity(0.12), in: Circle())
+        .accessibilityHidden(true)
     }
 
     private var messageContent: some View {
