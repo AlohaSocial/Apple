@@ -23,6 +23,7 @@ public struct ConversationThreadView: View {
     private let session: AccountSession
     private let onAction: (StatusRowAction) -> Void
     private let externalDraft: Binding<String>?
+    private let externalSendKey: Binding<RetryKey>?
 
     @State private var messages: [Status] = []
     @State private var draft = ""
@@ -34,7 +35,7 @@ public struct ConversationThreadView: View {
     /// the text.
     @State private var sendError: String?
     /// The key of the message being sent, the same for every try of it.
-    @State private var sendKey = RetryKey()
+    @State private var localSendKey = RetryKey()
     /// The warning the next message goes out behind, while its field shows.
     @State private var warning = ""
     @State private var showsWarningField: Bool
@@ -52,10 +53,24 @@ public struct ConversationThreadView: View {
         onAction: @escaping (StatusRowAction) -> Void,
         draft: Binding<String>? = nil
     ) {
+        self.init(
+            conversation: conversation, session: session, onAction: onAction, draft: draft,
+            sendKey: nil)
+    }
+
+    /// The same screen with the retry key held by its owner, so the key
+    /// survives the view being rebuilt when another conversation is selected.
+    init(
+        conversation: Conversation, session: AccountSession,
+        onAction: @escaping (StatusRowAction) -> Void,
+        draft: Binding<String>?,
+        sendKey: Binding<RetryKey>?
+    ) {
         self.conversation = conversation
         self.session = session
         self.onAction = onAction
         externalDraft = draft
+        externalSendKey = sendKey
         _showsWarningField = State(
             initialValue: session.settings.alwaysShowContentWarningField)
     }
@@ -64,6 +79,10 @@ public struct ConversationThreadView: View {
     /// and coming back finds the unsent message; elsewhere it is local.
     private var draftBinding: Binding<String> { externalDraft ?? $draft }
     private var draftText: String { draftBinding.wrappedValue }
+
+    /// On a split view the shell owns the key as well, so switching away and
+    /// back keeps the same idempotency key for the same unsent words.
+    private var sendKeyBinding: Binding<RetryKey> { externalSendKey ?? $localSendKey }
 
     /// The people in the thread other than you.
     private var others: [Account] {
@@ -734,9 +753,10 @@ public struct ConversationThreadView: View {
 
         do {
             // Behind another warning it is another message, not a retry.
-            let key = sendKey.key(for: spoiler.isEmpty ? text : "\(spoiler)\n\n\(text)")
+            let key = sendKeyBinding.wrappedValue.key(
+                for: spoiler.isEmpty ? text : "\(spoiler)\n\n\(text)")
             try await post(text, behind: spoiler, idempotencyKey: key)
-            sendKey.forget()
+            sendKeyBinding.wrappedValue.forget()
             // Preserve anything typed while the previous message was sending.
             if draftText == submittedDraft { draftBinding.wrappedValue = "" }
             // A warning is about one message: the next starts without.
@@ -816,6 +836,8 @@ public struct ConversationThreadView: View {
 /// second time. Other words are another message.
 nonisolated struct RetryKey {
     private var attempt: (text: String, key: String)?
+
+    init() {}
 
     mutating func key(for text: String) -> String {
         if let attempt, attempt.text == text { return attempt.key }

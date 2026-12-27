@@ -69,7 +69,7 @@ import XCTest
             continueAfterFailure = false
             XCUIDevice.shared.orientation = .landscapeLeft
             let app = XCUIApplication.tour()
-            app.launchArguments = ["-AlohaMockServer"]
+            app.launchArguments = ["-AlohaMockServer", "-AlohaMockResetContextColumn"]
             app.launch()
             app.dismissSystemAlertsIfPresent()
 
@@ -79,19 +79,14 @@ import XCTest
             XCTAssertTrue(body.waitForExistence(timeout: 20), "No feed body found")
 
             // Earlier tests in this class leave the reader's preferences as a
-            // person would; put this one back where the default is.
+            // person would; put the sidebar back and clear the highlights
+            // preference so this test starts from the default, not from a
+            // previous run's choice.
             if app.buttons["Show Sidebar"].firstMatch.waitForExistence(timeout: 1) {
                 app.buttons["Show Sidebar"].firstMatch.tap()
             }
-            if app.buttons["Hide Highlights"].firstMatch.waitForExistence(timeout: 1) {
-                app.buttons["Hide Highlights"].firstMatch.tap()
-                XCTAssertTrue(
-                    app.staticTexts["Highlights"].waitForNonExistence(timeout: 5),
-                    "The third column stayed open")
-            }
-
             XCTAssertFalse(
-                app.staticTexts["Highlights"].exists,
+                app.staticTexts["Highlights"].waitForExistence(timeout: 2),
                 "The feed did not get the window on its own")
             shoot("98-ipad-feed-first")
 

@@ -59,6 +59,7 @@ struct ContextColumn: View {
                                     }
                                     Spacer(minLength: 0)
                                 }
+                                .frame(minHeight: AlohaMetrics.tapTargetMin)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
@@ -119,6 +120,7 @@ struct ContextColumn: View {
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
+            .frame(minHeight: AlohaMetrics.tapTargetMin)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

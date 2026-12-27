@@ -126,6 +126,9 @@
                 post["uri"] = "https://\(host)/statuses/\(id)"
                 post["url"] = "https://\(host)/@alice/\(id)"
                 post["content"] = "<p>New post \(id).</p>"
+                // Fixture 11 is the quote post; these generated posts are
+                // plain and must not inherit a quote the server never saw.
+                post["quote_id"] = NSNull()
                 return post
             }
             statusFixtures.insert(contentsOf: posts, at: 0)
@@ -808,22 +811,24 @@
                 }
                 let parts = route.dropFirst("api/v1/accounts/".count).split(separator: "/")
                 // Carol (4) is the follow request in Activities; the remote
-                // photographer (3) writes the post with a very long handle.
-                guard let id = parts.first.map(String.init), ["1", "2", "3", "4"].contains(id)
+                // photographer (5) writes the post with a very long handle.
+                // Carol (3) is the suggestion in Discover: both Carol fixtures
+                // keep their own server's identity.
+                guard let id = parts.first.map(String.init), ["1", "2", "3", "4", "5"].contains(id)
                 else {
                     return respond(url: url, status: 404, body: #"{"error":"Record not found"}"#)
                 }
                 let username =
                     [
-                        "1": "alice", "2": "bob",
-                        "3": "fieldnotesfromafederatedphotographer", "4": "carol",
+                        "1": "alice", "2": "bob", "3": "carol",
+                        "4": "carol", "5": "fieldnotesfromafederatedphotographer",
                     ][id] ?? "bob"
                 let remoteHost = "a-very-long-instance-name.example"
                 switch parts.dropFirst().first {
                 case nil:
                     var profile = Fixtures.account(
-                        id: id, username: username, host: id == "3" ? remoteHost : host)
-                    if id == "3" {
+                        id: id, username: username, host: id == "5" ? remoteHost : host)
+                    if id == "5" {
                         profile["acct"] = "\(username)@\(remoteHost)"
                         profile["display_name"] = "Field Notes from the Northern Coast"
                     }
@@ -1350,7 +1355,7 @@
             ]
             if hasLongFederatedHandle {
                 var remote = account(
-                    id: "3", username: "fieldnotesfromafederatedphotographer",
+                    id: "5", username: "fieldnotesfromafederatedphotographer",
                     host: "a-very-long-instance-name.example")
                 remote["acct"] =
                     "fieldnotesfromafederatedphotographer@a-very-long-instance-name.example"

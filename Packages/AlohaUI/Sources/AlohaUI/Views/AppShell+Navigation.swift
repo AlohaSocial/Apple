@@ -93,6 +93,18 @@ extension ThemedAppShell {
     func handOver(toSidebar: Bool) {
         guard let session = windowSession else { return }
         if !toSidebar {
+            // Carrying the open direct-message conversation to the phone's
+            // stack, above the list, so a narrow window shows the thread it
+            // was showing beside the list. This goes on before the detail
+            // routes, which are things opened from the thread: they belong
+            // on top of it, not below it.
+            if sidebarItem == .route(.conversations), let selectedConversation {
+                var path = sidebarPaths[.route(.conversations), default: []]
+                if path.last != .conversation(selectedConversation) {
+                    path.append(.conversation(selectedConversation))
+                }
+                sidebarPaths[.route(.conversations)] = path
+            }
             // A phone has no detail column: what it had open is pushed on
             // its row's stack first, as a narrow window shows it.
             for (item, detail) in detailPaths {
@@ -120,16 +132,6 @@ extension ThemedAppShell {
                 }
             }
         } else {
-            // Carrying the open direct-message conversation to the phone's
-            // stack, above the list, so a narrow window shows the thread it
-            // was showing beside the list.
-            if sidebarItem == .route(.conversations), let selectedConversation {
-                var path = sidebarPaths[.route(.conversations), default: []]
-                if path.last != .conversation(selectedConversation) {
-                    path.append(.conversation(selectedConversation))
-                }
-                sidebarPaths[.route(.conversations)] = path
-            }
             let feed =
                 session.visibleModes.contains(selectedMode)
                 ? selectedMode : session.visibleModes.first ?? .home

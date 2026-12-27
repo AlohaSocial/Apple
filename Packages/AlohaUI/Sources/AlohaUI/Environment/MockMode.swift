@@ -122,6 +122,9 @@ import Foundation
             if CommandLine.arguments.contains("-AlohaMockResetPhotoLayout") {
                 UserDefaults.standard.removeObject(forKey: "aloha.photosLayout")
             }
+            if CommandLine.arguments.contains("-AlohaMockResetContextColumn") {
+                UserDefaults.standard.removeObject(forKey: MacOptions.contextColumnKey)
+            }
             // First-run hints, so a tour can dismiss one and prove that it
             // stays dismissed across a relaunch without deleting the app.
             if CommandLine.arguments.contains("-AlohaMockResetHints") {

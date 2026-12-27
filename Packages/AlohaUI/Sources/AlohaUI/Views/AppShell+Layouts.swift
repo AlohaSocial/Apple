@@ -366,7 +366,7 @@ extension ThemedAppShell {
                     Divider()
                     detailColumn(sidebarItem, root: detailRoot, session: session)
                         .frame(
-                            width: ShellLayout.detailColumnWidth(forWindowWidth: windowWidth)
+                            width: ShellLayout.detailColumnWidth(forWindowWidth: ipadContentWidth)
                         )
                         .transition(.move(edge: .trailing).combined(with: .opacity))
                 } else if ipadShowsRail {
@@ -385,12 +385,26 @@ extension ThemedAppShell {
                 $0.size.width
             } action: { width in
                 windowWidth = width
-                isDetailColumnAvailable = ShellLayout.showsDetailColumn(forWindowWidth: width)
+                updateDetailColumnAvailability(forWindowWidth: width)
+            }
+            .onChange(of: isSidebarHidden) { _, _ in
+                updateDetailColumnAvailability(forWindowWidth: windowWidth)
             }
             .onChange(of: sidebarItem) { _, item in
                 if case .mode(let mode) = item { selectedMode = mode }
             }
         }
+
+        /// The list and the post share the window with a sidebar when it is
+        /// showing. Its 280 points and the divider are not the list's room.
+        private func updateDetailColumnAvailability(forWindowWidth width: CGFloat) {
+            isDetailColumnAvailable = ShellLayout.showsDetailColumn(
+                forWindowWidth: width, sidebarWidth: ipadSidebarWidth)
+        }
+
+        private var ipadSidebarWidth: CGFloat { isSidebarHidden ? 0 : 281 }
+
+        private var ipadContentWidth: CGFloat { max(0, windowWidth - ipadSidebarWidth) }
 
         /// The highlights rail stays out of the way until asked for, and
         /// never takes the place of a post the reader has open.

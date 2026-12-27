@@ -7,6 +7,22 @@ import SwiftUI
 
 /// The screen each route shows, and the titles of the feeds.
 extension ThemedAppShell {
+    /// A conversation pushed as its own screen, using the same account-scoped
+    /// draft and retry key as the split view beside it.
+    func pushedConversation(_ conversation: Conversation, session: AccountSession) -> some View {
+        let key = ConversationDraftKey(
+            accountID: session.id, conversationID: conversation.id)
+        return ConversationThreadView(
+            conversation: conversation, session: session,
+            onAction: { handle($0, session: session) },
+            draft: Binding(
+                get: { conversationDrafts[key] ?? "" },
+                set: { conversationDrafts[key] = $0 }),
+            sendKey: Binding(
+                get: { conversationSendKeys[key] ?? RetryKey() },
+                set: { conversationSendKeys[key] = $0 }))
+    }
+
     /// A screen, root or pushed. `isRoot` is for the sidebar shells, whose
     /// root already wears "New post" and (on iPad) the account menu: a pushed
     /// screen keeps "New post" — writing should never be a Back away — but
@@ -136,7 +152,8 @@ extension ThemedAppShell {
                         session: session,
                         onAction: { handle($0, session: session) },
                         selected: $selectedConversation,
-                        drafts: $conversationDrafts)
+                        drafts: $conversationDrafts,
+                        sendKeys: $conversationSendKeys)
                 #else
                     ConversationsView(
                         session: session,
@@ -150,9 +167,7 @@ extension ThemedAppShell {
                     onOpen: { open($0) })
             }
         case .conversation(let conversation):
-            ConversationThreadView(conversation: conversation, session: session) {
-                handle($0, session: session)
-            }
+            pushedConversation(conversation, session: session)
         case .video(let statusID):
             VideoWatchView(statusID: statusID, session: session) { handle($0, session: session) }
         case .notificationRequests:

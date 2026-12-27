@@ -21,7 +21,8 @@ import SwiftUI
         let session: AccountSession
         let onAction: (StatusRowAction) -> Void
         @Binding var selected: Conversation?
-        @Binding var drafts: [String: String]
+        @Binding var drafts: [ConversationDraftKey: String]
+        @Binding var sendKeys: [ConversationDraftKey: RetryKey]
 
         var body: some View {
             HStack(spacing: 0) {
@@ -35,15 +36,21 @@ import SwiftUI
 
                 Group {
                     if let selected {
+                        let key = ConversationDraftKey(
+                            accountID: session.id, conversationID: selected.id)
                         ConversationThreadView(
                             conversation: selected, session: session, onAction: onAction,
                             draft: Binding(
-                                get: { drafts[selected.id] ?? "" },
-                                set: { drafts[selected.id] = $0 })
+                                get: { drafts[key] ?? "" },
+                                set: { drafts[key] = $0 }),
+                            sendKey: Binding(
+                                get: { sendKeys[key] ?? RetryKey() },
+                                set: { sendKeys[key] = $0 })
                         )
                         // A different conversation is a different screen: its
-                        // messages are not the last one's, while its draft is
-                        // kept by the shell under its own id.
+                        // messages are not the last one's, while its draft and
+                        // idempotency key are kept by the shell for this
+                        // account and conversation.
                         .id(selected.id)
                     } else {
                         ContentUnavailableView {

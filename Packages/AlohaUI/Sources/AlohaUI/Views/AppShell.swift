@@ -73,10 +73,13 @@ struct ThemedAppShell: View {
     /// by the split view, so changing sidebar rows and returning finds it
     /// still open, and folding the window can carry it onto the phone's stack.
     @State var selectedConversation: Conversation?
-    /// Unsent direct-message replies, by conversation id. The thread view
-    /// normally keeps this in its own state, which a sidebar row change would
-    /// throw away; the shell outlives the row and keeps the text.
-    @State var conversationDrafts: [String: String] = [:]
+    /// Unsent direct-message replies, by account and conversation. The thread
+    /// view normally keeps this in its own state, which a sidebar row change
+    /// would throw away; the shell outlives the row and keeps the text.
+    @State var conversationDrafts: [ConversationDraftKey: String] = [:]
+    /// The idempotency key of each unsent reply, kept beside its text so a
+    /// retry after switching conversations is recognised by the server.
+    @State var conversationSendKeys: [ConversationDraftKey: RetryKey] = [:]
     /// Whether the window is wide enough for a detail column beside the
     /// primary one (`ShellLayout.detailColumnMinimumWidth`).
     @State var isDetailColumnAvailable = false
@@ -468,6 +471,10 @@ struct ThemedAppShell: View {
                 tabPaths = [:]
                 sidebarPaths = [:]
                 detailPaths = [:]
+                // A thread does not belong to another account's server, and
+                // its unsent words must not appear in the next account's
+                // thread with the same id.
+                selectedConversation = nil
                 // For you is Nextcloud Social's; another server has no such feed.
                 if selectedSource == .interests,
                     windowSession?.capabilities.isNextcloudSocial != true

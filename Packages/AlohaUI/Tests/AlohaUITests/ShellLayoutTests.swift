@@ -130,6 +130,26 @@ struct ShellLayoutTests {
         #expect(ShellLayout.listWidth(forWindowWidth: threshold) >= ShellLayout.minimumListWidth)
     }
 
+    @Test("The detail column gives the sidebar's room back to the list")
+    func detailColumnWithSidebar() {
+        // A 13-inch iPad in landscape: sidebar, a list of 420 or more, and
+        // the detail at its minimum all fit.
+        #expect(
+            ShellLayout.showsDetailColumn(forWindowWidth: 1210, sidebarWidth: 281))
+        // Upright the same iPad has no room for all three with the sidebar
+        // showing, but has it when the sidebar is put away.
+        #expect(
+            !ShellLayout.showsDetailColumn(forWindowWidth: 1032, sidebarWidth: 281))
+        #expect(
+            ShellLayout.showsDetailColumn(forWindowWidth: 1032, sidebarWidth: 0))
+        // A window too narrow for a detail column stays too narrow, sidebar
+        // or no sidebar.
+        #expect(
+            !ShellLayout.showsDetailColumn(forWindowWidth: 951, sidebarWidth: 0))
+        #expect(
+            !ShellLayout.showsDetailColumn(forWindowWidth: 951, sidebarWidth: 281))
+    }
+
     @Test("Narrower windows push: 11-inch upright, an unfolded iPhone Duo, half a 13-inch")
     func noDetailColumnWhenNarrow() {
         #expect(!ShellLayout.showsDetailColumn(forWindowWidth: 834))
