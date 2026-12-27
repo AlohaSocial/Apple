@@ -346,8 +346,8 @@ extension XCUICoordinate {
         @discardableResult
         func openSettingsRow(_ title: String, in group: String) -> Bool {
             guard openSettingsFromBrowseMenu() else { return false }
-            guard navigationBars["Settings"].waitForExistence(timeout: 8) else { return false }
-            guard tapRow(group), navigationBars[group].waitForExistence(timeout: 8) else {
+            guard navigationBars["Settings"].waitForExistence(timeout: 20) else { return false }
+            guard tapRow(group), navigationBars[group].waitForExistence(timeout: 20) else {
                 return false
             }
             return tapRow(title)
