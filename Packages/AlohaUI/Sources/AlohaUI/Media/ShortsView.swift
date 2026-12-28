@@ -1022,6 +1022,7 @@ struct ShortPlayer: View {
     @State private var retryCount = 0
     @State private var playbackFailed = false
     @State private var playbackErrorDetail: String?
+    @State private var progressiveHeadersAvailable = false
 
     private var sources: [VideoSource] {
         VideoSourceResolver.sources(
@@ -1031,10 +1032,12 @@ struct ShortPlayer: View {
 
     private func orderedPlaybackSources() async -> [VideoSource] {
         let all = sources
+        progressiveHeadersAvailable = false
         guard all.contains(where: { $0.kind != .progressive }),
             let progressiveURL = PlaybackReadiness.progressiveSourceURL(in: all), let session
         else { return all }
         let headers = await session.client.mediaRequestHeaders(for: progressiveURL)
+        progressiveHeadersAvailable = !headers.isEmpty
         return PlaybackReadiness.orderedSources(all, authenticated: !headers.isEmpty)
     }
 
@@ -1118,7 +1121,12 @@ struct ShortPlayer: View {
                     .allowsHitTesting(false)
             }
         }
-        .task(id: "\(isCurrent):\(isCovered):\(sourceIndex):\(retryCount)") { await manage() }
+        .task(
+            id:
+                "\(session?.id.uuidString ?? "none"):\(isCurrent):\(isCovered):\(sourceIndex):\(retryCount)"
+        ) {
+            await manage()
+        }
         .onChange(of: isMuted) { _, muted in player?.isMuted = muted }
         .onChange(of: isPaused) { _, paused in
             // Whatever the autoplay setting: it decides how a short starts,
@@ -1230,19 +1238,34 @@ struct ShortPlayer: View {
                     player.map {
                         "status=\($0.status), time=\($0.timeControlStatus), rate=\($0.rate)"
                     } ?? "missing"
+                let resolvedSources = sources
+                let progressiveURL = PlaybackReadiness.progressiveSourceURL(in: resolvedSources)
+                let mediaLog = FileManager.default.urls(
+                    for: .documentDirectory, in: .userDomainMask
+                ).first.flatMap {
+                    try? String(
+                        contentsOf: $0.appending(path: "mock-media.log"), encoding: .utf8)
+                }
+                let fileRequestCount: Int
+                if let progressiveURL, let mediaLog {
+                    fileRequestCount =
+                        mediaLog.split(whereSeparator: { $0.isNewline })
+                        .filter { $0.contains("GET \(progressiveURL.path)") }
+                        .count
+                } else {
+                    fileRequestCount = 0
+                }
+                let sourceDescription = resolvedSources.map {
+                    "\($0.kind)=\($0.url.host() ?? "")\($0.url.path)"
+                }.joined(separator: "|")
                 let recentMediaRequests =
-                    FileManager.default.urls(
-                        for: .documentDirectory, in: .userDomainMask
-                    ).first.flatMap {
-                        try? String(
-                            contentsOf: $0.appending(path: "mock-media.log"), encoding: .utf8)
-                    }?.split(whereSeparator: { $0.isNewline })
-                    .filter { $0.contains("/media/") }
-                    .suffix(4)
+                    mediaLog?.split(whereSeparator: { $0.isNewline })
+                    .filter { $0.contains("/media/") || $0.contains("response ") }
+                    .suffix(12)
                     .joined(separator: "; ")
-                    .prefix(240) ?? "none"
+                    .prefix(500) ?? "none"
                 return
-                    "\(detail) [item=\(item.status), \(playerState), paused=\(isPaused), media=\(recentMediaRequests)]"
+                    "\(detail) [item=\(item.status), \(playerState), paused=\(isPaused), api=\(apiBase.host() ?? "none"), sources=\(sourceDescription), fileToken=\(progressiveHeadersAvailable), fileRequests=\(fileRequestCount), media=\(recentMediaRequests)]"
             }
         #endif
         return detail

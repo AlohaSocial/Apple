@@ -235,7 +235,7 @@
                 guard let data = files["video.mp4"] else { return notFound(connection, method) }
                 return sendMedia(
                     connection, data: data, contentType: "video/mp4", method: method,
-                    range: headers["range"])
+                    path: path, range: headers["range"])
             }
 
             if path.contains("/hls/") {
@@ -288,7 +288,7 @@
         /// serves a video that never starts.
         private func sendMedia(
             _ connection: NWConnection, data: Data, contentType: String, method: String,
-            range: String?
+            path: String, range: String?
         ) {
             var headers = ["Content-Type": contentType, "Accept-Ranges": "bytes"]
             var body = data
@@ -303,7 +303,9 @@
                     "bytes \(range.split(separator: "=").last ?? "")/\(data.count)"
             }
             headers["Content-Length"] = String(body.count)
-            record("response \(status) \(method) \(range ?? "full") \(body.count)/\(data.count)")
+            record(
+                "response \(path) \(status) \(method) \(range ?? "full") \(body.count)/\(data.count)"
+            )
             send(
                 connection, status: status, reason: reason, headers: headers, body: body,
                 method: method)
