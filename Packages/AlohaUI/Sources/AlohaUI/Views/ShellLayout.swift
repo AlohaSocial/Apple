@@ -58,6 +58,9 @@ enum ShellLayout {
     /// The narrowest the list beside a detail column may be.
     nonisolated static let minimumListWidth: CGFloat = 420
 
+    /// The largest width the native iPad sidebar may take when resized.
+    nonisolated static let ipadSidebarMaximumWidth: CGFloat = 320
+
     /// The narrowest the optional iPad context rail may be.
     nonisolated static let minimumContextColumnWidth: CGFloat = 260
 

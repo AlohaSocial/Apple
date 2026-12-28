@@ -290,7 +290,8 @@ extension ThemedAppShell {
             onSwitchAccount: { switchAccount(to: $0) }
         )
         #if os(iOS)
-            .navigationSplitViewColumnWidth(min: 240, ideal: 281, max: 320)
+            .navigationSplitViewColumnWidth(
+                min: 240, ideal: 281, max: ShellLayout.ipadSidebarMaximumWidth)
         #else
             .navigationSplitViewColumnWidth(min: 230, ideal: 260, max: 320)
         #endif
@@ -434,14 +435,16 @@ extension ThemedAppShell {
             return hidden ? .detailOnly : .all
         }
 
-        /// The list and the post share the window with a sidebar when it is
-        /// showing. Its 280 points and the divider are not the list's room.
+        /// The list and post share the window with the resizable sidebar when
+        /// it is showing. Reserve its maximum width, not just its ideal.
         private func updateDetailColumnAvailability(forWindowWidth width: CGFloat) {
             isDetailColumnAvailable = ShellLayout.showsDetailColumn(
                 forWindowWidth: width, sidebarWidth: ipadSidebarWidth)
         }
 
-        private var ipadSidebarWidth: CGFloat { isSidebarHidden ? 0 : 281 }
+        private var ipadSidebarWidth: CGFloat {
+            isSidebarHidden ? 0 : ShellLayout.ipadSidebarMaximumWidth
+        }
 
         /// The highlights rail stays out of the way until asked for, and
         /// never takes the place of a post the reader has open.
