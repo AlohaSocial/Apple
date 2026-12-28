@@ -376,7 +376,8 @@ extension ThemedAppShell {
                         primaryStack(session)
                     } detail: {
                         ipadContextColumn(session)
-                            .navigationSplitViewColumnWidth(min: 260, ideal: 300, max: 360)
+                            .navigationSplitViewColumnWidth(
+                                min: ShellLayout.minimumContextColumnWidth, ideal: 300, max: 360)
                     },
                     hasThirdColumn: true)
             } else {
@@ -445,7 +446,9 @@ extension ThemedAppShell {
         /// The highlights rail stays out of the way until asked for, and
         /// never takes the place of a post the reader has open.
         private var ipadShowsRail: Bool {
-            showsContextColumn && sidebarItem == .mode(.home) && windowWidth >= 900
+            showsContextColumn && sidebarItem == .mode(.home)
+                && ShellLayout.showsContextColumn(
+                    forWindowWidth: windowWidth, sidebarWidth: ipadSidebarWidth)
                 && (detailPaths[sidebarItem]?.isEmpty ?? true)
         }
     #else

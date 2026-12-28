@@ -58,6 +58,16 @@ enum ShellLayout {
     /// The narrowest the list beside a detail column may be.
     nonisolated static let minimumListWidth: CGFloat = 420
 
+    /// The narrowest the optional iPad context rail may be.
+    nonisolated static let minimumContextColumnWidth: CGFloat = 260
+
+    /// Whether a home rail fits without squeezing the feed below its minimum.
+    nonisolated static func showsContextColumn(
+        forWindowWidth width: CGFloat, sidebarWidth: CGFloat
+    ) -> Bool {
+        max(0, width - sidebarWidth) >= minimumListWidth + minimumContextColumnWidth
+    }
+
     /// Whether a window this wide shows the detail column.
     nonisolated static func showsDetailColumn(forWindowWidth width: CGFloat) -> Bool {
         width >= detailColumnMinimumWidth
