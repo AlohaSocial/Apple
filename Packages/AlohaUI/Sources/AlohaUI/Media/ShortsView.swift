@@ -1256,7 +1256,7 @@ struct ShortPlayer: View {
                     fileRequestCount = 0
                 }
                 let sourceDescription = resolvedSources.map {
-                    "\($0.kind)=\($0.url.host() ?? "")\($0.url.path)"
+                    "\($0.kind)=\($0.url.absoluteString)"
                 }.joined(separator: "|")
                 let recentMediaRequests =
                     mediaLog?.split(whereSeparator: { $0.isNewline })
@@ -1264,8 +1264,14 @@ struct ShortPlayer: View {
                     .suffix(12)
                     .joined(separator: "; ")
                     .prefix(500) ?? "none"
-                return
-                    "\(detail) [item=\(item.status), \(playerState), paused=\(isPaused), api=\(apiBase.host() ?? "none"), sources=\(sourceDescription), fileToken=\(progressiveHeadersAvailable), fileRequests=\(fileRequestCount), media=\(recentMediaRequests)]"
+                let diagnostics = [
+                    "item=\(item.status)", playerState, "paused=\(isPaused)",
+                    "api=\(apiBase.absoluteString)",
+                    "sources=\(sourceDescription)",
+                    "fileToken=\(progressiveHeadersAvailable)",
+                    "fileRequests=\(fileRequestCount)", "media=\(recentMediaRequests)",
+                ]
+                return "\(detail) [\(diagnostics.joined(separator: ", "))]"
             }
         #endif
         return detail
