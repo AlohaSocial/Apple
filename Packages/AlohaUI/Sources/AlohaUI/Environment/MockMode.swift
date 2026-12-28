@@ -139,7 +139,19 @@ import Foundation
             }
             guard !startsSignedOut else { return }
             TermsGate.recordAcceptance()
-            for session in environment.sessions {
+            let apiBase = URL(string: "\(origin)/")!
+            let mockSessions = environment.sessions.filter(isMockAccount)
+            if mediaMode {
+                // The listener's port changes on each launch. Rebase only mock
+                // accounts, so the same-origin check still attaches test tokens.
+                for session in mockSessions {
+                    var capabilities = session.capabilities
+                    capabilities.apiBase = apiBase
+                    await session.updateCapabilities(capabilities)
+                }
+            }
+            let sessionsToSeed = mediaMode ? mockSessions : environment.sessions
+            for session in sessionsToSeed {
                 await session.updateSettings {
                     $0.enabledModes = FeedMode.defaultEnabled
                     $0.showPopularityCounts = MockAPIServer.showsCountsByDefault
@@ -151,9 +163,13 @@ import Foundation
                 }
                 settleGettingStarted(for: session)
             }
-            guard environment.sessions.isEmpty else { return }
+            if !sessionsToSeed.isEmpty {
+                if mediaMode, let first = mockSessions.first {
+                    environment.setActiveAccount(first.id)
+                }
+                return
+            }
 
-            let apiBase = URL(string: "\(origin)/")!
             let probe = ServerProbe(transport: environment.transport)
             guard let outcome = try? await probe.discover(.init(host: activeHost)) else { return }
 
@@ -173,6 +189,7 @@ import Foundation
                     avatar: URL(string: "\(origin)/avatars/bob.png")),
             ]
 
+            var seededAccountIDs: [UUID] = []
             for account in people {
                 do {
                     let session = try await environment.addAccount(
@@ -180,6 +197,7 @@ import Foundation
                         capabilities: capabilities,
                         token: account.id == "2"
                             ? MockAPIServer.secondAccountToken : "mock-access-token")
+                    seededAccountIDs.append(session.id)
                     // The app hides the numbers until asked; the mock server
                     // shows them. Agreeing from the start keeps the first
                     // refresh from flipping the setting and redrawing every
@@ -200,9 +218,18 @@ import Foundation
                 }
             }
             // The first one added is the one to read as.
-            if let first = environment.sessions.first {
-                environment.setActiveAccount(first.id)
+            if let first = seededAccountIDs.first {
+                environment.setActiveAccount(first)
             }
+        }
+
+        @MainActor
+        private static func isMockAccount(_ session: AccountSession) -> Bool {
+            guard let accountHost = session.capabilities.apiBase.host()?.lowercased() else {
+                return false
+            }
+            return accountHost == host.lowercased() || accountHost == "localhost"
+                || accountHost == "127.0.0.1"
         }
 
         /// The seeded accounts follow people, and the flow would not offer

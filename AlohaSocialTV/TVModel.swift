@@ -274,7 +274,7 @@ final class TVModel {
             pendingAuthorisationURL = nil
             self.registration = nil
             self.endpoints = nil
-            verifier = nil
+            self.verifier = nil
             errorMessage = nil
             isSignedOut = false
             isFinishingSignIn = false
