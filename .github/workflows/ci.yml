@@ -205,6 +205,14 @@ jobs:
             fi
           done
           exit $failed
+      - name: Keep iOS package test results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-package-test-results
+          path: ${{ runner.temp }}/*.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
 
   # Every app target, every platform, in the Release configuration that
   # ships, with warnings as errors (docs/12 §1, §6). Signing is off: CI is
@@ -344,15 +352,48 @@ jobs:
             GCC_TREAT_WARNINGS_AS_ERRORS=YES \
             >"$RUNNER_TEMP/watch-cache-tests.log" 2>&1 || status=$?
           cat "$RUNNER_TEMP/watch-cache-tests.log"
+          if [ "$status" -ne 0 ] && grep -q "Application has termination assertions" \
+            "$RUNNER_TEMP/watch-cache-tests.log"; then
+            echo "::warning title=Watch simulator restarted::The Watch app launch was denied while a previous simulator process held a termination assertion."
+            xcrun simctl shutdown "$watch_id" || true
+            status=0
+            xcodebuild test-without-building \
+              -project AlohaSocial.xcodeproj \
+              -scheme AlohaSocialWatch \
+              -destination "platform=watchOS Simulator,id=$watch_id" \
+              -only-testing:AlohaSocialWatchTests/WatchCacheTests \
+              -resultBundlePath "$RUNNER_TEMP/watch-cache-tests-retry.xcresult" \
+              -quiet \
+              CODE_SIGNING_ALLOWED=NO \
+              DEVELOPMENT_TEAM="" \
+              SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+              GCC_TREAT_WARNINGS_AS_ERRORS=YES \
+              >"$RUNNER_TEMP/watch-cache-tests-retry.log" 2>&1 || status=$?
+            cat "$RUNNER_TEMP/watch-cache-tests-retry.log"
+          fi
           if [ "$status" -ne 0 ]; then exit "$status"; fi
 
-          passed=$(xcrun xcresulttool get test-results summary --path "$result" --format json \
+          passed=$(xcrun xcresulttool get test-results summary \
+            --path "$RUNNER_TEMP/watch-cache-tests-retry.xcresult" --format json \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["passedTests"])' \
+            2>/dev/null) || passed=0
+          if [ "$passed" -eq 0 ]; then
+            passed=$(xcrun xcresulttool get test-results summary --path "$result" --format json \
             | python3 -c 'import json, sys; print(json.load(sys.stdin)["passedTests"])') || passed=0
+          fi
           echo "Watch cache regression tests passed: $passed"
           if [ "$passed" -lt 1 ]; then
             echo "::error title=Watch cache tests::No test ran on the Watch simulator."
             exit 1
           fi
+      - name: Keep Watch cache results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watch-cache-test-results
+          path: ${{ runner.temp }}/watch-cache-tests*.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
 
   # The full tour suite: screen presentation, the Skeleton and Media viewer,
   # VoiceOver and Reduce Motion.
