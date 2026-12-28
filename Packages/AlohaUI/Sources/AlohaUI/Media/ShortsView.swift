@@ -1029,6 +1029,15 @@ struct ShortPlayer: View {
             isRemote: VideoSourceResolver.isRemote(attachment))
     }
 
+    private func orderedPlaybackSources() async -> [VideoSource] {
+        let all = sources
+        guard all.contains(where: { $0.kind != .progressive }),
+            let progressiveURL = PlaybackReadiness.progressiveSourceURL(in: all), let session
+        else { return all }
+        let headers = await session.client.mediaRequestHeaders(for: progressiveURL)
+        return PlaybackReadiness.orderedSources(all, authenticated: !headers.isEmpty)
+    }
+
     var body: some View {
         ZStack {
             if isCovered {
@@ -1129,13 +1138,19 @@ struct ShortPlayer: View {
         teardown()
         playbackFailed = false
         playbackErrorDetail = nil
+        let playbackSources = await orderedPlaybackSources()
+        guard !Task.isCancelled, isCurrent else { return }
+        guard playbackSources.indices.contains(sourceIndex) else {
+            playbackFailed = true
+            return
+        }
 
         // Every rung is judged before anything is shown: a pager full of
         // players bound to items that never became playable is a pager full
         // of black rectangles, and the poster behind each one is the honest
         // answer until a source actually works.
-        for index in sourceIndex..<sources.count {
-            let source = sources[index]
+        for index in sourceIndex..<playbackSources.count {
+            let source = playbackSources[index]
             guard !Task.isCancelled, isCurrent else { return }
             let headers = await session?.client.mediaRequestHeaders(for: source.url) ?? [:]
             switch await PlaybackReadiness.open(url: source.url, headers: headers, deadline: .zero)
@@ -1146,7 +1161,7 @@ struct ShortPlayer: View {
                     return
                 }
                 isReady = ready
-                watch(item, at: index)
+                watch(item, at: index, in: playbackSources)
                 await start(newPlayer, item: item)
                 return
             case .rejected(let reason):
@@ -1163,7 +1178,7 @@ struct ShortPlayer: View {
     /// the file collapses after having opened. It keeps listening after
     /// `readyToPlay` for that late failure; the status is observed, so
     /// listening costs nothing while nothing changes.
-    private func watch(_ item: AVPlayerItem, at rung: Int) {
+    private func watch(_ item: AVPlayerItem, at rung: Int, in sources: [VideoSource]) {
         watcher = Task { @MainActor in
             let watchdog = Task { @MainActor in
                 try? await Task.sleep(for: PlaybackReadiness.stallDeadline)
@@ -1215,7 +1230,19 @@ struct ShortPlayer: View {
                     player.map {
                         "status=\($0.status), time=\($0.timeControlStatus), rate=\($0.rate)"
                     } ?? "missing"
-                return "\(detail) [item=\(item.status), \(playerState), paused=\(isPaused)]"
+                let recentMediaRequests =
+                    FileManager.default.urls(
+                        for: .documentDirectory, in: .userDomainMask
+                    ).first.flatMap {
+                        try? String(
+                            contentsOf: $0.appending(path: "mock-media.log"), encoding: .utf8)
+                    }?.split(whereSeparator: { $0.isNewline })
+                    .filter { $0.contains("/media/") }
+                    .suffix(4)
+                    .joined(separator: "; ")
+                    .prefix(240) ?? "none"
+                return
+                    "\(detail) [item=\(item.status), \(playerState), paused=\(isPaused), media=\(recentMediaRequests)]"
             }
         #endif
         return detail

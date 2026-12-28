@@ -44,9 +44,7 @@ final class VideoPlaybackTests: XCTestCase {
         card.tap()
         XCTAssertTrue(
             app.staticTexts["Comments"].waitForExistence(timeout: 20), "Watch page missing")
-        let surface = app.otherElements["Video"].firstMatch
-        XCTAssertTrue(surface.waitForExistence(timeout: 20), "No video surface")
-        return surface
+        return app.otherElements["Video"].firstMatch
     }
 
     private func waitForLandscapeWindow() {
@@ -187,6 +185,7 @@ final class VideoPlaybackTests: XCTestCase {
     func testFilePlaysWithTheAccountsToken() {
         launch()
         let surface = openVideoPost()
+        XCTAssertTrue(surface.waitForExistence(timeout: 20), "No video surface")
         assertPlaying("direct file", in: normalizedVideoRegion(surface))
         shoot("60-video-file-plays")
 

@@ -8,6 +8,21 @@ import Testing
 
 @testable import AlohaUI
 
+@Suite("Authenticated video source order")
+struct AuthenticatedVideoSourceOrderTests {
+    @Test("The progressive file precedes HLS when media needs a token")
+    func authenticatedSourcesPreferProgressive() {
+        let playlist = VideoSource(url: URL(fileURLWithPath: "/master.m3u8"), kind: .hlsLadder)
+        let file = VideoSource(url: URL(fileURLWithPath: "/video.mp4"), kind: .progressive)
+        let sources = [playlist, file]
+
+        #expect(PlaybackReadiness.progressiveSourceURL(in: sources) == file.url)
+        #expect(PlaybackReadiness.progressiveSourceURL(in: [playlist]) == nil)
+        #expect(PlaybackReadiness.orderedSources(sources, authenticated: true) == [file, playlist])
+        #expect(PlaybackReadiness.orderedSources(sources, authenticated: false) == sources)
+    }
+}
+
 @Suite("Start muted")
 struct StartMutedTests {
 

@@ -2,6 +2,7 @@
 
 import AVFoundation
 import AVKit
+import AlohaMedia
 import OSLog
 import SwiftUI
 
@@ -149,6 +150,20 @@ enum PlaybackReadiness {
     /// say "ready", short enough that a person waiting for the video to start
     /// sees the next rung rather than a poster that never changes.
     static let stallDeadline = Duration.seconds(12)
+
+    nonisolated static func progressiveSourceURL(in sources: [VideoSource]) -> URL? {
+        sources.first(where: { $0.kind == .progressive })?.url
+    }
+
+    nonisolated static func orderedSources(
+        _ sources: [VideoSource], authenticated: Bool
+    ) -> [VideoSource] {
+        guard authenticated, sources.contains(where: { $0.kind != .progressive }) else {
+            return sources
+        }
+        return sources.filter { $0.kind == .progressive }
+            + sources.filter { $0.kind != .progressive }
+    }
 
     /// `open` for a view's task, which may be gone by the time the source
     /// answers: `nil` then, with the item let go rather than left loading
