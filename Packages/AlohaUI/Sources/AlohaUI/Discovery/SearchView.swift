@@ -35,7 +35,7 @@ public struct SearchView: View {
     /// hidden post does not make the next page repeat one.
     @State private var scopedOffset = 0
     @State private var hasMoreInScope = false
-    @State private var isLoadingMore = false
+    @State private var moreLoad = SearchPageLoadState()
     @State private var moreError: String?
     /// What is trending, for the empty field, where the server has trends.
     @State private var trendingTags: [Tag] = []
@@ -224,6 +224,7 @@ public struct SearchView: View {
         .onDisappear {
             searchTask?.cancel()
             searchID = UUID()
+            moreLoad.invalidate()
             isSearching = false
         }
     }
@@ -516,6 +517,10 @@ public struct SearchView: View {
         searchTask?.cancel()
         let id = UUID()
         searchID = id
+        moreLoad.invalidate()
+        scopedOffset = 0
+        hasMoreInScope = false
+        moreError = nil
         let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count >= 2 else {
             isSearching = false
@@ -595,27 +600,40 @@ public struct SearchView: View {
     /// meanwhile — a keystroke, another scope — owns the screen, and this
     /// page is dropped.
     private func loadMore() async {
-        guard let type = scope.resultType, hasMoreInScope, !isLoadingMore else { return }
+        guard let type = scope.resultType, hasMoreInScope, !moreLoad.isLoading else { return }
         let id = searchID
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         let offset = scopedOffset
-        isLoadingMore = true
-        defer { isLoadingMore = false }
+        let requestID = moreLoad.begin()
+        defer { moreLoad.finish(requestID) }
         do {
             let page = try await session.client.decode(
                 SearchResults.self,
                 from: Endpoint.search.page(
                     trimmed, type: type, offset: offset, limit: SearchScope.pageSize))
             await verdicts.prepare(page.statuses, session: session)
-            guard !Task.isCancelled, searchID == id else { return }
+            guard !Task.isCancelled,
+                moreLoad.accepts(
+                    requestID, searchID: id, currentSearchID: searchID,
+                    offset: offset, currentOffset: scopedOffset)
+            else { return }
             let received = page.count(of: type)
             results = SearchPaging.appending(page, to: results, type: type)
             scopedOffset = offset + received
             hasMoreInScope = SearchPaging.mayHaveMore(received: received)
             moreError = nil
         } catch {
-            guard !Task.isCancelled, searchID == id else { return }
+            guard !Task.isCancelled,
+                moreLoad.accepts(
+                    requestID, searchID: id, currentSearchID: searchID,
+                    offset: offset, currentOffset: scopedOffset)
+            else { return }
             await session.handle(error)
+            guard !Task.isCancelled,
+                moreLoad.accepts(
+                    requestID, searchID: id, currentSearchID: searchID,
+                    offset: offset, currentOffset: scopedOffset)
+            else { return }
             moreError =
                 (error as? APIError)?.errorDescription
                 ?? String(
@@ -671,6 +689,38 @@ enum SearchHistory {
 
     static func clear() {
         UserDefaults.standard.removeObject(forKey: key)
+    }
+}
+
+nonisolated struct SearchPageLoadState {
+    private(set) var requestID = UUID()
+    private(set) var isLoading = false
+
+    mutating func begin() -> UUID {
+        requestID = UUID()
+        isLoading = true
+        return requestID
+    }
+
+    mutating func invalidate() {
+        requestID = UUID()
+        isLoading = false
+    }
+
+    mutating func finish(_ requestID: UUID) {
+        guard isCurrent(requestID) else { return }
+        isLoading = false
+    }
+
+    func isCurrent(_ requestID: UUID) -> Bool {
+        self.requestID == requestID
+    }
+
+    func accepts(
+        _ requestID: UUID, searchID: UUID, currentSearchID: UUID,
+        offset: Int, currentOffset: Int
+    ) -> Bool {
+        isCurrent(requestID) && searchID == currentSearchID && offset == currentOffset
     }
 }
 
