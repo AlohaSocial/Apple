@@ -2,7 +2,7 @@
 
 import Foundation
 
-/// The one decoder the whole app uses for server payloads.
+/// JSON coders configured for the date forms used in server payloads.
 ///
 /// Date handling covers the forms the fediverse actually sends: ISO 8601 with
 /// fractional seconds, ISO 8601 without them, a bare `yyyy-MM-dd` (which is what
@@ -14,7 +14,11 @@ import Foundation
 /// is a non-`Sendable` class and would need a lock or an unsafe global to be
 /// shared, and the format style is a value type that needs neither.
 public enum AlohaJSON {
-    public static let decoder: JSONDecoder = {
+    /// Shared for serialized call sites; use `makeDecoder()` when decoding
+    /// concurrently because `JSONDecoder` is not thread-safe.
+    public static let decoder = makeDecoder()
+
+    public static func makeDecoder() -> JSONDecoder {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom { decoder in
             let container = try decoder.singleValueContainer()
@@ -31,16 +35,20 @@ public enum AlohaJSON {
                 in: container, debugDescription: "date was neither string nor number")
         }
         return decoder
-    }()
+    }
 
-    public static let encoder: JSONEncoder = {
+    /// Shared for serialized call sites; use `makeEncoder()` when encoding
+    /// concurrently because `JSONEncoder` is not thread-safe.
+    public static let encoder = makeEncoder()
+
+    public static func makeEncoder() -> JSONEncoder {
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
             try container.encode(DateParsing.format(date))
         }
         return encoder
-    }()
+    }
 }
 
 public enum DateParsing {

@@ -147,6 +147,15 @@ it in the background, and the task returns only once nothing is pending
 (bounded at fifteen seconds), so a pushed count or a new pairing lands
 without the app being opened.
 
+The watch keeps small account-scoped timeline, mention, notification and
+conversation snapshots in its own protected app container. File access is
+serialized on a dedicated queue, and writes run off the UI path; a generation
+token invalidates network responses and pending writes when the pairing is
+cleared, so a delayed result cannot restore the previous account's private data
+after sign-out.
+Only the newest overlapping refresh may update a list or its loading state.
+`AlohaSocialWatchTests` covers these orderings.
+
 - Home timeline (text and image thumbnails only; no video).
 - Notifications list with grouped notifications collapsed to their summary.
   Seeing the list reads it: once the server's page has loaded, the

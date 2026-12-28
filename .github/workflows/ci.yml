@@ -296,6 +296,64 @@ jobs:
           cat "$RUNNER_TEMP/build-${{ matrix.name }}.log"
           exit $status
 
+  watch-cache-tests:
+    name: Watch cache tests
+    needs: lint
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the newest released Xcode
+        run: |
+          latest=$(for app in /Applications/Xcode*.app; do (cd "$app" && pwd -P); done \
+            | grep -vi beta | sort -uV | tail -1)
+          if [ -z "$latest" ]; then echo "No Xcode installed"; exit 1; fi
+          sudo xcode-select --switch "$latest/Contents/Developer"
+      - name: Run the Watch cache regression test
+        env:
+          CODE_SIGNING_ALLOWED: "NO"
+        run: |
+          set -u
+          skip () {
+            if [ "$ALLOW_SKIP" = "true" ]; then
+              echo "::warning title=Watch cache tests skipped::$1"
+              exit 0
+            fi
+            echo "::error title=Watch cache tests not run::$1 Set ALLOW_SKIP=true only while the runner image lacks a Watch simulator."
+            exit 1
+          }
+
+          watch_id=$(xcrun simctl list devices available --json \
+            | jq -r '[.devices[][] | select(.name | startswith("Apple Watch"))][0].udid // empty')
+          if [ -z "$watch_id" ]; then
+            skip "No available Apple Watch simulator is installed on this runner."
+          fi
+
+          result="$RUNNER_TEMP/watch-cache-tests.xcresult"
+          status=0
+          xcodebuild test \
+            -project AlohaSocial.xcodeproj \
+            -scheme AlohaSocialWatch \
+            -destination "platform=watchOS Simulator,id=$watch_id" \
+            -only-testing:AlohaSocialWatchTests/WatchCacheTests \
+            -resultBundlePath "$result" \
+            -quiet \
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="" \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+            GCC_TREAT_WARNINGS_AS_ERRORS=YES \
+            >"$RUNNER_TEMP/watch-cache-tests.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/watch-cache-tests.log"
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+
+          passed=$(xcrun xcresulttool get test-results summary --path "$result" --format json \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["passedTests"])') || passed=0
+          echo "Watch cache regression tests passed: $passed"
+          if [ "$passed" -lt 1 ]; then
+            echo "::error title=Watch cache tests::No test ran on the Watch simulator."
+            exit 1
+          fi
+
   # The full tour suite: screen presentation, the Skeleton and Media viewer,
   # VoiceOver and Reduce Motion.
   #
