@@ -238,6 +238,8 @@ Video only. Video mode and Shorts mode, nothing else.
   field. A 401 from anywhere means the token was revoked: the app shows one
   *You're signed out* screen, and *Sign in again* forgets the account (here,
   in the app's legacy stores and on the Top Shelf) and returns to sign-in.
+  Cancelling or restarting the out-of-band flow invalidates its outstanding
+  discovery and token-exchange responses before they can save an account.
 - Browse UI: shelves for Continue Watching, Following, Local, Global
   ("Everywhere"), Trending. Trending is `trends/statuses` narrowed to video;
   trending links are left out, since they are cards for other sites' pages,
@@ -387,7 +389,9 @@ Search (§7).
   at most every ten minutes, and in what is left of a background refresh.
   Each section is fetched on its own and keeps its last answer when its
   request fails. Pictures are shrunk once by the app; none comes from behind
-  a content warning. A snapshot written by an older build decodes with its
+  a content warning. A pending refresh rechecks that its account still exists
+  before writing, so removing an account cannot recreate its private snapshot.
+  A snapshot written by an older build decodes with its
   retired sections ignored, and what "On this day" left in the folder is
   deleted on the next write or sign-out.
 - **What the widgets want**: a widget's configuration lives in the extension,
@@ -432,7 +436,9 @@ the activity on the watch.
   scheduled posts and its own recent posts. The Lock Screen and the Dynamic
   Island (compact, minimal, expanded) show the poll's question or the post's
   text, and a countdown drawn with `Text(timerInterval:)`. It runs by itself,
-  so nothing pushes an update.
+  so nothing pushes an update. After its server fallback, the app verifies that
+  the same account is still active before starting a countdown, so a response
+  from a removed or switched account cannot start a stale activity.
   - Each activity is stale at its moment, so it says the poll closed or the
     post went out instead of freezing at 0:00. While the app runs, a timer
     ends it. Otherwise the next activation or background refresh ends it,

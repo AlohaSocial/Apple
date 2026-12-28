@@ -53,12 +53,15 @@ final class TVModel {
     private var registration: ClientRegistration?
     private var endpoints: OAuthService.Endpoints?
     private var verifier: String?
+    private var signInGeneration: UInt64 = 0
+    private var isFinishingSignIn = false
     /// The account lives in the app group and the shared Keychain group, so
     /// the Top Shelf extension can read it; a sign-in made by an older build
     /// is moved there on the first read. The phone is a different device and
     /// shares none of it.
     private let accounts = TVAccountStore()
     private var accountID: UUID?
+    private var continueWatchingRequestID = UUID()
     /// A link that arrived before the account was restored.
     private var pendingLink: TopShelfLink?
     /// Whether the server keeps watch positions at all. There is no
@@ -126,12 +129,14 @@ final class TVModel {
     }
 
     private func open(_ link: TopShelfLink) async {
-        guard let client else { return }
+        guard let client, let requestedAccountID = accountID, !isSignedOut else { return }
         do {
             let status = try await client.decode(
                 Status.self, from: Endpoint.statuses.status(link.statusID))
+            guard isCurrentAccount(requestedAccountID) else { return }
             presentedVideo = PresentedVideo(status: status, position: link.position)
         } catch {
+            guard isCurrentAccount(requestedAccountID) else { return }
             handle(
                 error,
                 notice: String(
@@ -142,12 +147,15 @@ final class TVModel {
     /// Who is signed in. Also the first sign of a revoked token, before any
     /// shelf has asked.
     private func loadOwnAccount() async {
-        guard let client else { return }
+        guard let client, let requestedAccountID = accountID, !isSignedOut else { return }
         do {
-            ownAccountID = try await client.decode(
+            let ownAccountID = try await client.decode(
                 Account.self, from: Endpoint.session.verifyCredentials
             ).id
+            guard isCurrentAccount(requestedAccountID) else { return }
+            self.ownAccountID = ownAccountID
         } catch {
+            guard isCurrentAccount(requestedAccountID) else { return }
             handle(error, notice: nil)
         }
     }
@@ -156,11 +164,11 @@ final class TVModel {
     /// fetched per launch rather than stored, because a TV app launches rarely
     /// and an administrator may have changed the colour since.
     func loadServerTheme() async {
-        guard let apiBase else { return }
+        guard let apiBase, let requestedAccountID = accountID, !isSignedOut else { return }
         let root = ServerCapabilities.minimal(apiBase: apiBase).nextcloudRoot
-        guard let theme = await NextcloudThemeProbe().theme(nextcloudRoot: root),
-            theme.hasColour
-        else {
+        let theme = await NextcloudThemeProbe().theme(nextcloudRoot: root)
+        guard isCurrentAccount(requestedAccountID), self.apiBase == apiBase else { return }
+        guard let theme, theme.hasColour else {
             serverTheme = nil
             return
         }
@@ -173,7 +181,15 @@ final class TVModel {
     // MARK: - Sign-in
 
     func beginSignIn(host: String) async {
+        signInGeneration &+= 1
+        let generation = signInGeneration
         errorMessage = nil
+        pendingAuthorisationURL = nil
+        registration = nil
+        endpoints = nil
+        verifier = nil
+        isFinishingSignIn = false
+        if client == nil { apiBase = nil }
         guard let address = ServerProbe.ServerAddress(typed: host) else {
             errorMessage = String(
                 localized: "That doesn't look like a server address.", comment: "tvOS sign-in error"
@@ -183,6 +199,7 @@ final class TVModel {
 
         do {
             let outcome = try await ServerProbe().discover(address)
+            guard isCurrentSignIn(generation) else { return }
             apiBase = outcome.apiBase
 
             let service = OAuthService()
@@ -190,6 +207,7 @@ final class TVModel {
             // tvOS has no web authentication session.
             let application = try await service.registerApplication(
                 base: outcome.apiBase, redirectURI: OAuthService.outOfBandRedirectURI)
+            guard isCurrentSignIn(generation) else { return }
             guard let clientID = application.clientID,
                 let clientSecret = application.clientSecret
             else { throw APIError.invalidResponse }
@@ -200,6 +218,7 @@ final class TVModel {
             self.registration = registration
 
             let endpoints = await service.discoverEndpoints(base: outcome.apiBase)
+            guard isCurrentSignIn(generation) else { return }
             self.endpoints = endpoints
 
             guard
@@ -208,9 +227,11 @@ final class TVModel {
                     redirectURI: OAuthService.outOfBandRedirectURI)
             else { throw APIError.invalidResponse }
 
+            guard isCurrentSignIn(generation) else { return }
             verifier = request.pkce.verifier
             pendingAuthorisationURL = request.url
         } catch {
+            guard isCurrentSignIn(generation) else { return }
             errorMessage = String(
                 localized: "Couldn't reach that server.", comment: "tvOS sign-in error")
         }
@@ -220,6 +241,8 @@ final class TVModel {
     /// the wrong server. Nothing was saved yet, so there is nothing to undo
     /// beyond forgetting the half-made request.
     func cancelSignIn() {
+        signInGeneration &+= 1
+        isFinishingSignIn = false
         pendingAuthorisationURL = nil
         registration = nil
         endpoints = nil
@@ -229,13 +252,19 @@ final class TVModel {
     }
 
     func finishSignIn(code: String) async {
-        guard let endpoints, let registration, let apiBase else { return }
+        guard !isFinishingSignIn, let endpoints, let registration, let apiBase, let verifier else {
+            return
+        }
+        isFinishingSignIn = true
+        signInGeneration &+= 1
+        let generation = signInGeneration
 
         do {
             let token = try await OAuthService().exchange(
                 code: code.trimmingCharacters(in: .whitespaces), endpoints: endpoints,
                 clientID: registration.clientID, clientSecret: registration.clientSecret,
                 redirectURI: OAuthService.outOfBandRedirectURI, verifier: verifier)
+            guard isCurrentSignIn(generation) else { return }
 
             let id = UUID()
             try accounts.save(TVAccount(id: id, apiBase: apiBase, token: token.accessToken))
@@ -248,9 +277,12 @@ final class TVModel {
             verifier = nil
             errorMessage = nil
             isSignedOut = false
+            isFinishingSignIn = false
             await loadServerTheme()
             await loadOwnAccount()
         } catch {
+            guard isCurrentSignIn(generation) else { return }
+            isFinishingSignIn = false
             errorMessage = String(
                 localized: "That code didn't work. Try again.", comment: "tvOS sign-in error")
         }
@@ -260,6 +292,7 @@ final class TVModel {
     /// account, here and on the Top Shelf, and goes back to sign-in.
     func signInAgain() {
         accounts.remove()
+        continueWatchingRequestID = UUID()
         if let store = TopShelfSnapshotStore.shared {
             store.remove()
             TVTopShelfContentProvider.topShelfContentDidChange()
@@ -312,7 +345,7 @@ final class TVModel {
     /// Loads the shelves the first time the Video tab shows, and again once
     /// they are stale.
     func loadVideoIfNeeded(now: Date = Date()) async {
-        guard client != nil, !isSignedOut else { return }
+        guard client != nil, let requestedAccountID = accountID, !isSignedOut else { return }
         if let shelvesLoadedAt, now.timeIntervalSince(shelvesLoadedAt) < Self.shelfFreshness {
             return
         }
@@ -323,6 +356,7 @@ final class TVModel {
         async let trendingLoad: Void = trending.reload()
         async let resumeLoad: Void = loadContinueWatching()
         _ = await (followingLoad, localLoad, everywhereLoad, trendingLoad, resumeLoad)
+        guard accountID == requestedAccountID, !isSignedOut else { return }
         // Nothing came back at all, most likely offline: the next visit to
         // the tab tries again rather than waiting out the freshness window.
         if [following, local, everywhere, trending].allSatisfy({ $0.failed && $0.items.isEmpty }) {
@@ -341,23 +375,41 @@ final class TVModel {
     /// the player closes, so the position just reported shows at once rather
     /// than on the next launch.
     func loadContinueWatching() async {
-        guard let client else { return }
+        guard let client, let requestedAccountID = accountID, !isSignedOut else { return }
+        continueWatchingRequestID = UUID()
+        let requestID = continueWatchingRequestID
         do {
-            continueWatching =
-                try await client.decode(
-                    LossyArray<ContinueWatchingItem>.self,
-                    from: Endpoint.video.continueWatching()
-                ).elements
+            let items = try await client.decode(
+                LossyArray<ContinueWatchingItem>.self,
+                from: Endpoint.video.continueWatching()
+            ).elements
+            guard isCurrentContinueWatchingRequest(requestID, accountID: requestedAccountID) else {
+                return
+            }
+            continueWatching = items
             keepsWatchPositions = true
         } catch APIError.notFound {
+            guard isCurrentContinueWatchingRequest(requestID, accountID: requestedAccountID) else {
+                return
+            }
             continueWatching = []
             keepsWatchPositions = false
         } catch {
+            guard isCurrentContinueWatchingRequest(requestID, accountID: requestedAccountID) else {
+                return
+            }
             // Offline or a server error says nothing about the route; the
             // shelf keeps what it last showed. A 401 still signs out.
             handle(error, notice: nil)
         }
+        guard isCurrentContinueWatchingRequest(requestID, accountID: requestedAccountID) else {
+            return
+        }
         updateTopShelf()
+    }
+
+    private func isCurrentContinueWatchingRequest(_ requestID: UUID, accountID: UUID) -> Bool {
+        self.accountID == accountID && !isSignedOut && continueWatchingRequestID == requestID
     }
 
     /// Where the person got to in a video, by the phone's rules
@@ -372,7 +424,8 @@ final class TVModel {
         statusID: String, position: Double, duration: Double, isFinal: Bool = false,
         now: Date = Date()
     ) async {
-        guard let client, keepsWatchPositions != false,
+        guard let client, let requestedAccountID = accountID,
+            isCurrentAccount(requestedAccountID), keepsWatchPositions != false,
             position.isFinite, duration.isFinite,
             WatchPositionRules.shouldReport(position: position, duration: duration)
         else { return }
@@ -397,17 +450,33 @@ final class TVModel {
         }
     }
 
+    private func isCurrentAccount(_ accountID: UUID) -> Bool {
+        self.accountID == accountID && !isSignedOut
+    }
+
+    private func isCurrentSignIn(_ generation: UInt64) -> Bool {
+        signInGeneration == generation
+    }
+
     // MARK: - Search
 
     /// `/api/v2/search`, narrowed on the device to what the TV can play
     /// (docs/09 §5): video posts, and the people and hashtags whose videos
     /// open from there.
     func search(_ query: String) async throws -> SearchResults {
-        guard let client else { return SearchResults() }
-        var results = try await client.decode(
-            SearchResults.self, from: Endpoint.search.search(query, resolve: true))
-        results.statuses = results.statuses.filter(TVVideoRules.isShowable)
-        return results
+        guard let client, let requestedAccountID = accountID, !isSignedOut else {
+            return SearchResults()
+        }
+        do {
+            var results = try await client.decode(
+                SearchResults.self, from: Endpoint.search.search(query, resolve: true))
+            guard isCurrentAccount(requestedAccountID) else { return SearchResults() }
+            results.statuses = results.statuses.filter(TVVideoRules.isShowable)
+            return results
+        } catch {
+            guard isCurrentAccount(requestedAccountID) else { return SearchResults() }
+            throw error
+        }
     }
 
     // MARK: - Like, boost, follow
@@ -435,13 +504,14 @@ final class TVModel {
     }
 
     func toggleFavourite(_ status: Status) async {
+        guard let client, let requestedAccountID = accountID, !isSignedOut else { return }
         let id = status.displayed.id
         let wasOn = isFavourited(status)
         favourited[id] = !wasOn
         do {
-            try await client?.send(
-                Endpoint.statuses.action(id, wasOn ? .unfavourite : .favourite))
+            try await client.send(Endpoint.statuses.action(id, wasOn ? .unfavourite : .favourite))
         } catch {
+            guard isCurrentAccount(requestedAccountID) else { return }
             favourited[id] = wasOn
             handle(
                 error,
@@ -454,12 +524,14 @@ final class TVModel {
     }
 
     func toggleBoost(_ status: Status) async {
+        guard let client, let requestedAccountID = accountID, !isSignedOut else { return }
         let id = status.displayed.id
         let wasOn = isBoosted(status)
         boosted[id] = !wasOn
         do {
-            try await client?.send(Endpoint.statuses.action(id, wasOn ? .unreblog : .reblog))
+            try await client.send(Endpoint.statuses.action(id, wasOn ? .unreblog : .reblog))
         } catch {
+            guard isCurrentAccount(requestedAccountID) else { return }
             boosted[id] = wasOn
             handle(
                 error,
@@ -473,7 +545,9 @@ final class TVModel {
 
     /// Follows, or unfollows; a pending request is withdrawn the same way.
     func toggleFollow(_ account: Account) async {
-        guard let client, !isOwn(account) else { return }
+        guard let client, let requestedAccountID = accountID, !isSignedOut, !isOwn(account) else {
+            return
+        }
         let before = followState(of: account)
         let unfollow = before == .following || before == .requested
         follows[account.id] = unfollow ? .notFollowing : .following
@@ -483,8 +557,10 @@ final class TVModel {
                 ? Endpoint.accounts.simpleAction(account.id, "unfollow")
                 : Endpoint.accounts.follow(account.id)
             let relationship = try await client.decode(Relationship.self, from: endpoint)
+            guard isCurrentAccount(requestedAccountID) else { return }
             follows[account.id] = TVFollowState(relationship)
         } catch {
+            guard isCurrentAccount(requestedAccountID) else { return }
             follows[account.id] = before
             handle(
                 error,
@@ -498,14 +574,16 @@ final class TVModel {
     /// thing before it is pressed. Called when a card has held focus long
     /// enough to preview, and when the player or a short opens.
     func loadFollowState(of account: Account) async {
-        guard let client, !isOwn(account), follows[account.id] == nil else { return }
+        guard let client, let requestedAccountID = accountID, !isSignedOut,
+            !isOwn(account), follows[account.id] == nil
+        else { return }
         follows[account.id] = .unknown
-        guard
-            let relationship = try? await client.decode(
-                LossyArray<Relationship>.self,
-                from: Endpoint.accounts.relationships([account.id])
-            ).elements.first
-        else {
+        let relationship = try? await client.decode(
+            LossyArray<Relationship>.self,
+            from: Endpoint.accounts.relationships([account.id])
+        ).elements.first
+        guard isCurrentAccount(requestedAccountID) else { return }
+        guard let relationship else {
             follows[account.id] = nil
             return
         }
