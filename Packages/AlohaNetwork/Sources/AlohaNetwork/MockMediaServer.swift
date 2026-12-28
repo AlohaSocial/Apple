@@ -303,6 +303,7 @@
                     "bytes \(range.split(separator: "=").last ?? "")/\(data.count)"
             }
             headers["Content-Length"] = String(body.count)
+            record("response \(status) \(method) \(range ?? "full") \(body.count)/\(data.count)")
             send(
                 connection, status: status, reason: reason, headers: headers, body: body,
                 method: method)

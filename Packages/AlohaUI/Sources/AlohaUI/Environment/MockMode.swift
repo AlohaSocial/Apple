@@ -112,6 +112,7 @@ import Foundation
         /// Seeds one signed-in account so the shell lands on Home.
         @MainActor
         public static func seedIfNeeded(_ environment: AppEnvironment) async {
+            let mediaMode = isMediaMode
             // A route left by an earlier notification or shortcut must not
             // steer a mock UI tour away from its deterministic Home start.
             _ = IntentNavigation.take()
@@ -142,6 +143,11 @@ import Foundation
                 await session.updateSettings {
                     $0.enabledModes = FeedMode.defaultEnabled
                     $0.showPopularityCounts = MockAPIServer.showsCountsByDefault
+                    if mediaMode {
+                        $0.autoplayVideo = true
+                        $0.loopShorts = true
+                        $0.startMuted = true
+                    }
                 }
                 settleGettingStarted(for: session)
             }
@@ -180,6 +186,11 @@ import Foundation
                     // row while a tour is already looking at the screen.
                     await session.updateSettings {
                         $0.showPopularityCounts = MockAPIServer.showsCountsByDefault
+                        if mediaMode {
+                            $0.autoplayVideo = true
+                            $0.loopShorts = true
+                            $0.startMuted = true
+                        }
                     }
                     settleGettingStarted(for: session)
                 } catch {

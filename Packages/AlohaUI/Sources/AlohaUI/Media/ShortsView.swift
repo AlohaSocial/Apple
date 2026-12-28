@@ -292,6 +292,14 @@ public struct ShortsView: View {
             }
             prefetchPosters(around: position)
         }
+        .onChange(of: pageSize) { _, _ in
+            guard let currentID, let position = shorts.firstIndex(where: { $0.id == currentID })
+            else {
+                cancelPosterPrefetch()
+                return
+            }
+            prefetchPosters(around: position)
+        }
         .onChange(of: isMuted) { _, muted in
             ShortsSound.remember(
                 muted: muted, accountID: session.id, setting: session.settings.startMuted)
@@ -320,12 +328,16 @@ public struct ShortsView: View {
     /// was taken.
     private func prefetchPosters(around position: Int) {
         guard pageSize.width > 0, pageSize.height > 0, shorts.indices.contains(position) else {
+            cancelPosterPrefetch()
             return
         }
         let ahead = MediaNetworkPath.shared.policy().shortsPreloadCount()
         let lower = max(0, position - 1)
         let upper = min(shorts.count - 1, position + ahead)
-        guard lower <= upper else { return }
+        guard lower <= upper else {
+            cancelPosterPrefetch()
+            return
+        }
         let urls = Set(
             (lower...upper).compactMap { index -> URL? in
                 guard index != position else { return nil }
@@ -1009,6 +1021,7 @@ struct ShortPlayer: View {
     @State private var sourceIndex = 0
     @State private var retryCount = 0
     @State private var playbackFailed = false
+    @State private var playbackErrorDetail: String?
 
     private var sources: [VideoSource] {
         VideoSourceResolver.sources(
@@ -1031,12 +1044,26 @@ struct ShortPlayer: View {
                     .foregroundStyle(.white)
                 }
             } else {
-                if let player, isReady {
+                if let player {
+                    // Keep the rendering surface attached while the poster
+                    // covers it; the item can wait on that surface to become ready.
                     PlayerSurface(player: player, showsControls: false)
+                        .accessibilityHidden(!isReady)
+                    if !isReady {
+                        RemoteImage(
+                            url: attachment.previewURL, blurhash: attachment.blurhash,
+                            contentMode: .fill
+                        )
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                    }
                 } else {
                     RemoteImage(
                         url: attachment.previewURL, blurhash: attachment.blurhash,
-                        contentMode: .fill)
+                        contentMode: .fill
+                    )
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
                 }
             }
             if isCurrent && !isCovered && !isReady {
@@ -1047,6 +1074,12 @@ struct ShortPlayer: View {
                             comment: "Short video playback error"
                         )
                         .font(.callout)
+                        if let playbackErrorDetail {
+                            Text(playbackErrorDetail)
+                                .font(.caption)
+                                .multilineTextAlignment(.center)
+                                .foregroundStyle(.secondary)
+                        }
                         Button(
                             String(localized: "Try again", bundle: .module, comment: "Retry action")
                         ) {
@@ -1095,6 +1128,7 @@ struct ShortPlayer: View {
         }
         teardown()
         playbackFailed = false
+        playbackErrorDetail = nil
 
         // Every rung is judged before anything is shown: a pager full of
         // players bound to items that never became playable is a pager full
@@ -1117,6 +1151,7 @@ struct ShortPlayer: View {
                 return
             case .rejected(let reason):
                 PlaybackLog.logger.error("short rung rejected: \(reason, privacy: .public)")
+                playbackErrorDetail = reason
             }
         }
         guard !Task.isCancelled else { return }
@@ -1130,15 +1165,34 @@ struct ShortPlayer: View {
     /// listening costs nothing while nothing changes.
     private func watch(_ item: AVPlayerItem, at rung: Int) {
         watcher = Task { @MainActor in
+            let watchdog = Task { @MainActor in
+                try? await Task.sleep(for: PlaybackReadiness.stallDeadline)
+                guard !Task.isCancelled, !isReady, isCurrent else { return }
+                playbackErrorDetail = diagnostic(for: item, url: sources[rung].url)
+                PlaybackLog.logger.error(
+                    "short rung stalled rung=\(rung) \(sources[rung].url.absoluteString, privacy: .private)"
+                )
+                teardown()
+                if rung + 1 < sources.count {
+                    sourceIndex = rung + 1
+                } else {
+                    playbackFailed = true
+                }
+            }
+            defer { watchdog.cancel() }
+
             for await status in PlaybackReadiness.statuses(item) {
                 guard !Task.isCancelled else { return }
                 switch status {
                 case .readyToPlay:
                     isReady = true
+                    watchdog.cancel()
                 case .failed:
+                    playbackErrorDetail = diagnostic(for: item, url: sources[rung].url)
                     PlaybackLog.logger.error(
                         "short failed after opening: \(item.error?.localizedDescription ?? "unknown", privacy: .public)"
                     )
+                    watchdog.cancel()
                     teardown()
                     if rung + 1 < sources.count {
                         sourceIndex = rung + 1
@@ -1151,6 +1205,20 @@ struct ShortPlayer: View {
                 }
             }
         }
+    }
+
+    private func diagnostic(for item: AVPlayerItem, url: URL) -> String {
+        let detail = PlaybackReadiness.describe(url: url, error: item.error)
+        #if DEBUG
+            if MockMode.isMediaMode {
+                let playerState =
+                    player.map {
+                        "status=\($0.status), time=\($0.timeControlStatus), rate=\($0.rate)"
+                    } ?? "missing"
+                return "\(detail) [item=\(item.status), \(playerState), paused=\(isPaused)]"
+            }
+        #endif
+        return detail
     }
 
     private func start(_ newPlayer: AVPlayer, item: AVPlayerItem) async {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+import UIKit
 import XCTest
 
 /// Plays the mock instance's video, for real.
@@ -34,8 +35,8 @@ final class VideoPlaybackTests: XCTestCase {
             "Home did not render")
     }
 
-    /// The Videos tab, then the first card, which is the mock's video status.
-    private func openVideoPost() {
+    /// The Videos mode, then its first card, which is the mock's video status.
+    private func openVideoPost() -> XCUIElement {
         XCTAssertTrue(app.selectMode("Videos"), "No Videos navigation item")
         let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play '"))
             .firstMatch
@@ -43,6 +44,29 @@ final class VideoPlaybackTests: XCTestCase {
         card.tap()
         XCTAssertTrue(
             app.staticTexts["Comments"].waitForExistence(timeout: 20), "Watch page missing")
+        let surface = app.otherElements["Video"].firstMatch
+        XCTAssertTrue(surface.waitForExistence(timeout: 20), "No video surface")
+        return surface
+    }
+
+    private func waitForLandscapeWindow() {
+        let window = app.windows.firstMatch
+        let deadline = Date().addingTimeInterval(10)
+        while Date() < deadline {
+            let frame = window.frame
+            if frame.width > frame.height { return }
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        XCTFail("The iPad app window did not rotate to landscape")
+    }
+
+    private func normalizedVideoRegion(_ video: XCUIElement) -> CGRect? {
+        let window = app.windows.firstMatch.frame
+        let frame = video.frame.insetBy(dx: video.frame.width * 0.15, dy: video.frame.height * 0.1)
+        guard window.width > 0, window.height > 0 else { return nil }
+        return CGRect(
+            x: frame.minX / window.width, y: frame.minY / window.height,
+            width: frame.width / window.width, height: frame.height / window.height)
     }
 
     private var failureCard: XCUIElement {
@@ -60,10 +84,14 @@ final class VideoPlaybackTests: XCTestCase {
     /// Three luminance readings half a second apart. A playing video moves its
     /// picture between them; a paused one, a poster and a black rectangle do
     /// not.
-    private func pictureMotion(samples: Int = 4, interval: TimeInterval = 0.45) -> Double {
+    private func pictureMotion(
+        in region: CGRect? = nil, samples: Int = 4, interval: TimeInterval = 0.45
+    ) -> Double {
         var readings: [Double] = []
         for _ in 0..<samples {
-            if let value = meanLuminance(of: playerRegion, in: XCUIScreen.main.screenshot()) {
+            let screenshot = XCUIScreen.main.screenshot()
+            let screenRegion = screenshotRegion(region ?? playerRegion, in: screenshot)
+            if let value = meanLuminance(of: screenRegion, in: screenshot) {
                 readings.append(value)
             }
             Thread.sleep(forTimeInterval: interval)
@@ -72,15 +100,27 @@ final class VideoPlaybackTests: XCTestCase {
         return high - low
     }
 
+    private func screenshotRegion(_ region: CGRect, in screenshot: XCUIScreenshot) -> CGRect {
+        guard let image = screenshot.image.cgImage,
+            app.windows.firstMatch.frame.width > app.windows.firstMatch.frame.height,
+            image.width < image.height
+        else { return region }
+        return CGRect(
+            x: 1 - region.maxY, y: region.minX,
+            width: region.height, height: region.width)
+    }
+
     /// The picture moves, so the file decoded and the display is ticking.
-    private func assertPlaying(_ message: String, within patience: TimeInterval = 25) {
+    private func assertPlaying(
+        _ message: String, within patience: TimeInterval = 25, in region: CGRect? = nil
+    ) {
         // Readiness and the first frames take a moment even on loopback. Timed
         // rather than counted: a hosted runner's screenshots are slow enough
         // that six tries could end before a slow start had moved at all.
         var motion: Double = 0
         let deadline = Date().addingTimeInterval(patience)
         repeat {
-            motion = pictureMotion()
+            motion = pictureMotion(in: region)
         } while motion <= 0.01 && Date() < deadline
         XCTAssertFalse(
             failureCard.exists, "\(message): the failure card is up — \(visibleText)")
@@ -146,8 +186,8 @@ final class VideoPlaybackTests: XCTestCase {
     /// gets: AVFoundation's own HLS loader drops the header.
     func testFilePlaysWithTheAccountsToken() {
         launch()
-        openVideoPost()
-        assertPlaying("direct file")
+        let surface = openVideoPost()
+        assertPlaying("direct file", in: normalizedVideoRegion(surface))
         shoot("60-video-file-plays")
 
         // The system player's own controls, which is what "bedienbar" means:
@@ -157,8 +197,6 @@ final class VideoPlaybackTests: XCTestCase {
         // has opened the page and taken the readings above, a resumed picture
         // can already be its last frame — which is a fact about the fixture,
         // not about the player.
-        let surface = app.otherElements["Video"].firstMatch
-        XCTAssertTrue(surface.waitForExistence(timeout: 20), "No video surface to tap")
         guard let control = waitForPlayPause(on: surface, timeout: 10) else {
             XCTFail("No player controls appeared on the player")
             return
@@ -197,7 +235,7 @@ final class VideoPlaybackTests: XCTestCase {
     /// rather than a comment.
     func testLadderPlaysWhenTheFileIsRefused() {
         launch(["-AlohaMockMediaRefuseFile"])
-        openVideoPost()
+        _ = openVideoPost()
         assertPlaying("ladder after a 401 from the file")
         shoot("63-video-ladder-plays")
     }
@@ -206,7 +244,7 @@ final class VideoPlaybackTests: XCTestCase {
     /// of the same story: the stall deadline has to move on.
     func testLadderPlaysWhenTheFileNeverAnswers() {
         launch(["-AlohaMockMediaStallFile"])
-        openVideoPost()
+        _ = openVideoPost()
         // The ladder is only tried once the file has been silent for the
         // player's stall deadline (12 s, `PlaybackReadiness.stallDeadline`),
         // so the picture cannot move before then; on a hosted runner that
@@ -215,10 +253,30 @@ final class VideoPlaybackTests: XCTestCase {
         shoot("64-video-ladder-after-stall")
     }
 
+    func testShortsVideoActuallyPlays() {
+        launch()
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            waitForLandscapeWindow()
+        }
+        XCTAssertTrue(app.selectMode("Shorts"), "No Shorts navigation item")
+        XCTAssertTrue(app.buttons["Unmute"].waitForExistence(timeout: 20), "Shorts missing")
+
+        let video = app.otherElements["Video"].firstMatch
+        let region =
+            video.waitForExistence(timeout: 10)
+            ? normalizedVideoRegion(video)
+            : UIDevice.current.userInterfaceIdiom == .pad
+                ? CGRect(x: 0.28, y: 0, width: 0.44, height: 1)
+                : nil
+        assertPlaying("Shorts", within: 40, in: region)
+        shoot("65-shorts-video-plays")
+    }
+
     /// Nothing plays, so the card appears — and only then.
     func testFailureCardOnlyWhenNoRungPlays() {
         launch(["-AlohaMockMediaRefuseFile", "-AlohaMockMediaRefuseLadder"])
-        openVideoPost()
+        _ = openVideoPost()
         XCTAssertTrue(
             failureCard.waitForExistence(timeout: 30),
             "Neither rung plays, yet no failure card appeared")
