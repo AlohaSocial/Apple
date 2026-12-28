@@ -569,9 +569,11 @@ jobs:
           retention-days: 7
 
   # A pull request that fails to lint does not merge (docs/12 §6).
+  # Formatting needs Xcode's swift-format but no Apple Silicon-only framework
+  # or simulator; use the x64 macOS image so this first gate avoids arm64 queues.
   lint:
     name: swift-format (strict)
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
