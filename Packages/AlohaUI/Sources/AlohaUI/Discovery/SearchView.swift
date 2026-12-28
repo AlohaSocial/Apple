@@ -531,6 +531,9 @@ public struct SearchView: View {
             moreError = nil
             return nil
         }
+        // Results and resolution belong to the previous query or scope.
+        results = SearchResults()
+        resultsResolved = false
         isSearching = true
         errorMessage = nil
         searchTask = Task {
