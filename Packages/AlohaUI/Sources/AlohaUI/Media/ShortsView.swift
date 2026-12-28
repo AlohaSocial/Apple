@@ -9,6 +9,20 @@ import AlohaNetwork
 import SwiftUI
 import TipKit
 
+struct ShortsPosterPrefetchPlan: Equatable {
+    let urls: Set<URL>
+    let targetSize: CGSize
+    let scale: CGFloat
+    let accountID: UUID
+
+    func urlsToCancel(comparedTo next: Self?) -> Set<URL> {
+        guard let next, accountID == next.accountID, targetSize == next.targetSize,
+            scale == next.scale
+        else { return urls }
+        return urls.subtracting(next.urls)
+    }
+}
+
 /// Full-screen vertical pager, one short per page, edge to edge — laid out
 /// the way a short-video app lays it out: the web app's scopes — My Feed,
 /// For you, Local, Global — as a switch at the top, a rail of big glyphs with counts down the trailing edge, the
@@ -72,6 +86,9 @@ public struct ShortsView: View {
     /// the posters ahead are fetched at, so they land in the cache entry the
     /// page will ask for.
     @State private var pageSize: CGSize = .zero
+    @State private var posterPrefetchPlan: ShortsPosterPrefetchPlan?
+    @State private var posterPrefetchTask: Task<Void, Never>?
+    @State private var posterPrefetchGeneration: UInt64 = 0
     /// Whether the current short is held still. Each short starts playing
     /// only when Autoplay video is on (docs/06 §4); otherwise it waits for a
     /// tap, and every short after it does the same.
@@ -239,6 +256,7 @@ public struct ShortsView: View {
         #endif
         .task { await start() }
         .onChange(of: feed) { _, newFeed in
+            cancelPosterPrefetch()
             models?.shortsSource = newFeed.source
             model = TimelineModel.kept(
                 for: TimelineKey(mode: .shorts, source: newFeed.source), session: session,
@@ -265,7 +283,10 @@ public struct ShortsView: View {
             }
             // Page ahead well before the end so the feed never stalls.
             guard let newValue, let position = shorts.firstIndex(where: { $0.id == newValue })
-            else { return }
+            else {
+                cancelPosterPrefetch()
+                return
+            }
             if position >= shorts.count - 3 {
                 Task { await model.loadOlder() }
             }
@@ -279,6 +300,7 @@ public struct ShortsView: View {
             // A change in Settings is the person deciding again.
             isMuted = startMuted
         }
+        .onDisappear { cancelPosterPrefetch() }
     }
 
     private func start() async {
@@ -304,18 +326,56 @@ public struct ShortsView: View {
         let lower = max(0, position - 1)
         let upper = min(shorts.count - 1, position + ahead)
         guard lower <= upper else { return }
-        let urls = (lower...upper).compactMap { index -> URL? in
-            guard index != position else { return nil }
-            return shorts[index].displayed.mediaAttachments.first(where: { $0.isVideo })?
-                .previewURL
-        }
-        guard !urls.isEmpty else { return }
-        let size = pageSize
-        let scale = displayScale
-        Task {
+        let urls = Set(
+            (lower...upper).compactMap { index -> URL? in
+                guard index != position else { return nil }
+                return shorts[index].displayed.mediaAttachments.first(where: { $0.isVideo })?
+                    .previewURL
+            })
+        let nextPlan =
+            urls.isEmpty
+            ? nil
+            : ShortsPosterPrefetchPlan(
+                urls: urls, targetSize: pageSize, scale: displayScale, accountID: session.id)
+        updatePosterPrefetch(to: nextPlan)
+    }
+
+    private func updatePosterPrefetch(to next: ShortsPosterPrefetchPlan?) {
+        guard next != posterPrefetchPlan else { return }
+        let previous = posterPrefetchPlan
+        posterPrefetchPlan = next
+        posterPrefetchGeneration &+= 1
+        let generation = posterPrefetchGeneration
+        posterPrefetchTask?.cancel()
+        posterPrefetchTask = Task { @MainActor in
+            if let previous {
+                let obsolete = previous.urlsToCancel(comparedTo: next)
+                if !obsolete.isEmpty {
+                    await ImageLoader.shared.cancelPrefetch(
+                        Array(obsolete), targetSize: previous.targetSize,
+                        scale: previous.scale, accountID: previous.accountID)
+                }
+            }
+            guard !Task.isCancelled, posterPrefetchGeneration == generation,
+                let next
+            else { return }
+
             await ImageLoader.shared.prefetch(
-                urls, targetSize: size, scale: scale, accountID: session.id)
+                Array(next.urls), targetSize: next.targetSize,
+                scale: next.scale, accountID: next.accountID)
+
+            guard Task.isCancelled || posterPrefetchGeneration != generation else { return }
+            let obsolete = next.urlsToCancel(comparedTo: posterPrefetchPlan)
+            if !obsolete.isEmpty {
+                await ImageLoader.shared.cancelPrefetch(
+                    Array(obsolete), targetSize: next.targetSize,
+                    scale: next.scale, accountID: next.accountID)
+            }
         }
+    }
+
+    private func cancelPosterPrefetch() {
+        updatePosterPrefetch(to: nil)
     }
 
     // MARK: - Chrome

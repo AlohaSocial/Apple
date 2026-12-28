@@ -232,7 +232,8 @@ from it:
   A video with no ladder plays its single file.
 - **Preload stays bounded** so "always on" does not mean "always downloading":
   at most 3 items ahead and 1 behind in Shorts, and only the visible card in
-  every other mode. Preload is cancelled on scroll-direction change.
+  every other mode. As the page changes, poster prefetch is replaced with the
+  new window and cancelled when Shorts closes.
 - **Honour Low Data Mode for preloading only.** When
   `NWPath.isConstrained` is true, preload drops to 1 item ahead. The currently
   visible video still autoplays.
