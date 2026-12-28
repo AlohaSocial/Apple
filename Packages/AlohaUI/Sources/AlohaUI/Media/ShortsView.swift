@@ -886,12 +886,15 @@ public struct ShortsView: View {
                 Text(count, format: .number.notation(.compactName))
                     .font(.caption2.weight(.semibold).monospacedDigit())
                     .foregroundStyle(.white)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(.black.opacity(0.85), in: Capsule())
             }
         }
         .frame(width: 44)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
-        .shadow(color: .black.opacity(0.4), radius: 3)
+        .shadow(color: .black.opacity(0.9), radius: 2)
     }
 
     /// The shape of the feed arriving: one phone-shaped page of stub, which
@@ -1090,7 +1093,6 @@ struct ShortPlayer: View {
                             Text(playbackErrorDetail)
                                 .font(.caption)
                                 .multilineTextAlignment(.center)
-                                .foregroundStyle(.secondary)
                         }
                         Button(
                             String(localized: "Try again", bundle: .module, comment: "Retry action")

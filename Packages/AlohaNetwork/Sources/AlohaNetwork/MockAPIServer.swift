@@ -923,8 +923,7 @@
                 headers["Link"] = "<\(components.url!.absoluteString)>; rel=\"next\""
             }
 
-            let data = try JSONSerialization.data(withJSONObject: payload)
-            return respond(url: url, status: 200, data: data, headers: headers)
+            return respond(url: url, status: 200, json: payload, headers: headers)
         }
 
         // MARK: - Responses
