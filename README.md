@@ -9,17 +9,39 @@ On supported servers, **For you** adds personalized recommendations.
 
 ## Gallery
 
-These screenshots come from the iPad simulator in landscape using the app’s
-local demo server. All accounts, posts and video clips are test fixtures.
-Select an image to see it at full resolution.
+[iPad](#ipad) · [Mac](#mac) · [iPhone](#iphone)
+
+Compare selected views on macOS, iPadOS and iOS. The Mac screenshots show
+the native app window. The iPad and iPhone screenshots come from the simulators.
+All three use the local demo server with fictional accounts and sample media.
+Select a screenshot to open the full-size image.
+
+### iPad
 
 | Screen | Light mode | Dark mode |
 | --- | --- | --- |
-| Home | [![Home in light mode](docs/screenshots/ipad-home-light.png)](docs/screenshots/ipad-home-light.png) | [![Home in dark mode](docs/screenshots/ipad-home-dark.png)](docs/screenshots/ipad-home-dark.png) |
-| Shorts | [![Shorts in light mode](docs/screenshots/ipad-shorts-light.png)](docs/screenshots/ipad-shorts-light.png) | [![Shorts in dark mode](docs/screenshots/ipad-shorts-dark.png)](docs/screenshots/ipad-shorts-dark.png) |
-| Discover | [![Discover in light mode](docs/screenshots/ipad-discover-light.png)](docs/screenshots/ipad-discover-light.png) | [![Discover in dark mode](docs/screenshots/ipad-discover-dark.png)](docs/screenshots/ipad-discover-dark.png) |
-| Activities | [![Activities in light mode](docs/screenshots/ipad-activities-light.png)](docs/screenshots/ipad-activities-light.png) | [![Activities in dark mode](docs/screenshots/ipad-activities-dark.png)](docs/screenshots/ipad-activities-dark.png) |
-| Direct messages | [![Direct messages in light mode](docs/screenshots/ipad-direct-messages-light.png)](docs/screenshots/ipad-direct-messages-light.png) | [![Direct messages in dark mode](docs/screenshots/ipad-direct-messages-dark.png)](docs/screenshots/ipad-direct-messages-dark.png) |
+| Home | [![Home on iPad in light mode](docs/screenshots/ipad-home-light.png)](docs/screenshots/ipad-home-light.png) | [![Home on iPad in dark mode](docs/screenshots/ipad-home-dark.png)](docs/screenshots/ipad-home-dark.png) |
+| Shorts | [![Shorts on iPad in light mode](docs/screenshots/ipad-shorts-light.png)](docs/screenshots/ipad-shorts-light.png) | [![Shorts on iPad in dark mode](docs/screenshots/ipad-shorts-dark.png)](docs/screenshots/ipad-shorts-dark.png) |
+| Discover | [![Discover on iPad in light mode](docs/screenshots/ipad-discover-light.png)](docs/screenshots/ipad-discover-light.png) | [![Discover on iPad in dark mode](docs/screenshots/ipad-discover-dark.png)](docs/screenshots/ipad-discover-dark.png) |
+| Activities | [![Activities on iPad in light mode](docs/screenshots/ipad-activities-light.png)](docs/screenshots/ipad-activities-light.png) | [![Activities on iPad in dark mode](docs/screenshots/ipad-activities-dark.png)](docs/screenshots/ipad-activities-dark.png) |
+| Direct messages | [![Direct messages on iPad in light mode](docs/screenshots/ipad-direct-messages-light.png)](docs/screenshots/ipad-direct-messages-light.png) | [![Direct messages on iPad in dark mode](docs/screenshots/ipad-direct-messages-dark.png)](docs/screenshots/ipad-direct-messages-dark.png) |
+
+### Mac
+
+| Screen | Light mode | Dark mode |
+| --- | --- | --- |
+| Home | [![Home on Mac in light mode](docs/screenshots/macos-home-light.png)](docs/screenshots/macos-home-light.png) | [![Home on Mac in dark mode](docs/screenshots/macos-home-dark.png)](docs/screenshots/macos-home-dark.png) |
+| Activities | [![Activities on Mac in light mode](docs/screenshots/macos-activities-light.png)](docs/screenshots/macos-activities-light.png) | [![Activities on Mac in dark mode](docs/screenshots/macos-activities-dark.png)](docs/screenshots/macos-activities-dark.png) |
+
+### iPhone
+
+| Screen | Light mode | Dark mode |
+| --- | --- | --- |
+| Home | [<img src="docs/screenshots/iphone-home-light.png" alt="Home on iPhone in light mode" width="260">](docs/screenshots/iphone-home-light.png) | [<img src="docs/screenshots/iphone-home-dark.png" alt="Home on iPhone in dark mode" width="260">](docs/screenshots/iphone-home-dark.png) |
+| Shorts | [<img src="docs/screenshots/iphone-shorts-light.png" alt="Shorts on iPhone in light mode" width="260">](docs/screenshots/iphone-shorts-light.png) | [<img src="docs/screenshots/iphone-shorts-dark.png" alt="Shorts on iPhone in dark mode" width="260">](docs/screenshots/iphone-shorts-dark.png) |
+| Discover | [<img src="docs/screenshots/iphone-discover-light.png" alt="Discover on iPhone in light mode" width="260">](docs/screenshots/iphone-discover-light.png) | [<img src="docs/screenshots/iphone-discover-dark.png" alt="Discover on iPhone in dark mode" width="260">](docs/screenshots/iphone-discover-dark.png) |
+| Activities | [<img src="docs/screenshots/iphone-activities-light.png" alt="Activities on iPhone in light mode" width="260">](docs/screenshots/iphone-activities-light.png) | [<img src="docs/screenshots/iphone-activities-dark.png" alt="Activities on iPhone in dark mode" width="260">](docs/screenshots/iphone-activities-dark.png) |
+| Direct messages | [<img src="docs/screenshots/iphone-direct-messages-light.png" alt="Direct messages on iPhone in light mode" width="260">](docs/screenshots/iphone-direct-messages-light.png) | [<img src="docs/screenshots/iphone-direct-messages-dark.png" alt="Direct messages on iPhone in dark mode" width="260">](docs/screenshots/iphone-direct-messages-dark.png) |
 
 ## Platforms
 
