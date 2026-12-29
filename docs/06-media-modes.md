@@ -179,8 +179,8 @@ unit tests over a fixture corpus. It is the single place the rule lives.
 - Full-screen vertical pager, one short per page, edge to edge, ignoring safe
   areas except for the action rail and the caption.
 - On iPad, keep the page's vertical scroll/paging area full height but center
-  the video in a 9:16 frame that fits the available column. BlurHash fills the
-  surrounding space without fetching another image; phones remain edge to edge.
+  the video in a 9:16 frame that fits the available column; the space around
+  it stays black. Phones remain edge to edge.
 - Autoplay on appear, loop, and **start muted while the Start muted setting is
   on** (the default). An unmute is remembered for the rest of the app's run,
   per account, until the setting changes.

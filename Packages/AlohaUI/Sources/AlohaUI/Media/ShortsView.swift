@@ -36,6 +36,7 @@ public struct ShortsView: View {
     @Environment(\.alohaPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.shellUsesTabBar) private var shellUsesTabBar
+    @Environment(\.shellSidebarHidden) private var shellSidebarHidden
     @Environment(\.displayScale) private var displayScale
 
     private let session: AccountSession
@@ -131,15 +132,13 @@ public struct ShortsView: View {
 
     private var shorts: [Status] { model.shorts }
 
-    private var pageMaxWidth: CGFloat {
-        PlatformBehavior.shortsColumnWidth(fullScreen: shellUsesTabBar) ?? .infinity
-    }
-
-    /// What is behind the column. Black on a phone, where the short fills
-    /// the screen. On the Mac the column has a window's worth of room either
-    /// side of it, and two black bars that size are most of what is on
-    /// screen — so they carry the short's own picture, out of focus, the way
-    /// a television fills the edges of a tall video.
+    /// What is behind the column. Black everywhere: on a phone the short
+    /// fills the screen anyway, and on a regular-width shell the bars either
+    /// side of the video read as part of the picture, not as a second,
+    /// blurrier copy of it. On the Mac the column has a window's worth of
+    /// room either side of it, so there the bars carry the short's own
+    /// picture, out of focus, the way a television fills the edges of a tall
+    /// video.
     private var backdrop: some View {
         ZStack {
             Color.black
@@ -156,20 +155,6 @@ public struct ShortsView: View {
                     .id(attachment.id)
                     .transition(.opacity)
                     .accessibilityHidden(true)
-                }
-            #endif
-            #if os(iOS)
-                if !shellUsesTabBar,
-                    let attachment = shorts.first(where: { $0.id == currentID })?
-                        .displayed.mediaAttachments.first(where: { $0.isVideo }),
-                    let blurhash = attachment.blurhash
-                {
-                    RemoteImage(url: nil, blurhash: blurhash, contentMode: .fill)
-                        .blur(radius: 64)
-                        .opacity(0.5)
-                        .id(attachment.id)
-                        .accessibilityHidden(true)
-                        .allowsHitTesting(false)
                 }
             #endif
         }
@@ -215,15 +200,17 @@ public struct ShortsView: View {
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $currentID)
                     .scrollIndicators(.hidden)
-                    .ignoresSafeArea()
-                    // A short keeps a phone's 9:16 width within a tablet's
-                    // available height; the phone remains edge-to-edge.
-                    .frame(maxWidth: pageMaxWidth)
+                    // Under a sidebar shell the open sidebar sits inside the
+                    // leading safe area: respecting it keeps the paging
+                    // column — and the centred short — in the free area.
+                    // The phone's tab-bar shell has no such inset to keep,
+                    // and its notch is exactly what the short goes under.
+                    .ignoresSafeArea(edges: shellUsesTabBar ? .all : .vertical)
                     .onGeometryChange(for: CGSize.self) {
                         $0.size
                     } action: { size in
                         pageSize = ShortsPageGeometry.videoSize(
-                            in: size, maxWidth: pageMaxWidth, fullScreen: shellUsesTabBar)
+                            in: size, fullScreen: shellUsesTabBar)
                     }
                 }
 
@@ -237,10 +224,14 @@ public struct ShortsView: View {
                     }
                 }
                 .padding(.top, proxy.safeAreaInsets.top)
+                // The chrome hugs the video column, not the window: on a
+                // regular-width shell the bars either side of the short are
+                // backdrop, and controls floating there look lost.
+                .frame(maxWidth: pageSize.width > 0 ? pageSize.width : .infinity)
                 .frame(maxHeight: .infinity, alignment: .top)
 
             }
-            .ignoresSafeArea()
+            .ignoresSafeArea(edges: shellUsesTabBar ? .all : .vertical)
         }
         .background { backdrop.ignoresSafeArea() }
         #if os(visionOS)
@@ -422,6 +413,28 @@ public struct ShortsView: View {
             }
 
             HStack {
+                // Only while the sidebar is away: shown, the system's own
+                // toggle in the navigation bar does this job, and a second
+                // one beside it is clutter. Hidden, the bar — and its
+                // toggle — is not there at all, so without this the iPad's
+                // sidebar stays folded away for as long as a short is on
+                // screen.
+                if !shellUsesTabBar, let shellSidebarHidden, shellSidebarHidden.wrappedValue {
+                    Button {
+                        shellSidebarHidden.wrappedValue = false
+                    } label: {
+                        Image(systemName: "sidebar.left")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                            .shadow(color: .black.opacity(0.4), radius: 3)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(
+                        Text("Show Sidebar", bundle: .module, comment: "Shorts action"))
+                }
+
                 Button {
                     isMuted.toggle()
                 } label: {
@@ -532,24 +545,12 @@ public struct ShortsView: View {
     private func page(_ status: Status, isCurrent: Bool, insets: EdgeInsets) -> some View {
         GeometryReader { geometry in
             let videoSize = ShortsPageGeometry.videoSize(
-                in: geometry.size, maxWidth: pageMaxWidth, fullScreen: shellUsesTabBar)
+                in: geometry.size, fullScreen: shellUsesTabBar)
             let contentInsets =
                 shellUsesTabBar
                 ? insets : EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
             ZStack {
-                if !shellUsesTabBar,
-                    let attachment = status.displayed.mediaAttachments.first(where: { $0.isVideo })
-                {
-                    RemoteImage(
-                        url: nil, blurhash: attachment.blurhash, contentMode: .fill
-                    )
-                    .blur(radius: 48)
-                    .overlay(.black.opacity(0.42))
-                    .accessibilityHidden(true)
-                    .allowsHitTesting(false)
-                } else {
-                    Color.black
-                }
+                Color.black
 
                 ZStack {
                     if let attachment = status.displayed.mediaAttachments.first(
@@ -975,12 +976,18 @@ public struct ShortsView: View {
 
 /// The hairline of playback along the foot of the pager.
 nonisolated enum ShortsPageGeometry {
-    static func videoSize(
-        in available: CGSize, maxWidth: CGFloat, fullScreen: Bool
-    ) -> CGSize {
+    /// The breathing room a short keeps inside a regular-width page: the
+    /// video is a centred 9:16 column, never a letterboxed sprawl, the way
+    /// Reels sits inside an iPad window.
+    static let pageInset: CGFloat = 24
+
+    static func videoSize(in available: CGSize, fullScreen: Bool) -> CGSize {
         guard !fullScreen, available.width > 0, available.height > 0 else { return available }
-        let width = min(available.width, maxWidth, available.height * 9 / 16)
-        return CGSize(width: width, height: min(available.height, width * 16 / 9))
+        let width = min(
+            available.width - 2 * pageInset,
+            (available.height - 2 * pageInset) * 9 / 16)
+        let bounded = max(width, 0)
+        return CGSize(width: bounded, height: bounded * 16 / 9)
     }
 }
 

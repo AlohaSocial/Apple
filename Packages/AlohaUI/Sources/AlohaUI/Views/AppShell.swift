@@ -434,6 +434,9 @@ struct ThemedAppShell: View {
             .environment(\.mediaTransition, mediaTransition)
             .environment(\.composeTransition, composeTransition)
             .environment(\.shellUsesTabBar, !usesSidebar)
+            #if os(iOS)
+                .environment(\.shellSidebarHidden, $isSidebarHidden)
+            #endif
             .onChange(of: usesSidebar) { _, toSidebar in handOver(toSidebar: toSidebar) }
             .modifier(
                 ShellSheets(

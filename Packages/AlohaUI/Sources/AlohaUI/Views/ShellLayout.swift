@@ -10,6 +10,12 @@ extension EnvironmentValues {
     /// inset, where the audio player sits — so they follow the shell rather
     /// than the device: an iPhone Duo is a phone either way.
     @Entry var shellUsesTabBar = false
+
+    /// Whether the sidebar shell's sidebar is folded away, as a binding a
+    /// chromeless screen can flip. Shorts hides its navigation bar — which
+    /// is where the system keeps its own toggle — so it offers one of its
+    /// own. Nil where the shell has no sidebar to fold.
+    @Entry var shellSidebarHidden: Binding<Bool>?
 }
 
 /// The two columns of the iPad shell in a wide window: the list a person is
