@@ -39,13 +39,11 @@ public enum FeedMode: String, Codable, Sendable, Hashable, CaseIterable, Identif
     public var symbolName: String {
         switch self {
         case .home: "house"
-        case .photos: "photo.stack"
-        case .video: "play.rectangle"
-        // A short is a tall video: the silhouette says so where a filmstrip
-        // could have been the video feed's twin.
-        case .shorts: "rectangle.portrait"
+        case .photos: "photo.on.rectangle.angled"
+        case .video: "movieclapper"
+        case .shorts: "play.square.stack"
         case .news: "newspaper"
-        case .audio: "speaker.wave.2"
+        case .audio: "waveform.circle"
         }
     }
 
@@ -53,11 +51,11 @@ public enum FeedMode: String, Codable, Sendable, Hashable, CaseIterable, Identif
     public var selectedSymbolName: String {
         switch self {
         case .home: "house.fill"
-        case .photos: "photo.stack.fill"
-        case .video: "play.rectangle.fill"
-        case .shorts: "rectangle.portrait.fill"
+        case .photos: "photo.on.rectangle.angled.fill"
+        case .video: "movieclapper.fill"
+        case .shorts: "play.square.stack.fill"
         case .news: "newspaper.fill"
-        case .audio: "speaker.wave.2.fill"
+        case .audio: "waveform.circle.fill"
         }
     }
 }

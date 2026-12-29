@@ -42,7 +42,11 @@ struct WatchRootView: View {
             Group {
                 if link.credentials == nil {
                     ContentUnavailableView {
-                        Text("Not paired yet", comment: "Watch, no credentials")
+                        Label {
+                            Text("Not paired yet", comment: "Watch, no credentials")
+                        } icon: {
+                            Image(systemName: "iphone.and.arrow.right.inward")
+                        }
                     } description: {
                         Text(
                             "Open Aloha Social on your iPhone to finish setting this up.",
@@ -177,6 +181,7 @@ struct WatchStatusLoader: View {
     let statusID: String
     @State private var status: Status?
     @State private var failed = false
+    @State private var attempt = 0
 
     var body: some View {
         Group {
@@ -184,13 +189,24 @@ struct WatchStatusLoader: View {
                 // What a complication opens is a mention.
                 WatchStatusView(status: status, filterContext: .notifications)
             } else if failed {
-                Text("Couldn't load this post", comment: "Watch, post failed to load")
-                    .font(.caption2)
+                ScrollView {
+                    VStack(spacing: 8) {
+                        Text("Couldn't load this post", comment: "Watch, post failed to load")
+                            .watchFailure()
+                        Button {
+                            failed = false
+                            attempt += 1
+                        } label: {
+                            Text("Try again", comment: "Watch retry action")
+                        }
+                        .buttonStyle(.glass)
+                    }
+                }
             } else {
                 ProgressView()
             }
         }
-        .task {
+        .task(id: attempt) {
             guard let client = link.client else {
                 failed = true
                 return
@@ -354,5 +370,18 @@ struct WatchStatusView: View {
             spoilerText: target.spoilerText.isEmpty ? nil : target.spoilerText,
             inReplyToID: target.id, idempotencyKey: key)
         _ = try await client.send(Endpoint.composing.post(post))
+    }
+}
+
+extension Text {
+    func watchFailure() -> some View {
+        Label {
+            self.font(.caption).fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "exclamationmark.circle.fill")
+                .foregroundStyle(.orange)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }

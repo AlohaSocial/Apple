@@ -524,7 +524,7 @@ public struct EditProfileView: View {
             }
         } catch {
             await session.handle(error)
-            errorMessage = error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 
@@ -556,7 +556,7 @@ public struct EditProfileView: View {
             }
         } catch {
             await session.handle(error)
-            errorMessage = error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 

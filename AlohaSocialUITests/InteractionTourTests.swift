@@ -217,8 +217,14 @@ import XCTest
             shoot("37-explore")
             // The account menu is on the feeds, not on the search tab.
             XCTAssertTrue(app.selectMode("My Feed"))
-            XCTAssertTrue(
-                app.openFromAccountMenu("Your lists"), "Your lists missing from the account menu")
+            if app.tabBars.buttons["Search"].exists {
+                XCTAssertTrue(
+                    app.openFromAccountMenu("Your lists"),
+                    "Your lists missing from the account menu")
+            } else {
+                XCTAssertTrue(app.selectMode("Your lists"), "Your lists missing from the sidebar")
+            }
+            XCTAssertTrue(app.navigationTitle("Your lists").waitForExistence(timeout: 10))
             XCTAssertTrue(app.labelled("Colleagues").waitForExistence(timeout: 20), "Lists empty")
             shoot("38-lists")
         }

@@ -404,9 +404,7 @@ public struct ProfileView: View {
                 "Which saved posts to show", bundle: .module,
                 comment: "Profile Saved tab switch label")
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .fixedSize()
+        .adaptiveFilter()
         .padding(.horizontal, AlohaMetrics.space4)
         .padding(.vertical, AlohaMetrics.space2)
     }

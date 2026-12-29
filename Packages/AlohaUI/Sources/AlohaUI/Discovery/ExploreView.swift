@@ -15,8 +15,6 @@ import SwiftUI
 public struct ExploreView: View {
     @Environment(\.alohaPalette) private var palette
     @Environment(\.shellRequest) private var shellRequest
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.alohaMetrics) private var metrics
 
     private let session: AccountSession
@@ -81,13 +79,7 @@ public struct ExploreView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            #if !os(macOS)
-                switcher
-            #endif
             if section == .hashtags && !categories.isEmpty { categoryChips }
-            #if !os(macOS)
-                Divider()
-            #endif
 
             Group {
                 switch section {
@@ -109,9 +101,12 @@ public struct ExploreView: View {
             // has its filter (`toolbarFilter`).
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    sectionPicker.pickerStyle(.segmented).labelsHidden()
+                    sectionPicker.adaptiveFilter()
                 }
+                .sharedBackgroundVisibility(.hidden)
             }
+        #else
+            .safeAreaBar(edge: .top, spacing: 0) { switcher }
         #endif
         .task { await load() }
         .task(id: directoryOrder) { await loadDirectory() }
@@ -125,18 +120,11 @@ public struct ExploreView: View {
     // MARK: - Chrome
 
     private var switcher: some View {
-        Group {
-            if sizeClass == .regular && !typeSize.isAccessibilitySize {
-                sectionPicker.pickerStyle(.segmented)
-            } else {
-                sectionPicker.pickerStyle(.menu)
-            }
-        }
-        .frame(maxWidth: 600)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity)
+        sectionPicker.adaptiveFilter().frame(maxWidth: .infinity)
+            .padding(.horizontal, AlohaMetrics.space3)
+            .padding(.vertical, AlohaMetrics.space2)
     }
+
     private var sectionPicker: some View {
         Picker(selection: $section) {
             ForEach(sections) { option in title(for: option).tag(option) }

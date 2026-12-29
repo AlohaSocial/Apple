@@ -322,8 +322,7 @@ public struct SearchView: View {
         } label: {
             Text("Show", bundle: .module, comment: "Search scope picker label")
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        .adaptiveFilter().frame(maxWidth: .infinity)
     }
 
     /// A section's heading, with "See all" where "All" holds results back

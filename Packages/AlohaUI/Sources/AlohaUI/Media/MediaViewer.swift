@@ -645,10 +645,7 @@ public struct VideoAttachmentPlayer: View {
     @State private var player: AVPlayer?
     @State private var sourceIndex = 0
     @State private var playbackError: String?
-    /// What the last rung that was given up on said — the host and the
-    /// player's own words. Shown under the error, because "could not be
-    /// played" never told anybody whether the file, the network or the
-    /// account was at fault.
+    /// Technical details are only shown in the media test harness.
     @State private var playbackDetail: String?
     /// The rungs this attempt will try, in the order it will try them. A
     /// property of the attempt rather than of the attachment, because the
@@ -720,29 +717,10 @@ public struct VideoAttachmentPlayer: View {
                 if playbackError == nil { ProgressView() }
             }
             if let playbackError {
-                VStack(spacing: 12) {
-                    Text(playbackError)
-                        .font(.callout)
-                        .multilineTextAlignment(.center)
-                    if let playbackDetail {
-                        Text(playbackDetail)
-                            .font(.caption)
-                            .foregroundStyle(palette.tertiaryLabel)
-                            .multilineTextAlignment(.center)
-                    }
-                    Button {
-                        sourceIndex = 0
-                        retryCount += 1
-                    } label: {
-                        Text("Try again", bundle: .module, comment: "Retry media playback")
-                    }
-                    .alohaGlassButtonStyle()
+                PlaybackFailureView(message: playbackError, detail: playbackDetail) {
+                    sourceIndex = 0
+                    retryCount += 1
                 }
-                .foregroundStyle(.primary)
-                .padding(20)
-                // Glass over the video, as the player's own controls are.
-                .alohaGlassEffect(.regular, in: RoundedRectangle(cornerRadius: 20))
-                .padding()
             }
 
             // Modern glass controls, over the video and out of its way.
@@ -1087,5 +1065,33 @@ private struct VideoControlsOverlay: View {
 extension Array {
     subscript(safe index: Int) -> Element? {
         indices.contains(index) ? self[index] : nil
+    }
+}
+
+/// Keep the recovery action separately focusable over both inline and full-screen media.
+struct PlaybackFailureView: View {
+    let message: String
+    let detail: String?
+    let retry: () -> Void
+
+    var body: some View {
+        VStack(spacing: AlohaMetrics.space2) {
+            Text(verbatim: message).font(.callout.weight(.medium))
+            #if DEBUG
+                if MockMode.isMediaMode, let detail {
+                    Text(verbatim: detail).font(.caption2).lineLimit(2)
+                }
+            #endif
+            Button(action: retry) {
+                Text("Try again", bundle: .module, comment: "Retry media playback")
+            }
+            .alohaGlassButtonStyle()
+        }
+        .multilineTextAlignment(.center)
+        .foregroundStyle(.primary)
+        .padding()
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20))
+        .padding()
+        .accessibilityElement(children: .contain)
     }
 }

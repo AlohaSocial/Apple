@@ -72,14 +72,13 @@ struct WatchFollowBackView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.glassProminent)
             .disabled(pending.contains(account.id))
             // Double Tap follows back where there is one person to follow.
             .handGestureShortcut(.primaryAction, isEnabled: accounts.count == 1)
             if failed.contains(account.id) {
                 Text("Couldn't follow. Try again.", comment: "Watch follow back failed")
-                    .font(.caption2)
-                    .foregroundStyle(.red)
+                    .watchFailure()
             }
         }
     }

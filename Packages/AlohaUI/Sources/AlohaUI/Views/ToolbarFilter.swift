@@ -2,7 +2,15 @@
 
 import SwiftUI
 
+/// Measure the translated labels at the current text size before choosing the control.
 extension View {
+    func adaptiveFilter() -> some View {
+        ViewThatFits(in: .horizontal) {
+            self.pickerStyle(.segmented).labelsHidden().fixedSize()
+            self.pickerStyle(.menu).labelsHidden()
+        }
+    }
+
     /// What a screen is narrowed to — a source, a kind, read or unread — as
     /// one control in one place on the Mac: a segmented picker in the centre
     /// of the window's toolbar.
@@ -53,10 +61,10 @@ extension EnvironmentValues {
                         } label: {
                             label
                         }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
+                        .adaptiveFilter()
                         .help(label)
                     }
+                    .sharedBackgroundVisibility(.hidden)
                 }
             }
         }

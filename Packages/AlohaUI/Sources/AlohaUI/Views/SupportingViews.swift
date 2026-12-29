@@ -668,7 +668,9 @@ public struct SidebarView: View {
                             bundle: .module, comment: "Sidebar item with badge")
                         : Text("Direct messages", bundle: .module, comment: "Sidebar item"))
                 row(
-                    "Discover", symbol: selectedRoute == .explore ? "safari.fill" : "safari",
+                    "Discover",
+                    symbol: selectedRoute == .explore
+                        ? AlohaSymbol.discoverFilled : AlohaSymbol.discover,
                     route: .explore,
                     comment: "Sidebar item")
             }
@@ -677,11 +679,13 @@ public struct SidebarView: View {
                 row(
                     "Your lists",
                     symbol: selectedRoute == .lists
-                        ? "list.bullet.rectangle.fill" : "list.bullet.rectangle", route: .lists,
+                        ? AlohaSymbol.listFilled : AlohaSymbol.list, route: .lists,
                     comment: "Sidebar item")
                 if session.capabilities.collections {
                     row(
-                        "Collections", symbol: "rectangle.stack",
+                        "Collections",
+                        symbol: selectedRoute == .collections(accountID: nil)
+                            ? AlohaSymbol.collectionsFilled : AlohaSymbol.collections,
                         route: .collections(accountID: nil),
                         comment: "Sidebar item")
                 }
@@ -702,7 +706,7 @@ public struct SidebarView: View {
                             Label {
                                 Text(verbatim: list.title)
                             } icon: {
-                                Image(systemName: "list.bullet")
+                                Image(systemName: AlohaSymbol.list)
                             }
                             .tag(SidebarItem.route(route))
                             .contextMenu { OpenInNewWindowButton(route) }
@@ -849,6 +853,7 @@ public struct SidebarView: View {
     private func submitSearch() {
         let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return }
+        searchText = ""
         selection = .route(.search(query: query))
     }
 

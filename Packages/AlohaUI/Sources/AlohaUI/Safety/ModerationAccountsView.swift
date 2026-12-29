@@ -552,7 +552,7 @@ public struct ModerationTrendsView: View {
             failedDecision = nil
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = LoadFailure.message(for: error)
             failedDecision = (id, approve)
         }
     }
@@ -586,7 +586,7 @@ public struct ModerationTrendsView: View {
             guard !Task.isCancelled, loadID == requestID else { return }
             await session.handle(error)
             guard loadID == requestID else { return }
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 }

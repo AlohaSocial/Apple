@@ -623,22 +623,30 @@ public struct VideoWatchView: View {
                 AvatarView(account: comment.account, size: 28)
             }
             .buttonStyle(.plain)
-            .accessibilityHidden(true)
+            .accessibilityLabel(
+                Text(
+                    "Profile of \(comment.account.bestDisplayName)", bundle: .module,
+                    comment: "Accessibility label for an avatar button"))
 
             VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: AlohaMetrics.space1) {
-                    Text(comment.account.bestDisplayName)
-                        .font(.caption.weight(.semibold))
-                    Text(PostAge.short(comment.createdAt))
-                        .font(.caption2)
-                        .foregroundStyle(palette.tertiaryLabel)
+                Button {
+                    onAction(.open(comment))
+                } label: {
+                    HStack(spacing: AlohaMetrics.space1) {
+                        Text(comment.account.bestDisplayName)
+                            .font(.caption.weight(.semibold))
+                        Text(PostAge.short(comment.createdAt))
+                            .font(.caption2)
+                            .foregroundStyle(palette.tertiaryLabel)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 RichTextView(status: comment) { onAction(.followLink($0)) }
                     .font(.subheadline)
             }
         }
-        .contentShape(Rectangle())
-        .onTapGesture { onAction(.open(comment)) }
         .contextMenu { StatusMenu(status: comment, onAction: onAction) }
     }
 

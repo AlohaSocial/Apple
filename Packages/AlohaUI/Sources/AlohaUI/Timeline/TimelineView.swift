@@ -314,8 +314,15 @@ public struct TimelineView: View {
     private func rows(horizontalInset: CGFloat) -> some View {
         SelectableList(selection: $selectedStatusID) {
             if session.needsReauthentication { reauthenticationBanner }
-            if model.isOffline { offlineStrip }
-            if let errorMessage = model.errorMessage { errorStrip(errorMessage) }
+            if model.isOffline || model.errorMessage != nil {
+                FeedLoadNotice(model: model, isEmpty: model.rows.isEmpty)
+                    .frame(
+                        minHeight: model.rows.isEmpty && !session.needsReauthentication
+                            ? listSize.height * 0.8 : nil
+                    )
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(palette.background)
+            }
 
             // Announcements, "On this day" and the weekly recap sit above your
             // own home feed and nowhere else.
@@ -530,29 +537,6 @@ public struct TimelineView: View {
             signInAgain(session.id)
         }
         .listRowInsets(EdgeInsets())
-        .listRowBackground(palette.background)
-    }
-
-    private var offlineStrip: some View {
-        HStack(spacing: AlohaMetrics.space2) {
-            Image(systemName: AlohaSymbol.offline)
-            Text("Offline — showing what's cached", bundle: .module, comment: "Offline strip")
-            Spacer()
-        }
-        .font(.caption)
-        .foregroundStyle(palette.secondaryLabel)
-        .padding(.vertical, AlohaMetrics.space2)
-        .listRowBackground(palette.background)
-    }
-
-    private func errorStrip(_ message: String) -> some View {
-        AlohaErrorStrip(
-            message: message,
-            title: String(localized: "Couldn't refresh this feed", bundle: .module),
-            retry: {
-                Task { await model.refresh() }
-            }
-        )
         .listRowBackground(palette.background)
     }
 

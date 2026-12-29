@@ -21,6 +21,8 @@ import SwiftUI
 struct PlayerSurface: View {
     let player: AVPlayer
     var showsControls = true
+    /// Photos crops its grid previews. A short always shows the complete frame.
+    var preservesFrame = false
     #if os(visionOS)
         /// Whether the video carries both eyes, found out once it is loaded.
         @State private var isSpatial = false
@@ -29,7 +31,8 @@ struct PlayerSurface: View {
     var body: some View {
         Group {
             #if os(macOS)
-                MacPlayerView(player: player, showsControls: showsControls)
+                MacPlayerView(
+                    player: player, showsControls: showsControls, preservesFrame: preservesFrame)
             #elseif os(iOS)
                 PhonePlayerView(player: player, showsControls: showsControls)
             #elseif os(visionOS)
@@ -439,6 +442,7 @@ struct AirPlayButton: View {
     private struct MacPlayerView: NSViewRepresentable {
         let player: AVPlayer
         let showsControls: Bool
+        let preservesFrame: Bool
 
         func makeCoordinator() -> MacPictureInPictureDelegate { MacPictureInPictureDelegate() }
 
@@ -446,7 +450,7 @@ struct AirPlayButton: View {
             let view = AVPlayerView()
             view.player = player
             view.controlsStyle = showsControls ? .inline : .none
-            view.videoGravity = showsControls ? .resizeAspect : .resizeAspectFill
+            view.videoGravity = showsControls || preservesFrame ? .resizeAspect : .resizeAspectFill
             view.showsFullScreenToggleButton = showsControls
             view.allowsPictureInPicturePlayback = showsControls
             view.pictureInPictureDelegate = context.coordinator

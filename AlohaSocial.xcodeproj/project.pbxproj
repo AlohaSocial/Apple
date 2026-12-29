@@ -81,13 +81,6 @@
 			remoteGlobalIDString = CCKT00000000000000CC;
 			remoteInfo = AlohaSocialWatch;
 		};
-		WCTY00000000000000000001 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 56A4A90A306020030052D930 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = CCKT00000000000000CC;
-			remoteInfo = AlohaSocialWatch;
-		};
 		DDNY00000000000000DD /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = 56A4A90A306020030052D930 /* Project object */;
@@ -143,6 +136,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = BBWT000000000000000BB;
 			remoteInfo = AlohaWidgets;
+		};
+		WCTY00000000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 56A4A90A306020030052D930 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CCKT00000000000000CC;
+			remoteInfo = AlohaSocialWatch;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -207,10 +207,10 @@
 		CCVP00000000000000CC /* AlohaSocialTV.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AlohaSocialTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		DDNP00000000000000DD /* AlohaNotificationService.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AlohaNotificationService.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		EEUP00000000000000EE /* AlohaSocialUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AlohaSocialUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		WCTP00000000000000000001 /* AlohaSocialWatchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AlohaSocialWatchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		EEWP00000000000000EE /* AlohaWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AlohaWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		GGTP00000000000000GG /* AlohaTopShelf.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = AlohaTopShelf.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		MACP00000000000000MA /* Aloha Social.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Aloha Social.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		WCTP00000000000000000001 /* AlohaSocialWatchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AlohaSocialWatchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -249,11 +249,6 @@
 			path = AlohaSocialUITests;
 			sourceTree = "<group>";
 		};
-		WCTG00000000000000000001 /* AlohaSocialWatchTests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = AlohaSocialWatchTests;
-			sourceTree = "<group>";
-		};
 		EEWG00000000000000EE /* AlohaWatchWidgets */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = AlohaWatchWidgets;
@@ -267,6 +262,11 @@
 		MACG00000000000000MA /* AlohaSocialMac */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = AlohaSocialMac;
+			sourceTree = "<group>";
+		};
+		WCTG00000000000000000001 /* AlohaSocialWatchTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = AlohaSocialWatchTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -334,11 +334,6 @@
 			files = (
 			);
 		};
-		WCTF00000000000000000001 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			files = (
-			);
-		};
 		EEWF00000000000000EE /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
@@ -366,6 +361,11 @@
 				2234FA52307D30E800E1E442 /* AlohaNetwork in Frameworks */,
 				2234FA51307D30E800E1E442 /* AlohaHTML in Frameworks */,
 				2234FA56307D30E800E1E442 /* AlohaDesign in Frameworks */,
+			);
+		};
+		WCTF00000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -603,27 +603,6 @@
 			productReference = EEUP00000000000000EE /* AlohaSocialUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
-		WCTT00000000000000000001 /* AlohaSocialWatchTests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = WCTC00000000000000000001 /* Build configuration list for PBXNativeTarget "AlohaSocialWatchTests" */;
-			buildPhases = (
-				WCTS00000000000000000001 /* Sources */,
-				WCTF00000000000000000001 /* Frameworks */,
-				WCTR00000000000000000001 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				WCTX00000000000000000001 /* PBXTargetDependency */,
-			);
-			fileSystemSynchronizedGroups = (
-				WCTG00000000000000000001 /* AlohaSocialWatchTests */,
-			);
-			name = AlohaSocialWatchTests;
-			productName = AlohaSocialWatchTests;
-			productReference = WCTP00000000000000000001 /* AlohaSocialWatchTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
-		};
 		EEWT00000000000000EE /* AlohaWatchWidgets */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = EEWC00000000000000EE /* Build configuration list for PBXNativeTarget "AlohaWatchWidgets" */;
@@ -703,6 +682,27 @@
 			productName = AlohaSocialMac;
 			productReference = MACP00000000000000MA /* Aloha Social.app */;
 			productType = "com.apple.product-type.application";
+		};
+		WCTT00000000000000000001 /* AlohaSocialWatchTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = WCTC00000000000000000001 /* Build configuration list for PBXNativeTarget "AlohaSocialWatchTests" */;
+			buildPhases = (
+				WCTS00000000000000000001 /* Sources */,
+				WCTF00000000000000000001 /* Frameworks */,
+				WCTR00000000000000000001 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				WCTX00000000000000000001 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				WCTG00000000000000000001 /* AlohaSocialWatchTests */,
+			);
+			name = AlohaSocialWatchTests;
+			productName = AlohaSocialWatchTests;
+			productReference = WCTP00000000000000000001 /* AlohaSocialWatchTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -802,17 +802,17 @@
 			files = (
 			);
 		};
-		WCTR00000000000000000001 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			files = (
-			);
-		};
 		GGTR00000000000000GG /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
 		};
 		MACR00000000000000MA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		WCTR00000000000000000001 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
@@ -855,11 +855,6 @@
 			files = (
 			);
 		};
-		WCTS00000000000000000001 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			files = (
-			);
-		};
 		EEWS00000000000000EE /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
@@ -871,6 +866,11 @@
 			);
 		};
 		MACS00000000000000MA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		WCTS00000000000000000001 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
 			);
@@ -908,11 +908,6 @@
 			target = 56A4A911306020030052D930 /* AlohaSocial */;
 			targetProxy = EEUY00000000000000EE /* PBXContainerItemProxy */;
 		};
-		WCTX00000000000000000001 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = CCKT00000000000000CC /* AlohaSocialWatch */;
-			targetProxy = WCTY00000000000000000001 /* PBXContainerItemProxy */;
-		};
 		EEWX00000000000000EE /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = EEWT00000000000000EE /* AlohaWatchWidgets */;
@@ -945,6 +940,11 @@
 			isa = PBXTargetDependency;
 			target = BBWT000000000000000BB /* AlohaWidgets */;
 			targetProxy = MACWY0000000000000MA /* PBXContainerItemProxy */;
+		};
+		WCTX00000000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CCKT00000000000000CC /* AlohaSocialWatch */;
+			targetProxy = WCTY00000000000000000001 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -1078,6 +1078,7 @@
 		56A4A920306020030052D930 /* Debug configuration for PBXNativeTarget "AlohaSocial" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ALLOW_TARGET_PLATFORM_SPECIALIZATION = YES;
 				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphoneos*]" = "$(ALOHA_ALTERNATE_APP_ICONS)";
 				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphonesimulator*]" = "$(ALOHA_ALTERNATE_APP_ICONS)";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -1124,8 +1125,8 @@
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator xros xrsimulator";
-				SUPPORTS_MACCATALYST = NO;
+				SUPPORTED_PLATFORMS = "xrsimulator xros watchsimulator watchos macosx iphonesimulator iphoneos driverkit appletvsimulator appletvos";
+				SUPPORTS_MACCATALYST = YES;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -1141,6 +1142,7 @@
 		56A4A921306020030052D930 /* Release configuration for PBXNativeTarget "AlohaSocial" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				ALLOW_TARGET_PLATFORM_SPECIALIZATION = YES;
 				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphoneos*]" = "$(ALOHA_ALTERNATE_APP_ICONS)";
 				"ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES[sdk=iphonesimulator*]" = "$(ALOHA_ALTERNATE_APP_ICONS)";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
@@ -1187,8 +1189,8 @@
 				REGISTER_APP_GROUPS = YES;
 				SDKROOT = auto;
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator xros xrsimulator";
-				SUPPORTS_MACCATALYST = NO;
+				SUPPORTED_PLATFORMS = "xrsimulator xros watchsimulator watchos macosx iphonesimulator iphoneos driverkit appletvsimulator appletvos";
+				SUPPORTS_MACCATALYST = YES;
 				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
@@ -1495,25 +1497,6 @@
 			};
 			name = Debug;
 		};
-		WCTD00000000000000000001 /* Debug configuration for PBXNativeTarget "AlohaSocialWatchTests" */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_STYLE = Automatic;
-				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(ALOHA_APP_BUNDLE_IDENTIFIER).watch.tests";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = auto;
-				SUPPORTED_PLATFORMS = "watchos watchsimulator";
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 4;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AlohaSocialWatch.app/AlohaSocialWatch";
-				TEST_TARGET_NAME = AlohaSocialWatch;
-				WATCHOS_DEPLOYMENT_TARGET = 27.0;
-			};
-			name = Debug;
-		};
 		EEUE00000000000000EE /* Release configuration for PBXNativeTarget "AlohaSocialUITests" */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1533,25 +1516,6 @@
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_TARGET_NAME = AlohaSocial;
 				"TEST_TARGET_NAME[sdk=macosx*]" = AlohaSocialMac;
-			};
-			name = Release;
-		};
-		WCTE00000000000000000001 /* Release configuration for PBXNativeTarget "AlohaSocialWatchTests" */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CODE_SIGN_STYLE = Automatic;
-				GENERATE_INFOPLIST_FILE = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = "$(ALOHA_APP_BUNDLE_IDENTIFIER).watch.tests";
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = auto;
-				SUPPORTED_PLATFORMS = "watchos watchsimulator";
-				SWIFT_APPROACHABLE_CONCURRENCY = YES;
-				SWIFT_VERSION = 6.0;
-				TARGETED_DEVICE_FAMILY = 4;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AlohaSocialWatch.app/AlohaSocialWatch";
-				TEST_TARGET_NAME = AlohaSocialWatch;
-				WATCHOS_DEPLOYMENT_TARGET = 27.0;
 			};
 			name = Release;
 		};
@@ -1710,6 +1674,44 @@
 			};
 			name = Release;
 		};
+		WCTD00000000000000000001 /* Debug configuration for PBXNativeTarget "AlohaSocialWatchTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ALOHA_APP_BUNDLE_IDENTIFIER).watch.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AlohaSocialWatch.app/AlohaSocialWatch";
+				TEST_TARGET_NAME = AlohaSocialWatch;
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Debug;
+		};
+		WCTE00000000000000000001 /* Release configuration for PBXNativeTarget "AlohaSocialWatchTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(ALOHA_APP_BUNDLE_IDENTIFIER).watch.tests";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/AlohaSocialWatch.app/AlohaSocialWatch";
+				TEST_TARGET_NAME = AlohaSocialWatch;
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1785,14 +1787,6 @@
 			);
 			defaultConfigurationName = Release;
 		};
-		WCTC00000000000000000001 /* Build configuration list for PBXNativeTarget "AlohaSocialWatchTests" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				WCTD00000000000000000001 /* Debug configuration for PBXNativeTarget "AlohaSocialWatchTests" */,
-				WCTE00000000000000000001 /* Release configuration for PBXNativeTarget "AlohaSocialWatchTests" */,
-			);
-			defaultConfigurationName = Release;
-		};
 		GGTC00000000000000GG /* Build configuration list for PBXNativeTarget "AlohaTopShelf" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
@@ -1806,6 +1800,14 @@
 			buildConfigurations = (
 				MACD00000000000000MA /* Debug configuration for PBXNativeTarget "AlohaSocialMac" */,
 				MACX00000000000000MA /* Release configuration for PBXNativeTarget "AlohaSocialMac" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		WCTC00000000000000000001 /* Build configuration list for PBXNativeTarget "AlohaSocialWatchTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				WCTD00000000000000000001 /* Debug configuration for PBXNativeTarget "AlohaSocialWatchTests" */,
+				WCTE00000000000000000001 /* Release configuration for PBXNativeTarget "AlohaSocialWatchTests" */,
 			);
 			defaultConfigurationName = Release;
 		};

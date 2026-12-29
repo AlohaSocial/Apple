@@ -2183,7 +2183,7 @@
       }
     },
     "Account" : {
-      "comment" : "Account menu section\nApp Intent parameter\nApp Intents type name\nFocus filter parameter",
+      "comment" : "Account menu section\nApp Intent parameter\nApp Intents type name\nFocus filter parameter\nMenu title",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3745,7 +3745,7 @@
       }
     },
     "Blocked and muted" : {
-      "comment" : "Screen title\nSettings item",
+      "comment" : "Account menu item\nScreen title\nSettings item",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3877,7 +3877,7 @@
       }
     },
     "Bookmark" : {
-      "comment" : "Accessibility action\nStatus action\nStatus menu item\nSwipe action on a post\nSwipe action setting",
+      "comment" : "Accessibility action\nKeyboard shortcut\nMenu item: the selected post\nStatus action\nStatus menu item\nSwipe action on a post\nSwipe action setting",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -3899,7 +3899,7 @@
       }
     },
     "Boost" : {
-      "comment" : "Accessibility action\nMenu item: the post in focus\nNotification action\nStatus action\nStatus menu item\nSwipe action on a post\nSwipe action setting",
+      "comment" : "Accessibility action\nKeyboard shortcut\nMenu item: the selected post\nNotification action\nStatus action\nStatus menu item\nSwipe action on a post\nSwipe action setting",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4188,7 +4188,7 @@
       }
     },
     "Cancel" : {
-      "comment" : "Account note action\nCollection action\nComposer action\nComposer schedule action\nConfirmation before a link opens another app\nDelete confirmation action\nInterests reset action\nModeration confirmation action\nNextcloud connect action\nRevoke app action\nSheet action\nSign-in\nStory delete action\nTalk call confirmation cancel\nWithdraw confirmation action",
+      "comment" : "Account note action\nCollection action\nComposer action\nComposer schedule action\nConfirmation before a link opens another app\nDelete confirmation action\nInterests reset action\nModeration confirmation action\nNextcloud connect action\nOpen Link sheet action\nRevoke app action\nSheet action\nSign-in\nSign-out confirmation action\nStory delete action\nTalk call confirmation cancel\nWithdraw confirmation action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4210,7 +4210,7 @@
       }
     },
     "Caption" : {
-      "comment" : "App Intent parameter\nStory caption label",
+      "comment" : "Story caption label",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4536,7 +4536,7 @@
       }
     },
     "Close" : {
-      "comment" : "Annual report close action\nDetail column action\nMedia viewer action\nSheet action\nStory action",
+      "comment" : "Detail column action\nMedia viewer action\nSheet action\nStory action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -4988,7 +4988,7 @@
       }
     },
     "Copy Link" : {
-      "comment" : "Status menu item: the post's address",
+      "comment" : "Menu item: the selected post's address\nStatus menu item: the post's address",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -5109,6 +5109,15 @@
         }
       }
     },
+    "Couldn't load archived posts" : {
+
+    },
+    "Couldn't load authorized apps" : {
+
+    },
+    "Couldn't load delivery status" : {
+
+    },
     "Couldn't load delivery." : {
       "comment" : "Delivery error",
       "localizations" : {
@@ -5132,6 +5141,24 @@
         }
       }
     },
+    "Couldn't load posts from this place" : {
+
+    },
+    "Couldn't load quotes" : {
+
+    },
+    "Couldn't load reactions" : {
+
+    },
+    "Couldn't load tagged posts" : {
+
+    },
+    "Couldn't load these quotes" : {
+
+    },
+    "Couldn't load this conversation" : {
+
+    },
     "Couldn't load this profile" : {
       "comment" : "Profile error title",
       "localizations" : {
@@ -5142,6 +5169,18 @@
           }
         }
       }
+    },
+    "Couldn't load video channels" : {
+
+    },
+    "Couldn't load viewers" : {
+
+    },
+    "Couldn't load your annual report" : {
+
+    },
+    "Couldn't load your interests" : {
+
     },
     "Couldn't move that post." : {
       "comment" : "Reschedule failure",
@@ -5187,6 +5226,12 @@
         }
       }
     },
+    "Couldn't refresh For you" : {
+
+    },
+    "Couldn't refresh this feed" : {
+
+    },
     "Couldn't rewrite that." : {
       "comment" : "Rewrite failed",
       "localizations" : {
@@ -5231,6 +5276,12 @@
         }
       }
     },
+    "Couldn't search for people" : {
+
+    },
+    "Couldn't send this report" : {
+
+    },
     "Couldn't summarize that." : {
       "comment" : "Summary failed",
       "localizations" : {
@@ -5263,6 +5314,18 @@
           }
         }
       }
+    },
+    "Couldn't update held posts" : {
+
+    },
+    "Couldn't update memories" : {
+
+    },
+    "Couldn't update trends" : {
+
+    },
+    "Couldn't update your profile" : {
+
     },
     "Count" : {
       "comment" : "Chart axis",
@@ -5979,7 +6042,7 @@
       }
     },
     "Discover" : {
-      "comment" : "Menu item\nScreen title\nSearch tab scope",
+      "comment" : "Menu item\nScreen title",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6179,7 +6242,7 @@
       }
     },
     "Double-tap to like" : {
-      "comment" : "Photos hint title\nTip title: double-tap a photo\nTip title: double-tap a short",
+      "comment" : "Tip title: double-tap a photo\nTip title: double-tap a short",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7016,23 +7079,12 @@
       }
     },
     "Filter" : {
-      "comment" : "Conversations filter picker\nNotification policy decision: held in the requests inbox\nServer info peer filter",
+      "comment" : "Conversations filter picker\nNotification filter picker\nNotification policy decision: held in the requests inbox\nServer info peer filter",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Filtern"
-          }
-        }
-      }
-    },
-    "Filter again" : {
-      "comment" : "Allowed sender action",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wieder filtern"
           }
         }
       }
@@ -7044,6 +7096,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aktivitäten filtern"
+          }
+        }
+      }
+    },
+    "Filter again" : {
+      "comment" : "Allowed sender action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wieder filtern"
           }
         }
       }
@@ -7348,7 +7411,7 @@
       }
     },
     "Follow requests" : {
-      "comment" : "Screen title",
+      "comment" : "Account menu item\nScreen title",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7476,7 +7539,7 @@
       }
     },
     "Followers" : {
-      "comment" : "Profile stat\nScreen title\nStatistics stat\nVisibility",
+      "comment" : "Profile count\nProfile stat\nScreen title\nStatistics stat\nVisibility",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7498,7 +7561,7 @@
       }
     },
     "Following" : {
-      "comment" : "Follow button state\nHashtag follow state\nMigration follow state\nOnboarding mockup\nProfile action\nProfile stat\nScreen title\nStarter pack member state\nStatistics stat\nWatch page follow state",
+      "comment" : "Follow button state\nHashtag follow state\nMigration follow state\nOnboarding mockup\nProfile action\nProfile count\nProfile stat\nScreen title\nStarter pack member state\nStatistics stat\nWatch page follow state",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -8037,6 +8100,17 @@
         }
       }
     },
+    "Held for your review" : {
+      "comment" : "Filtered notifications subtitle",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf deine Durchsicht"
+          }
+        }
+      }
+    },
     "Hello" : {
       "comment" : "Onboarding mock story text",
       "extractionState" : "stale",
@@ -8067,17 +8141,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dabei seit %@"
-          }
-        }
-      }
-    },
-    "Held for your review" : {
-      "comment" : "Filtered notifications subtitle",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wartet auf deine Durchsicht"
           }
         }
       }
@@ -9042,7 +9105,7 @@
       }
     },
     "Like" : {
-      "comment" : "Accessibility action\nApp Intent parameter\nMenu item: the post in focus\nNotification action\nStatus action\nStatus menu item\nSwipe action on a post\nSwipe action setting",
+      "comment" : "Accessibility action\nApp Intent parameter\nKeyboard shortcut\nMenu item: the selected post\nNotification action\nStatus action\nStatus menu item\nSwipe action on a post\nSwipe action setting",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -9709,7 +9772,7 @@
       }
     },
     "Media" : {
-      "comment" : "App Intent parameter\nSettings section",
+      "comment" : "App Intent parameter\nMac media window title\nSettings section",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -9859,6 +9922,9 @@
           }
         }
       }
+    },
+    "Message not sent" : {
+
     },
     "Messages" : {
       "comment" : "Menu item\nScreen title\nTab title",
@@ -10265,7 +10331,7 @@
       }
     },
     "Mute" : {
-      "comment" : "Profile action\nShorts action\nStory action",
+      "comment" : "Profile action\nStory action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12143,7 +12209,7 @@
       }
     },
     "Open" : {
-      "comment" : "Bluesky starter pack link action\nReports filter",
+      "comment" : "Bluesky starter pack link action\nKeyboard shortcut\nMenu item: the selected post\nOpen Link sheet action\nReports filter",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12244,7 +12310,7 @@
       }
     },
     "Open in browser" : {
-      "comment" : "Account setup action\nLink lookup action\nReader view: open the link in the browser",
+      "comment" : "Account setup action\nKeyboard shortcut\nLink lookup action\nReader view: open the link in the browser",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12255,7 +12321,7 @@
       }
     },
     "Open in Browser" : {
-      "comment" : "Status menu item",
+      "comment" : "Menu item: the selected post\nStatus menu item",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12354,7 +12420,7 @@
       }
     },
     "Open post" : {
-      "comment" : "Collection item action\nConversation bubble action\nTagged photo action\nPhotos grid item action",
+      "comment" : "Collection item action\nConversation bubble action\nPhotos grid item action\nTagged photo action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12376,7 +12442,7 @@
       }
     },
     "Open profile" : {
-      "comment" : "Accessibility action\nConstellation action\nModeration action",
+      "comment" : "Accessibility action\nConstellation action\nModeration action\nProfile hover card action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12554,7 +12620,7 @@
       }
     },
     "Opens your server's sign-in page" : {
-      "comment" : "Accessibility hint for an expired account row\nRe-auth banner action hint",
+      "comment" : "Accessibility hint for an expired account row",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -12599,6 +12665,7 @@
     },
     "Original audio · %@" : {
       "comment" : "Shorts sound line",
+      "extractionState" : "stale",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13251,7 +13318,7 @@
       }
     },
     "Post" : {
-      "comment" : "App Intent parameter\nApp Intents type name\nComposer action\nThread screen title",
+      "comment" : "App Intent parameter\nApp Intents type name\nComposer action\nMenu title\nThread screen title",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13507,7 +13574,7 @@
       }
     },
     "Posts" : {
-      "comment" : "Chart axis\nProfile stat\nProfile tab\nSearch results section\nSearch scope\nStatistics series\nStatistics stat\nTrends filter\nVoiceOver rotor name",
+      "comment" : "Chart axis\nProfile count\nProfile stat\nProfile tab\nSearch results section\nSearch scope\nStatistics series\nStatistics stat\nTrends filter\nVoiceOver rotor name",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13848,6 +13915,9 @@
           }
         }
       }
+    },
+    "Profile" : {
+      "comment" : "Profile tab picker"
     },
     "profile edit name bio avatar header fields featured hashtags channels migration export import move alias authorized apps tokens" : {
       "comment" : "Settings search keywords for the Your account section, separated by spaces. Translate into the words people in your language would type.",
@@ -14840,7 +14910,7 @@
       }
     },
     "Reply" : {
-      "comment" : "Accessibility action\nApp Intent parameter\nComposer title\nMenu item: the post in focus\nNotification action\nShorts action\nStatus action\nStatus menu item\nSwipe action on a post\nSwipe action setting\nThread reply depth",
+      "comment" : "Accessibility action\nApp Intent parameter\nComposer title\nKeyboard shortcut\nMenu item: the selected post\nNotification action\nShorts action\nStatus action\nStatus menu item\nSwipe action on a post\nSwipe action setting\nThread reply depth",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -15166,7 +15236,7 @@
       }
     },
     "Retry" : {
-      "comment" : "Annual report retry action\nArchived posts retry action\nAuthorized apps retry action\nChannels retry action\nConversation reload action\nDelivery retry action\nError strip action\nHeld posts retry action\nInterests retry action\nMemories retry action\nNew message search retry\nPlace retry action\nQuotes retry action\nTagged photos retry action\nTrends reload action",
+      "comment" : "Place retry action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -15491,7 +15561,7 @@
       }
     },
     "Search" : {
-      "comment" : "Keyboard shortcut\nList member search label\nMenu item\nScreen title\nSearch field\nSearch tab scope\nSidebar search field\nTab title\nToolbar button",
+      "comment" : "Keyboard shortcut\nList member search label\nMenu item\nScreen title\nSearch field\nSettings search field\nToolbar search field",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -16231,7 +16301,7 @@
       }
     },
     "Show" : {
-      "comment" : "Reports filter\nReveal a hidden reply\nReveal a sensitive link preview picture\nSearch scope picker label\nSearch tab scope picker\nTrends filter",
+      "comment" : "Reports filter\nReveal a hidden reply\nReveal a sensitive link preview picture\nSearch scope picker label\nTrends filter",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -16609,7 +16679,7 @@
       }
     },
     "Sign in" : {
-      "comment" : "Re-auth banner action",
+      "comment" : "Re-auth action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -17751,7 +17821,7 @@
       }
     },
     "Switch account" : {
-      "comment" : "Account switcher action",
+      "comment" : "Keyboard shortcut",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -19767,7 +19837,7 @@
       }
     },
     "This video could not be played." : {
-      "comment" : "Short video playback error\nVideo playback failure",
+      "comment" : "Video playback failure",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -19945,7 +20015,7 @@
       }
     },
     "Translate" : {
-      "comment" : "Status menu item",
+      "comment" : "Keyboard shortcut\nMenu item: the selected post\nStatus menu item",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -20088,7 +20158,7 @@
       }
     },
     "Try again" : {
-      "comment" : "Backup settings retry\nHashtag tag reload action\nReport send retry\nRetry action\nRetry media playback\nStarter pack retry action",
+      "comment" : "Backup settings retry\nHashtag tag reload action\nRetry action\nRetry media playback\nStarter pack retry action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -20264,7 +20334,7 @@
       }
     },
     "Unmute" : {
-      "comment" : "Safety action\nShorts action\nStory action",
+      "comment" : "Safety action\nStory action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -20731,7 +20801,7 @@
       }
     },
     "Visibility" : {
-      "comment" : "App Intent parameter\nComposer picker",
+      "comment" : "Composer picker",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -21928,6 +21998,9 @@
         }
       }
     },
+    "Your accounts and drafts are still here." : {
+      "comment" : "Store recovery banner title"
+    },
     "Your accounts and drafts couldn't be opened. They are still on this device. Close Aloha Social and open it again." : {
       "comment" : "Line under the window when the app's data can't be read",
       "localizations" : {
@@ -22201,7 +22274,7 @@
       }
     },
     "Your lists" : {
-      "comment" : "Context column section\nMigration list\nScreen title",
+      "comment" : "Account menu item\nContext column section\nMigration list\nScreen title\nSidebar item",
       "localizations" : {
         "de" : {
           "stringUnit" : {

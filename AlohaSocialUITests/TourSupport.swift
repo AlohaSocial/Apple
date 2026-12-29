@@ -97,7 +97,9 @@ extension XCUIApplication {
     func navigationTitle(_ title: String) -> XCUIElement {
         let predicate = NSPredicate(
             format: "label == %@ OR label BEGINSWITH %@", title, title + ",")
-        let inNavigationBar = navigationBars.firstMatch.descendants(matching: .any)
+        // In a split view the first bar belongs to the sidebar. Match the
+        // title only in navigation bars, including the content column's.
+        let inNavigationBar = navigationBars.descendants(matching: .any)
             .matching(predicate)
             .firstMatch
         if inNavigationBar.exists { return inNavigationBar }
@@ -247,10 +249,14 @@ extension XCUICoordinate {
         /// phone, exactly as it hangs off the account drawer on a Mac.
         @discardableResult
         func openFromAccountMenu(_ title: String) -> Bool {
-            let menu = buttons.matching(
-                NSPredicate(format: "label CONTAINS 'account menu'")
+            // SwiftUI exposes Menu as a button or a pop-up button depending
+            // on the OS. Wait for the visible toolbar item after restoration.
+            let menu = descendants(matching: .any).matching(
+                NSPredicate(format: "label ENDSWITH ', account menu'")
             ).firstMatch
-            guard menu.waitForExistence(timeout: 8) else { return false }
+            guard menu.waitForExistence(timeout: 8),
+                menu.wait(for: \.isHittable, toEqual: true, timeout: 5)
+            else { return false }
             menu.tap()
             let item = buttons[title].firstMatch
             guard item.waitForExistence(timeout: 5) else { return false }

@@ -105,6 +105,64 @@ import XCTest
             XCTFail("The iPad app window did not rotate to landscape")
         }
 
+        func testShortsFeedMenu() {
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                XCUIDevice.shared.orientation = .landscapeLeft
+                waitForLandscapeWindow()
+            }
+            XCUIDevice.shared.appearance = .dark
+            openShorts()
+            let feed = app.buttons["shorts.feed"].firstMatch
+            guard feed.waitForExistence(timeout: 10) else {
+                XCTFail("Missing Shorts feed menu")
+                return
+            }
+            shoot("90-shorts-dark")
+            feed.tap()
+            let local = app.buttons["Local"].firstMatch
+            guard local.waitForExistence(timeout: 5) else {
+                XCTFail("Local missing from the feed menu")
+                return
+            }
+            XCTAssertTrue(app.buttons["Global"].firstMatch.exists)
+            shoot("91-shorts-menu")
+            local.tap()
+            XCTAssertTrue(feed.wait(for: \.label, toEqual: "Local", timeout: 5))
+        }
+
+        func testShortsActionsStayPinned() {
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                XCUIDevice.shared.orientation = .landscapeLeft
+                waitForLandscapeWindow()
+            }
+            openShorts()
+            let buttons = app.buttons.matching(identifier: "shorts.like")
+            let like = buttons.firstMatch
+            guard like.waitForExistence(timeout: 10), let initialCount = like.value as? String
+            else {
+                XCTFail("Missing like count on the current short")
+                return
+            }
+            XCTAssertEqual(buttons.count, 1)
+            let origin = like.frame
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.7))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.24))
+            start.press(forDuration: 0.05, thenDragTo: end)
+            let changed = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value != nil AND value != %@", initialCount),
+                object: like)
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 8), .completed)
+            XCTAssertEqual(buttons.count, 1)
+            XCTAssertEqual(like.frame.midX, origin.midX, accuracy: 1)
+            XCTAssertEqual(like.frame.midY, origin.midY, accuracy: 1)
+            shoot("92-shorts-scrolled")
+            like.tap()
+            XCTAssertTrue(like.wait(for: \.label, toEqual: "Unlike", timeout: 5))
+            end.press(forDuration: 0.05, thenDragTo: start)
+            XCTAssertTrue(like.wait(for: \.label, toEqual: "Like", timeout: 5))
+            XCTAssertEqual(like.value as? String, initialCount)
+        }
+
         func testShortsChrome() {
             if UIDevice.current.userInterfaceIdiom == .pad {
                 XCUIDevice.shared.orientation = .landscapeLeft

@@ -87,34 +87,14 @@ public struct AlohaErrorStrip: View {
 
     private var placeholder: some View {
         VStack(spacing: AlohaMetrics.space3) {
-            Image(systemName: "exclamationmark.circle")
-                .font(.title2)
+            Image(systemName: symbol)
+                .font(.largeTitle)
+                .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(toneColor)
                 .accessibilityHidden(true)
-
-            VStack(spacing: AlohaMetrics.space1) {
-                if let title {
-                    Text(verbatim: title)
-                        .font(.headline)
-                        .foregroundStyle(palette.label)
-                }
-                Text(verbatim: message)
-                    .font(.footnote)
-                    .foregroundStyle(palette.secondaryLabel)
-            }
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-            .accessibilityElement(children: .combine)
-
-            if let retry {
-                Button(action: retry) {
-                    Text(retryLabel)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .tint(palette.secondaryLabel)
-                .disabled(!retryEnabled)
-            }
+            messageContent
+                .multilineTextAlignment(.center)
+            actionButton
         }
         .frame(maxWidth: 420)
         .frame(maxWidth: .infinity)
@@ -135,10 +115,6 @@ public struct AlohaErrorStrip: View {
             palette.surfaceRaised,
             in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
         )
-        .overlay {
-            RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
-                .strokeBorder(toneColor.opacity(0.18), lineWidth: 1)
-        }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
     }
@@ -167,27 +143,29 @@ public struct AlohaErrorStrip: View {
         }
     }
 
+    private var symbol: String {
+        tone == .attention ? "exclamationmark.triangle.fill" : "exclamationmark.circle.fill"
+    }
+
     private var icon: some View {
-        Image(
-            systemName: tone == .attention ? "exclamationmark.triangle.fill" : AlohaSymbol.warning
-        )
-        .font(.body.weight(.semibold))
-        .foregroundStyle(toneColor)
-        .frame(width: 28, height: 28)
-        .background(toneColor.opacity(0.12), in: Circle())
-        .accessibilityHidden(true)
+        Image(systemName: symbol)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(toneColor)
+            .frame(width: 28, height: 28)
+            .accessibilityHidden(true)
     }
 
     private var messageContent: some View {
-        VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
+        VStack(alignment: style == .placeholder ? .center : .leading, spacing: AlohaMetrics.space1)
+        {
             if let title {
                 Text(verbatim: title)
-                    .font(.footnote.weight(.semibold))
+                    .font(style == .placeholder ? .headline : .subheadline.weight(.semibold))
                     .foregroundStyle(palette.label)
             }
             Text(verbatim: message)
-                .font(.footnote)
-                .foregroundStyle(palette.secondaryLabel)
+                .font(.callout)
+                .foregroundStyle(title == nil ? palette.label : palette.secondaryLabel)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .fixedSize(horizontal: false, vertical: true)
@@ -197,27 +175,18 @@ public struct AlohaErrorStrip: View {
     @ViewBuilder
     private var actionButton: some View {
         if let retry {
+            let button = Button(action: retry) {
+                Text(verbatim: retryLabel)
+                    .font(.callout.weight(.medium))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .disabled(!retryEnabled)
+            .accessibilityHint(Text(verbatim: message))
             if actionEmphasis == .prominent {
-                Button(action: retry) {
-                    Text(verbatim: retryLabel)
-                        .font(.footnote.weight(.semibold))
-                        .lineLimit(1)
-                }
-                .buttonStyle(.alohaProminentCompact)
-                .controlSize(.small)
-                .disabled(!retryEnabled)
-                .accessibilityHint(Text(message))
+                button.alohaGlassProminentButtonStyle()
             } else {
-                Button(action: retry) {
-                    Text(verbatim: retryLabel)
-                        .font(.footnote.weight(.semibold))
-                        .lineLimit(1)
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .tint(palette.accent)
-                .disabled(!retryEnabled)
-                .accessibilityHint(Text(message))
+                button.alohaGlassButtonStyle()
             }
         }
     }

@@ -394,7 +394,7 @@ public final class ComposerUploader {
         } catch {
             progress.finish(ticket, failed: true)
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 

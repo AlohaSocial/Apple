@@ -306,7 +306,7 @@ struct WatchComposeView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glassProminent)
                 .disabled(text.isEmpty || state == .sending || state == .sent)
                 .handGestureShortcut(.primaryAction)
 
@@ -319,8 +319,7 @@ struct WatchComposeView: View {
                     Text(
                         "Couldn't post. Your words are still here.", comment: "Watch compose status"
                     )
-                    .font(.caption2)
-                    .foregroundStyle(.red)
+                    .watchFailure()
                 }
             }
         }

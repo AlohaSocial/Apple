@@ -146,7 +146,7 @@ struct MigrationImportsSection: View {
             } catch {
                 guard !Task.isCancelled else { return }
                 await session.handle(error)
-                errorMessage = (error as? APIError)?.errorDescription
+                errorMessage = LoadFailure.message(for: error)
                 return
             }
             guard shown.contains(where: { $0.status.isActive }) else { return }
@@ -163,7 +163,7 @@ struct MigrationImportsSection: View {
             ).imports
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 }

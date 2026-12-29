@@ -46,7 +46,7 @@ struct AccountMenuButton: View {
                     item("Your lists", symbol: AlohaSymbol.list, route: .lists)
                     if session.capabilities.collections {
                         item(
-                            "Collections", symbol: "rectangle.stack",
+                            "Collections", symbol: AlohaSymbol.collections,
                             route: .collections(accountID: nil)
                         )
                     }
@@ -57,7 +57,7 @@ struct AccountMenuButton: View {
             }
             Section {
                 item(
-                    "My profile", symbol: "person.crop.circle",
+                    "My profile", symbol: AlohaSymbol.profile,
                     route: .profile(accountID: session.snapshot.serverAccountID))
                 if !usesCompactMenu {
                     // Saved, Drafts and Statistics are tabs of My profile,

@@ -182,7 +182,7 @@ public struct StarterPacksView: View {
             errorMessage = nil
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 }

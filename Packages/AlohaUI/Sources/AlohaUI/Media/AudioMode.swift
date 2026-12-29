@@ -579,6 +579,10 @@ public struct AudioModeView: View {
 
     public var body: some View {
         List {
+            if statuses.isEmpty || model.isOffline || model.errorMessage != nil {
+                FeedLoadNotice(model: model, isEmpty: statuses.isEmpty)
+                    .listRowSeparator(.hidden)
+            }
             ForEach(statuses) { status in
                 row(status)
                     .onAppear {
@@ -595,13 +599,12 @@ public struct AudioModeView: View {
             }
 
             if statuses.isEmpty && model.hasSettledLoading {
-                ContentUnavailableView {
-                    Text("No audio yet", bundle: .module, comment: "Empty Audio mode")
-                } description: {
-                    Text(
-                        "Posts with audio attachments will show up here.",
-                        bundle: .module, comment: "Empty Audio detail")
-                }
+                EmptyStateView(
+                    symbol: FeedMode.audio.symbolName,
+                    title: Text("No audio yet", bundle: .module, comment: "Empty Audio mode"),
+                    message: Text(
+                        "Posts with audio attachments will show up here.", bundle: .module,
+                        comment: "Empty Audio detail"))
             }
         }
         .listStyle(.plain)
@@ -613,7 +616,7 @@ public struct AudioModeView: View {
             if coordinator.nowPlaying != nil, !usesTabAccessory {
                 AudioMiniPlayer()
                     .padding(.vertical, AlohaMetrics.space2)
-                    .alohaGlassEffect(.regular.interactive(), in: Capsule())
+                    .alohaGlassEffect(.regular, in: Capsule())
                     .padding(.horizontal, AlohaMetrics.space4)
                     .padding(.bottom, AlohaMetrics.space2)
             }
@@ -647,18 +650,22 @@ public struct AudioModeView: View {
                     ? Text("Pause", bundle: .module, comment: "Audio action")
                     : Text("Play", bundle: .module, comment: "Audio action"))
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title(for: status)).font(.subheadline).lineLimit(2)
-                Text(status.displayed.account.bestDisplayName)
-                    .font(.caption)
-                    .foregroundStyle(palette.secondaryLabel)
-            }
+            Button {
+                onAction(.open(status))
+            } label: {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title(for: status)).font(.subheadline).lineLimit(2)
+                    Text(status.displayed.account.bestDisplayName)
+                        .font(.caption)
+                        .foregroundStyle(palette.secondaryLabel)
+                }
 
-            Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
         }
-        .contentShape(Rectangle())
         .alohaRowHighlight()
-        .onTapGesture { onAction(.open(status)) }
     }
 
     /// Under the phone's tab bar the player lives in the bar's accessory,

@@ -64,6 +64,7 @@ struct TimelineSourceMenu: ViewModifier {
                             picker.pickerStyle(.menu).labelsHidden().fixedSize()
                         }
                     }
+                    .sharedBackgroundVisibility(.hidden)
                 }
                 .onChange(of: source) {
                     TimelineSourceTip().invalidate(reason: .actionPerformed)
@@ -78,6 +79,9 @@ struct TimelineSourceMenu: ViewModifier {
                 .toolbar {
                     if showsSegments {
                         ToolbarItem(placement: .principal) { segments }
+                            #if os(iOS)
+                                .sharedBackgroundVisibility(.hidden)
+                            #endif
                     } else {
                         ToolbarTitleMenu { picker }
                     }

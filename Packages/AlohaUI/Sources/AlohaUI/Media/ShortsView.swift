@@ -23,11 +23,8 @@ struct ShortsPosterPrefetchPlan: Equatable {
     }
 }
 
-/// Full-screen vertical pager, one short per page, edge to edge — laid out
-/// the way a short-video app lays it out: the web app's scopes — My Feed,
-/// For you, Local, Global — as a switch at the top, a rail of big glyphs with counts down the trailing edge, the
-/// handle and caption at the foot, and a hairline of playback progress along
-/// the very bottom.
+/// A vertical pager with a floating feed menu on phones and separate
+/// playback controls beside the video in wider windows.
 ///
 /// Shorts play on arrival unless Autoplay video is off, the one switch that
 /// stops autoplay everywhere; then each waits for a tap. What adapts under Low
@@ -132,43 +129,33 @@ public struct ShortsView: View {
 
     private var shorts: [Status] { model.shorts }
 
-    /// What is behind the column. Black everywhere: on a phone the short
-    /// fills the screen anyway, and on a regular-width shell the bars either
-    /// side of the video read as part of the picture, not as a second,
-    /// blurrier copy of it. On the Mac the column has a window's worth of
-    /// room either side of it, so there the bars carry the short's own
-    /// picture, out of focus, the way a television fills the edges of a tall
-    /// video.
-    private var backdrop: some View {
-        ZStack {
-            Color.black
-            #if os(macOS)
-                if let attachment = shorts.first(where: { $0.id == currentID })?
-                    .displayed.mediaAttachments.first(where: { $0.isVideo })
-                {
-                    RemoteImage(
-                        url: attachment.previewURL, blurhash: attachment.blurhash,
-                        contentMode: .fill
-                    )
-                    .blur(radius: 70)
-                    .opacity(0.6)
-                    .id(attachment.id)
-                    .transition(.opacity)
-                    .accessibilityHidden(true)
-                }
-            #endif
-        }
-        .clipped()
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.5), value: currentID)
+    /// Keep the player background inside the clip. Otherwise the system's
+    /// translucent sidebar and title bar pick up the poster's dark tint.
+    private var canvas: Color {
+        shellUsesTabBar ? .black : palette.background
     }
 
     public var body: some View {
+        VStack(spacing: 0) {
+            if !shellUsesTabBar {
+                topBar.padding(.horizontal, 12).padding(.top, 8)
+            }
+            pager
+        }
+        .background(canvas)
+        #if os(iOS)
+            .toolbarColorScheme(shellUsesTabBar ? .dark : nil, for: .tabBar)
+        #endif
+    }
+
+    private var pager: some View {
         GeometryReader { proxy in
             ZStack {
-                // Three states, not two: the first page arriving is the shape
-                // of the feed; the empty state only shows once the server has
-                // actually said there is nothing there.
-                if shorts.isEmpty && (!model.hasCompletedFirstLoad || model.isRefreshing) {
+                if shorts.isEmpty && (model.isOffline || model.errorMessage != nil) {
+                    FeedLoadNotice(model: model, isEmpty: true)
+                        .padding().frame(maxWidth: 480).background(
+                            .regularMaterial, in: RoundedRectangle(cornerRadius: 24))
+                } else if shorts.isEmpty && (!model.hasCompletedFirstLoad || model.isRefreshing) {
                     shortsSkeleton
                 } else if shorts.isEmpty {
                     emptyState
@@ -191,7 +178,7 @@ public struct ShortsView: View {
                                 OlderPostsFooter(isLoading: model.isPagingOlder) {
                                     Task { await model.loadOlder() }
                                 }
-                                .foregroundStyle(.white)
+                                .foregroundStyle(shellUsesTabBar ? Color.white : palette.label)
                                 .containerRelativeFrame([.horizontal, .vertical])
                             }
                         }
@@ -200,12 +187,17 @@ public struct ShortsView: View {
                     .scrollTargetBehavior(.paging)
                     .scrollPosition(id: $currentID)
                     .scrollIndicators(.hidden)
+                    .overlay {
+                        if let currentID, let status = shorts.first(where: { $0.id == currentID }) {
+                            pinnedControls(for: status, insets: proxy.safeAreaInsets)
+                        }
+                    }
                     // Under a sidebar shell the open sidebar sits inside the
                     // leading safe area: respecting it keeps the paging
                     // column — and the centred short — in the free area.
                     // The phone's tab-bar shell has no such inset to keep,
                     // and its notch is exactly what the short goes under.
-                    .ignoresSafeArea(edges: shellUsesTabBar ? .all : .vertical)
+                    .ignoresSafeArea(edges: shellUsesTabBar ? .all : [])
                     .onGeometryChange(for: CGSize.self) {
                         $0.size
                     } action: { size in
@@ -215,25 +207,25 @@ public struct ShortsView: View {
                 }
 
                 VStack(spacing: AlohaMetrics.space2) {
-                    topBar
-                    // Once, under the switch: the double tap is the gesture
-                    // this screen is built around, and nothing shows it.
+                    if shellUsesTabBar { topBar.environment(\.colorScheme, .dark) }
                     if !shorts.isEmpty {
-                        TipView(ShortsDoubleTapTip())
-                            .padding(.horizontal, AlohaMetrics.space4)
+                        if model.isOffline || model.errorMessage != nil {
+                            FeedLoadNotice(model: model, isEmpty: false)
+                                .background(
+                                    .regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+                        } else if proxy.size.height > 620 {
+                            TipView(ShortsDoubleTapTip()).frame(maxWidth: 370).padding(.horizontal)
+                        }
                     }
                 }
-                .padding(.top, proxy.safeAreaInsets.top)
-                // The chrome hugs the video column, not the window: on a
-                // regular-width shell the bars either side of the short are
-                // backdrop, and controls floating there look lost.
-                .frame(maxWidth: pageSize.width > 0 ? pageSize.width : .infinity)
+                .padding(.top, shellUsesTabBar ? proxy.safeAreaInsets.top + 6 : 6)
+                .padding(.horizontal, 12)
+                .frame(maxWidth: 680)
                 .frame(maxHeight: .infinity, alignment: .top)
 
             }
-            .ignoresSafeArea(edges: shellUsesTabBar ? .all : .vertical)
+            .ignoresSafeArea(edges: shellUsesTabBar ? .all : [])
         }
-        .background { backdrop.ignoresSafeArea() }
         #if os(visionOS)
             // Paging by swipe and pausing by holding are a phone's gestures;
             // in a window you look at, the transport sits below it, where
@@ -246,6 +238,9 @@ public struct ShortsView: View {
             }
         #endif
         .task { await start() }
+        .onChange(of: shorts.first?.id) { _, first in
+            if currentID == nil { currentID = first }
+        }
         .onChange(of: feed) { _, newFeed in
             cancelPosterPrefetch()
             models?.shortsSource = newFeed.source
@@ -383,90 +378,95 @@ public struct ShortsView: View {
 
     // MARK: - Chrome
 
-    private var topBar: some View {
-        ZStack {
-            HStack(spacing: AlohaMetrics.space4) {
+    private var feedMenu: some View {
+        Menu {
+            Picker(selection: $feed) {
                 ForEach(Feed.options(offersForYou: session.capabilities.isNextcloudSocial)) {
                     option in
-                    Button {
-                        if reduceMotion {
-                            feed = option
-                        } else {
-                            withAnimation(.snappy) { feed = option }
-                        }
-                    } label: {
-                        VStack(spacing: 5) {
-                            option.title
-                                .font(.body.weight(feed == option ? .bold : .semibold))
-                                .foregroundStyle(.white.opacity(feed == option ? 1 : 0.85))
-                            Capsule()
-                                .fill(.white)
-                                .frame(width: 28, height: 3)
-                                .opacity(feed == option ? 1 : 0)
-                        }
-                        .shadow(color: .black.opacity(0.4), radius: 3)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(feed == option ? [.isButton, .isSelected] : .isButton)
+                    option.title.tag(option)
                 }
+            } label: {
+                Text("Shorts", bundle: .module)
             }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } label: {
+            HStack(spacing: 7) {
+                feed.title.lineLimit(1)
+                Image(systemName: "chevron.down").font(.caption.bold()).accessibilityHidden(true)
+            }
+            .font(.headline)
+            .padding(.horizontal, 16)
+            .frame(minHeight: 44)
+            .contentShape(Capsule())
+            .alohaGlassEffect(.regular.interactive())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .accessibilityIdentifier("shorts.feed")
+    }
 
-            HStack {
-                // Only while the sidebar is away: shown, the system's own
-                // toggle in the navigation bar does this job, and a second
-                // one beside it is clutter. Hidden, the bar — and its
-                // toggle — is not there at all, so without this the iPad's
-                // sidebar stays folded away for as long as a short is on
-                // screen.
+    private func chromeIcon(_ symbol: String) -> some View {
+        Image(systemName: symbol).font(.body.weight(.semibold))
+            .frame(width: 44, height: 44).contentShape(Circle())
+            .alohaGlassEffect(.regular.interactive(), in: Circle())
+    }
+
+    private var topBar: some View {
+        AlohaGlassContainer(spacing: 6) {
+            HStack(spacing: 8) {
                 if !shellUsesTabBar, let shellSidebarHidden, shellSidebarHidden.wrappedValue {
                     Button {
                         shellSidebarHidden.wrappedValue = false
                     } label: {
-                        Image(systemName: "sidebar.left")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(.white)
-                            .frame(width: 44, height: 44)
-                            .contentShape(Rectangle())
-                            .shadow(color: .black.opacity(0.4), radius: 3)
+                        chromeIcon("sidebar.left")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(
-                        Text("Show Sidebar", bundle: .module, comment: "Shorts action"))
+                    .accessibilityLabel(Text("Show Sidebar", bundle: .module))
+                    .accessibilityIdentifier("sidebar.left")
                 }
-
                 Button {
                     isMuted.toggle()
                 } label: {
-                    Image(systemName: isMuted ? AlohaSymbol.mute : AlohaSymbol.unmute)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                        .shadow(color: .black.opacity(0.4), radius: 3)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(
-                    isMuted
-                        ? Text("Unmute", bundle: .module, comment: "Shorts action")
-                        : Text("Mute", bundle: .module, comment: "Shorts action"))
+                    chromeIcon(isMuted ? AlohaSymbol.mute : AlohaSymbol.unmute)
+                }.accessibilityLabel(
+                    isMuted ? Text("Unmute", bundle: .module) : Text("Mute", bundle: .module))
 
-                Spacer()
+                Spacer(minLength: 0)
+                feedMenu
+                Spacer(minLength: 0)
 
-                NavigationLink(value: Route.search(query: nil)) {
-                    Image(systemName: AlohaSymbol.search)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.white)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                        .shadow(color: .black.opacity(0.4), radius: 3)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("Search", bundle: .module, comment: "Toolbar button"))
-            }
+                NavigationLink(value: Route.search(query: nil)) { chromeIcon(AlohaSymbol.search) }
+                    .accessibilityLabel(Text("Search", bundle: .module))
+            }.buttonStyle(.plain).foregroundStyle(.primary)
+                .frame(maxWidth: 480)
         }
-        .padding(.horizontal, AlohaMetrics.space2)
-        .padding(.top, AlohaMetrics.space1)
+    }
+
+    private var pagingControls: some View {
+        VStack(spacing: 6) {
+            Button {
+                step(by: -1)
+            } label: {
+                Image(systemName: "chevron.up").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(Text("Previous short", bundle: .module))
+            .disabled(position(offsetBy: -1) == nil)
+            Button {
+                togglePlayback()
+            } label: {
+                Image(systemName: isPaused ? AlohaSymbol.play : AlohaSymbol.pause).frame(
+                    width: 44, height: 44)
+            }.accessibilityLabel(
+                isPaused ? Text("Play", bundle: .module) : Text("Pause", bundle: .module))
+            Button {
+                step(by: 1)
+            } label: {
+                Image(systemName: "chevron.down").frame(width: 44, height: 44)
+            }
+            .accessibilityLabel(Text("Next short", bundle: .module))
+            .disabled(position(offsetBy: 1) == nil)
+        }.buttonStyle(.plain).font(.headline).padding(5).alohaGlassEffect()
     }
 
     #if os(visionOS)
@@ -523,22 +523,23 @@ public struct ShortsView: View {
             .glassBackgroundEffect()
         }
 
-        private func position(offsetBy step: Int) -> String? {
-            guard let currentID, let index = shorts.firstIndex(where: { $0.id == currentID })
-            else { return nil }
-            let next = index + step
-            return shorts.indices.contains(next) ? shorts[next].id : nil
-        }
-
-        private func step(by step: Int) {
-            guard let target = position(offsetBy: step) else { return }
-            if reduceMotion {
-                currentID = target
-            } else {
-                withAnimation(.snappy) { currentID = target }
-            }
-        }
     #endif
+
+    private func position(offsetBy step: Int) -> String? {
+        guard let currentID, let index = shorts.firstIndex(where: { $0.id == currentID })
+        else { return nil }
+        let next = index + step
+        return shorts.indices.contains(next) ? shorts[next].id : nil
+    }
+
+    private func step(by step: Int) {
+        guard let target = position(offsetBy: step) else { return }
+        if reduceMotion {
+            currentID = target
+        } else {
+            withAnimation(.snappy) { currentID = target }
+        }
+    }
 
     // MARK: - Page
 
@@ -546,16 +547,27 @@ public struct ShortsView: View {
         GeometryReader { geometry in
             let videoSize = ShortsPageGeometry.videoSize(
                 in: geometry.size, fullScreen: shellUsesTabBar)
+            let detached = ShortsPageGeometry.fitsSideControls(in: geometry.size, video: videoSize)
             let contentInsets =
                 shellUsesTabBar
                 ? insets : EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0)
             ZStack {
-                Color.black
+                Color.clear.contentShape(Rectangle())
 
                 ZStack {
+                    Color.black
                     if let attachment = status.displayed.mediaAttachments.first(
                         where: { $0.isVideo })
                     {
+                        if shellUsesTabBar && isCurrent && !status.displayed.sensitive
+                            && status.displayed.spoilerText.isEmpty
+                        {
+                            RemoteImage(
+                                url: attachment.previewURL, blurhash: attachment.blurhash,
+                                contentMode: .fill
+                            )
+                            .blur(radius: 70).opacity(0.3).accessibilityHidden(true)
+                        }
                         ShortPlayer(
                             attachment: attachment,
                             statusID: status.displayed.id,
@@ -596,10 +608,6 @@ public struct ShortsView: View {
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .allowsHitTesting(false)
 
-                    overlay(status)
-                        .padding(.top, contentInsets.top)
-                        .padding(.bottom, contentInsets.bottom)
-
                     if isCurrent {
                         ShortsProgressBar(progress: progress)
                             .padding(.bottom, contentInsets.bottom)
@@ -607,7 +615,7 @@ public struct ShortsView: View {
                     }
 
                     if hearted == status.id {
-                        Image(systemName: "heart.fill")
+                        Image(systemName: AlohaSymbol.favouriteFilled)
                             .font(.system(size: 110))
                             .foregroundStyle(palette.favourite)
                             .shadow(radius: 12)
@@ -647,6 +655,11 @@ public struct ShortsView: View {
                         }
                     }, perform: {}
                 )
+                .overlay {
+                    captionOverlay(status, detached: detached)
+                        .padding(.top, contentInsets.top)
+                        .padding(.bottom, contentInsets.bottom)
+                }
                 #if os(iOS) || os(visionOS)
                     .accessibilityAction(.magicTap) { togglePlayback() }
                 #endif
@@ -673,25 +686,52 @@ public struct ShortsView: View {
         }
     }
 
-    private func overlay(_ status: Status) -> some View {
-        let displayed = status.displayed
-        return VStack(alignment: .leading) {
-            Spacer()
-
-            HStack(alignment: .bottom, spacing: AlohaMetrics.space3) {
-                caption(status)
-                Spacer(minLength: 0)
-                rail(status)
+    /// One set of actions belongs to the viewport. Only the media and caption
+    /// participate in paging, so a partially visible neighbour has no controls.
+    private func pinnedControls(for status: Status, insets: EdgeInsets) -> some View {
+        GeometryReader { proxy in
+            let video = ShortsPageGeometry.videoSize(in: proxy.size, fullScreen: shellUsesTabBar)
+            let detached = ShortsPageGeometry.fitsSideControls(in: proxy.size, video: video)
+            ZStack {
+                if detached {
+                    HStack {
+                        pagingControls
+                        Spacer(minLength: 0)
+                        fittedRail(status).padding(5).alohaGlassEffect()
+                    }
+                    .frame(width: video.width + 144)
+                    .padding(.vertical, AlohaMetrics.space6)
+                } else {
+                    fittedRail(status)
+                        .environment(\.colorScheme, .dark)
+                        .shadow(color: .black.opacity(0.85), radius: 2, y: 1)
+                        .padding(.trailing, AlohaMetrics.space2)
+                        .padding(.top, shellUsesTabBar ? insets.top + 56 : 0)
+                        .padding(
+                            .bottom, AlohaMetrics.space4 + (shellUsesTabBar ? insets.bottom : 0)
+                        )
+                        .frame(width: video.width, height: video.height, alignment: .bottomTrailing)
+                }
             }
-            .padding(.leading, AlohaMetrics.space3)
-            .padding(.trailing, AlohaMetrics.space2)
-            .padding(.bottom, AlohaMetrics.space4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(
-            Text(
-                "\(displayed.account.bestDisplayName): \(plainText(displayed))",
-                bundle: .module, comment: "Accessibility label for a short"))
+    }
+
+    private func captionOverlay(_ status: Status, detached: Bool) -> some View {
+        let displayed = status.displayed
+        return caption(status)
+            .padding(.leading, AlohaMetrics.space3)
+            .padding(
+                .trailing,
+                AlohaMetrics.space2 + (detached ? 0 : Self.railWidth + AlohaMetrics.space3)
+            )
+            .padding(.bottom, AlohaMetrics.space4)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(
+                Text(
+                    "\(displayed.account.bestDisplayName): \(plainText(displayed))",
+                    bundle: .module, comment: "Accessibility label for a short"))
     }
 
     private func caption(_ status: Status) -> some View {
@@ -704,8 +744,15 @@ public struct ShortsView: View {
             Button {
                 onAction(.openProfile(displayed.account))
             } label: {
-                Text(displayed.account.qualifiedHandle(localHost: session.snapshot.instanceHost))
-                    .font(.subheadline.weight(.bold))
+                VStack(alignment: .leading, spacing: 2) {
+                    EmojiLabel(
+                        displayed.account.bestDisplayName, emojis: displayed.account.emojis,
+                        relativeTo: .headline
+                    ).font(.headline)
+                    Text(
+                        displayed.account.qualifiedHandle(localHost: session.snapshot.instanceHost)
+                    ).font(.caption).opacity(0.85)
+                }.lineLimit(1)
                     .frame(minHeight: 44, alignment: .bottomLeading)
                     .contentShape(Rectangle())
             }
@@ -720,58 +767,48 @@ public struct ShortsView: View {
 
             if !text.isEmpty {
                 Button {
-                    withAnimation(.easeOut(duration: 0.2)) {
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
                         expandedCaption = isExpanded ? nil : status.id
                     }
                 } label: {
-                    Text(text)
-                        .font(.footnote)
-                        .lineLimit(isExpanded ? 12 : 2)
-                        .multilineTextAlignment(.leading)
-                        .padding(.vertical, AlohaMetrics.space1)
-                        .frame(minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
+                    EmojiLabel(
+                        text, emojis: displayed.emojis, relativeTo: .footnote,
+                        lineLimit: isExpanded ? 12 : 2
+                    )
+                    .font(.footnote)
+                    .multilineTextAlignment(.leading)
+                    .padding(.vertical, AlohaMetrics.space1)
+                    .frame(minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(
                     Text("Expands the caption", bundle: .module, comment: "Accessibility hint"))
             }
 
-            HStack(spacing: AlohaMetrics.space1) {
-                Image(systemName: "music.note")
-                    .font(.caption2)
-                Text(
-                    "Original audio · \(displayed.account.bestDisplayName)",
-                    bundle: .module, comment: "Shorts sound line"
-                )
-                .font(.caption)
-                .lineLimit(1)
-            }
-            .padding(.top, AlohaMetrics.space1)
-            .accessibilityHidden(true)
         }
         .foregroundStyle(.white)
         .shadow(color: .black.opacity(0.5), radius: 2)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private static let railWidth: CGFloat = 46
+
+    private func fittedRail(_ status: Status) -> some View {
+        ViewThatFits(in: .vertical) {
+            rail(status).fixedSize(horizontal: false, vertical: true)
+            ScrollView { rail(status) }.scrollIndicators(.hidden)
+        }.frame(width: Self.railWidth)
+    }
+
     private func rail(_ status: Status) -> some View {
         let displayed = status.displayed
-        return VStack(spacing: AlohaMetrics.space3) {
+        return VStack(spacing: 6) {
             Button {
                 onAction(.openProfile(displayed.account))
             } label: {
                 AvatarView(account: displayed.account, size: 38)
-                    .overlay(Circle().strokeBorder(.white, lineWidth: 1.5))
-                    .overlay(alignment: .bottom) {
-                        Image(systemName: "plus")
-                            .font(.system(size: 9, weight: .bold))
-                            .foregroundStyle(palette.onAccent)
-                            .frame(width: 16, height: 16)
-                            .background(palette.accent, in: Circle())
-                            .offset(y: 8)
-                    }
-                    .padding(.bottom, AlohaMetrics.space1)
+                    .overlay(Circle().strokeBorder(.primary, lineWidth: 1.5))
                     .frame(minWidth: 44, minHeight: 44)
             }
             .buttonStyle(.plain)
@@ -782,32 +819,34 @@ public struct ShortsView: View {
 
             railButton(
                 symbol: displayed.favourited ? AlohaSymbol.favouriteFilled : AlohaSymbol.favourite,
-                tint: displayed.favourited ? palette.favourite : .white,
+                tint: displayed.favourited ? palette.favourite : .primary,
                 count: session.settings.showPopularityCounts ? displayed.favouritesCount : nil,
                 label: Text(verbatim: StatusActionNames.like(isOn: displayed.favourited))
             ) { onAction(.favourite(status)) }
+            .accessibilityIdentifier("shorts.like")
 
             railButton(
-                symbol: AlohaSymbol.boost, tint: displayed.reblogged ? palette.boost : .white,
+                symbol: AlohaSymbol.repost,
+                tint: displayed.reblogged ? palette.boost : .primary,
                 count: session.settings.showPopularityCounts ? displayed.reblogsCount : nil,
                 label: Text(verbatim: StatusActionNames.boost(isOn: displayed.reblogged))
             ) { onAction(.boost(status)) }
 
             railButton(
-                symbol: AlohaSymbol.reply, tint: .white,
+                symbol: AlohaSymbol.comments, tint: .primary,
                 count: session.settings.showPopularityCounts ? displayed.repliesCount : nil,
                 label: Text("Reply", bundle: .module, comment: "Shorts action")
             ) { onAction(.open(status)) }
 
             railButton(
                 symbol: displayed.bookmarked ? AlohaSymbol.bookmarkFilled : AlohaSymbol.bookmark,
-                tint: displayed.bookmarked ? palette.bookmark : .white,
+                tint: displayed.bookmarked ? palette.bookmark : .primary,
                 count: nil,
                 label: Text(verbatim: StatusActionNames.bookmark(isOn: displayed.bookmarked))
             ) { onAction(.bookmark(status)) }
 
             StatusShareLink(status: status) {
-                railLabel(symbol: AlohaSymbol.share, tint: .white, count: nil)
+                railLabel(symbol: AlohaSymbol.share, tint: .primary, count: nil)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("Share", bundle: .module, comment: "Shorts action"))
@@ -817,7 +856,7 @@ public struct ShortsView: View {
 
             if let activity = watchTogether(from: status) {
                 WatchTogetherButton(activity: activity) {
-                    railLabel(symbol: "shareplay", tint: .white, count: nil)
+                    railLabel(symbol: "shareplay", tint: .primary, count: nil)
                 }
                 .buttonStyle(.plain)
                 .alohaLargeContentViewer(
@@ -830,12 +869,15 @@ public struct ShortsView: View {
             } label: {
                 Image(systemName: AlohaSymbol.more)
                     .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 36)
+                    .foregroundStyle(.primary)
+                    .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
-                    .shadow(color: .black.opacity(0.4), radius: 3)
             }
             .menuStyle(.borderlessButton)
+            .tint(.primary)
+            #if os(macOS)
+                .menuIndicator(.hidden)
+            #endif
             .accessibilityLabel(Text("More actions", bundle: .module, comment: "Shorts action"))
             .accessibilityInputLabels([
                 Text("More actions", bundle: .module, comment: "Shorts action"),
@@ -847,7 +889,7 @@ public struct ShortsView: View {
                 symbol: AlohaSymbol.more,
                 label: Text("More actions", bundle: .module, comment: "Shorts action"))
         }
-        .animation(AlohaMotion.heart, value: displayed.favourited)
+        .animation(reduceMotion ? nil : AlohaMotion.heart, value: displayed.favourited)
     }
 
     /// The run of shorts from this one on, as the call will watch it: what
@@ -872,6 +914,7 @@ public struct ShortsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
+        .accessibilityValue(Text(verbatim: count?.formatted() ?? ""))
         // The rail's glyphs are drawn at a fixed size over the video, where
         // growing with text would cover the picture; at the accessibility
         // sizes a long press shows each one large instead.
@@ -883,19 +926,18 @@ public struct ShortsView: View {
             Image(systemName: symbol)
                 .font(.system(size: 21, weight: .medium))
                 .foregroundStyle(tint)
-            if let count, count > 0 {
+            if let count {
                 Text(count, format: .number.notation(.compactName))
                     .font(.caption2.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 1)
-                    .background(.black.opacity(0.85), in: Capsule())
+                    .foregroundStyle(.primary)
+                    .contentTransition(.numericText())
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: count)
+                    .padding(.horizontal, 2)
+                    .lineLimit(1).minimumScaleFactor(0.75)
             }
         }
-        .frame(width: 44)
-        .frame(minHeight: 44)
+        .frame(width: 44, height: count == nil ? 44 : 48)
         .contentShape(Rectangle())
-        .shadow(color: .black.opacity(0.9), radius: 2)
     }
 
     /// The shape of the feed arriving: one phone-shaped page of stub, which
@@ -949,7 +991,7 @@ public struct ShortsView: View {
                 }
             }
         }
-        .foregroundStyle(.white)
+        .foregroundStyle(shellUsesTabBar ? Color.white : palette.label)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding()
     }
@@ -980,6 +1022,10 @@ nonisolated enum ShortsPageGeometry {
     /// video is a centred 9:16 column, never a letterboxed sprawl, the way
     /// Reels sits inside an iPad window.
     static let pageInset: CGFloat = 24
+
+    static func fitsSideControls(in page: CGSize, video: CGSize) -> Bool {
+        page.width - video.width >= 160 && page.height >= 320
+    }
 
     static func videoSize(in available: CGSize, fullScreen: Bool) -> CGSize {
         guard !fullScreen, available.width > 0, available.height > 0 else { return available }
@@ -1069,7 +1115,7 @@ struct ShortPlayer: View {
                 if let player {
                     // Keep the rendering surface attached while the poster
                     // covers it; the item can wait on that surface to become ready.
-                    PlayerSurface(player: player, showsControls: false)
+                    PlayerSurface(player: player, showsControls: false, preservesFrame: true)
                         .accessibilityHidden(!isReady)
                     if !isReady {
                         RemoteImage(
@@ -1090,42 +1136,22 @@ struct ShortPlayer: View {
             }
             if isCurrent && !isCovered && !isReady {
                 if playbackFailed {
-                    VStack(spacing: AlohaMetrics.space2) {
-                        Text(
-                            "This video could not be played.", bundle: .module,
-                            comment: "Short video playback error"
-                        )
-                        .font(.callout)
-                        if let playbackErrorDetail {
-                            Text(playbackErrorDetail)
-                                .font(.caption)
-                                .multilineTextAlignment(.center)
-                        }
-                        Button(
-                            String(localized: "Try again", bundle: .module, comment: "Retry action")
-                        ) {
-                            sourceIndex = 0
-                            retryCount += 1
-                        }
-                        .alohaGlassButtonStyle()
+                    PlaybackFailureView(
+                        message: String(
+                            localized: "This video could not be played.", bundle: .module),
+                        detail: playbackErrorDetail
+                    ) {
+                        sourceIndex = 0
+                        retryCount += 1
                     }
-                    .foregroundStyle(.primary)
-                    .padding()
-                    // Glass over the video, as the player's own controls are.
-                    .alohaGlassEffect(.regular, in: RoundedRectangle(cornerRadius: 20))
-                    // One element, the card: under the page's play/pause tap
-                    // the message alone counts as a control, a line of text
-                    // high — too small to hit. Activating it tries again.
-                    .accessibilityElement(children: .combine)
                 } else {
                     ProgressView().tint(.white)
                 }
             }
             if isCurrent && !isCovered && isReady && isPaused {
                 Image(systemName: AlohaSymbol.play)
-                    .font(.system(size: 64))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .shadow(radius: 8)
+                    .font(.title).foregroundStyle(.white).frame(width: 72, height: 72)
+                    .alohaGlassEffect(in: Circle())
                     .transition(.opacity)
                     .allowsHitTesting(false)
             }

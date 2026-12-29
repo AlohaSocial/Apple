@@ -265,6 +265,9 @@ public struct ComposerView: View {
                 if host?.showsInlineActions != true {
                     ToolbarItem(placement: .cancellationAction) { cancelButton }
                     ToolbarItem(placement: .confirmationAction) { postButton }
+                        #if os(iOS) || os(macOS)
+                            .sharedBackgroundVisibility(.hidden)
+                        #endif
                 }
             }
             .alert(

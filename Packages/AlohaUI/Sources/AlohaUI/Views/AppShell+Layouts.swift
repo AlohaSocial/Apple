@@ -106,6 +106,7 @@ extension ThemedAppShell {
                     .pickerStyle(.segmented)
                     .fixedSize()
                 }
+                .sharedBackgroundVisibility(.hidden)
             }
         }
     #endif
@@ -652,9 +653,9 @@ extension ThemedAppShell {
                     // own "new" beside this one — a new album, a new message —
                     // and two plus signs side by side said nothing about
                     // which was which.
-                    Image(systemName: "square.and.pencil")
+                    Image(systemName: AlohaSymbol.compose)
                 #else
-                    Image(systemName: usesSidebar ? "square.and.pencil" : AlohaSymbol.compose)
+                    Image(systemName: AlohaSymbol.compose)
                 #endif
             }
         }
@@ -678,7 +679,7 @@ extension ThemedAppShell {
     func modeRoot(_ mode: FeedMode, session: AccountSession) -> some View {
         switch mode {
         case .shorts:
-            // Full screen, and there is no source to choose in it.
+            // Shorts owns the feed switcher and playback chrome.
             ShortsView(session: session, models: feedModels) { handle($0, session: session) }
                 .navigationTitle(modeTitle(mode))
                 #if os(iOS)
@@ -835,6 +836,7 @@ extension ThemedAppShell {
                             } label: {
                                 Image(systemName: AlohaSymbol.compose)
                             }
+                            .buttonStyle(.glassProminent)
                             .keyboardShortcut("n", modifiers: .command)
                             .accessibilityLabel(
                                 Text("New post", bundle: .module, comment: "Toolbar action")

@@ -625,7 +625,10 @@ public struct NotificationsView: View {
     }
 
     private func errorStrip(_ message: String) -> some View {
-        AlohaErrorStrip(message: message) {
+        AlohaErrorStrip(
+            message: message, style: groups.isEmpty && flat.isEmpty ? .placeholder : .strip,
+            retryEnabled: !isLoading
+        ) {
             Task { await load() }
         }
         .listRowBackground(palette.background)
@@ -1193,7 +1196,7 @@ public struct NotificationsView: View {
         case .update: AlohaSymbol.edit
         case .moderationWarning, .severedRelationships: AlohaSymbol.warning
         case .storyReaction: "face.smiling"
-        case .storyComment: "bubble.left"
+        case .storyComment: AlohaSymbol.reply
         case .tagged: "person.crop.rectangle"
         case .blueskyRepostLiked: AlohaSymbol.favouriteFilled
         case .blueskyRepostReposted: AlohaSymbol.boost
