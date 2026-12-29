@@ -51,6 +51,7 @@
         public private(set) var port: UInt16 = 0
         /// The bearer token the mock API signs in with.
         public let token: String
+        private let acceptedTokens: Set<String>
         private let behaviour: Behaviour
         private let listener: NWListener
         private let queue = DispatchQueue(label: "social.aloha.mock-media")
@@ -64,7 +65,7 @@
         /// Starts a listener on a free loopback port and waits until it is
         /// ready, so callers have a URL to hand to the fixtures.
         public init?(
-            token: String, behaviour: Behaviour = [],
+            token: String, additionalTokens: Set<String> = [], behaviour: Behaviour = [],
             port: UInt16 = 0
         ) {
             let endpoint =
@@ -73,6 +74,7 @@
 
             self.behaviour = behaviour
             self.token = token
+            self.acceptedTokens = additionalTokens.union([token])
             self.listener = listener
             self.files = Self.loadFixtures()
             self.poster = Self.makePoster()
@@ -210,7 +212,9 @@
             // request this server exists to refuse.
             let isDerivative =
                 path.hasSuffix(".jpg") || path.hasSuffix(".png") || path.contains("/hls/")
-            let authorized = headers["authorization"] == "Bearer \(token)"
+            let authorized = acceptedTokens.contains {
+                headers["authorization"] == "Bearer \($0)"
+            }
             guard authorized || isDerivative else {
                 return send(
                     connection, status: 401, reason: "Unauthorized",
@@ -235,7 +239,7 @@
                 guard let data = files["video.mp4"] else { return notFound(connection, method) }
                 return sendMedia(
                     connection, data: data, contentType: "video/mp4", method: method,
-                    range: headers["range"])
+                    path: path, range: headers["range"])
             }
 
             if path.contains("/hls/") {
@@ -288,7 +292,7 @@
         /// serves a video that never starts.
         private func sendMedia(
             _ connection: NWConnection, data: Data, contentType: String, method: String,
-            range: String?
+            path: String, range: String?
         ) {
             var headers = ["Content-Type": contentType, "Accept-Ranges": "bytes"]
             var body = data
@@ -303,6 +307,9 @@
                     "bytes \(range.split(separator: "=").last ?? "")/\(data.count)"
             }
             headers["Content-Length"] = String(body.count)
+            record(
+                "response \(path) \(status) \(method) \(range ?? "full") \(body.count)/\(data.count)"
+            )
             send(
                 connection, status: status, reason: reason, headers: headers, body: body,
                 method: method)

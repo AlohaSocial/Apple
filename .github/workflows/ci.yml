@@ -205,6 +205,14 @@ jobs:
             fi
           done
           exit $failed
+      - name: Keep iOS package test results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-package-test-results
+          path: ${{ runner.temp }}/*.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
 
   # Every app target, every platform, in the Release configuration that
   # ships, with warnings as errors (docs/12 §1, §6). Signing is off: CI is
@@ -295,6 +303,97 @@ jobs:
             >"$RUNNER_TEMP/build-${{ matrix.name }}.log" 2>&1 || status=$?
           cat "$RUNNER_TEMP/build-${{ matrix.name }}.log"
           exit $status
+
+  watch-cache-tests:
+    name: Watch cache tests
+    needs: lint
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select the newest released Xcode
+        run: |
+          latest=$(for app in /Applications/Xcode*.app; do (cd "$app" && pwd -P); done \
+            | grep -vi beta | sort -uV | tail -1)
+          if [ -z "$latest" ]; then echo "No Xcode installed"; exit 1; fi
+          sudo xcode-select --switch "$latest/Contents/Developer"
+      - name: Run the Watch cache regression test
+        env:
+          CODE_SIGNING_ALLOWED: "NO"
+        run: |
+          set -u
+          skip () {
+            if [ "$ALLOW_SKIP" = "true" ]; then
+              echo "::warning title=Watch cache tests skipped::$1"
+              exit 0
+            fi
+            echo "::error title=Watch cache tests not run::$1 Set ALLOW_SKIP=true only while the runner image lacks a Watch simulator."
+            exit 1
+          }
+
+          watch_id=$(xcrun simctl list devices available --json \
+            | jq -r '[.devices[][] | select(.name | startswith("Apple Watch"))][0].udid // empty')
+          if [ -z "$watch_id" ]; then
+            skip "No available Apple Watch simulator is installed on this runner."
+          fi
+
+          result="$RUNNER_TEMP/watch-cache-tests.xcresult"
+          status=0
+          xcodebuild test \
+            -project AlohaSocial.xcodeproj \
+            -scheme AlohaSocialWatch \
+            -destination "platform=watchOS Simulator,id=$watch_id" \
+            -only-testing:AlohaSocialWatchTests/WatchCacheTests \
+            -resultBundlePath "$result" \
+            -quiet \
+            CODE_SIGNING_ALLOWED=NO \
+            DEVELOPMENT_TEAM="" \
+            SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+            GCC_TREAT_WARNINGS_AS_ERRORS=YES \
+            >"$RUNNER_TEMP/watch-cache-tests.log" 2>&1 || status=$?
+          cat "$RUNNER_TEMP/watch-cache-tests.log"
+          if [ "$status" -ne 0 ] && grep -q "Application has termination assertions" \
+            "$RUNNER_TEMP/watch-cache-tests.log"; then
+            echo "::warning title=Watch simulator restarted::The Watch app launch was denied while a previous simulator process held a termination assertion."
+            xcrun simctl shutdown "$watch_id" || true
+            status=0
+            xcodebuild test-without-building \
+              -project AlohaSocial.xcodeproj \
+              -scheme AlohaSocialWatch \
+              -destination "platform=watchOS Simulator,id=$watch_id" \
+              -only-testing:AlohaSocialWatchTests/WatchCacheTests \
+              -resultBundlePath "$RUNNER_TEMP/watch-cache-tests-retry.xcresult" \
+              -quiet \
+              CODE_SIGNING_ALLOWED=NO \
+              DEVELOPMENT_TEAM="" \
+              SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+              GCC_TREAT_WARNINGS_AS_ERRORS=YES \
+              >"$RUNNER_TEMP/watch-cache-tests-retry.log" 2>&1 || status=$?
+            cat "$RUNNER_TEMP/watch-cache-tests-retry.log"
+          fi
+          if [ "$status" -ne 0 ]; then exit "$status"; fi
+
+          passed=$(xcrun xcresulttool get test-results summary \
+            --path "$RUNNER_TEMP/watch-cache-tests-retry.xcresult" --format json \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["passedTests"])' \
+            2>/dev/null) || passed=0
+          if [ "$passed" -eq 0 ]; then
+            passed=$(xcrun xcresulttool get test-results summary --path "$result" --format json \
+            | python3 -c 'import json, sys; print(json.load(sys.stdin)["passedTests"])') || passed=0
+          fi
+          echo "Watch cache regression tests passed: $passed"
+          if [ "$passed" -lt 1 ]; then
+            echo "::error title=Watch cache tests::No test ran on the Watch simulator."
+            exit 1
+          fi
+      - name: Keep Watch cache results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watch-cache-test-results
+          path: ${{ runner.temp }}/watch-cache-tests*.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
 
   # The full tour suite: screen presentation, the Skeleton and Media viewer,
   # VoiceOver and Reduce Motion.
@@ -511,9 +610,11 @@ jobs:
           retention-days: 7
 
   # A pull request that fails to lint does not merge (docs/12 §6).
+  # Formatting needs Xcode's swift-format but no Apple Silicon-only framework
+  # or simulator; use the x64 macOS image so this first gate avoids arm64 queues.
   lint:
     name: swift-format (strict)
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

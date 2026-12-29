@@ -61,6 +61,9 @@ public enum EventLiveActivities {
                 return
             }
             let events = await upcoming(for: session, now: now)
+            guard !Task.isCancelled, isEnabled, areSystemActivitiesEnabled,
+                !session.needsReauthentication, isCurrent(session, in: environment)
+            else { return }
             let running = Activity<EventActivityAttributes>.activities
             for activity in running {
                 let attributes = activity.attributes
@@ -76,6 +79,9 @@ public enum EventLiveActivities {
                     await activity.end(nil, dismissalPolicy: .immediate)
                 }
             }
+            guard !Task.isCancelled, isEnabled, areSystemActivitiesEnabled,
+                !session.needsReauthentication, isCurrent(session, in: environment)
+            else { return }
             for event in events {
                 let isRunning = Activity<EventActivityAttributes>.activities.contains {
                     $0.attributes.kind == event.kind && $0.attributes.itemID == event.itemID
@@ -111,6 +117,13 @@ public enum EventLiveActivities {
                 await activity.end(nil, dismissalPolicy: .immediate)
             }
         #endif
+    }
+
+    private static func isCurrent(
+        _ session: AccountSession, in environment: AppEnvironment
+    ) -> Bool {
+        environment.activeSession?.id == session.id
+            && environment.sessions.contains { $0.id == session.id }
     }
 
     /// What is coming up, from the widget snapshot where it is fresh, and

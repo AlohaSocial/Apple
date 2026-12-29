@@ -256,9 +256,9 @@ extension XCUICoordinate {
         @discardableResult
         func selectMode(_ name: String) -> Bool {
             let tab = tabBars.buttons[name].firstMatch
-            if tab.waitForExistence(timeout: 1) {
+            if tab.waitForExistence(timeout: 1), tab.isHittable {
                 tab.tapOrClick()
-                return true
+                if waitForSelection(tab) { return true }
             }
             let row = sidebarRow(name)
             if !row.isHittable {
@@ -267,7 +267,13 @@ extension XCUICoordinate {
             }
             guard row.waitForExistence(timeout: 10), row.isHittable else { return false }
             row.tapOrClick()
-            return true
+            return waitForSelection(row)
+        }
+
+        private func waitForSelection(_ element: XCUIElement) -> Bool {
+            let expectation = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "selected == true"), object: element)
+            return XCTWaiter.wait(for: [expectation], timeout: 5) == .completed
         }
 
         /// Opens Search from the phone's tab bar or submits a query through

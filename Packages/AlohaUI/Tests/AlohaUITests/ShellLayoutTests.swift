@@ -171,6 +171,22 @@ struct ShellLayoutTests {
         #expect(!ShellLayout.showsDetailColumn(forWindowWidth: 688))
     }
 
+    @Test("The optional iPad rail preserves minimum widths for the feed and rail")
+    func contextRailFitsTheAvailableWindow() {
+        #expect(!ShellLayout.showsContextColumn(forWindowWidth: 960, sidebarWidth: 281))
+        #expect(ShellLayout.showsContextColumn(forWindowWidth: 961, sidebarWidth: 281))
+        #expect(!ShellLayout.showsContextColumn(forWindowWidth: 999, sidebarWidth: 320))
+        #expect(ShellLayout.showsContextColumn(forWindowWidth: 1_000, sidebarWidth: 320))
+        #expect(!ShellLayout.showsContextColumn(forWindowWidth: 679, sidebarWidth: 0))
+        #expect(ShellLayout.showsContextColumn(forWindowWidth: 680, sidebarWidth: 0))
+    }
+
+    @Test("A resized sidebar leaves the detail column readable")
+    func expandedSidebarKeepsDetailColumnReadable() {
+        #expect(!ShellLayout.showsDetailColumn(forWindowWidth: 1_159, sidebarWidth: 320))
+        #expect(ShellLayout.showsDetailColumn(forWindowWidth: 1_160, sidebarWidth: 320))
+    }
+
     @Test("The reading column is a readable measure, centred, on any wide list")
     func readingMeasure() {
         #expect(ReadingMeasure.width == 680)

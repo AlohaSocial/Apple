@@ -916,10 +916,11 @@ public struct VideoAttachmentPlayer: View {
     /// The ladder is still tried when the file is refused too.
     private func rungs() async -> [VideoSource] {
         let all = sources
-        guard all.contains(where: { $0.kind != .progressive }), let session,
-            await !session.client.mediaRequestHeaders(for: all[0].url).isEmpty
+        guard all.contains(where: { $0.kind != .progressive }),
+            let progressiveURL = PlaybackReadiness.progressiveSourceURL(in: all), let session
         else { return all }
-        return all.filter { $0.kind == .progressive } + all.filter { $0.kind != .progressive }
+        let headers = await session.client.mediaRequestHeaders(for: progressiveURL)
+        return PlaybackReadiness.orderedSources(all, authenticated: !headers.isEmpty)
     }
 
     /// A rung that opens can still collapse later — a master playlist that

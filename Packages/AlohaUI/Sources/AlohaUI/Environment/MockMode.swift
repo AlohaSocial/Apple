@@ -15,6 +15,7 @@ import Foundation
     public enum MockMode {
         public static let launchArgument = "-AlohaMockServer"
         public static let host = "cloud.example.test"
+        private static let mockAccountIDsKey = "aloha.mock.accountIDs"
 
         /// Serves video over a real loopback socket, because AVFoundation will
         /// not ask the in-process mock for anything. Signing in then happens
@@ -42,7 +43,9 @@ import Foundation
             if CommandLine.arguments.contains("-AlohaMockMediaStallFile") {
                 behaviour.insert(.stallFile)
             }
-            mediaServer = MockMediaServer(token: "mock-access-token", behaviour: behaviour)
+            mediaServer = MockMediaServer(
+                token: "mock-access-token",
+                additionalTokens: [MockAPIServer.secondAccountToken], behaviour: behaviour)
         }
 
         /// The host the mock's fixtures point at: the socket when there is one,
@@ -112,6 +115,7 @@ import Foundation
         /// Seeds one signed-in account so the shell lands on Home.
         @MainActor
         public static func seedIfNeeded(_ environment: AppEnvironment) async {
+            let mediaMode = isMediaMode
             // A route left by an earlier notification or shortcut must not
             // steer a mock UI tour away from its deterministic Home start.
             _ = IntentNavigation.take()
@@ -138,16 +142,34 @@ import Foundation
             }
             guard !startsSignedOut else { return }
             TermsGate.recordAcceptance()
-            for session in environment.sessions {
+            let apiBase = URL(string: "\(origin)/")!
+            var mockSessions = environment.sessions.filter(isMockAccount)
+            if mediaMode {
+                for session in mockSessions {
+                    guard await environment.removeAccount(session.id) else { return }
+                    forgetMockAccount(session.id)
+                }
+                mockSessions = environment.sessions.filter(isMockAccount)
+            }
+            for session in mockSessions {
                 await session.updateSettings {
                     $0.enabledModes = FeedMode.defaultEnabled
                     $0.showPopularityCounts = MockAPIServer.showsCountsByDefault
+                    if mediaMode {
+                        $0.autoplayVideo = true
+                        $0.loopShorts = true
+                        $0.startMuted = true
+                    }
                 }
                 settleGettingStarted(for: session)
             }
-            guard environment.sessions.isEmpty else { return }
+            if !mockSessions.isEmpty {
+                if mediaMode, let first = mockSessions.first {
+                    environment.setActiveAccount(first.id)
+                }
+                return
+            }
 
-            let apiBase = URL(string: "\(origin)/")!
             let probe = ServerProbe(transport: environment.transport)
             guard let outcome = try? await probe.discover(.init(host: activeHost)) else { return }
 
@@ -167,6 +189,7 @@ import Foundation
                     avatar: URL(string: "\(origin)/avatars/bob.png")),
             ]
 
+            var seededAccountIDs: [UUID] = []
             for account in people {
                 do {
                     let session = try await environment.addAccount(
@@ -174,12 +197,19 @@ import Foundation
                         capabilities: capabilities,
                         token: account.id == "2"
                             ? MockAPIServer.secondAccountToken : "mock-access-token")
+                    seededAccountIDs.append(session.id)
+                    rememberMockAccount(session.id)
                     // The app hides the numbers until asked; the mock server
                     // shows them. Agreeing from the start keeps the first
                     // refresh from flipping the setting and redrawing every
                     // row while a tour is already looking at the screen.
                     await session.updateSettings {
                         $0.showPopularityCounts = MockAPIServer.showsCountsByDefault
+                        if mediaMode {
+                            $0.autoplayVideo = true
+                            $0.loopShorts = true
+                            $0.startMuted = true
+                        }
                     }
                     settleGettingStarted(for: session)
                 } catch {
@@ -189,9 +219,34 @@ import Foundation
                 }
             }
             // The first one added is the one to read as.
-            if let first = environment.sessions.first {
-                environment.setActiveAccount(first.id)
+            if let first = seededAccountIDs.first {
+                environment.setActiveAccount(first)
             }
+        }
+
+        @MainActor
+        private static func isMockAccount(_ session: AccountSession) -> Bool {
+            if knownMockAccountIDs.contains(session.id.uuidString) { return true }
+            guard let accountHost = session.capabilities.apiBase.host()?.lowercased() else {
+                return false
+            }
+            return accountHost == host.lowercased()
+        }
+
+        private static var knownMockAccountIDs: Set<String> {
+            Set(AppGroup.defaults.stringArray(forKey: mockAccountIDsKey) ?? [])
+        }
+
+        private static func rememberMockAccount(_ id: UUID) {
+            var ids = knownMockAccountIDs
+            ids.insert(id.uuidString)
+            AppGroup.defaults.set(Array(ids), forKey: mockAccountIDsKey)
+        }
+
+        private static func forgetMockAccount(_ id: UUID) {
+            var ids = knownMockAccountIDs
+            ids.remove(id.uuidString)
+            AppGroup.defaults.set(Array(ids), forKey: mockAccountIDsKey)
         }
 
         /// The seeded accounts follow people, and the flow would not offer

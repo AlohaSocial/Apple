@@ -53,7 +53,9 @@ public enum WidgetSnapshotWriter {
             for session in sessions {
                 await refresh(
                     session, publishesBadge: session.id == activeID,
-                    reloadsWidgets: reloadsWidgets)
+                    reloadsWidgets: reloadsWidgets,
+                    isStillInstalled: { environment.sessions.contains { $0.id == session.id } },
+                    isStillActive: { environment.activeSession?.id == session.id })
             }
         }
         let timer = Task {
@@ -68,7 +70,9 @@ public enum WidgetSnapshotWriter {
     /// the widgets ask for.
     public static func refresh(
         _ session: AccountSession, publishesBadge: Bool = false, force: Bool = false,
-        reloadsWidgets: Bool = true, store: WidgetSnapshotStore? = .shared, now: Date = Date()
+        reloadsWidgets: Bool = true, store: WidgetSnapshotStore? = .shared, now: Date = Date(),
+        isStillInstalled: @MainActor () -> Bool = { true },
+        isStillActive: @MainActor () -> Bool = { true }
     ) async {
         guard let store, !session.needsReauthentication else { return }
         let previous = store.read(accountID: session.id)
@@ -80,9 +84,10 @@ public enum WidgetSnapshotWriter {
         var fetched = await fetch(
             client: session.client, serverAccountID: session.snapshot.serverAccountID,
             sources: sources)
-        guard !Task.isCancelled else { return }
+        guard !Task.isCancelled, isStillInstalled() else { return }
         fetched.filters =
             (try? await session.supportStore.activeFilters(accountID: session.id)) ?? []
+        guard !Task.isCancelled, isStillInstalled() else { return }
 
         var snapshot = merge(
             fetched, into: previous, accountID: session.id,
@@ -93,10 +98,11 @@ public enum WidgetSnapshotWriter {
                 for: fetched, serverAccountID: session.snapshot.serverAccountID, in: &snapshot
             )
             .filter { !store.hasImage($0.name) })
+        guard !Task.isCancelled, isStillInstalled() else { return }
 
         do {
             try store.write(snapshot, images: images)
-            if publishesBadge, let messages = snapshot.messages {
+            if publishesBadge, isStillActive(), let messages = snapshot.messages {
                 AppGroup.defaults.set(messages.unread, forKey: AppGroup.unreadConversationsKey)
                 #if os(iOS)
                     WatchBridge.shared.sendConversationsChanged()

@@ -3,15 +3,17 @@
 import AlohaModels
 import Foundation
 
-/// Which URL to hand the player, in the order docs/06 §3 prescribes.
+/// Candidate URLs in the server-preferred order (docs/06 §3).
+/// Authenticated players may move a same-origin progressive file ahead of HLS
+/// because AVFoundation does not carry bearer headers to every HLS segment.
 ///
 /// The fallback is mandatory: a 404 on a master playlist means no ladder
 /// exists, and the correct response is to play the plain file — not to report a
 /// broken video.
 public struct VideoSource: Sendable, Hashable {
     public enum Kind: Sendable, Hashable {
-        /// A local video's transcoding ladder. Adaptive bitrate, so always
-        /// preferred where the administrator enabled `video_ladder`.
+        /// A local video's transcoding ladder. Adaptive bitrate; preferred
+        /// for public media and retained as fallback for authenticated media.
         case hlsLadder
         /// A federated PeerTube video's playlist, rewritten so every segment is
         /// proxied back through the instance.

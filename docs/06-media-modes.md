@@ -77,7 +77,7 @@ platforms where it suffices), with:
 - **Source selection**, in order:
   1. `attachment.hls_url` — the local transcoding ladder's master playlist, when
      the administrator enabled `video_ladder` and the job has run. Adaptive
-     bitrate, so it is always preferred.
+     bitrate, so it is preferred for public media.
   2. For a federated PeerTube video, `GET /media/playlist/{nid}` — the rewritten
      HLS playlist that proxies every segment back through the Nextcloud.
      **Never point the player at the origin host**: Nextcloud's CSP forbids it,
@@ -184,6 +184,9 @@ unit tests over a fixture corpus. It is the single place the rule lives.
 - Autoplay on appear, loop, and **start muted while the Start muted setting is
   on** (the default). An unmute is remembered for the rest of the app's run,
   per account, until the setting changes.
+- Uses the same authenticated source order as Video mode: a same-origin
+  progressive file is tried before HLS when AVFoundation needs the account's
+  token; HLS remains the fallback if the file cannot play.
 - Preload: the next **3** items' posters and the previous 1 (one ahead under
   Low Power or Low Data). Only the current short has a live `AVPlayer`;
   preloading players for neighbouring pages was turned off because an item
@@ -232,7 +235,8 @@ from it:
   A video with no ladder plays its single file.
 - **Preload stays bounded** so "always on" does not mean "always downloading":
   at most 3 items ahead and 1 behind in Shorts, and only the visible card in
-  every other mode. Preload is cancelled on scroll-direction change.
+  every other mode. As the page changes, poster prefetch is replaced with the
+  new window and cancelled when Shorts closes.
 - **Honour Low Data Mode for preloading only.** When
   `NWPath.isConstrained` is true, preload drops to 1 item ahead. The currently
   visible video still autoplays.

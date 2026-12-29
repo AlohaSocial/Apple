@@ -83,15 +83,7 @@ import XCTest
         // MARK: - Shorts
 
         private func selectMode(_ name: String) {
-            if app.tabBars.buttons[name].exists {
-                app.tabBars.buttons[name].tap()
-                return
-            }
-            let row = app.sidebarRow(name)
-            if !row.isHittable {
-                app.buttons["Show Sidebar"].firstMatch.tapOrClick()
-            }
-            row.tapOrClick()
+            XCTAssertTrue(app.selectMode(name), "\(name) mode missing")
         }
 
         private func selectShorts() { selectMode("Shorts") }
@@ -102,9 +94,21 @@ import XCTest
             sleep(1)
         }
 
+        private func waitForLandscapeWindow() {
+            let window = app.windows.firstMatch
+            let deadline = Date().addingTimeInterval(10)
+            while Date() < deadline {
+                let frame = window.frame
+                if frame.width > frame.height { return }
+                Thread.sleep(forTimeInterval: 0.1)
+            }
+            XCTFail("The iPad app window did not rotate to landscape")
+        }
+
         func testShortsChrome() {
             if UIDevice.current.userInterfaceIdiom == .pad {
                 XCUIDevice.shared.orientation = .landscapeLeft
+                waitForLandscapeWindow()
             } else {
                 XCUIDevice.shared.orientation = .portrait
             }

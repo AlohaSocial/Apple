@@ -267,6 +267,11 @@ and any remote follower collection.
 
 `/api/v1/followed_tags` pages on the followed-tag row id, not a status id.
 
+`/api/v2/search` uses offset pages rather than `Link` cursors. The offset is
+scoped to the current query and result type: changing either starts from zero,
+and a late page is applied only if its search, request and offset are still
+current.
+
 `/api/v1/notifications` drops entries whose sub-type has no Mastodon name, so a
 page can be shorter than `limit` while more remain — the server accounts for
 this and still sends `next`. Trust the header, not the count.

@@ -9,6 +9,20 @@ import AlohaNetwork
 import SwiftUI
 import TipKit
 
+struct ShortsPosterPrefetchPlan: Equatable {
+    let urls: Set<URL>
+    let targetSize: CGSize
+    let scale: CGFloat
+    let accountID: UUID
+
+    func urlsToCancel(comparedTo next: Self?) -> Set<URL> {
+        guard let next, accountID == next.accountID, targetSize == next.targetSize,
+            scale == next.scale
+        else { return urls }
+        return urls.subtracting(next.urls)
+    }
+}
+
 /// Full-screen vertical pager, one short per page, edge to edge — laid out
 /// the way a short-video app lays it out: the web app's scopes — My Feed,
 /// For you, Local, Global — as a switch at the top, a rail of big glyphs with counts down the trailing edge, the
@@ -72,6 +86,9 @@ public struct ShortsView: View {
     /// the posters ahead are fetched at, so they land in the cache entry the
     /// page will ask for.
     @State private var pageSize: CGSize = .zero
+    @State private var posterPrefetchPlan: ShortsPosterPrefetchPlan?
+    @State private var posterPrefetchTask: Task<Void, Never>?
+    @State private var posterPrefetchGeneration: UInt64 = 0
     /// Whether the current short is held still. Each short starts playing
     /// only when Autoplay video is on (docs/06 §4); otherwise it waits for a
     /// tap, and every short after it does the same.
@@ -239,6 +256,7 @@ public struct ShortsView: View {
         #endif
         .task { await start() }
         .onChange(of: feed) { _, newFeed in
+            cancelPosterPrefetch()
             models?.shortsSource = newFeed.source
             model = TimelineModel.kept(
                 for: TimelineKey(mode: .shorts, source: newFeed.source), session: session,
@@ -265,9 +283,20 @@ public struct ShortsView: View {
             }
             // Page ahead well before the end so the feed never stalls.
             guard let newValue, let position = shorts.firstIndex(where: { $0.id == newValue })
-            else { return }
+            else {
+                cancelPosterPrefetch()
+                return
+            }
             if position >= shorts.count - 3 {
                 Task { await model.loadOlder() }
+            }
+            prefetchPosters(around: position)
+        }
+        .onChange(of: pageSize) { _, _ in
+            guard let currentID, let position = shorts.firstIndex(where: { $0.id == currentID })
+            else {
+                cancelPosterPrefetch()
+                return
             }
             prefetchPosters(around: position)
         }
@@ -279,6 +308,7 @@ public struct ShortsView: View {
             // A change in Settings is the person deciding again.
             isMuted = startMuted
         }
+        .onDisappear { cancelPosterPrefetch() }
     }
 
     private func start() async {
@@ -298,24 +328,66 @@ public struct ShortsView: View {
     /// was taken.
     private func prefetchPosters(around position: Int) {
         guard pageSize.width > 0, pageSize.height > 0, shorts.indices.contains(position) else {
+            cancelPosterPrefetch()
             return
         }
         let ahead = MediaNetworkPath.shared.policy().shortsPreloadCount()
         let lower = max(0, position - 1)
         let upper = min(shorts.count - 1, position + ahead)
-        guard lower <= upper else { return }
-        let urls = (lower...upper).compactMap { index -> URL? in
-            guard index != position else { return nil }
-            return shorts[index].displayed.mediaAttachments.first(where: { $0.isVideo })?
-                .previewURL
+        guard lower <= upper else {
+            cancelPosterPrefetch()
+            return
         }
-        guard !urls.isEmpty else { return }
-        let size = pageSize
-        let scale = displayScale
-        Task {
+        let urls = Set(
+            (lower...upper).compactMap { index -> URL? in
+                guard index != position else { return nil }
+                return shorts[index].displayed.mediaAttachments.first(where: { $0.isVideo })?
+                    .previewURL
+            })
+        let nextPlan =
+            urls.isEmpty
+            ? nil
+            : ShortsPosterPrefetchPlan(
+                urls: urls, targetSize: pageSize, scale: displayScale, accountID: session.id)
+        updatePosterPrefetch(to: nextPlan)
+    }
+
+    private func updatePosterPrefetch(to next: ShortsPosterPrefetchPlan?) {
+        guard next != posterPrefetchPlan else { return }
+        let previous = posterPrefetchPlan
+        posterPrefetchPlan = next
+        posterPrefetchGeneration &+= 1
+        let generation = posterPrefetchGeneration
+        posterPrefetchTask?.cancel()
+        posterPrefetchTask = Task { @MainActor in
+            if let previous {
+                let obsolete = previous.urlsToCancel(comparedTo: next)
+                if !obsolete.isEmpty {
+                    await ImageLoader.shared.cancelPrefetch(
+                        Array(obsolete), targetSize: previous.targetSize,
+                        scale: previous.scale, accountID: previous.accountID)
+                }
+            }
+            guard !Task.isCancelled, posterPrefetchGeneration == generation,
+                let next
+            else { return }
+
             await ImageLoader.shared.prefetch(
-                urls, targetSize: size, scale: scale, accountID: session.id)
+                Array(next.urls), targetSize: next.targetSize,
+                scale: next.scale, accountID: next.accountID)
+
+            guard Task.isCancelled || posterPrefetchGeneration != generation else { return }
+            let obsolete = next.urlsToCancel(comparedTo: posterPrefetchPlan)
+            if !obsolete.isEmpty {
+                await ImageLoader.shared.cancelPrefetch(
+                    Array(obsolete), targetSize: next.targetSize,
+                    scale: next.scale, accountID: next.accountID)
+            }
         }
+    }
+
+    private func cancelPosterPrefetch() {
+        updatePosterPrefetch(to: nil)
     }
 
     // MARK: - Chrome
@@ -814,12 +886,15 @@ public struct ShortsView: View {
                 Text(count, format: .number.notation(.compactName))
                     .font(.caption2.weight(.semibold).monospacedDigit())
                     .foregroundStyle(.white)
+                    .padding(.horizontal, 5)
+                    .padding(.vertical, 1)
+                    .background(.black.opacity(0.85), in: Capsule())
             }
         }
         .frame(width: 44)
         .frame(minHeight: 44)
         .contentShape(Rectangle())
-        .shadow(color: .black.opacity(0.4), radius: 3)
+        .shadow(color: .black.opacity(0.9), radius: 2)
     }
 
     /// The shape of the feed arriving: one phone-shaped page of stub, which
@@ -949,11 +1024,24 @@ struct ShortPlayer: View {
     @State private var sourceIndex = 0
     @State private var retryCount = 0
     @State private var playbackFailed = false
+    @State private var playbackErrorDetail: String?
+    @State private var progressiveHeadersAvailable = false
 
     private var sources: [VideoSource] {
         VideoSourceResolver.sources(
             for: attachment, statusID: statusID, apiBase: apiBase,
             isRemote: VideoSourceResolver.isRemote(attachment))
+    }
+
+    private func orderedPlaybackSources() async -> [VideoSource] {
+        let all = sources
+        progressiveHeadersAvailable = false
+        guard all.contains(where: { $0.kind != .progressive }),
+            let progressiveURL = PlaybackReadiness.progressiveSourceURL(in: all), let session
+        else { return all }
+        let headers = await session.client.mediaRequestHeaders(for: progressiveURL)
+        progressiveHeadersAvailable = !headers.isEmpty
+        return PlaybackReadiness.orderedSources(all, authenticated: !headers.isEmpty)
     }
 
     var body: some View {
@@ -971,12 +1059,26 @@ struct ShortPlayer: View {
                     .foregroundStyle(.white)
                 }
             } else {
-                if let player, isReady {
+                if let player {
+                    // Keep the rendering surface attached while the poster
+                    // covers it; the item can wait on that surface to become ready.
                     PlayerSurface(player: player, showsControls: false)
+                        .accessibilityHidden(!isReady)
+                    if !isReady {
+                        RemoteImage(
+                            url: attachment.previewURL, blurhash: attachment.blurhash,
+                            contentMode: .fill
+                        )
+                        .accessibilityHidden(true)
+                        .allowsHitTesting(false)
+                    }
                 } else {
                     RemoteImage(
                         url: attachment.previewURL, blurhash: attachment.blurhash,
-                        contentMode: .fill)
+                        contentMode: .fill
+                    )
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
                 }
             }
             if isCurrent && !isCovered && !isReady {
@@ -987,6 +1089,11 @@ struct ShortPlayer: View {
                             comment: "Short video playback error"
                         )
                         .font(.callout)
+                        if let playbackErrorDetail {
+                            Text(playbackErrorDetail)
+                                .font(.caption)
+                                .multilineTextAlignment(.center)
+                        }
                         Button(
                             String(localized: "Try again", bundle: .module, comment: "Retry action")
                         ) {
@@ -1016,7 +1123,12 @@ struct ShortPlayer: View {
                     .allowsHitTesting(false)
             }
         }
-        .task(id: "\(isCurrent):\(isCovered):\(sourceIndex):\(retryCount)") { await manage() }
+        .task(
+            id:
+                "\(session?.id.uuidString ?? "none"):\(isCurrent):\(isCovered):\(sourceIndex):\(retryCount)"
+        ) {
+            await manage()
+        }
         .onChange(of: isMuted) { _, muted in player?.isMuted = muted }
         .onChange(of: isPaused) { _, paused in
             // Whatever the autoplay setting: it decides how a short starts,
@@ -1035,13 +1147,20 @@ struct ShortPlayer: View {
         }
         teardown()
         playbackFailed = false
+        playbackErrorDetail = nil
+        let playbackSources = await orderedPlaybackSources()
+        guard !Task.isCancelled, isCurrent else { return }
+        guard playbackSources.indices.contains(sourceIndex) else {
+            playbackFailed = true
+            return
+        }
 
         // Every rung is judged before anything is shown: a pager full of
         // players bound to items that never became playable is a pager full
         // of black rectangles, and the poster behind each one is the honest
         // answer until a source actually works.
-        for index in sourceIndex..<sources.count {
-            let source = sources[index]
+        for index in sourceIndex..<playbackSources.count {
+            let source = playbackSources[index]
             guard !Task.isCancelled, isCurrent else { return }
             let headers = await session?.client.mediaRequestHeaders(for: source.url) ?? [:]
             switch await PlaybackReadiness.open(url: source.url, headers: headers, deadline: .zero)
@@ -1052,11 +1171,12 @@ struct ShortPlayer: View {
                     return
                 }
                 isReady = ready
-                watch(item, at: index)
+                watch(item, at: index, in: playbackSources)
                 await start(newPlayer, item: item)
                 return
             case .rejected(let reason):
                 PlaybackLog.logger.error("short rung rejected: \(reason, privacy: .public)")
+                playbackErrorDetail = reason
             }
         }
         guard !Task.isCancelled else { return }
@@ -1068,17 +1188,36 @@ struct ShortPlayer: View {
     /// the file collapses after having opened. It keeps listening after
     /// `readyToPlay` for that late failure; the status is observed, so
     /// listening costs nothing while nothing changes.
-    private func watch(_ item: AVPlayerItem, at rung: Int) {
+    private func watch(_ item: AVPlayerItem, at rung: Int, in sources: [VideoSource]) {
         watcher = Task { @MainActor in
+            let watchdog = Task { @MainActor in
+                try? await Task.sleep(for: PlaybackReadiness.stallDeadline)
+                guard !Task.isCancelled, !isReady, isCurrent else { return }
+                playbackErrorDetail = diagnostic(for: item, url: sources[rung].url)
+                PlaybackLog.logger.error(
+                    "short rung stalled rung=\(rung) \(sources[rung].url.absoluteString, privacy: .private)"
+                )
+                teardown()
+                if rung + 1 < sources.count {
+                    sourceIndex = rung + 1
+                } else {
+                    playbackFailed = true
+                }
+            }
+            defer { watchdog.cancel() }
+
             for await status in PlaybackReadiness.statuses(item) {
                 guard !Task.isCancelled else { return }
                 switch status {
                 case .readyToPlay:
                     isReady = true
+                    watchdog.cancel()
                 case .failed:
+                    playbackErrorDetail = diagnostic(for: item, url: sources[rung].url)
                     PlaybackLog.logger.error(
                         "short failed after opening: \(item.error?.localizedDescription ?? "unknown", privacy: .public)"
                     )
+                    watchdog.cancel()
                     teardown()
                     if rung + 1 < sources.count {
                         sourceIndex = rung + 1
@@ -1091,6 +1230,53 @@ struct ShortPlayer: View {
                 }
             }
         }
+    }
+
+    private func diagnostic(for item: AVPlayerItem, url: URL) -> String {
+        let detail = PlaybackReadiness.describe(url: url, error: item.error)
+        #if DEBUG
+            if MockMode.isMediaMode {
+                let playerState =
+                    player.map {
+                        "status=\($0.status), time=\($0.timeControlStatus), rate=\($0.rate)"
+                    } ?? "missing"
+                let resolvedSources = sources
+                let progressiveURL = PlaybackReadiness.progressiveSourceURL(in: resolvedSources)
+                let mediaLog = FileManager.default.urls(
+                    for: .documentDirectory, in: .userDomainMask
+                ).first.flatMap {
+                    try? String(
+                        contentsOf: $0.appending(path: "mock-media.log"), encoding: .utf8)
+                }
+                let fileRequestCount: Int
+                if let progressiveURL, let mediaLog {
+                    fileRequestCount =
+                        mediaLog.split(whereSeparator: { $0.isNewline })
+                        .filter { $0.contains("GET \(progressiveURL.path)") }
+                        .count
+                } else {
+                    fileRequestCount = 0
+                }
+                let sourceDescription = resolvedSources.map {
+                    "\($0.kind)=\($0.url.absoluteString)"
+                }.joined(separator: "|")
+                let recentMediaRequests =
+                    mediaLog?.split(whereSeparator: { $0.isNewline })
+                    .filter { $0.contains("/media/") || $0.contains("response ") }
+                    .suffix(12)
+                    .joined(separator: "; ")
+                    .prefix(500) ?? "none"
+                let diagnostics = [
+                    "item=\(item.status)", playerState, "paused=\(isPaused)",
+                    "api=\(apiBase.absoluteString)",
+                    "sources=\(sourceDescription)",
+                    "fileToken=\(progressiveHeadersAvailable)",
+                    "fileRequests=\(fileRequestCount)", "media=\(recentMediaRequests)",
+                ]
+                return "\(detail) [\(diagnostics.joined(separator: ", "))]"
+            }
+        #endif
+        return detail
     }
 
     private func start(_ newPlayer: AVPlayer, item: AVPlayerItem) async {

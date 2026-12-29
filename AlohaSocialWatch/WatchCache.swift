@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 import AlohaModels
+import Dispatch
 import Foundation
 import Observation
 
@@ -25,39 +26,81 @@ nonisolated enum WatchCache {
         var items: [Item]
     }
 
-    private static var directory: URL? {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appending(path: "WatchCache", directoryHint: .isDirectory)
-    }
+    private static let storage = Storage()
 
-    private static func file(for kind: Kind) -> URL? {
-        directory?.appending(path: "\(kind.rawValue).json", directoryHint: .notDirectory)
-    }
+    static var generation: UInt64 { storage.generation }
 
     /// The list `kind` last held for `accountID`, or nil: another account's
     /// posts are not this account's timeline.
     static func load<Item: Codable>(_ kind: Kind, accountID: UUID) -> Entry<Item>? {
-        guard let url = file(for: kind), let data = try? Data(contentsOf: url),
-            let entry = try? AlohaJSON.decoder.decode(Entry<Item>.self, from: data),
-            entry.accountID == accountID
-        else { return nil }
-        return entry
+        storage.load(kind, accountID: accountID)
     }
 
-    static func save<Item: Codable>(_ entry: Entry<Item>, as kind: Kind) {
-        guard let directory, let url = file(for: kind),
-            let data = try? AlohaJSON.encoder.encode(entry)
-        else { return }
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        // Complete protection is the right class for posts and handles: the
-        // watch reads them only while it is on a wrist and unlocked.
-        try? data.write(to: url, options: [.atomic, .completeFileProtection])
+    static func save<Item: Codable & Sendable>(
+        _ entry: Entry<Item>, as kind: Kind, ifGeneration generation: UInt64
+    ) async {
+        await storage.save(entry, as: kind, ifGeneration: generation)
     }
 
     /// Everything, when the phone signs out or switches account.
     static func clear() {
-        guard let directory else { return }
-        try? FileManager.default.removeItem(at: directory)
+        storage.clear()
+    }
+}
+
+private nonisolated final class Storage: @unchecked Sendable {
+    private let queue = DispatchQueue(label: "com.alohasocial.watch-cache", qos: .utility)
+    private var epoch: UInt64 = 0
+
+    var generation: UInt64 { queue.sync { epoch } }
+
+    func load<Item: Codable>(
+        _ kind: WatchCache.Kind, accountID: UUID
+    ) -> WatchCache.Entry<Item>? {
+        queue.sync {
+            let decoder = AlohaJSON.makeDecoder()
+            guard let url = file(for: kind), let data = try? Data(contentsOf: url),
+                let entry = try? decoder.decode(WatchCache.Entry<Item>.self, from: data),
+                entry.accountID == accountID
+            else { return nil }
+            return entry
+        }
+    }
+
+    func save<Item: Codable & Sendable>(
+        _ entry: WatchCache.Entry<Item>, as kind: WatchCache.Kind, ifGeneration expected: UInt64
+    ) async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            queue.async {
+                defer { continuation.resume() }
+                guard expected == self.epoch,
+                    let directory = self.directory,
+                    let url = self.file(for: kind),
+                    let data = try? AlohaJSON.makeEncoder().encode(entry)
+                else { return }
+                try? FileManager.default.createDirectory(
+                    at: directory, withIntermediateDirectories: true)
+                // Complete protection is the right class for private posts and handles.
+                try? data.write(to: url, options: [.atomic, .completeFileProtection])
+            }
+        }
+    }
+
+    func clear() {
+        queue.sync {
+            epoch &+= 1
+            guard let directory else { return }
+            try? FileManager.default.removeItem(at: directory)
+        }
+    }
+
+    private var directory: URL? {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
+            .appending(path: "WatchCache", directoryHint: .isDirectory)
+    }
+
+    private func file(for kind: WatchCache.Kind) -> URL? {
+        directory?.appending(path: "\(kind.rawValue).json", directoryHint: .notDirectory)
     }
 }
 
@@ -79,6 +122,7 @@ final class WatchFeed<Item: Codable & Sendable & Identifiable> {
 
     private let kind: WatchCache.Kind
     private var loadedAccount: UUID?
+    private var loadGeneration: UInt64 = 0
 
     init(_ kind: WatchCache.Kind) {
         self.kind = kind
@@ -88,29 +132,43 @@ final class WatchFeed<Item: Codable & Sendable & Identifiable> {
     /// server. A failure keeps the cache on screen and says how old it is.
     func load(accountID: UUID?, fetch: () async throws -> [Item]) async {
         guard let accountID else { return }
+        loadGeneration &+= 1
+        let currentLoad = loadGeneration
+        let cacheGeneration = WatchCache.generation
         if loadedAccount != accountID {
             loadedAccount = accountID
             let cached: WatchCache.Entry<Item>? = WatchCache.load(kind, accountID: accountID)
             items = cached?.items ?? []
             updatedAt = cached?.updatedAt
+            isShowingCache = false
         }
 
         isLoading = true
-        defer { isLoading = false }
+        defer {
+            if loadGeneration == currentLoad { isLoading = false }
+        }
         do {
             let fresh = try await fetch()
             // The phone may have switched account while the request was out.
-            guard loadedAccount == accountID else { return }
+            guard loadGeneration == currentLoad, loadedAccount == accountID,
+                WatchCache.generation == cacheGeneration, !Task.isCancelled
+            else {
+                return
+            }
             let now = Date()
             items = fresh
             updatedAt = now
             isShowingCache = false
             let entry = WatchCache.Entry(accountID: accountID, updatedAt: now, items: fresh)
-            let kind = kind
             // Encoding twenty posts is not free on a watch; it happens off
             // the main thread, after the list has already been drawn.
-            Task.detached(priority: .utility) { WatchCache.save(entry, as: kind) }
+            await WatchCache.save(entry, as: kind, ifGeneration: cacheGeneration)
         } catch {
+            guard loadGeneration == currentLoad, loadedAccount == accountID,
+                WatchCache.generation == cacheGeneration, !Task.isCancelled
+            else {
+                return
+            }
             isShowingCache = true
         }
     }
