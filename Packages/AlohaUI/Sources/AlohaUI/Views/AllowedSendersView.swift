@@ -70,7 +70,7 @@ struct AllowedSendersView: View {
             errorMessage = nil
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 
@@ -87,7 +87,7 @@ struct AllowedSendersView: View {
         } catch {
             accounts.insert(account, at: min(index, accounts.count))
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 }

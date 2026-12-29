@@ -92,28 +92,66 @@ public struct NotificationsView: View {
             if session.capabilities.notificationPolicy {
                 Section {
                     NavigationLink(value: Route.notificationPolicy) {
-                        Label {
-                            Text(
-                                "Activity policy", bundle: .module, comment: "Notifications header")
-                        } icon: {
-                            Image(systemName: "lock.shield")
+                        HStack(spacing: AlohaMetrics.space3) {
+                            headerGlyph("lock.shield")
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(
+                                    "Activity policy", bundle: .module,
+                                    comment: "Notifications header"
+                                )
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(palette.label)
+                                Text(
+                                    "Decide who can reach you",
+                                    bundle: .module,
+                                    comment: "Notifications header subtitle"
+                                )
+                                .font(.footnote)
+                                .foregroundStyle(palette.secondaryLabel)
+                            }
+                            Spacer(minLength: 0)
                         }
                     }
+                    .accessibilityHint(
+                        Text(
+                            "Opens the activity policy",
+                            bundle: .module, comment: "Notifications header hint"))
                     if let summary = notificationPolicy?.summary,
                         summary.pendingRequestsCount > 0
                     {
                         NavigationLink(value: Route.notificationRequests) {
-                            HStack {
-                                Image(systemName: "line.3.horizontal.decrease.circle")
-                                Text(
-                                    "Filtered activities",
-                                    bundle: .module, comment: "Filtered notifications section")
-                                Spacer()
+                            HStack(spacing: AlohaMetrics.space3) {
+                                headerGlyph("line.3.horizontal.decrease.circle")
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(
+                                        "Filtered activities",
+                                        bundle: .module,
+                                        comment: "Filtered notifications section"
+                                    )
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(palette.label)
+                                    Text(
+                                        "Held for your review",
+                                        bundle: .module,
+                                        comment: "Filtered notifications subtitle"
+                                    )
+                                    .font(.footnote)
+                                    .foregroundStyle(palette.secondaryLabel)
+                                }
+                                Spacer(minLength: 0)
                                 Text(verbatim: "\(summary.pendingRequestsCount)")
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(palette.accent)
+                                    .foregroundStyle(palette.onAccent)
+                                    .padding(.horizontal, AlohaMetrics.space2)
+                                    .padding(.vertical, 3)
+                                    .background(
+                                        palette.accent, in: Capsule())
                             }
                         }
+                        .accessibilityLabel(
+                            Text(
+                                "Filtered activities: \(summary.pendingRequestsCount) waiting",
+                                bundle: .module, comment: "Filtered count"))
                     }
                 }
             }
@@ -328,7 +366,7 @@ public struct NotificationsView: View {
         } catch {
             followRequestAnswers[account.id] = nil
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 
@@ -566,6 +604,19 @@ public struct NotificationsView: View {
         }
         .accessibilityLabel(
             Text("Filter activities", bundle: .module, comment: "Notification filter menu"))
+    }
+
+    /// The small tinted tile that opens the policy rows — the sidebar's
+    /// `IconTile` language, sized for a list row.
+    private func headerGlyph(_ symbol: String) -> some View {
+        let tile = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        return Image(systemName: symbol)
+            .font(.system(size: 14, weight: .semibold))
+            .foregroundStyle(palette.accent)
+            .frame(width: 30, height: 30)
+            .background(tile.fill(palette.accent.opacity(0.15)))
+            .overlay(tile.strokeBorder(palette.accent.opacity(0.2), lineWidth: 0.5))
+            .accessibilityHidden(true)
     }
 
     private func errorStrip(_ message: String) -> some View {
@@ -987,7 +1038,7 @@ public struct NotificationsView: View {
             guard !Task.isCancelled, loadID == requestID else { return }
             await session.handle(error)
             guard loadID == requestID else { return }
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
             return
         }
 
@@ -1083,7 +1134,7 @@ public struct NotificationsView: View {
         } catch {
             guard !Task.isCancelled, loadID == requestID else { return }
             await session.handle(error)
-            olderError = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            olderError = LoadFailure.message(for: error)
         }
     }
 

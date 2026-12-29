@@ -126,7 +126,7 @@ public struct FollowersView: View {
             await loadRelationships(for: accounts)
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 
@@ -147,7 +147,7 @@ public struct FollowersView: View {
             // The cursor is left where it was: clearing it turned one failed
             // page into the end of the list, silently and for good.
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 

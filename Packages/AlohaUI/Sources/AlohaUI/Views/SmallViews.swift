@@ -281,7 +281,7 @@ public struct DraftsView: View {
             errorMessage = nil
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 
@@ -436,7 +436,7 @@ public struct NotificationRequestsView: View {
         } catch {
             requests = all
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 
@@ -451,7 +451,7 @@ public struct NotificationRequestsView: View {
             errorMessage = nil
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 
@@ -482,7 +482,7 @@ public struct NotificationRequestsView: View {
                 requests.insert(request, at: min(index, requests.count))
             }
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 }

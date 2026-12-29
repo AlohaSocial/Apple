@@ -116,7 +116,7 @@ public struct FiltersView: View {
             try? await session.supportStore.replaceFilters(filters, accountID: session.id)
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 
@@ -611,7 +611,7 @@ struct FilterEditorView: View {
             dismiss()
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 }

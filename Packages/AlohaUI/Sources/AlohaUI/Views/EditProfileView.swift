@@ -450,7 +450,7 @@ public struct EditProfileView: View {
             errorMessage = nil
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 
@@ -513,7 +513,7 @@ public struct EditProfileView: View {
                     } catch {
                         await session.handle(error)
                         errorMessage =
-                            (error as? APIError)?.errorDescription ?? error.localizedDescription
+                            LoadFailure.message(for: error)
                         return
                     }
                 }
@@ -581,7 +581,7 @@ public struct EditProfileView: View {
             errorMessage = nil
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 

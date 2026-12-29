@@ -119,8 +119,7 @@ public struct StatusRow: View {
                 .frame(width: 300)
                 .padding(.horizontal, AlohaMetrics.space2)
                 .padding(.vertical, 2)
-                .background(.regularMaterial, in: Capsule())
-                .overlay(Capsule().strokeBorder(palette.separator.opacity(0.4), lineWidth: 0.5))
+                .alohaGlassEffect(.regular, in: Capsule())
                 .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
                 .transition(.opacity.combined(with: .offset(y: 4)))
             }

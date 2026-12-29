@@ -671,7 +671,7 @@ public struct ThreadView: View {
             return SocialFilling(response)
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
             return SocialFilling()
         }
     }

@@ -209,7 +209,8 @@ extension ThemedAppShell {
                             Image(systemName: "xmark")
                                 .font(.system(size: 12, weight: .bold))
                                 .frame(width: 30, height: 30)
-                                .background(.thinMaterial, in: Circle())
+                                .alohaGlassEffect(
+                                    .regular.interactive(), in: Circle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(

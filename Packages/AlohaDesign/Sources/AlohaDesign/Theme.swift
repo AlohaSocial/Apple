@@ -703,7 +703,9 @@ extension View {
 extension View {
     /// A tile that rises to meet the pointer: the Mac's answer to a card
     /// that can be clicked. Nothing on a platform without a pointer of this
-    /// kind, and nothing under Reduce Motion but the shadow.
+    /// kind, and nothing under Reduce Motion but the shadow. The iPad's
+    /// pointer gets the system's own answer instead — `alohaHoverTarget`'s
+    /// `.highlight`, the same effect every native list draws.
     ///
     /// On visionOS the eyes are the pointer: the tile grows by the same
     /// `scale` as the system draws the look, in a shape with the card's own
