@@ -81,7 +81,11 @@ extension ThemedAppShell {
     /// a wide window, and not a window opened for one destination, which is
     /// already that destination's column of its own (`RouteWindow`).
     var showsDetailColumn: Bool {
-        #if os(iOS) || os(macOS)
+        #if os(macOS)
+            usesSidebar && initialRoute == nil && !isMiniWindow
+                && ShellLayout.macDetailFits(
+                    contentWidth: macContentWidth, deck: showsDeck && sidebarItem == .mode(.home))
+        #elseif os(iOS)
             usesSidebar && isDetailColumnAvailable && initialRoute == nil
         #else
             false

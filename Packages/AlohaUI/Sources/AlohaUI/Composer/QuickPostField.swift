@@ -121,13 +121,8 @@ import SwiftUI
                 }
                 .padding(.horizontal, AlohaMetrics.space3)
                 .padding(.vertical, fieldPadding)
-                .background(
-                    palette.surfaceRaised,
-                    in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                        .strokeBorder(palette.separator.opacity(0.5), lineWidth: 0.5))
+                .alohaGlassEffect(
+                    .regular, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
 
                 if let errorMessage {
                     AlohaInlineError(errorMessage)
@@ -151,16 +146,16 @@ import SwiftUI
         /// A finger needs a bigger target than a pointer.
         private var buttonSide: CGFloat {
             #if os(iOS)
-                36
+                40
             #else
-                0
+                26
             #endif
         }
 
         /// Lines the avatar and the text up with the middle of a taller button.
         private var avatarInset: CGFloat {
             #if os(iOS)
-                5
+                7
             #else
                 0
             #endif

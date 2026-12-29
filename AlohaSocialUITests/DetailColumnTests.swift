@@ -32,9 +32,9 @@ import XCTest
 
             let post = app.buttons["status.999"]
             XCTAssertTrue(post.waitForExistence(timeout: 20), "No mock status row found")
-            // Tap the row's header/content seam, outside the embedded video
-            // button and the link within its body text.
-            post.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.1)).tap()
+            // The preview scales with the viewport. Tap the trailing space
+            // on the text line, clear of the author, link and video controls.
+            post.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.14)).tap()
             shoot("97-detail-column-after-post-tap")
 
             // The thread is in a column of its own, and the timeline is still
@@ -81,12 +81,12 @@ import XCTest
         func testFeedComesFirstAndHighlightsAreOptional() throws {
             try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "iPad only")
             continueAfterFailure = false
-            XCUIDevice.shared.orientation = .landscapeLeft
             let app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer", "-AlohaMockResetContextColumn"]
             app.launch()
             app.dismissSystemAlertsIfPresent()
 
+            XCUIDevice.shared.orientation = .landscapeLeft
             let body = app.labelled("Test post number")
             XCTAssertTrue(body.waitForExistence(timeout: 20), "No feed body found")
 

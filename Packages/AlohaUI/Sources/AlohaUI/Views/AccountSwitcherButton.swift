@@ -209,8 +209,6 @@ struct AccountMenuButton: View {
 /// the foot of the column: a card.
 struct AccountFooterCard: View {
     @Environment(\.alohaPalette) private var palette
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
     let session: AccountSession
     let accountCount: Int
 
@@ -253,21 +251,8 @@ struct AccountFooterCard: View {
         .padding(.horizontal, AlohaMetrics.space3)
         .padding(.vertical, AlohaMetrics.space2 + 2)
         .frame(maxWidth: .infinity)
-        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .background {
-            if reduceTransparency {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(palette.surfaceRaised)
-            } else {
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(palette.surfaceRaised.opacity(0.6))
-            }
-        }
-        .overlay {
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(palette.separator.opacity(0.6), lineWidth: 1)
-                .allowsHitTesting(false)
-        }
+        .contentShape(Capsule())
+        .alohaGlassEffect(.regular.interactive(), in: Capsule())
         .padding(.horizontal, AlohaMetrics.space2)
         .padding(.vertical, AlohaMetrics.space1)
     }

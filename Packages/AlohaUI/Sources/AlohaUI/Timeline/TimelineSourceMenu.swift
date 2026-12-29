@@ -19,30 +19,50 @@ struct TimelineSourceMenu: ViewModifier {
     /// For you is Nextcloud Social's; other servers have no such ranking.
     var offersForYou = false
 
+    var isHome = false
+    @Environment(\.shellUsesTabBar) private var usesTabs
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var hasRoom = false
+
+    private var showsSegments: Bool {
+        isHome && !usesTabs && hasRoom && typeSize <= .large
+    }
+
+    private var picker: some View {
+        Picker(selection: $source) {
+            ForEach(Self.options(offersForYou: offersForYou), id: \.source) { option in
+                Text(option.title).tag(option.source)
+            }
+        } label: {
+            Text("Timeline source", bundle: .module, comment: "Accessibility label")
+        }
+    }
+
+    private var segments: some View {
+        picker
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .help(Text("Timeline source", bundle: .module, comment: "Accessibility label"))
+    }
+
     func body(content: Content) -> some View {
         #if os(tvOS) || os(watchOS)
             content
         #elseif os(macOS)
-            // On the Mac the sources are a control in the toolbar, where
-            // they can be seen. A menu under the title is a phone's answer
-            // to having no room: it needed a tip to say it was there, and a
-            // Mac window has the whole width of a toolbar to spend.
             content
+                .onGeometryChange(for: Bool.self) {
+                    $0.size.width >= 540
+                } action: {
+                    hasRoom = $0
+                }
                 .toolbar {
                     ToolbarItem(placement: .principal) {
-                        Picker(selection: $source) {
-                            ForEach(Self.options(offersForYou: offersForYou), id: \.source) {
-                                option in
-                                Text(option.title).tag(option.source)
-                            }
-                        } label: {
-                            Text("Timeline source", bundle: .module, comment: "Accessibility label")
+                        if hasRoom {
+                            segments
+                        } else {
+                            picker.pickerStyle(.menu).labelsHidden().fixedSize()
                         }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .help(
-                            Text("Timeline source", bundle: .module, comment: "Accessibility label")
-                        )
                     }
                 }
                 .onChange(of: source) {
@@ -50,24 +70,26 @@ struct TimelineSourceMenu: ViewModifier {
                 }
         #else
             content
-                .toolbarTitleMenu {
-                    Picker(selection: $source) {
-                        ForEach(Self.options(offersForYou: offersForYou), id: \.source) {
-                            option in
-                            Text(option.title).tag(option.source)
-                        }
-                    } label: {
-                        Text("Timeline source", bundle: .module, comment: "Accessibility label")
+                .onGeometryChange(for: Bool.self) {
+                    $0.size.width >= 760
+                } action: {
+                    hasRoom = $0
+                }
+                .toolbar {
+                    if showsSegments {
+                        ToolbarItem(placement: .principal) { segments }
+                    } else {
+                        ToolbarTitleMenu { picker }
                     }
                 }
                 .onChange(of: source) {
                     TimelineSourceTip().invalidate(reason: .actionPerformed)
                 }
-                // Once, inline, above the posts: a title menu is not
-                // something people look for until they are told it is there.
                 .safeAreaBar(edge: .top, spacing: 0) {
-                    TipView(TimelineSourceTip())
-                        .padding(.horizontal, AlohaMetrics.space4)
+                    if !showsSegments {
+                        TipView(TimelineSourceTip())
+                            .padding(.horizontal, AlohaMetrics.space4)
+                    }
                 }
         #endif
     }
