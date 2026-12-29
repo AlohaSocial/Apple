@@ -154,8 +154,7 @@ import XCTest
             let tile = app.buttons.matching(NSPredicate(format: "label CONTAINS 'photograph'"))
                 .firstMatch
             XCTAssertTrue(tile.waitForExistence(timeout: 20), "No photo tile")
-            tile.tapOrClick()
-            XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 20), "Viewer did not open")
+            XCTAssertTrue(app.openMediaViewer(from: tile), "Viewer did not open")
             sleep(2)
             shoot("28-split-viewer")
         }

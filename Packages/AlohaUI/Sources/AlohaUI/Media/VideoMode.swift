@@ -9,8 +9,9 @@ import AlohaStore
 import SwiftUI
 
 /// Long-form video the way a video app lays it out: a Continue Watching shelf,
-/// then one edge-to-edge 16:9 thumbnail after another, each with the channel
-/// avatar, a two-line title and a byline. Tapping opens the watch page.
+/// then 16:9 thumbnails — one after another on a phone, several side by side
+/// on a wider screen — each with the channel avatar, a two-line title and a
+/// byline. Tapping opens the watch page.
 public struct VideoModeView: View {
     @Environment(\.alohaPalette) private var palette
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -60,30 +61,32 @@ public struct VideoModeView: View {
 
     public var body: some View {
         ScrollView {
-            cardContainer {
+            VStack(alignment: .leading, spacing: AlohaMetrics.space5) {
                 if !continueWatching.isEmpty { continueShelf }
 
-                ForEach(statuses) { status in
-                    VideoCard(
-                        status: status,
-                        policy: session.settings.sensitiveMediaPolicy,
-                        localHost: session.snapshot.instanceHost,
-                        progress: watched[status.displayed.id],
-                        isEdgeToEdge: isCompact,
-                        showsCounts: session.settings.showPopularityCounts,
-                        onAction: onAction
-                    )
-                    .alohaHoverLift()
-                    .onAppear {
-                        if status.id == statuses.last?.id {
-                            Task { await model.loadOlder() }
+                cardContainer {
+                    ForEach(statuses) { status in
+                        VideoCard(
+                            status: status,
+                            policy: session.settings.sensitiveMediaPolicy,
+                            localHost: session.snapshot.instanceHost,
+                            progress: watched[status.displayed.id],
+                            isEdgeToEdge: isCompact,
+                            showsCounts: session.settings.showPopularityCounts,
+                            onAction: onAction
+                        )
+                        .alohaHoverLift()
+                        .onAppear {
+                            if status.id == statuses.last?.id {
+                                Task { await model.loadOlder() }
+                            }
                         }
                     }
                 }
+                .scrollTargetLayout()
 
                 if statuses.isEmpty && model.hasSettledLoading { emptyState }
             }
-            .scrollTargetLayout()
             .padding(.horizontal, isCompact ? 0 : AlohaMetrics.space4)
             .padding(.vertical, AlohaMetrics.space3)
 
@@ -130,23 +133,34 @@ public struct VideoModeView: View {
         }
     }
 
-    /// A column on a phone and an iPad; on the Mac a grid of tiles. One
-    /// video across a Mac window was a single cropped frame the height of
-    /// the screen — a wall, where a shelf of things to choose from belongs.
+    /// A column on a phone; a grid of tiles wherever the screen is wider —
+    /// an iPad or the Mac — where one video across the window was a single
+    /// cropped frame the height of the screen. A shelf of things to choose
+    /// from belongs there instead, and the grid fills however many columns
+    /// the width holds.
     @ViewBuilder
     private func cardContainer(@ViewBuilder content: () -> some View) -> some View {
         #if os(macOS)
-            LazyVGrid(
-                columns: [
-                    GridItem(
-                        .adaptive(minimum: 280, maximum: 460), spacing: AlohaMetrics.space4,
-                        alignment: .top)
-                ],
-                alignment: .leading, spacing: AlohaMetrics.space5, content: content)
+            videoGrid(minimum: 280, content: content)
         #else
-            LazyVStack(
-                spacing: isCompact ? AlohaMetrics.space5 : AlohaMetrics.space4, content: content)
+            if isCompact {
+                LazyVStack(spacing: AlohaMetrics.space5, content: content)
+            } else {
+                videoGrid(minimum: 240, content: content)
+            }
         #endif
+    }
+
+    private func videoGrid(
+        minimum: CGFloat, @ViewBuilder content: () -> some View
+    ) -> some View {
+        LazyVGrid(
+            columns: [
+                GridItem(
+                    .adaptive(minimum: minimum, maximum: 460), spacing: AlohaMetrics.space4,
+                    alignment: .top)
+            ],
+            alignment: .leading, spacing: AlohaMetrics.space5, content: content)
     }
 
     private var continueShelf: some View {
