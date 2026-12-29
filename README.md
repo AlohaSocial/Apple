@@ -1,24 +1,34 @@
 # Aloha Social
 
-A fediverse client for Apple platforms — iPhone, iPad, Mac, Apple Vision Pro,
-Apple Watch and Apple TV. Built for iOS 27 / iPadOS 27 / macOS 27 / visionOS 27 /
-watchOS 27 / tvOS 27 and nothing older.
+A native fediverse client for iPhone, iPad, Mac, Apple Vision Pro, Apple Watch and Apple TV.
+Read your timeline, follow people and hashtags, and publish posts from a single account.
+Switch between **My Feed**, **Local** and **Global** in the title menu.
+On supported servers, **For you** adds personalized recommendations.
 
-Aloha Social speaks the Mastodon client API, so it works with Mastodon,
-GoToSocial, Akkoma and anything else that serves that protocol. Its primary
-target is the [Aloha Social server](https://github.com/AlohaSocial/social) on
-[Nextcloud](https://nextcloud.com), and it goes further there: photo, video,
-short-video, audio, news and story experiences, Bluesky and Eurosky through the
-AT Protocol bridge, and Nextcloud Files and Talk, built on the extensions that
-server publishes alongside the Mastodon surface. Every extension sits behind a
-capability check, so the app stays fully usable on a plain Mastodon server.
+[Gallery](#gallery) · [Features](#features) · [Build locally](#building) · [Architecture](docs/00-overview.md)
 
-Text posts. Photos, the way Pixelfed does them. Long video, the way PeerTube
-does it. Short vertical video, the way Loops does it. Audio. One app, one
-account list, six platforms.
+## Gallery
 
-Six platforms, but not six identical apps, and deliberately so
-([docs/00 §3](docs/00-overview.md)):
+These screenshots come from the iPad simulator in landscape using the app’s
+local demo server. All accounts, posts and video clips are test fixtures.
+Select an image to see it at full resolution.
+
+| Screen | Light mode | Dark mode |
+| --- | --- | --- |
+| Home | [![Home in light mode](docs/screenshots/ipad-home-light.png)](docs/screenshots/ipad-home-light.png) | [![Home in dark mode](docs/screenshots/ipad-home-dark.png)](docs/screenshots/ipad-home-dark.png) |
+| Shorts | [![Shorts in light mode](docs/screenshots/ipad-shorts-light.png)](docs/screenshots/ipad-shorts-light.png) | [![Shorts in dark mode](docs/screenshots/ipad-shorts-dark.png)](docs/screenshots/ipad-shorts-dark.png) |
+| Discover | [![Discover in light mode](docs/screenshots/ipad-discover-light.png)](docs/screenshots/ipad-discover-light.png) | [![Discover in dark mode](docs/screenshots/ipad-discover-dark.png)](docs/screenshots/ipad-discover-dark.png) |
+| Activities | [![Activities in light mode](docs/screenshots/ipad-activities-light.png)](docs/screenshots/ipad-activities-light.png) | [![Activities in dark mode](docs/screenshots/ipad-activities-dark.png)](docs/screenshots/ipad-activities-dark.png) |
+| Direct messages | [![Direct messages in light mode](docs/screenshots/ipad-direct-messages-light.png)](docs/screenshots/ipad-direct-messages-light.png) | [![Direct messages in dark mode](docs/screenshots/ipad-direct-messages-dark.png)](docs/screenshots/ipad-direct-messages-dark.png) |
+
+## Platforms
+
+The clients target version 27 of iOS, iPadOS, macOS, visionOS, watchOS and tvOS.
+The Mastodon API connects Aloha Social to Mastodon, GoToSocial and Akkoma.
+The [Aloha Social server](https://github.com/AlohaSocial/social) on
+[Nextcloud](https://nextcloud.com) also supports media feeds, stories,
+Nextcloud Files and Talk, and an AT Protocol bridge for Bluesky and Eurosky.
+The app checks the server’s capabilities before offering these features.
 
 | Platform | What it is |
 |---|---|
@@ -28,7 +38,7 @@ Six platforms, but not six identical apps, and deliberately so
 | Apple Watch | A companion: home timeline, notifications, quick actions, short replies, complications. It never signs in on its own; the phone hands over the account. |
 | Apple TV | Video only: Video and Shorts shelves, search, and a Top Shelf. No composer. Signs in with a QR code. |
 
-## What is in it
+## Features
 
 **Reading.** Home, Local, Federated, lists, hashtags, links and trends, with
 your place kept across devices through the server's read markers and a

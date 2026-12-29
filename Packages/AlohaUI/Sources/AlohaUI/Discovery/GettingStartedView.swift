@@ -197,7 +197,7 @@ public struct GettingStartedView: View {
                 .accessibilityIdentifier("gettingStartedSkip")
             }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
+        .safeAreaBar(edge: .bottom, spacing: 0) {
             if !isLoading, errorMessage == nil { footer }
         }
         .task { await load() }
@@ -207,8 +207,21 @@ public struct GettingStartedView: View {
 
     private func heading(_ title: Text, _ detail: Text) -> some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
+            if let step {
+                let symbol =
+                    switch step {
+                    case .interests: "number"
+                    case .people: "person.2.fill"
+                    case .bringFollows: "person.crop.circle.badge.plus"
+                    }
+                Image(systemName: symbol)
+                    .font(.title2).foregroundStyle(palette.accent)
+                    .frame(width: 52, height: 52)
+                    .alohaGlassEffect(.regular, in: Circle())
+                    .padding(.bottom, 8).accessibilityHidden(true)
+            }
             title
-                .font(.title3.weight(.semibold))
+                .font(.title.bold())
                 .foregroundStyle(palette.label)
                 .accessibilityAddTraits(.isHeader)
             detail
@@ -374,8 +387,7 @@ public struct GettingStartedView: View {
                 } label: {
                     Text("Back", bundle: .module, comment: "Getting started action")
                 }
-                .buttonStyle(.borderless)
-                .font(.footnote)
+                .alohaGlassButtonStyle()
             }
             Spacer(minLength: 0)
             if steps.count > 1 {
@@ -396,14 +408,14 @@ public struct GettingStartedView: View {
                     Text("Continue", bundle: .module, comment: "Getting started action")
                 }
             }
-            .buttonStyle(.bordered)
-            .controlSize(.small)
+            .alohaGlassProminentButtonStyle()
+            .controlSize(.large)
             .tint(palette.accent)
             .accessibilityIdentifier("gettingStartedNext")
         }
         .padding(.horizontal, AlohaMetrics.space4)
         .padding(.vertical, AlohaMetrics.space2)
-        .background(.bar)
+        .frame(maxWidth: 680)
     }
 
     // MARK: - Actions

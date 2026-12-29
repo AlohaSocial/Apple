@@ -214,7 +214,8 @@ public struct ShortsView: View {
                                 .background(
                                     .regularMaterial, in: RoundedRectangle(cornerRadius: 18))
                         } else if proxy.size.height > 620 {
-                            TipView(ShortsDoubleTapTip()).frame(maxWidth: 370).padding(.horizontal)
+                            TipView(ShortsDoubleTapTip()).feedTipStyle(palette).frame(maxWidth: 370)
+                                .padding(.horizontal)
                         }
                     }
                 }
@@ -378,32 +379,23 @@ public struct ShortsView: View {
 
     // MARK: - Chrome
 
+    private var feedSource: Binding<TimelineSource> {
+        Binding(
+            get: { feed.source },
+            set: { source in
+                guard
+                    let next = Feed.options(offersForYou: session.capabilities.isNextcloudSocial)
+                        .first(where: { $0.source == source })
+                else { return }
+                feed = next
+            })
+    }
+
     private var feedMenu: some View {
-        Menu {
-            Picker(selection: $feed) {
-                ForEach(Feed.options(offersForYou: session.capabilities.isNextcloudSocial)) {
-                    option in
-                    option.title.tag(option)
-                }
-            } label: {
-                Text("Shorts", bundle: .module)
-            }
-            .pickerStyle(.inline)
-            .labelsHidden()
-        } label: {
-            HStack(spacing: 7) {
-                feed.title.lineLimit(1)
-                Image(systemName: "chevron.down").font(.caption.bold()).accessibilityHidden(true)
-            }
-            .font(.headline)
-            .padding(.horizontal, 16)
-            .frame(minHeight: 44)
-            .contentShape(Capsule())
-            .alohaGlassEffect(.regular.interactive())
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
+        TimelineScopeControl(
+            selection: feedSource,
+            offersForYou: session.capabilities.isNextcloudSocial
+        )
         .accessibilityIdentifier("shorts.feed")
     }
 
@@ -422,7 +414,9 @@ public struct ShortsView: View {
                     } label: {
                         chromeIcon("sidebar.left")
                     }
-                    .accessibilityLabel(Text("Show Sidebar", bundle: .module))
+                    .accessibilityLabel(
+                        Text("Show Sidebar", bundle: .module, comment: "Shorts control")
+                    )
                     .accessibilityIdentifier("sidebar.left")
                 }
                 Button {
@@ -430,14 +424,16 @@ public struct ShortsView: View {
                 } label: {
                     chromeIcon(isMuted ? AlohaSymbol.mute : AlohaSymbol.unmute)
                 }.accessibilityLabel(
-                    isMuted ? Text("Unmute", bundle: .module) : Text("Mute", bundle: .module))
+                    isMuted
+                        ? Text("Unmute", bundle: .module, comment: "Shorts control")
+                        : Text("Mute", bundle: .module, comment: "Shorts control"))
 
                 Spacer(minLength: 0)
                 feedMenu
                 Spacer(minLength: 0)
 
                 NavigationLink(value: Route.search(query: nil)) { chromeIcon(AlohaSymbol.search) }
-                    .accessibilityLabel(Text("Search", bundle: .module))
+                    .accessibilityLabel(Text("Search", bundle: .module, comment: "Shorts control"))
             }.buttonStyle(.plain).foregroundStyle(.primary)
                 .frame(maxWidth: 480)
         }
@@ -450,7 +446,7 @@ public struct ShortsView: View {
             } label: {
                 Image(systemName: "chevron.up").frame(width: 44, height: 44)
             }
-            .accessibilityLabel(Text("Previous short", bundle: .module))
+            .accessibilityLabel(Text("Previous short", bundle: .module, comment: "Shorts control"))
             .disabled(position(offsetBy: -1) == nil)
             Button {
                 togglePlayback()
@@ -458,13 +454,15 @@ public struct ShortsView: View {
                 Image(systemName: isPaused ? AlohaSymbol.play : AlohaSymbol.pause).frame(
                     width: 44, height: 44)
             }.accessibilityLabel(
-                isPaused ? Text("Play", bundle: .module) : Text("Pause", bundle: .module))
+                isPaused
+                    ? Text("Play", bundle: .module, comment: "Shorts control")
+                    : Text("Pause", bundle: .module, comment: "Shorts control"))
             Button {
                 step(by: 1)
             } label: {
                 Image(systemName: "chevron.down").frame(width: 44, height: 44)
             }
-            .accessibilityLabel(Text("Next short", bundle: .module))
+            .accessibilityLabel(Text("Next short", bundle: .module, comment: "Shorts control"))
             .disabled(position(offsetBy: 1) == nil)
         }.buttonStyle(.plain).font(.headline).padding(5).alohaGlassEffect()
     }

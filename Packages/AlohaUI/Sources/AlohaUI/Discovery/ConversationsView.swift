@@ -146,19 +146,9 @@ public struct ConversationsView: View {
                 #endif
             }
         }
-        .toolbarFilter(
-            Text("Filter", bundle: .module, comment: "Conversations filter picker"),
-            selection: $filter,
-            options: [
-                (.all, String(localized: "All", bundle: .module, comment: "Conversations filter")),
-                (
-                    .unread,
-                    String(
-                        localized: "Unread (\(unreadCount))",
-                        bundle: .module, comment: "Conversations filter with count")
-                ),
-            ]
-        )
+        #if os(macOS)
+            .safeAreaBar(edge: .top, spacing: 0) { filterBar }
+        #endif
         .listStyle(.plain)
         .alohaGround(palette)
         .searchable(

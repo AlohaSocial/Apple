@@ -449,7 +449,7 @@ public struct TimelineView: View {
     /// Swiping is invisible until somebody is told, so the home feed says it
     /// once, inline, where the posts are.
     private var swipeTip: some View {
-        TipView(SwipeActionsTip())
+        TipView(SwipeActionsTip()).feedTipStyle(palette)
             .listRowBackground(palette.background)
             .listRowSeparator(.hidden)
     }

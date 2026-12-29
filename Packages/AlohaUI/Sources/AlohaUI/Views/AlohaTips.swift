@@ -78,3 +78,12 @@ struct TimelineSourceTip: Tip {
 
     var image: Image? { Image(systemName: "person.2") }
 }
+
+extension View {
+    func feedTipStyle(_ palette: AlohaPalette) -> some View {
+        tipBackground(palette.surfaceRaised)
+            .tipImageStyle(palette.accent)
+            .tipImageSize(CGSize(width: 24, height: 24))
+            .tipCornerRadius(AlohaMetrics.cornerMedium)
+    }
+}

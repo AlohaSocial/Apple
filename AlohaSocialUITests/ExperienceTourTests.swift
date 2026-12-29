@@ -30,6 +30,32 @@ import XCTest
                 "Home did not render")
         }
 
+        func testGallery() throws {
+            try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+            XCUIDevice.shared.orientation = .landscapeLeft
+            waitForLandscapeWindow()
+            for name in [
+                "Home", "Photos", "Videos", "Discover", "Activities", "Direct messages", "Shorts",
+            ] {
+                if name != "Home" {
+                    let row = app.sidebarRow(name)
+                    guard row.exists, row.isHittable else {
+                        XCTFail("Gallery destination unavailable: \(name)")
+                        return
+                    }
+                    row.tap()
+                }
+                sleep(2)
+                for (style, suffix) in [(XCUIDevice.Appearance.light, "light"), (.dark, "dark")] {
+                    XCUIDevice.shared.appearance = style
+                    sleep(1)
+                    shoot(
+                        "gallery-\(name.lowercased().replacingOccurrences(of: " ", with: "-"))-\(suffix)"
+                    )
+                }
+            }
+        }
+
         // MARK: - Direct messages
 
         /// The conversation row is a whole row: unread, name, preview, time.
@@ -145,9 +171,10 @@ import XCTest
             }
             XCTAssertEqual(buttons.count, 1)
             let origin = like.frame
-            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.7))
-            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.24))
-            start.press(forDuration: 0.05, thenDragTo: end)
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.82))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.16))
+            start.press(
+                forDuration: 0.03, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
             let changed = XCTNSPredicateExpectation(
                 predicate: NSPredicate(format: "value != nil AND value != %@", initialCount),
                 object: like)
@@ -158,7 +185,8 @@ import XCTest
             shoot("92-shorts-scrolled")
             like.tap()
             XCTAssertTrue(like.wait(for: \.label, toEqual: "Unlike", timeout: 5))
-            end.press(forDuration: 0.05, thenDragTo: start)
+            end.press(
+                forDuration: 0.03, thenDragTo: start, withVelocity: .fast, thenHoldForDuration: 0)
             XCTAssertTrue(like.wait(for: \.label, toEqual: "Like", timeout: 5))
             XCTAssertEqual(like.value as? String, initialCount)
         }
@@ -186,12 +214,12 @@ import XCTest
                 app.buttons["Search"].firstMatch.isHittable,
                 "Shorts search not reachable")
 
-            // The screen's hidden navigation bar takes the system's sidebar
-            // toggle with it: folded away, only the screen's own "Show
-            // Sidebar" brings it back.
+            // Accept the system or in-player sidebar toggle, whichever the
+            // current split-view layout exposes.
             let systemToggle = app.navigationBars.buttons["Hide Sidebar"]
             let reopen = app.buttons.matching(
-                NSPredicate(format: "identifier == %@", "sidebar.left")
+                NSPredicate(
+                    format: "identifier == %@ OR label == %@", "sidebar.left", "Show Sidebar")
             ).firstMatch
             if systemToggle.waitForExistence(timeout: 5) {
                 systemToggle.tap()

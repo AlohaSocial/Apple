@@ -183,7 +183,7 @@ public struct ThreadView: View {
                             Label {
                                 Text("Reader view", bundle: .module, comment: "Thread action")
                             } icon: {
-                                Image(systemName: "doc.plaintext")
+                                Image(systemName: "book.pages")
                             }
                         }
                     }
@@ -500,7 +500,7 @@ public struct ThreadView: View {
                     "Read all \(selfThreadLength) posts as an article",
                     bundle: .module, comment: "Thread screen: unroll the author's own thread")
             } icon: {
-                Image(systemName: "doc.plaintext")
+                Image(systemName: "book.pages")
             }
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(palette.accent)
@@ -508,7 +508,7 @@ public struct ThreadView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .alohaGlassButtonStyle()
         .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
         .listRowBackground(palette.background)
         .listRowSeparator(.hidden)
