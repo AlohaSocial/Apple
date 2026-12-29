@@ -86,7 +86,7 @@ extension ThemedAppShell {
             accountID: session.snapshot.serverAccountID, session: session,
             start: ProfileStart.ownTab(for: route) ?? .posts
         ) { handle($0, session: session) }
-        .readerColumn
+        .profileColumn
     }
 
     @ViewBuilder
@@ -97,7 +97,7 @@ extension ThemedAppShell {
                 .readerColumn
         case .profile(let accountID):
             ProfileView(accountID: accountID, session: session) { handle($0, session: session) }
-                .readerColumn
+                .profileColumn
         case .hashtag(let name):
             HashtagTimelineView(name: name, session: session) { handle($0, session: session) }
         case .notifications:
@@ -119,6 +119,10 @@ extension ThemedAppShell {
                 .readerColumn
         case .timeline(let key):
             TimelineView(key: key, session: session) { handle($0, session: session) }
+                .modifier(ListTimelineTitle(source: key.source, session: session))
+                #if os(macOS)
+                    .readerColumn
+                #endif
         case .threadReader(let statusID):
             ThreadReaderView(statusID: statusID, session: session) {
                 handle($0, session: session)
@@ -301,5 +305,44 @@ extension ThemedAppShell {
         case .news: String(localized: "News", bundle: .module, comment: "Mode title")
         case .audio: String(localized: "Audio", bundle: .module, comment: "Mode title")
         }
+    }
+}
+
+private struct ListTimelineTitle: ViewModifier {
+    let source: TimelineSource
+    let session: AccountSession
+    @Environment(\.sidebarSources) private var sources
+    @State private var windowTitle: String?
+
+    func body(content: Content) -> some View {
+        if case .list(let id) = source {
+            let title = sources.lists.first { $0.id == id }?.title ?? windowTitle
+            content
+                .navigationTitle(
+                    title.map { Text(verbatim: $0) }
+                        ?? Text("Your lists", bundle: .module, comment: "Sidebar item")
+                )
+                .task(id: id) {
+                    // A standalone window has no sidebar to supply the title.
+                    guard title == nil else { return }
+                    let lists = try? await session.client.decode(
+                        LossyArray<AccountList>.self, from: Endpoint.lists.all)
+                    guard !Task.isCancelled else { return }
+                    windowTitle = lists?.elements.first { $0.id == id }?.title
+                }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    @ViewBuilder
+    fileprivate var profileColumn: some View {
+        #if os(iOS)
+            self.frame(maxWidth: .infinity)
+        #else
+            readerColumn
+        #endif
     }
 }

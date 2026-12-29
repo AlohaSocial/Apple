@@ -195,4 +195,31 @@ struct ShellLayoutTests {
         // Narrower than the column: the minimum gutter, not a negative one.
         #expect(ReadingMeasure.inset(forListWidth: 600) == 24)
     }
+
+    @Test("Highlights distinguishes accounts, hashtags and lists sharing one server ID")
+    func distinctHighlights() {
+        let person = Suggestion(account: Account(id: "2", username: "bob", acct: "bob"))
+        let tag = Tag(name: "2")
+        let list = AccountList(id: "2", title: "Photographers")
+        let routes: Set<Route> = [person.highlightRoute, tag.highlightRoute, list.highlightRoute]
+        #expect(routes.count == 3)
+    }
+
+    @Test("The Mac reserves a divider and two readable columns after sidebar resizing")
+    func macColumns() {
+        #expect(!ShellLayout.macDetailFits(contentWidth: 840, deck: false))
+        #expect(ShellLayout.macDetailFits(contentWidth: 841, deck: false))
+        #expect(!ShellLayout.macDetailFits(contentWidth: 1500, deck: true))
+        #expect(ShellLayout.macHighlightsWidth(contentWidth: 680) == nil)
+        #expect(ShellLayout.macHighlightsWidth(contentWidth: 681) == 260)
+        #expect(ShellLayout.macHighlightsWidth(contentWidth: 1600) == 340)
+    }
+
+    @Test("The preview scales with the reading window and preserves phone sizing")
+    func previewSize() {
+        #expect(MediaGrid.previewHeight(viewport: 800, usesSidebar: true) == 480)
+        #expect(MediaGrid.previewHeight(viewport: 400, usesSidebar: true) == 300)
+        #expect(MediaGrid.previewHeight(viewport: 1300, usesSidebar: true) == 700)
+        #expect(MediaGrid.previewHeight(viewport: 800, usesSidebar: false) == 700)
+    }
 }

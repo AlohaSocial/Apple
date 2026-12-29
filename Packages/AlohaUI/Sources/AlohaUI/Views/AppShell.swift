@@ -131,6 +131,8 @@ struct ThemedAppShell: View {
     @AppStorage(MacOptions.contextColumnKey) var showsContextColumn = false
     #if os(macOS)
         @Environment(\.alohaMiniWindow) var isMiniWindow
+        @Environment(\.accessibilityReduceMotion) var reduceMotion
+        @State var macContentWidth: CGFloat = 0
         @AppStorage(MacOptions.deckKey) var showsDeck = false
     #endif
     /// Whether the Mac's "Go to…" field is up (⌘K).
@@ -146,7 +148,7 @@ struct ThemedAppShell: View {
         @State var searchText = ""
         @FocusState var isSearchFocused: Bool
     #endif
-    /// The window's width on the Mac, for the detail column beside a list.
+    /// The full width of the iPad split view, including its sidebar.
     @State var windowWidth: CGFloat = 0
     @State var reportTarget: ReportTarget?
     /// The window this shell is in, for the share sheet's fallback.

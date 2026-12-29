@@ -23,6 +23,8 @@ public struct StatusRow: View {
     @ScaledMetric(relativeTo: .body) private var typeScale: Double = 1
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    @Environment(\.timelineAuthorInset) private var authorInset
+    @Environment(\.timelinePreviewHeight) private var timelinePreviewHeight
     private let status: Status
     private let policy: SensitiveMediaPolicy
     private let localHost: String?
@@ -116,11 +118,10 @@ public struct StatusRow: View {
                     actions
                     if presentation == .compact, showsMoreMenu { moreMenu }
                 }
-                .frame(width: 300)
+                .frame(maxWidth: 288)
                 .padding(.horizontal, AlohaMetrics.space2)
                 .padding(.vertical, 2)
                 .alohaGlassEffect(.regular, in: Capsule())
-                .shadow(color: .black.opacity(0.25), radius: 8, y: 3)
                 .transition(.opacity.combined(with: .offset(y: 4)))
             }
         }
@@ -216,7 +217,7 @@ public struct StatusRow: View {
             // row it is over, wider than the words so it does not crowd them.
             .background {
                 RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
-                .fill(palette.label.opacity(isPointerOver ? 0.05 : 0))
+                .fill(palette.label.opacity(isPointerOver ? 0.025 : 0))
                 .padding(.horizontal, -AlohaMetrics.space3)
             }
             .overlay(alignment: .bottomTrailing) { hoverActions }
@@ -265,11 +266,13 @@ public struct StatusRow: View {
 
     private var timelineContent: some View {
         VStack(alignment: .leading, spacing: metrics.density.rowSpacing) {
-            HStack(alignment: .top, spacing: AlohaMetrics.space3) {
+            HStack(alignment: .center, spacing: AlohaMetrics.space3) {
                 authorAvatar
+                    .frame(width: authorInset > 0 ? authorInset - AlohaMetrics.space3 : nil)
                 timelineHeader
             }
             postContent
+                .padding(.leading, authorInset)
         }
     }
 
@@ -321,17 +324,7 @@ public struct StatusRow: View {
                     // rows with no engagement data need no empty action band.
                     if actionsHaveSomethingToSay {
                         actionRow
-                            .padding(.horizontal, AlohaMetrics.space2)
-                            .background {
-                                RoundedRectangle(
-                                    cornerRadius: AlohaMetrics.cornerSmall, style: .continuous
-                                )
-                                .fill(palette.accent.opacity(0.13))
-                                .scaleEffect(x: 1, y: isPointerOver ? 1 : 0.2, anchor: .top)
-                                .opacity(isPointerOver ? 1 : 0)
-                            }
-                            .padding(.horizontal, -AlohaMetrics.space2)
-                            .opacity(isPointerOver ? 1 : 0.6)
+                            .opacity(isPointerOver ? 1 : 0.82)
                     }
                 #else
                     actionRow
@@ -347,31 +340,34 @@ public struct StatusRow: View {
     /// something a person wrote.
     private var timelineHeader: some View {
         HStack(alignment: .center, spacing: AlohaMetrics.space2) {
-            Button {
-                onAction(.openProfile(displayed.account))
-            } label: {
-                VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 1) {
+                Button {
+                    onAction(.openProfile(displayed.account))
+                } label: {
                     HStack(alignment: .firstTextBaseline, spacing: AlohaMetrics.space1) {
                         displayName(lineLimit: dynamicTypeSize.isAccessibilitySize ? nil : 1)
                         botBadge
                     }
-                    HStack(alignment: .firstTextBaseline, spacing: AlohaMetrics.space1) {
-                        handle(lineLimit: dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-                        if showsTimestamp {
-                            Text(verbatim: "·")
-                                .font(AlohaType.meta)
-                                .foregroundStyle(palette.tertiaryLabel)
-                                .accessibilityHidden(true)
-                            postAge
-                        }
-                        postMarks
-                    }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                HStack(alignment: .firstTextBaseline, spacing: AlohaMetrics.space1) {
+                    Button {
+                        onAction(.openProfile(displayed.account))
+                    } label: {
+                        handle(lineLimit: dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                    }
+                    .buttonStyle(.plain)
+                    if showsTimestamp {
+                        Text(verbatim: "·")
+                            .font(AlohaType.meta)
+                            .foregroundStyle(palette.tertiaryLabel)
+                            .accessibilityHidden(true)
+                        postAge
+                    }
+                    postMarks
+                }
             }
-            .buttonStyle(.plain)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 0)
 
             if showsMoreMenu { moreMenu }
         }
@@ -459,7 +455,7 @@ public struct StatusRow: View {
         .foregroundStyle(context.tint)
         .padding(
             .leading,
-            presentation == .timeline ? 0 : avatarColumnWidth + AlohaMetrics.space3)
+            presentation == .timeline ? authorInset : avatarColumnWidth + AlohaMetrics.space3)
     }
 
     /// Name, handle, age and badges on one line — until the text is an
@@ -511,7 +507,7 @@ public struct StatusRow: View {
             displayed.account.bestDisplayName, emojis: displayed.account.emojis,
             relativeTo: .subheadline, lineLimit: lineLimit
         )
-        .font(AlohaType.name)
+        .font(authorInset > 0 ? .body.weight(.semibold) : AlohaType.name)
         .foregroundStyle(palette.label)
         .multilineTextAlignment(.leading)
     }
@@ -531,7 +527,7 @@ public struct StatusRow: View {
     /// Alices stay distinguishable.
     private func handle(lineLimit: Int) -> some View {
         Text(displayed.account.qualifiedHandle(localHost: localHost))
-            .font(AlohaType.meta)
+            .font(authorInset > 0 ? .footnote : AlohaType.meta)
             .foregroundStyle(
                 presentation == .timeline ? palette.secondaryLabel : palette.tertiaryLabel
             )
@@ -548,7 +544,7 @@ public struct StatusRow: View {
 
     private var postAge: some View {
         PostAgeText(displayed.createdAt)
-            .font(AlohaType.meta)
+            .font(authorInset > 0 ? .footnote : AlohaType.meta)
             .foregroundStyle(
                 presentation == .timeline ? palette.secondaryLabel : palette.tertiaryLabel
             )
@@ -647,7 +643,7 @@ public struct StatusRow: View {
                     isSensitive: displayed.sensitive,
                     policy: policy,
                     rowHeightLimit: presentation == .timeline
-                        ? MediaGrid.timelineRowHeightLimit : nil
+                        ? timelinePreviewHeight : nil
                 ) { index in
                     onAction(.openMedia(status: displayed, index: index))
                 }
@@ -804,6 +800,7 @@ public struct StatusRow: View {
                 .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
         .accessibilityLabel(Text("More actions", bundle: .module, comment: "Status action"))
         .accessibilityInputLabels([
             Text("More actions", bundle: .module, comment: "Status action"),

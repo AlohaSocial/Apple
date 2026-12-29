@@ -315,31 +315,27 @@ public struct ExploreView: View {
 
                 if !directory.isEmpty {
                     SwiftUI.Section {
-                        Picker(selection: $directoryOrder) {
-                            Text("Recently active", bundle: .module, comment: "Directory order")
-                                .tag(Endpoint.search.DirectoryOrder.active)
-                            Text("Newest here", bundle: .module, comment: "Directory order")
-                                .tag(Endpoint.search.DirectoryOrder.new)
-                        } label: {
-                            // A menu shows its label, so the label says which
-                            // order is in force rather than "Order".
-                            if directoryOrder == .active {
-                                Text("Recently active", bundle: .module, comment: "Directory order")
-                            } else {
-                                Text("Newest here", bundle: .module, comment: "Directory order")
-                            }
-                        }
-                        .pickerStyle(.menu)
-                        .accessibilityLabel(
-                            Text("Order", bundle: .module, comment: "Directory order picker")
-                        )
-                        .listRowSeparator(.hidden)
-
                         ForEach(directory) { account in
                             accountButton(account) { EmptyView() }
                         }
                     } header: {
-                        Text("The directory", bundle: .module, comment: "Discover section")
+                        HStack {
+                            Text("The directory", bundle: .module, comment: "Discover section")
+                            Spacer()
+                            Picker(selection: $directoryOrder) {
+                                Text("Recently active", bundle: .module, comment: "Directory order")
+                                    .tag(Endpoint.search.DirectoryOrder.active)
+                                Text("Newest here", bundle: .module, comment: "Directory order")
+                                    .tag(Endpoint.search.DirectoryOrder.new)
+                            } label: {
+                                Text("Order", bundle: .module, comment: "Directory order picker")
+                            }
+                            .pickerStyle(.menu)
+                            .labelsHidden()
+                            .accessibilityLabel(
+                                Text("Order", bundle: .module, comment: "Directory order picker")
+                            )
+                        }
                     } footer: {
                         Text(
                             "Everybody on this server who asked to be listed. Nobody appears here without opting in.",
@@ -375,7 +371,11 @@ public struct ExploreView: View {
         #if os(iOS)
             .listStyle(.insetGrouped)
         #else
-            .listStyle(.inset)
+            // A discovery screen is content, not settings: plain rows under
+            // a prominent header, the way App Store and Music list theirs —
+            // not the floating cards of an inset grouped form.
+            .listStyle(.plain)
+            .headerProminence(.increased)
         #endif
         .searchable(
             text: $query,
@@ -478,6 +478,9 @@ public struct ExploreView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(account.bestDisplayName))
+        #if os(macOS)
+            .modifier(DiscoverRowHover())
+        #endif
     }
 
     /// Why the server suggests somebody. Nextcloud Social's own sources say
@@ -603,7 +606,8 @@ public struct ExploreView: View {
         #if os(iOS)
             .listStyle(.insetGrouped)
         #else
-            .listStyle(.inset)
+            .listStyle(.plain)
+            .headerProminence(.increased)
         #endif
         .alohaGround(palette)
     }
@@ -624,6 +628,9 @@ public struct ExploreView: View {
             NavigationLink(value: Route.hashtag(tag.name)) {
                 HashtagRow(tag: tag)
             }
+            #if os(macOS)
+                .modifier(DiscoverRowHover())
+            #endif
             HashtagFollowButton(
                 isFollowing: followedTags.contains(tag.id),
                 name: tag.name
@@ -820,6 +827,30 @@ public struct ExploreView: View {
         }
     }
 }
+
+#if os(macOS)
+    /// The Mac's answer to a pointer over a Discover row: the same soft
+    /// card a timeline post draws under the pointer (`StatusRow`), so a
+    /// person to follow answers the mouse the way a post does. The Mac has
+    /// no `hoverEffect`; a plain button in a list lights up nothing.
+    private struct DiscoverRowHover: ViewModifier {
+        @Environment(\.alohaPalette) private var palette
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @State private var isPointerOver = false
+
+        func body(content: Content) -> some View {
+            content
+                .background {
+                    RoundedRectangle(cornerRadius: AlohaMetrics.cornerSmall, style: .continuous)
+                        .fill(palette.label.opacity(isPointerOver ? 0.05 : 0))
+                        .padding(.horizontal, -AlohaMetrics.space2)
+                }
+                .contentShape(Rectangle())
+                .onHover { isPointerOver = $0 }
+                .animation(reduceMotion ? nil : AlohaMotion.fadeOut, value: isPointerOver)
+        }
+    }
+#endif
 
 /// Follow or unfollow a hashtag from wherever it is listed.
 struct HashtagFollowButton: View {

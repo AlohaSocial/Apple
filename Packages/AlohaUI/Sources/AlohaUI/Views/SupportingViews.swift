@@ -518,115 +518,40 @@ public enum SidebarItem: Hashable, Sendable {
     ]
 }
 
-extension View {
-    /// Only the Mac customizes its selected row; iOS draws the native sidebar
-    /// highlight supplied by `NavigationSplitView`.
-    @ViewBuilder
-    fileprivate func sidebarSelectionAccent(_ isSelected: Bool) -> some View {
-        #if os(macOS)
-            modifier(SidebarSelectionAccent(isSelected: isSelected))
-        #else
-            self
-        #endif
-    }
+/// One account-scoped result for the sidebar, timeline titles and Highlights.
+struct SidebarSources: Sendable {
+    let lists: [AccountList]
+    let tags: [Tag]
 }
 
-#if os(macOS)
-    private struct SidebarSelectionAccent: ViewModifier {
-        let isSelected: Bool
+extension EnvironmentValues {
+    @Entry var sidebarSources = SidebarSources(lists: [], tags: [])
+}
 
-        func body(content: Content) -> some View {
-            // The tile carries the colour; the words stay the label's own
-            // and only gain weight, at a size that sits with a larger tile.
-            content
-                .labelStyle(SidebarRowLabelStyle())
-                .font(.system(size: 14, weight: isSelected ? .semibold : .regular))
-                .padding(.vertical, 2)
-        }
-    }
-#endif
+struct SidebarSourceLoader: ViewModifier {
+    let session: AccountSession
+    @State private var accountID: UUID?
+    @State private var sources = SidebarSources(lists: [], tags: [])
 
-#if os(macOS)
-    /// A sidebar row with room between its tile and its words: the system's
-    /// label spacing is cut for a bare symbol, and a tile nearly twice that
-    /// width sat hard against the text.
-    private struct SidebarRowLabelStyle: LabelStyle {
-        func makeBody(configuration: Configuration) -> some View {
-            HStack(spacing: 10) {
-                configuration.icon
-                configuration.title
+    func body(content: Content) -> some View {
+        content
+            .environment(
+                \.sidebarSources,
+                accountID == session.id ? sources : SidebarSources(lists: [], tags: [])
+            )
+            .task(id: session.id) {
+                async let lists = try? session.client.decode(
+                    LossyArray<AccountList>.self, from: Endpoint.lists.all)
+                async let tags = try? session.client.decode(
+                    LossyArray<Tag>.self, from: Endpoint.tags.followed(limit: 20))
+                let results = await (lists, tags)
+                guard !Task.isCancelled else { return }
+                sources = SidebarSources(
+                    lists: results.0?.elements ?? [], tags: results.1?.elements ?? [])
+                accountID = session.id
             }
-        }
     }
-
-    /// A place's symbol in the Mac's sidebar: the system's own, in the
-    /// accent, a little larger than a list's default and with no tile behind
-    /// it — the sidebar of Mail and Notes, which is the quietest thing a
-    /// sidebar can be and the one a Mac user already reads without looking.
-    struct SidebarGlyph: View {
-        @Environment(\.alohaPalette) private var palette
-        private let symbolName: String
-
-        init(_ symbolName: String) {
-            self.symbolName = symbolName
-        }
-
-        var body: some View {
-            Image(systemName: symbolName)
-                .font(.system(size: 16, weight: .medium))
-                .foregroundStyle(palette.accent)
-                .frame(width: 22, height: 22)
-                .accessibilityHidden(true)
-        }
-    }
-
-    /// A sidebar row that says what is behind it: a count in the accent, a
-    /// line of detail under the title, and the faces of who it is from.
-    struct LiveSidebarRow: View {
-        @Environment(\.alohaPalette) private var palette
-
-        let title: Text
-        let symbolName: String
-        let isSelected: Bool
-        let count: Int
-        var detail: Text?
-        var faces: [Account] = []
-
-        var body: some View {
-            HStack(spacing: 10) {
-                SidebarGlyph(symbolName)
-                VStack(alignment: .leading, spacing: 1) {
-                    title
-                        .font(.system(size: 14, weight: isSelected ? .semibold : .regular))
-                        .lineLimit(1)
-                    if let detail {
-                        detail
-                            .font(.system(size: 11))
-                            .foregroundStyle(palette.secondaryLabel)
-                            .lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 4)
-                if !faces.isEmpty {
-                    HStack(spacing: -6) {
-                        ForEach(faces.prefix(3)) { account in
-                            AvatarView(account: account, size: 18)
-                        }
-                    }
-                }
-                if count > 0 {
-                    Text(count, format: .number)
-                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
-                        .foregroundStyle(palette.onAccent)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 1)
-                        .background(palette.accent, in: Capsule())
-                }
-            }
-            .padding(.vertical, 2)
-        }
-    }
-#endif
+}
 
 public struct SidebarView: View {
     @Environment(AppEnvironment.self) private var environment
@@ -640,9 +565,8 @@ public struct SidebarView: View {
     /// the mode's screen rather than of the navigation.
     @Binding private var selectedSource: TimelineSource
     @State private var searchText = ""
+    @Environment(\.sidebarSources) private var sources
     #if os(macOS)
-        @State private var pinnedLists: [AccountList] = []
-        @State private var pinnedTags: [Tag] = []
         /// The newest few conversations, for the line and the faces on the
         /// Direct messages row.
         @State private var recentConversations: [Conversation] = []
@@ -685,87 +609,64 @@ public struct SidebarView: View {
                     modeRow(mode)
                 }
 
-                #if os(macOS)
-                    // On the Mac these two rows say what is waiting behind
-                    // them: how many, and for messages who and what, so the
-                    // sidebar is worth a glance without opening either.
-                    LiveSidebarRow(
-                        title: Text("Activities", bundle: .module, comment: "Sidebar item"),
-                        symbolName: selectedRoute == .notifications
-                            ? AlohaSymbol.notificationsFilled : AlohaSymbol.notifications,
-                        isSelected: selectedRoute == .notifications,
-                        count: unreadActivities,
-                        detail: unreadActivities > 0
-                            ? Text(
-                                "^[\(unreadActivities) new activity](inflect: true)",
-                                bundle: .module, comment: "Sidebar row detail: unread activities")
-                            : nil
-                    )
-                    .tag(SidebarItem.route(.notifications))
-                    .accessibilityLabel(
-                        unreadActivities > 0
-                            ? Text(
-                                "Activities, \(unreadActivities) unread",
-                                bundle: .module, comment: "Sidebar item with badge")
-                            : Text("Activities", bundle: .module, comment: "Sidebar item"))
+                Label {
+                    Text("Activities", bundle: .module, comment: "Sidebar item")
+                } icon: {
+                    Image(
+                        systemName: selectedRoute == .notifications
+                            ? AlohaSymbol.notificationsFilled : AlohaSymbol.notifications)
+                }
+                .badge(unreadActivities > 0 ? Text(verbatim: String(unreadActivities)) : nil)
+                .tag(SidebarItem.route(.notifications))
+                .accessibilityLabel(
+                    unreadActivities > 0
+                        ? Text(
+                            "Activities, \(unreadActivities) unread",
+                            bundle: .module, comment: "Sidebar item with badge")
+                        : Text("Activities", bundle: .module, comment: "Sidebar item"))
 
-                    LiveSidebarRow(
-                        title: Text("Direct messages", bundle: .module, comment: "Sidebar item"),
-                        symbolName: selectedRoute == .conversations
-                            ? AlohaSymbol.directMessageFilled : AlohaSymbol.directMessage,
-                        isSelected: selectedRoute == .conversations,
-                        count: unreadConversations,
-                        detail: latestMessageLine,
-                        faces: recentCorrespondents
-                    )
-                    .tag(SidebarItem.route(.conversations))
-                    .accessibilityLabel(
-                        unreadConversations > 0
-                            ? Text(
-                                "Direct messages, \(unreadConversations) unread",
-                                bundle: .module, comment: "Sidebar item with badge")
-                            : Text("Direct messages", bundle: .module, comment: "Sidebar item"))
-                #else
-                    Label {
-                        Text("Activities", bundle: .module, comment: "Sidebar item")
-                    } icon: {
-                        Image(
-                            systemName: selectedRoute == .notifications
-                                ? AlohaSymbol.notificationsFilled : AlohaSymbol.notifications)
-                    }
-                    .badge(unreadActivities > 0 ? Text(verbatim: String(unreadActivities)) : nil)
-                    .sidebarSelectionAccent(selectedRoute == .notifications)
-                    .tag(SidebarItem.route(.notifications))
-                    .accessibilityLabel(
-                        unreadActivities > 0
-                            ? Text(
-                                "Activities, \(unreadActivities) unread",
-                                bundle: .module, comment: "Sidebar item with badge")
-                            : Text("Activities", bundle: .module, comment: "Sidebar item"))
-
-                    Label {
+                Label {
+                    #if os(macOS)
+                        HStack {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text("Direct messages", bundle: .module, comment: "Sidebar item")
+                                if let latestMessage {
+                                    Text(verbatim: latestMessage)
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                        .privacySensitive()
+                                }
+                            }
+                            Spacer(minLength: 0)
+                            HStack(spacing: -6) {
+                                ForEach(recentCorrespondents.prefix(3)) { account in
+                                    AvatarView(account: account, size: 18)
+                                }
+                            }
+                        }
+                    #else
                         Text("Direct messages", bundle: .module, comment: "Sidebar item")
-                    } icon: {
-                        Image(
-                            systemName: selectedRoute == .conversations
-                                ? AlohaSymbol.directMessageFilled : AlohaSymbol.directMessage)
-                    }
-                    // `badge(0)` is not "no badge": it draws a zero, so every
-                    // account with an empty inbox would wear one. The optional
-                    // `Text` overload is the one that can mean "nothing at all".
-                    .badge(
-                        unreadConversations > 0
-                            ? Text(verbatim: String(unreadConversations)) : nil
-                    )
-                    .sidebarSelectionAccent(selectedRoute == .conversations)
-                    .tag(SidebarItem.route(.conversations))
-                    .accessibilityLabel(
-                        unreadConversations > 0
-                            ? Text(
-                                "Direct messages, \(unreadConversations) unread",
-                                bundle: .module, comment: "Sidebar item with badge")
-                            : Text("Direct messages", bundle: .module, comment: "Sidebar item"))
-                #endif
+                    #endif
+                } icon: {
+                    Image(
+                        systemName: selectedRoute == .conversations
+                            ? AlohaSymbol.directMessageFilled : AlohaSymbol.directMessage)
+                }
+                // `badge(0)` is not "no badge": it draws a zero, so every
+                // account with an empty inbox would wear one. The optional
+                // `Text` overload is the one that can mean "nothing at all".
+                .badge(
+                    unreadConversations > 0
+                        ? Text(verbatim: String(unreadConversations)) : nil
+                )
+                .tag(SidebarItem.route(.conversations))
+                .accessibilityLabel(
+                    unreadConversations > 0
+                        ? Text(
+                            "Direct messages, \(unreadConversations) unread",
+                            bundle: .module, comment: "Sidebar item with badge")
+                        : Text("Direct messages", bundle: .module, comment: "Sidebar item"))
                 row(
                     "Discover", symbol: selectedRoute == .explore ? "safari.fill" : "safari",
                     route: .explore,
@@ -792,37 +693,34 @@ public struct SidebarView: View {
                 Text("Library", bundle: .module, comment: "Sidebar section")
             }
 
-            #if os(macOS)
-                // The reader's own lists and the hashtags they follow, one
-                // click away rather than two screens in: a Mac sidebar has
-                // the height for them.
-                if !pinnedLists.isEmpty {
+            #if os(macOS) || os(iOS)
+                // Direct access to account-specific timelines.
+                if !sources.lists.isEmpty {
                     Section {
-                        ForEach(pinnedLists.prefix(6)) { list in
-                            let route = Route.timeline(
-                                TimelineKey(mode: .home, source: .list(id: list.id)))
+                        ForEach(sources.lists.prefix(6), id: \.highlightRoute) { list in
+                            let route = list.highlightRoute
                             Label {
                                 Text(verbatim: list.title)
                             } icon: {
-                                SidebarGlyph("list.bullet")
+                                Image(systemName: "list.bullet")
                             }
-                            .sidebarSelectionAccent(selectedRoute == route)
                             .tag(SidebarItem.route(route))
+                            .contextMenu { OpenInNewWindowButton(route) }
                         }
                     } header: {
                         Text("Lists", bundle: .module, comment: "Lists section")
                     }
                 }
-                if !pinnedTags.isEmpty {
+                if !sources.tags.isEmpty {
                     Section {
-                        ForEach(pinnedTags.prefix(6)) { tag in
+                        ForEach(sources.tags.prefix(6), id: \.highlightRoute) { tag in
                             Label {
                                 Text(verbatim: tag.name)
                             } icon: {
-                                SidebarGlyph("number")
+                                Image(systemName: "number")
                             }
-                            .sidebarSelectionAccent(selectedRoute == .hashtag(tag.name))
-                            .tag(SidebarItem.route(.hashtag(tag.name)))
+                            .tag(SidebarItem.route(tag.highlightRoute))
+                            .contextMenu { OpenInNewWindowButton(tag.highlightRoute) }
                         }
                     } header: {
                         Text("Followed hashtags", bundle: .module, comment: "Lists section")
@@ -842,19 +740,12 @@ public struct SidebarView: View {
         #endif
         .navigationTitle(Text("Aloha Social", bundle: .module, comment: "App name"))
         #if os(macOS)
-            .task(id: session.id) {
-                async let lists = try? session.client.decode(
-                    LossyArray<AccountList>.self, from: Endpoint.lists.all)
-                async let tags = try? session.client.decode(
-                    LossyArray<Tag>.self, from: Endpoint.tags.followed(limit: 20))
-                pinnedLists = await lists?.elements ?? []
-                pinnedTags = await tags?.elements ?? []
-            }
             // Asked again whenever the unread count moves, so the line under
             // Direct messages is the message that moved it.
             .task(id: MessagesKey(account: session.id, unread: unreadConversations)) {
                 let page = try? await session.client.decode(
                     LossyArray<Conversation>.self, from: Endpoint.timelines.conversations(limit: 3))
+                guard !Task.isCancelled else { return }
                 recentConversations = page?.elements ?? []
                 latestMessage = recentConversations.first?.lastStatus.flatMap { last in
                     let status = last.displayed
@@ -930,13 +821,8 @@ public struct SidebarView: View {
         return Label {
             Text(title(for: mode))
         } icon: {
-            #if os(macOS)
-                SidebarGlyph(isSelected ? mode.selectedSymbolName : mode.symbolName)
-            #else
-                Image(systemName: isSelected ? mode.selectedSymbolName : mode.symbolName)
-            #endif
+            Image(systemName: isSelected ? mode.selectedSymbolName : mode.symbolName)
         }
-        .sidebarSelectionAccent(isSelected)
         .tag(SidebarItem.mode(mode))
         .accessibilityLabel(Text(title(for: mode)))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
@@ -956,10 +842,6 @@ public struct SidebarView: View {
             }
         }
 
-        /// "Nina: see you at five" — who wrote last, and the start of it.
-        private var latestMessageLine: Text? {
-            latestMessage.map { Text(verbatim: $0) }
-        }
     #endif
 
     /// Submitting the system's search bar navigates to the results, rather
@@ -993,13 +875,8 @@ public struct SidebarView: View {
         Label {
             Text(String(localized: title, bundle: .module, comment: comment))
         } icon: {
-            #if os(macOS)
-                SidebarGlyph(symbol)
-            #else
-                Image(systemName: symbol)
-            #endif
+            Image(systemName: symbol)
         }
-        .sidebarSelectionAccent(selectedRoute == route)
         .tag(SidebarItem.route(route))
     }
 
