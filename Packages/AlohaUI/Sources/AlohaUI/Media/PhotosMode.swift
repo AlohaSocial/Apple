@@ -403,6 +403,11 @@ public struct PhotosModeView: View {
             .clipped()
         }
         .buttonStyle(.plain)
+        // The pointer's answer on the iPad and visionOS: the system's own
+        // highlight in the tile's shape, the same one native grids draw.
+        .alohaHoverTarget(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+        )
         .contextMenu {
             if opensPost {
                 Button {

@@ -76,7 +76,7 @@ struct DirectMessageAudienceSection: View {
         } catch {
             audience = previous
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 }
@@ -227,7 +227,7 @@ struct SharedModerationListsSection: View {
         } catch {
             await session.handle(error)
             // A list that cannot be read is a 422 saying why.
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 
@@ -239,7 +239,7 @@ struct SharedModerationListsSection: View {
         } catch {
             lists = before
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 }

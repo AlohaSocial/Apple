@@ -5441,6 +5441,17 @@
         }
       }
     },
+    "Decide who can reach you" : {
+      "comment" : "Notifications header subtitle",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lege fest, wer dich erreichen kann"
+          }
+        }
+      }
+    },
     "Decided" : {
       "comment" : "Trend decision badge",
       "localizations" : {
@@ -8056,6 +8067,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dabei seit %@"
+          }
+        }
+      }
+    },
+    "Held for your review" : {
+      "comment" : "Filtered notifications subtitle",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf deine Durchsicht"
           }
         }
       }
@@ -12461,6 +12483,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Öffnet sich im Browser"
+          }
+        }
+      }
+    },
+    "Opens the activity policy" : {
+      "comment" : "Notifications header hint",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Regeln für Aktivitäten"
           }
         }
       }

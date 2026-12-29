@@ -227,7 +227,7 @@ public struct ServerInfoView: View {
             return (page.elements, nil)
         } catch {
             await session.handle(error)
-            return (nil, (error as? APIError)?.errorDescription ?? error.localizedDescription)
+            return (nil, LoadFailure.message(for: error))
         }
     }
 }

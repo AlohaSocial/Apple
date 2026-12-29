@@ -146,7 +146,7 @@ public struct LinkTimelineView: View {
         } catch {
             guard loadID == request else { return }
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription ?? error.localizedDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 
