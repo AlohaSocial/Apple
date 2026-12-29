@@ -10,26 +10,25 @@ struct ShortsPageGeometryTests {
     @Test("A landscape iPad keeps a vertical video proportional to its height")
     func landscapeUsesAvailableHeight() {
         let frame = ShortsPageGeometry.videoSize(
-            in: CGSize(width: 390, height: 586), maxWidth: 460, fullScreen: false)
+            in: CGSize(width: 390, height: 586), fullScreen: false)
 
-        #expect(abs(frame.width - 329.625) < 0.1)
-        #expect(frame.height == 586)
+        #expect(abs(frame.width - 302.625) < 0.1)
+        #expect(abs(frame.height - 538) < 0.1)
     }
 
-    @Test("A tall iPad centers a capped 9:16 video inside the full paging page")
+    @Test("A tall iPad centers a 9:16 video inside the full paging page")
     func tallPageKeepsPagingHeight() {
         let frame = ShortsPageGeometry.videoSize(
-            in: CGSize(width: 460, height: 1_210), maxWidth: 460, fullScreen: false)
+            in: CGSize(width: 553, height: 1_210), fullScreen: false)
 
-        #expect(frame.width == 460)
-        #expect(abs(frame.height - 817.777_777_8) < 0.1)
+        #expect(frame.width == 505)
+        #expect(abs(frame.height - 897.777_777_8) < 0.1)
     }
 
     @Test("The phone's full-screen short is not letterboxed")
     func phoneRemainsFullScreen() {
         let available = CGSize(width: 390, height: 844)
         #expect(
-            ShortsPageGeometry.videoSize(
-                in: available, maxWidth: .infinity, fullScreen: true) == available)
+            ShortsPageGeometry.videoSize(in: available, fullScreen: true) == available)
     }
 }

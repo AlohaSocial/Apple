@@ -128,6 +128,20 @@ import XCTest
                 app.buttons["Search"].firstMatch.isHittable,
                 "Shorts search not reachable")
 
+            // The screen's hidden navigation bar takes the system's sidebar
+            // toggle with it: folded away, only the screen's own "Show
+            // Sidebar" brings it back.
+            let systemToggle = app.navigationBars.buttons["Hide Sidebar"]
+            let reopen = app.buttons.matching(
+                NSPredicate(format: "identifier == %@", "sidebar.left")
+            ).firstMatch
+            if systemToggle.waitForExistence(timeout: 5) {
+                systemToggle.tap()
+                XCTAssertTrue(reopen.waitForExistence(timeout: 5), "No way to reopen")
+                reopen.tap()
+                XCTAssertTrue(systemToggle.waitForExistence(timeout: 5))
+            }
+
             // Pausing shows the play badge; the same tap resumes.
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
             sleep(1)
