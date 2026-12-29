@@ -30,6 +30,32 @@ import XCTest
                 "Home did not render")
         }
 
+        func testGallery() throws {
+            try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+            XCUIDevice.shared.orientation = .landscapeLeft
+            waitForLandscapeWindow()
+            for name in [
+                "Home", "Photos", "Videos", "Discover", "Activities", "Direct messages", "Shorts",
+            ] {
+                if name != "Home" {
+                    let row = app.sidebarRow(name)
+                    guard row.exists, row.isHittable else {
+                        XCTFail("Gallery destination unavailable: \(name)")
+                        return
+                    }
+                    row.tap()
+                }
+                sleep(2)
+                for (style, suffix) in [(XCUIDevice.Appearance.light, "light"), (.dark, "dark")] {
+                    XCUIDevice.shared.appearance = style
+                    sleep(1)
+                    shoot(
+                        "gallery-\(name.lowercased().replacingOccurrences(of: " ", with: "-"))-\(suffix)"
+                    )
+                }
+            }
+        }
+
         // MARK: - Direct messages
 
         /// The conversation row is a whole row: unread, name, preview, time.
@@ -105,6 +131,66 @@ import XCTest
             XCTFail("The iPad app window did not rotate to landscape")
         }
 
+        func testShortsFeedMenu() {
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                XCUIDevice.shared.orientation = .landscapeLeft
+                waitForLandscapeWindow()
+            }
+            XCUIDevice.shared.appearance = .dark
+            openShorts()
+            let feed = app.buttons["shorts.feed"].firstMatch
+            guard feed.waitForExistence(timeout: 10) else {
+                XCTFail("Missing Shorts feed menu")
+                return
+            }
+            shoot("90-shorts-dark")
+            feed.tap()
+            let local = app.buttons["Local"].firstMatch
+            guard local.waitForExistence(timeout: 5) else {
+                XCTFail("Local missing from the feed menu")
+                return
+            }
+            XCTAssertTrue(app.buttons["Global"].firstMatch.exists)
+            shoot("91-shorts-menu")
+            local.tap()
+            XCTAssertTrue(feed.wait(for: \.label, toEqual: "Local", timeout: 5))
+        }
+
+        func testShortsActionsStayPinned() {
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                XCUIDevice.shared.orientation = .landscapeLeft
+                waitForLandscapeWindow()
+            }
+            openShorts()
+            let buttons = app.buttons.matching(identifier: "shorts.like")
+            let like = buttons.firstMatch
+            guard like.waitForExistence(timeout: 10), let initialCount = like.value as? String
+            else {
+                XCTFail("Missing like count on the current short")
+                return
+            }
+            XCTAssertEqual(buttons.count, 1)
+            let origin = like.frame
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.82))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.16))
+            start.press(
+                forDuration: 0.03, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+            let changed = XCTNSPredicateExpectation(
+                predicate: NSPredicate(format: "value != nil AND value != %@", initialCount),
+                object: like)
+            XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 8), .completed)
+            XCTAssertEqual(buttons.count, 1)
+            XCTAssertEqual(like.frame.midX, origin.midX, accuracy: 1)
+            XCTAssertEqual(like.frame.midY, origin.midY, accuracy: 1)
+            shoot("92-shorts-scrolled")
+            like.tap()
+            XCTAssertTrue(like.wait(for: \.label, toEqual: "Unlike", timeout: 5))
+            end.press(
+                forDuration: 0.03, thenDragTo: start, withVelocity: .fast, thenHoldForDuration: 0)
+            XCTAssertTrue(like.wait(for: \.label, toEqual: "Like", timeout: 5))
+            XCTAssertEqual(like.value as? String, initialCount)
+        }
+
         func testShortsChrome() {
             if UIDevice.current.userInterfaceIdiom == .pad {
                 XCUIDevice.shared.orientation = .landscapeLeft
@@ -128,12 +214,12 @@ import XCTest
                 app.buttons["Search"].firstMatch.isHittable,
                 "Shorts search not reachable")
 
-            // The screen's hidden navigation bar takes the system's sidebar
-            // toggle with it: folded away, only the screen's own "Show
-            // Sidebar" brings it back.
+            // Accept the system or in-player sidebar toggle, whichever the
+            // current split-view layout exposes.
             let systemToggle = app.navigationBars.buttons["Hide Sidebar"]
             let reopen = app.buttons.matching(
-                NSPredicate(format: "identifier == %@", "sidebar.left")
+                NSPredicate(
+                    format: "identifier == %@ OR label == %@", "sidebar.left", "Show Sidebar")
             ).firstMatch
             if systemToggle.waitForExistence(timeout: 5) {
                 systemToggle.tap()

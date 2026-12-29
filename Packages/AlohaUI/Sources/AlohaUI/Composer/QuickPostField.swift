@@ -57,47 +57,55 @@ import SwiftUI
             let rules = rules
             VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
                 HStack(alignment: .bottom, spacing: AlohaMetrics.space2) {
-                    AvatarView(account: session.snapshot.asAccount, size: 26)
-                        .accessibilityHidden(true)
-                        .padding(.bottom, avatarInset)
-                    TextField(text: $text, prompt: prompt, axis: .vertical) {
-                        prompt
-                    }
-                    .textFieldStyle(.plain)
-                    .lineLimit(1...5)
-                    .focused($isFocused)
-                    .padding(.bottom, avatarInset)
-                    // Return sends on the Mac; on a phone's keyboard it is a
-                    // new line, and the send button is beside the field.
-                    .onSubmit { Task { await send() } }
-                    .disabled(isSending)
-                    .accessibilityIdentifier("quickReply.field")
-
-                    if rules.showsCount(text) {
-                        remainingCount(rules.remaining(text))
-                    }
-                    if let onExpand {
-                        Button {
-                            onExpand(rules.composerText(text))
-                            text = ""
-                            attempt = nil
-                            isFocused = false
-                        } label: {
-                            Image(systemName: "arrow.up.left.and.arrow.down.right")
-                                .frame(minWidth: buttonSide, minHeight: buttonSide)
-                                .contentShape(Rectangle())
+                    HStack(alignment: .bottom, spacing: AlohaMetrics.space2) {
+                        AvatarView(account: session.snapshot.asAccount, size: 26)
+                            .accessibilityHidden(true)
+                            .padding(.bottom, avatarInset)
+                        TextField(text: $text, prompt: prompt, axis: .vertical) {
+                            prompt
                         }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel(
-                            Text(
-                                "Open in the composer", bundle: .module,
-                                comment: "Quick reply action")
-                        )
-                        .help(
-                            Text(
-                                "Open in the composer", bundle: .module,
-                                comment: "Quick reply action"))
+                        .textFieldStyle(.plain)
+                        .lineLimit(1...5)
+                        .focused($isFocused)
+                        .padding(.bottom, avatarInset)
+                        // Return sends on the Mac; on a phone's keyboard it is a
+                        // new line, and the send button is beside the field.
+                        .onSubmit { Task { await send() } }
+                        .disabled(isSending)
+                        .accessibilityIdentifier("quickReply.field")
+
+                        if rules.showsCount(text) {
+                            remainingCount(rules.remaining(text))
+                        }
+                        if let onExpand {
+                            Button {
+                                onExpand(rules.composerText(text))
+                                text = ""
+                                attempt = nil
+                                isFocused = false
+                            } label: {
+                                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                                    .frame(minWidth: buttonSide, minHeight: buttonSide)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.borderless)
+                            .accessibilityLabel(
+                                Text(
+                                    "Open in the composer", bundle: .module,
+                                    comment: "Quick reply action")
+                            )
+                            .help(
+                                Text(
+                                    "Open in the composer", bundle: .module,
+                                    comment: "Quick reply action"))
+                        }
                     }
+                    .padding(.horizontal, AlohaMetrics.space3)
+                    .padding(.vertical, fieldPadding)
+                    .alohaGlassEffect(
+                        .regular,
+                        in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+
                     Button {
                         Task { await send() }
                     } label: {
@@ -105,13 +113,15 @@ import SwiftUI
                             if isSending {
                                 ProgressView().controlSize(.small)
                             } else {
-                                Image(systemName: "paperplane.fill")
+                                Image(systemName: "arrow.up").font(.headline.weight(.bold))
                             }
                         }
                         .frame(minWidth: buttonSide, minHeight: buttonSide)
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.plain)
+                    .alohaGlassEffect(.regular.interactive(), in: Circle())
+                    .padding(.bottom, fieldPadding)
                     .disabled(!rules.canSend(text) || isSending)
                     .accessibilityLabel(
                         Text("Send", bundle: .module, comment: "Quick reply action")
@@ -119,11 +129,6 @@ import SwiftUI
                     .help(Text("Send", bundle: .module, comment: "Quick reply action"))
                     .accessibilityIdentifier("quickReply.send")
                 }
-                .padding(.horizontal, AlohaMetrics.space3)
-                .padding(.vertical, fieldPadding)
-                .alohaGlassEffect(
-                    .regular, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-
                 if let errorMessage {
                     AlohaInlineError(errorMessage)
                 }

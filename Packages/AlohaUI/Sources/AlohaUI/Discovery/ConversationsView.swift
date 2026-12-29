@@ -17,7 +17,6 @@ import SwiftUI
 public struct ConversationsView: View {
     @Environment(\.alohaPalette) private var palette
     @Environment(\.alohaMetrics) private var metrics
-    @Namespace private var filterGlass
 
     private let session: AccountSession
     private let onAction: (StatusRowAction) -> Void
@@ -147,19 +146,9 @@ public struct ConversationsView: View {
                 #endif
             }
         }
-        .toolbarFilter(
-            Text("Filter", bundle: .module, comment: "Conversations filter picker"),
-            selection: $filter,
-            options: [
-                (.all, String(localized: "All", bundle: .module, comment: "Conversations filter")),
-                (
-                    .unread,
-                    String(
-                        localized: "Unread (\(unreadCount))",
-                        bundle: .module, comment: "Conversations filter with count")
-                ),
-            ]
-        )
+        #if os(macOS)
+            .safeAreaBar(edge: .top, spacing: 0) { filterBar }
+        #endif
         .listStyle(.plain)
         .alohaGround(palette)
         .searchable(
@@ -227,7 +216,7 @@ public struct ConversationsView: View {
                 conversations.insert(conversation, at: min(index, conversations.endIndex))
             }
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 
@@ -248,36 +237,30 @@ public struct ConversationsView: View {
             publishUnread()
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 
     // MARK: - Pieces
 
     private var filterBar: some View {
-        AlohaGlassContainer(spacing: AlohaMetrics.space2) {
-            Picker(selection: $filter) {
-                Text("All", bundle: .module, comment: "Conversations filter").tag(Filter.all)
-                Text(
-                    "Unread (\(unreadCount))", bundle: .module,
-                    comment: "Conversations filter with count"
-                )
-                .tag(Filter.unread)
-            } label: {
-                Text("Filter", bundle: .module, comment: "Conversations filter picker")
-            }
-            .pickerStyle(.segmented)
-            // The bar sits over the rows rather than on a band of its own, so
-            // the control keeps its own opaque track and the labels stay as
-            // high-contrast as the system's.
-            .textCase(nil)
-            .labelsHidden()
-            .accessibilityLabel(
-                Text("Filter", bundle: .module, comment: "Conversations filter picker")
+        Picker(selection: $filter) {
+            Text("All", bundle: .module, comment: "Conversations filter").tag(Filter.all)
+            Text(
+                "Unread (\(unreadCount))", bundle: .module,
+                comment: "Conversations filter with count"
             )
-            .alohaGlassEffect(.regular.interactive(), in: Capsule())
-            .alohaGlassEffectID(filter, in: filterGlass)
+            .tag(Filter.unread)
+        } label: {
+            Text("Filter", bundle: .module, comment: "Conversations filter picker")
         }
+        .adaptiveFilter()
+        .padding(4)
+        .textCase(nil)
+        .accessibilityLabel(
+            Text("Filter", bundle: .module, comment: "Conversations filter picker")
+        )
+        .frame(maxWidth: .infinity)
         .padding(.horizontal, AlohaMetrics.space3)
         .padding(.vertical, AlohaMetrics.space2)
         .listRowInsets(EdgeInsets())
@@ -451,7 +434,7 @@ public struct ConversationsView: View {
                 guard readRequestIDs[conversation.id] == requestID else { return }
                 readRequestIDs[conversation.id] = nil
                 await session.handle(error)
-                errorMessage = (error as? APIError)?.errorDescription
+                errorMessage = LoadFailure.message(for: error)
             }
         }
     }
@@ -522,7 +505,7 @@ public struct ConversationsView: View {
         } catch {
             guard !Task.isCancelled, loadID == requestID else { return }
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 

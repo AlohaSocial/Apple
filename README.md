@@ -1,24 +1,56 @@
 # Aloha Social
 
-A fediverse client for Apple platforms — iPhone, iPad, Mac, Apple Vision Pro,
-Apple Watch and Apple TV. Built for iOS 27 / iPadOS 27 / macOS 27 / visionOS 27 /
-watchOS 27 / tvOS 27 and nothing older.
+A native fediverse client for iPhone, iPad, Mac, Apple Vision Pro, Apple Watch and Apple TV.
+Read your timeline, follow people and hashtags, and publish posts from a single account.
+Switch between **My Feed**, **Local** and **Global** in the title menu.
+On supported servers, **For you** adds personalized recommendations.
 
-Aloha Social speaks the Mastodon client API, so it works with Mastodon,
-GoToSocial, Akkoma and anything else that serves that protocol. Its primary
-target is the [Aloha Social server](https://github.com/AlohaSocial/social) on
-[Nextcloud](https://nextcloud.com), and it goes further there: photo, video,
-short-video, audio, news and story experiences, Bluesky and Eurosky through the
-AT Protocol bridge, and Nextcloud Files and Talk, built on the extensions that
-server publishes alongside the Mastodon surface. Every extension sits behind a
-capability check, so the app stays fully usable on a plain Mastodon server.
+[Gallery](#gallery) · [Features](#features) · [Build locally](#building) · [Architecture](docs/00-overview.md)
 
-Text posts. Photos, the way Pixelfed does them. Long video, the way PeerTube
-does it. Short vertical video, the way Loops does it. Audio. One app, one
-account list, six platforms.
+## Gallery
 
-Six platforms, but not six identical apps, and deliberately so
-([docs/00 §3](docs/00-overview.md)):
+[iPad](#ipad) · [Mac](#mac) · [iPhone](#iphone)
+
+Compare selected views on macOS, iPadOS and iOS. The Mac screenshots show
+the native app window. The iPad and iPhone screenshots come from the simulators.
+All three use the local demo server with fictional accounts and sample media.
+Select a screenshot to open the full-size image.
+
+### iPad
+
+| Screen | Light mode | Dark mode |
+| --- | --- | --- |
+| Home | [![Home on iPad in light mode](docs/screenshots/ipad-home-light.png)](docs/screenshots/ipad-home-light.png) | [![Home on iPad in dark mode](docs/screenshots/ipad-home-dark.png)](docs/screenshots/ipad-home-dark.png) |
+| Shorts | [![Shorts on iPad in light mode](docs/screenshots/ipad-shorts-light.png)](docs/screenshots/ipad-shorts-light.png) | [![Shorts on iPad in dark mode](docs/screenshots/ipad-shorts-dark.png)](docs/screenshots/ipad-shorts-dark.png) |
+| Discover | [![Discover on iPad in light mode](docs/screenshots/ipad-discover-light.png)](docs/screenshots/ipad-discover-light.png) | [![Discover on iPad in dark mode](docs/screenshots/ipad-discover-dark.png)](docs/screenshots/ipad-discover-dark.png) |
+| Activities | [![Activities on iPad in light mode](docs/screenshots/ipad-activities-light.png)](docs/screenshots/ipad-activities-light.png) | [![Activities on iPad in dark mode](docs/screenshots/ipad-activities-dark.png)](docs/screenshots/ipad-activities-dark.png) |
+| Direct messages | [![Direct messages on iPad in light mode](docs/screenshots/ipad-direct-messages-light.png)](docs/screenshots/ipad-direct-messages-light.png) | [![Direct messages on iPad in dark mode](docs/screenshots/ipad-direct-messages-dark.png)](docs/screenshots/ipad-direct-messages-dark.png) |
+
+### Mac
+
+| Screen | Light mode | Dark mode |
+| --- | --- | --- |
+| Home | [![Home on Mac in light mode](docs/screenshots/macos-home-light.png)](docs/screenshots/macos-home-light.png) | [![Home on Mac in dark mode](docs/screenshots/macos-home-dark.png)](docs/screenshots/macos-home-dark.png) |
+| Activities | [![Activities on Mac in light mode](docs/screenshots/macos-activities-light.png)](docs/screenshots/macos-activities-light.png) | [![Activities on Mac in dark mode](docs/screenshots/macos-activities-dark.png)](docs/screenshots/macos-activities-dark.png) |
+
+### iPhone
+
+| Screen | Light mode | Dark mode |
+| --- | --- | --- |
+| Home | [<img src="docs/screenshots/iphone-home-light.png" alt="Home on iPhone in light mode" width="260">](docs/screenshots/iphone-home-light.png) | [<img src="docs/screenshots/iphone-home-dark.png" alt="Home on iPhone in dark mode" width="260">](docs/screenshots/iphone-home-dark.png) |
+| Shorts | [<img src="docs/screenshots/iphone-shorts-light.png" alt="Shorts on iPhone in light mode" width="260">](docs/screenshots/iphone-shorts-light.png) | [<img src="docs/screenshots/iphone-shorts-dark.png" alt="Shorts on iPhone in dark mode" width="260">](docs/screenshots/iphone-shorts-dark.png) |
+| Discover | [<img src="docs/screenshots/iphone-discover-light.png" alt="Discover on iPhone in light mode" width="260">](docs/screenshots/iphone-discover-light.png) | [<img src="docs/screenshots/iphone-discover-dark.png" alt="Discover on iPhone in dark mode" width="260">](docs/screenshots/iphone-discover-dark.png) |
+| Activities | [<img src="docs/screenshots/iphone-activities-light.png" alt="Activities on iPhone in light mode" width="260">](docs/screenshots/iphone-activities-light.png) | [<img src="docs/screenshots/iphone-activities-dark.png" alt="Activities on iPhone in dark mode" width="260">](docs/screenshots/iphone-activities-dark.png) |
+| Direct messages | [<img src="docs/screenshots/iphone-direct-messages-light.png" alt="Direct messages on iPhone in light mode" width="260">](docs/screenshots/iphone-direct-messages-light.png) | [<img src="docs/screenshots/iphone-direct-messages-dark.png" alt="Direct messages on iPhone in dark mode" width="260">](docs/screenshots/iphone-direct-messages-dark.png) |
+
+## Platforms
+
+The clients target version 27 of iOS, iPadOS, macOS, visionOS, watchOS and tvOS.
+The Mastodon API connects Aloha Social to Mastodon, GoToSocial and Akkoma.
+The [Aloha Social server](https://github.com/AlohaSocial/social) on
+[Nextcloud](https://nextcloud.com) also supports media feeds, stories,
+Nextcloud Files and Talk, and an AT Protocol bridge for Bluesky and Eurosky.
+The app checks the server’s capabilities before offering these features.
 
 | Platform | What it is |
 |---|---|
@@ -28,7 +60,7 @@ Six platforms, but not six identical apps, and deliberately so
 | Apple Watch | A companion: home timeline, notifications, quick actions, short replies, complications. It never signs in on its own; the phone hands over the account. |
 | Apple TV | Video only: Video and Shorts shelves, search, and a Top Shelf. No composer. Signs in with a QR code. |
 
-## What is in it
+## Features
 
 **Reading.** Home, Local, Federated, lists, hashtags, links and trends, with
 your place kept across devices through the server's read markers and a

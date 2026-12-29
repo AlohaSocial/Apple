@@ -15,7 +15,11 @@ enum LoadFailure {
     /// nil when the request was only cancelled.
     static func message(for error: any Error) -> String? {
         if isCancellation(error) { return nil }
-        return (error as? APIError)?.errorDescription ?? error.localizedDescription
+        if let apiError = error as? APIError { return apiError.errorDescription }
+        if let network = error as? URLError { return APIError.transport(network).errorDescription }
+        if error is DecodingError { return APIError.invalidResponse.errorDescription }
+        return (error as? LocalizedError)?.errorDescription
+            ?? String(localized: "Something went wrong.", bundle: .module)
     }
 
     /// Whether `error` only says the work was called off.

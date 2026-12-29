@@ -72,8 +72,8 @@ public struct PhotosModeView: View {
         }
         .background(palette.background)
         .safeAreaBar(edge: .top, spacing: 0) {
-            if let message = model.errorMessage {
-                AlohaErrorStrip(message: message) { Task { await model.refresh() } }
+            if model.errorMessage != nil || model.isOffline {
+                FeedLoadNotice(model: model, isEmpty: statuses.isEmpty)
             }
         }
         .toolbar {
@@ -207,27 +207,32 @@ public struct PhotosModeView: View {
                     .padding(AlohaMetrics.space3)
                 }
 
-                ForEach(statuses) { status in
-                    PhotoPostCard(
-                        status: status,
-                        policy: session.settings.sensitiveMediaPolicy,
-                        localHost: session.snapshot.instanceHost,
-                        showsCounts: session.settings.showPopularityCounts,
-                        onAction: onAction
-                    )
-                    .onAppear {
-                        Task { await model.prefetchOlder(near: status.id) }
-                        model.prefetchMedia(around: status.id)
+                LazyVGrid(
+                    columns: [
+                        GridItem(
+                            .adaptive(minimum: 380), spacing: AlohaMetrics.space4, alignment: .top)
+                    ], spacing: 0
+                ) {
+                    ForEach(statuses) { status in
+                        PhotoPostCard(
+                            status: status,
+                            policy: session.settings.sensitiveMediaPolicy,
+                            localHost: session.snapshot.instanceHost,
+                            showsCounts: session.settings.showPopularityCounts,
+                            onAction: onAction
+                        )
+                        .onAppear {
+                            Task { await model.prefetchOlder(near: status.id) }
+                            model.prefetchMedia(around: status.id)
+                        }
                     }
-                }
 
+                }.scrollTargetLayout()
                 loadingIndicator
                 if statuses.isEmpty && model.hasSettledLoading {
                     emptyState
                 }
             }
-            .scrollTargetLayout()
-            .frame(maxWidth: 620)
             .frame(maxWidth: .infinity)
         }
         .keepsFeedPlace(model)
@@ -546,19 +551,17 @@ public struct PhotosModeView: View {
     }
 
     private var emptyState: some View {
-        ContentUnavailableView {
-            Text("No photos yet", bundle: .module, comment: "Empty Photos mode")
-        } description: {
-            if !session.capabilities.onlyMediaFilter {
-                Text(
-                    "This server can't filter by media type, so results may be sparse.",
-                    bundle: .module, comment: "Empty mode explanation")
-            } else {
-                Text(
+        EmptyStateView(
+            symbol: FeedMode.photos.symbolName,
+            title: Text("No photos yet", bundle: .module, comment: "Empty Photos mode"),
+            message: session.capabilities.onlyMediaFilter
+                ? Text(
                     "Follow some people who post photos.", bundle: .module,
                     comment: "Empty Photos detail")
-            }
-        }
+                : Text(
+                    "This server can't filter by media type, so results may be sparse.",
+                    bundle: .module, comment: "Empty mode explanation")
+        )
         .padding(.top, AlohaMetrics.space6)
     }
 }

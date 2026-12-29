@@ -25,6 +25,16 @@ struct ShortsPageGeometryTests {
         #expect(abs(frame.height - 897.777_777_8) < 0.1)
     }
 
+    @Test("Side controls fit only with room on both sides")
+    func sideControls() {
+        let video = CGSize(width: 360, height: 640)
+        #expect(
+            ShortsPageGeometry.fitsSideControls(in: CGSize(width: 520, height: 688), video: video))
+        #expect(
+            !ShortsPageGeometry.fitsSideControls(in: CGSize(width: 519, height: 688), video: video))
+        #expect(!ShortsPageGeometry.fitsSideControls(in: video, video: video))
+    }
+
     @Test("The phone's full-screen short is not letterboxed")
     func phoneRemainsFullScreen() {
         let available = CGSize(width: 390, height: 844)

@@ -35,7 +35,7 @@ public struct EmptyStateView<Action: View>: View {
     public var body: some View {
         VStack(spacing: AlohaMetrics.space3) {
             Image(systemName: symbol)
-                .font(.title)
+                .font(.largeTitle)
                 .foregroundStyle(palette.tertiaryLabel)
                 .symbolRenderingMode(.hierarchical)
                 .accessibilityHidden(true)
@@ -46,16 +46,16 @@ public struct EmptyStateView<Action: View>: View {
                     .foregroundStyle(palette.label)
                 if let message {
                     message
-                        .font(.footnote)
+                        .font(.callout)
                         .foregroundStyle(palette.secondaryLabel)
                 }
             }
             .multilineTextAlignment(.center)
 
             action
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .alohaGlassButtonStyle()
         }
+        .frame(maxWidth: 420)
         .frame(maxWidth: .infinity)
         .padding(.vertical, AlohaMetrics.space6)
         .padding(.horizontal, AlohaMetrics.space4)

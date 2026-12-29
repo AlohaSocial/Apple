@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+import AlohaDesign
 import AlohaModels
 import Foundation
 
@@ -16,6 +17,17 @@ public struct ShellPlace: Hashable, Sendable {
     public init(title: String, route: Route) {
         self.title = title
         self.route = route
+    }
+
+    /// Match the sidebar when a destination appears in the command palette.
+    var symbolName: String {
+        switch route {
+        case .timeline(let key): key.mode.symbolName
+        case .notifications: AlohaSymbol.notifications
+        case .conversations: AlohaSymbol.directMessage
+        case .explore: AlohaSymbol.discover
+        default: "arrow.right.circle"
+        }
     }
 
     /// ⌘1 to ⌘9; a tenth place has no digit left to give it.

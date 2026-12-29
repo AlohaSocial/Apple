@@ -1266,23 +1266,25 @@ extension SettingsView {
                 )
                 .accessibilityHidden(true)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(session.snapshot.bestDisplayName).font(.body)
+                VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
+                    Text(session.snapshot.bestDisplayName).font(.body.weight(.medium))
                     Text(session.snapshot.qualifiedHandle)
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(palette.secondaryLabel)
-                }
-                Spacer()
-                if session.needsReauthentication {
-                    Label {
-                        Text("Sign in again", bundle: .module, comment: "Account state")
-                    } icon: {
-                        Image(systemName: "arrow.clockwise")
+                    if session.needsReauthentication {
+                        Label {
+                            Text("Sign in again", bundle: .module, comment: "Account state")
+                        } icon: {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                        .labelStyle(.titleAndIcon)
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(palette.destructive)
                     }
-                    .labelStyle(.titleAndIcon)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(palette.destructive)
                 }
+                .fixedSize(horizontal: false, vertical: true)
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
                 if isActiveAccount {
                     Image(systemName: "checkmark")
                         .foregroundStyle(palette.accent)
@@ -1370,21 +1372,21 @@ extension SettingsSection {
     var tileSymbolName: String {
         switch self {
         case .accounts: "person.2.fill"
-        case .appearance: "paintbrush.fill"
-        case .yourAccount: "person.fill"
-        case .feeds: "square.stack.fill"
-        case .timeline: "list.bullet"
+        case .appearance: "paintpalette.fill"
+        case .yourAccount: "person.crop.circle.fill"
+        case .feeds: "square.stack.3d.up.fill"
+        case .timeline: "text.book.closed.fill"
         case .nextcloud: "cloud.fill"
-        case .media: "photo.fill"
+        case .media: "photo.on.rectangle.angled.fill"
         case .notifications: "bell.badge.fill"
         case .posting: "square.and.pencil"
         case .intelligence: "sparkles"
         case .storage: "internaldrive.fill"
-        case .content: "line.3.horizontal.decrease"
-        case .soundAndTouch: "speaker.wave.2.fill"
+        case .content: "slider.horizontal.3"
+        case .soundAndTouch: "waveform.circle.fill"
         case .moderation: "shield.lefthalf.filled"
         case .deleteAccount: "trash.fill"
-        case .about: "info"
+        case .about: "info.circle.fill"
         }
     }
 }

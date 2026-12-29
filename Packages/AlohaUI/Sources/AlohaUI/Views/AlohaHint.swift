@@ -40,15 +40,15 @@ struct AlohaHint: View {
         if !isDismissed {
             HStack(alignment: .top, spacing: AlohaMetrics.space3) {
                 Image(systemName: symbol)
-                    .font(.footnote.weight(.semibold))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(palette.accent)
-                    .frame(width: 20, height: 20)
-                    .padding(.top, 1)
+                    .frame(width: 32, height: 32)
+                    .background(palette.accent.opacity(0.10), in: Circle())
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
                     title
-                        .font(.footnote.weight(.semibold))
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.label)
                     message
                         .font(.footnote)
@@ -75,8 +75,6 @@ struct AlohaHint: View {
                     Image(systemName: "xmark")
                         .font(.caption2.weight(.bold))
                         .foregroundStyle(palette.secondaryLabel)
-                        .frame(width: 24, height: 24)
-                        .background(palette.label.opacity(0.07), in: Circle())
                         .frame(
                             width: AlohaMetrics.tapTargetMin, height: AlohaMetrics.tapTargetMin
                         )
@@ -90,12 +88,12 @@ struct AlohaHint: View {
             .padding(.vertical, AlohaMetrics.space3)
             .padding(.leading, AlohaMetrics.space3)
             .padding(.trailing, AlohaMetrics.space2)
-            // A quiet wash of the app's own accent instead of a second grey
-            // card: the hint is a note in the margin, not a banner.
-            .background(
-                palette.accent.opacity(0.07),
-                in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
-            )
+            .background(palette.surfaceRaised, in: .rect(cornerRadius: AlohaMetrics.cornerMedium))
+            .overlay {
+                RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium)
+                    .strokeBorder(palette.separator, lineWidth: 0.5)
+                    .allowsHitTesting(false)
+            }
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 16).onEnded { value in

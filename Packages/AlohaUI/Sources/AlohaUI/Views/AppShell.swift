@@ -715,9 +715,13 @@ struct ThemedAppShell: View {
         /// A mock-server launch is a reproducible tour start, not a restored
         /// destination from the previous simulator run.
         private func resetMockNavigation() {
-            selectedTab = .mode(.home)
-            selectedMode = .home
-            sidebarItem = .mode(.home)
+            // Open a reproducible playback fixture in a desktop window, even
+            // when the previous session restored another sidebar selection.
+            let mode: FeedMode =
+                CommandLine.arguments.contains("-AlohaMockShorts") ? .shorts : .home
+            selectedTab = .mode(mode)
+            selectedMode = mode
+            sidebarItem = .mode(mode)
             selectedSource = .home
             searchTabScope = .search
             tabPaths = [:]

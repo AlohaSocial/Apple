@@ -348,6 +348,7 @@ public struct NotificationRequestsView: View {
                                 "Stop asking", bundle: .module,
                                 comment: "Notification request action")
                         }
+                        .buttonStyle(.borderless)
                         .controlSize(.small)
                     }
                 }

@@ -15,8 +15,6 @@ import SwiftUI
 public struct ExploreView: View {
     @Environment(\.alohaPalette) private var palette
     @Environment(\.shellRequest) private var shellRequest
-    @Environment(\.horizontalSizeClass) private var sizeClass
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.alohaMetrics) private var metrics
 
     private let session: AccountSession
@@ -25,6 +23,15 @@ public struct ExploreView: View {
     enum Section: String, CaseIterable, Identifiable {
         case people, packs, pictures, videos, hashtags
         var id: String { rawValue }
+        var symbol: String {
+            switch self {
+            case .people: "person.2"
+            case .packs: "square.stack.3d.up"
+            case .pictures: "photo.on.rectangle"
+            case .videos: "play.rectangle"
+            case .hashtags: "number"
+            }
+        }
     }
 
     @State private var section: Section = .people
@@ -81,13 +88,7 @@ public struct ExploreView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
-            #if !os(macOS)
-                switcher
-            #endif
             if section == .hashtags && !categories.isEmpty { categoryChips }
-            #if !os(macOS)
-                Divider()
-            #endif
 
             Group {
                 switch section {
@@ -104,15 +105,7 @@ public struct ExploreView: View {
         }
         .background(palette.background)
         .navigationTitle(Text("Discover", bundle: .module, comment: "Screen title"))
-        #if os(macOS)
-            // The sections in the toolbar's centre, where every other screen
-            // has its filter (`toolbarFilter`).
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    sectionPicker.pickerStyle(.segmented).labelsHidden()
-                }
-            }
-        #endif
+        .safeAreaBar(edge: .top, spacing: 0) { switcher }
         .task { await load() }
         .task(id: directoryOrder) { await loadDirectory() }
         .task(id: period) { await loadTrendingTags() }
@@ -125,21 +118,21 @@ public struct ExploreView: View {
     // MARK: - Chrome
 
     private var switcher: some View {
-        Group {
-            if sizeClass == .regular && !typeSize.isAccessibilitySize {
-                sectionPicker.pickerStyle(.segmented)
-            } else {
-                sectionPicker.pickerStyle(.menu)
-            }
-        }
-        .frame(maxWidth: 600)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
-        .frame(maxWidth: .infinity)
+        sectionPicker.adaptiveFilter().frame(maxWidth: .infinity)
+            .padding(.horizontal, AlohaMetrics.space3)
+            .padding(.vertical, AlohaMetrics.space2)
     }
+
     private var sectionPicker: some View {
         Picker(selection: $section) {
-            ForEach(sections) { option in title(for: option).tag(option) }
+            ForEach(sections) { option in
+                Label {
+                    title(for: option)
+                } icon: {
+                    Image(systemName: option.symbol)
+                }
+                .labelStyle(.titleAndIcon).tag(option)
+            }
         } label: {
             Text("Section", bundle: .module, comment: "Discover section picker")
         }
@@ -370,6 +363,8 @@ public struct ExploreView: View {
         }
         #if os(iOS)
             .listStyle(.insetGrouped)
+        #elseif os(macOS)
+            .listStyle(.inset)
         #else
             // A discovery screen is content, not settings: plain rows under
             // a prominent header, the way App Store and Music list theirs —
@@ -473,7 +468,11 @@ public struct ExploreView: View {
                     // density has set the avatar to.
                     .padding(.leading, metrics.avatarSize + AlohaMetrics.space3)
             }
-            .frame(minHeight: 44)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            #if os(macOS)
+                .padding(.horizontal, 12).padding(.vertical, 8)
+                .background(palette.surfaceRaised, in: .rect(cornerRadius: 16))
+            #endif
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -605,6 +604,8 @@ public struct ExploreView: View {
         }
         #if os(iOS)
             .listStyle(.insetGrouped)
+        #elseif os(macOS)
+            .listStyle(.inset)
         #else
             .listStyle(.plain)
             .headerProminence(.increased)

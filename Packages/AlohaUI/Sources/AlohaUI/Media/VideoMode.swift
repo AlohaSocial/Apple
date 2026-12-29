@@ -62,6 +62,7 @@ public struct VideoModeView: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AlohaMetrics.space5) {
+                FeedLoadNotice(model: model, isEmpty: statuses.isEmpty)
                 if !continueWatching.isEmpty { continueShelf }
 
                 cardContainer {
@@ -233,19 +234,17 @@ public struct VideoModeView: View {
     }
 
     private var emptyState: some View {
-        ContentUnavailableView {
-            Text("No videos yet", bundle: .module, comment: "Empty Video mode")
-        } description: {
-            if !session.capabilities.onlyVideoFilter {
-                Text(
-                    "This server can't filter by media type, so results may be sparse.",
-                    bundle: .module, comment: "Empty mode explanation")
-            } else {
-                Text(
+        EmptyStateView(
+            symbol: FeedMode.video.symbolName,
+            title: Text("No videos yet", bundle: .module, comment: "Empty Video mode"),
+            message: session.capabilities.onlyVideoFilter
+                ? Text(
                     "Follow someone who posts video.", bundle: .module,
                     comment: "Empty Video detail")
-            }
-        }
+                : Text(
+                    "This server can't filter by media type, so results may be sparse.",
+                    bundle: .module, comment: "Empty mode explanation")
+        )
         .padding(.top, AlohaMetrics.space6)
     }
 
@@ -382,21 +381,26 @@ public struct VideoCard: View {
                         "Profile of \(target.account.bestDisplayName)",
                         bundle: .module, comment: "Accessibility label for an avatar button"))
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(VideoTitle.of(status))
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(2)
-                        .truncationMode(.tail)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .multilineTextAlignment(.leading)
-                    byline
-                        .font(.caption)
-                        .foregroundStyle(palette.secondaryLabel)
-                        .lineLimit(1)
-                }
+                Button {
+                    onAction(.watch(status))
+                } label: {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(VideoTitle.of(status))
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(2)
+                            .truncationMode(.tail)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .multilineTextAlignment(.leading)
+                        byline
+                            .font(.caption)
+                            .foregroundStyle(palette.secondaryLabel)
+                            .lineLimit(1)
+                    }
 
-                Spacer(minLength: 0)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
 
                 Menu {
                     StatusMenu(status: status, onAction: onAction)
@@ -416,7 +420,6 @@ public struct VideoCard: View {
         }
         .contentShape(Rectangle())
         .alohaHoverTarget(RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium))
-        .onTapGesture { onAction(.watch(status)) }
     }
 
     /// "Alice · 12 favourites · 2d", the way a video app writes its byline.

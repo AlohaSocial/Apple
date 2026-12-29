@@ -13,8 +13,8 @@ public struct AlohaInlineError: View {
     }
 
     public var body: some View {
-        HStack(alignment: .top, spacing: AlohaMetrics.space2) {
-            Image(systemName: AlohaSymbol.warning)
+        HStack(alignment: .firstTextBaseline, spacing: AlohaMetrics.space2) {
+            Image(systemName: "exclamationmark.circle.fill")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(palette.destructive)
                 .accessibilityHidden(true)
@@ -27,7 +27,7 @@ public struct AlohaInlineError: View {
         .padding(.horizontal, AlohaMetrics.space3)
         .padding(.vertical, AlohaMetrics.space2)
         .background(
-            palette.destructive.opacity(0.07),
+            palette.surfaceRaised,
             in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerSmall, style: .continuous)
         )
         .accessibilityElement(children: .combine)

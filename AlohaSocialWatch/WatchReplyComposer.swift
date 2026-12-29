@@ -81,7 +81,7 @@ struct WatchReplyComposer: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.glassProminent)
                 .disabled(state == .sending)
                 .handGestureShortcut(.primaryAction)
 
@@ -102,8 +102,7 @@ struct WatchReplyComposer: View {
                 Text("Sent", comment: "Watch reply status").font(.caption2)
             case .failed:
                 Text("Couldn't send. Your words are still here.", comment: "Watch reply status")
-                    .font(.caption2)
-                    .foregroundStyle(.red)
+                    .watchFailure()
             }
         }
     }
@@ -122,7 +121,7 @@ struct WatchReplyComposer: View {
                                 .font(.caption2)
                                 .lineLimit(1)
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(.glass)
                         .buttonBorderShape(.capsule)
                         .controlSize(.small)
                         .fixedSize()

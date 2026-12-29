@@ -233,9 +233,13 @@ public struct SearchView: View {
     private var recentsSection: some View {
         if recents.isEmpty, trendingTags.isEmpty, trendingStatuses.isEmpty {
             ContentUnavailableView {
-                Text(
-                    "Search the fediverse", bundle: .module, comment: "Search placeholder title"
-                )
+                Label {
+                    Text(
+                        "Search the fediverse", bundle: .module, comment: "Search placeholder title"
+                    )
+                } icon: {
+                    Image(systemName: "magnifyingglass.circle.fill").foregroundStyle(palette.accent)
+                }
             } description: {
                 Text(
                     "People, hashtags, posts — or paste a link and it will open here.",
@@ -253,13 +257,29 @@ public struct SearchView: View {
                     Button {
                         query = recent
                     } label: {
-                        Label {
-                            Text(recent)
-                        } icon: {
+                        HStack(spacing: 12) {
                             Image(systemName: "clock.arrow.circlepath")
+                                .foregroundStyle(palette.accent)
+                                .frame(width: 34, height: 34)
+                                .background(palette.accent.opacity(0.1), in: Circle())
+                            Text(recent).lineLimit(2)
+                            Spacer()
+                            Image(systemName: "arrow.up.left").foregroundStyle(.secondary)
                         }
+                        .frame(minHeight: 44).contentShape(Rectangle())
                     }
                     .buttonStyle(.alohaPress)
+                    .contextMenu {
+                        Button(role: .destructive) {
+                            recents = SearchHistory.remove(recent)
+                        } label: {
+                            Label {
+                                Text("Remove", bundle: .module, comment: "Remove a recent search")
+                            } icon: {
+                                Image(systemName: "trash")
+                            }
+                        }
+                    }
                     .listRowBackground(palette.background)
                 }
             } header: {
@@ -322,8 +342,7 @@ public struct SearchView: View {
         } label: {
             Text("Show", bundle: .module, comment: "Search scope picker label")
         }
-        .pickerStyle(.segmented)
-        .labelsHidden()
+        .adaptiveFilter().frame(maxWidth: .infinity)
     }
 
     /// A section's heading, with "See all" where "All" holds results back
@@ -688,6 +707,12 @@ enum SearchHistory {
         history = Array(history.prefix(limit))
         UserDefaults.standard.set(history, forKey: key)
         return history
+    }
+
+    static func remove(_ value: String) -> [String] {
+        let remaining = load().filter { $0 != value }
+        UserDefaults.standard.set(remaining, forKey: key)
+        return remaining
     }
 
     static func clear() {

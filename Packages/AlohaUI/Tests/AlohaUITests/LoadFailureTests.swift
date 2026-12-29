@@ -19,6 +19,15 @@ struct LoadFailureTests {
         #expect(LoadFailure.message(for: APIError.transport(URLError(.cancelled))) == nil)
     }
 
+    @Test("Raw networking and decoding errors use the same copy as API failures")
+    func consistentMessages() {
+        let timeout = URLError(.timedOut)
+        #expect(LoadFailure.message(for: timeout) == APIError.transport(timeout).errorDescription)
+        let malformed = DecodingError.dataCorrupted(
+            .init(codingPath: [], debugDescription: "internal"))
+        #expect(LoadFailure.message(for: malformed) == APIError.invalidResponse.errorDescription)
+    }
+
     @Test("Any other failure says what went wrong")
     func failureHasMessage() {
         let message = LoadFailure.message(

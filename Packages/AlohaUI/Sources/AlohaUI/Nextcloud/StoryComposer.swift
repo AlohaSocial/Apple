@@ -77,7 +77,6 @@ public struct StoryComposerSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: AlohaMetrics.space4) {
-                    kindPicker
 
                     switch kind {
                     case .text: textEditor
@@ -93,7 +92,17 @@ public struct StoryComposerSheet: View {
                         AlohaInlineError(errorMessage)
                     }
                 }
+                .frame(maxWidth: 820)
                 .padding(AlohaMetrics.space4)
+                .frame(maxWidth: .infinity)
+            }
+            .safeAreaBar(edge: .top) {
+                kindPicker.frame(maxWidth: 400).padding(.horizontal).padding(.vertical, 8)
+            }
+            .onGeometryChange(for: Bool.self) {
+                $0.size.width >= 660
+            } action: {
+                wide = $0
             }
             .background(palette.background)
             .navigationTitle(Text("New short", bundle: .module, comment: "Story composer title"))
@@ -165,8 +174,16 @@ public struct StoryComposerSheet: View {
 
     // MARK: - Text story
 
+    @State private var wide = false
+
+    private var editorLayout: AnyLayout {
+        wide
+            ? AnyLayout(HStackLayout(alignment: .center, spacing: 28))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: 16))
+    }
+
     private var textEditor: some View {
-        VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
+        editorLayout {
             GeometryReader { proxy in
                 TextStoryCard(
                     text: text, gradient: gradients[backgroundIndex],
@@ -174,33 +191,36 @@ public struct StoryComposerSheet: View {
             }
             .aspectRatio(Self.canvas.width / Self.canvas.height, contentMode: .fit)
             .frame(maxWidth: 300)
-            .frame(maxWidth: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: AlohaMetrics.cornerLarge, style: .continuous))
+            .frame(maxWidth: .infinity)
 
-            TextField(
-                String(
-                    localized: "Say something…", bundle: .module, comment: "Text story field prompt"
-                ),
-                text: $text, axis: .vertical
-            )
-            .lineLimit(2...6)
-            .textFieldStyle(.roundedBorder)
-            .onChange(of: text) { _, new in
-                if new.count > Self.textLimit { text = String(new.prefix(Self.textLimit)) }
-            }
-            .accessibilityLabel(
-                Text("Text of the short", bundle: .module, comment: "Text story field label"))
-
-            HStack {
-                Text(
-                    "\(text.count)/\(Self.textLimit)", bundle: .module,
-                    comment: "Text story counter"
+            VStack(alignment: .leading, spacing: 12) {
+                TextField(
+                    String(
+                        localized: "Say something…", bundle: .module,
+                        comment: "Text story field prompt"
+                    ),
+                    text: $text, axis: .vertical
                 )
-                .font(AlohaType.meta)
-                .foregroundStyle(palette.tertiaryLabel)
-                .monospacedDigit()
-                Spacer()
-                backgroundPicker
+                .lineLimit(2...6)
+                .textFieldStyle(.roundedBorder)
+                .onChange(of: text) { _, new in
+                    if new.count > Self.textLimit { text = String(new.prefix(Self.textLimit)) }
+                }
+                .accessibilityLabel(
+                    Text("Text of the short", bundle: .module, comment: "Text story field label"))
+
+                HStack {
+                    Text(
+                        "\(text.count)/\(Self.textLimit)", bundle: .module,
+                        comment: "Text story counter"
+                    )
+                    .font(AlohaType.meta)
+                    .foregroundStyle(palette.tertiaryLabel)
+                    .monospacedDigit()
+                    Spacer()
+                    backgroundPicker
+                }
             }
         }
     }
@@ -270,22 +290,45 @@ public struct StoryComposerSheet: View {
     /// library, and the camera — the order a person thinks in when they are
     /// about to say something with a picture.
     private var mediaPicker: some View {
-        VStack(alignment: .leading, spacing: AlohaMetrics.space4) {
+        editorLayout {
             storyCanvas
-            // Not on the Mac, which cannot read the library (`loadRecents`):
-            // its placeholders would never fill.
-            #if os(iOS) || os(visionOS)
-                recentStrip
-            #endif
+            VStack(alignment: .leading, spacing: 16) {
+                // Not on the Mac, which cannot read the library (`loadRecents`):
+                // its placeholders would never fill.
+                #if os(iOS) || os(visionOS)
+                    recentStrip
+                #endif
 
-            AlohaHint(
-                id: "story-canvas",
-                symbol: "wand.and.stars",
-                title: Text("Make it yours", bundle: .module, comment: "Story composer hint title"),
-                message: Text(
-                    "Use the shutter for a new photo, or tap the library button to pick one you already have. Drag stickers anywhere on the canvas.",
-                    bundle: .module, comment: "Story composer hint")
-            )
+                #if os(iOS)
+                    if CameraCapture.isAvailable {
+                        AlohaHint(
+                            id: "story-canvas",
+                            symbol: "wand.and.stars",
+                            title: Text(
+                                "Make it yours", bundle: .module,
+                                comment: "Story composer hint title"),
+                            message: Text(
+                                "Use the shutter for a new photo, or tap the library button to pick one you already have. Drag stickers anywhere on the canvas.",
+                                bundle: .module, comment: "Story composer hint")
+                        )
+                    }
+                #elseif os(macOS)
+                    Button {
+                        isPickingLibrary = true
+                    } label: {
+                        Label {
+                            Text(
+                                "Choose a photo or video", bundle: .module,
+                                comment: "Story composer picker")
+                        } icon: {
+                            Image(systemName: "photo.on.rectangle")
+                        }
+                    }
+                    .alohaGlassProminentButtonStyle()
+                    .controlSize(.large)
+                    .disabled(isLoadingMedia)
+                #endif
+            }
         }
         .task { await loadRecents() }
     }
@@ -349,8 +392,8 @@ public struct StoryComposerSheet: View {
                 if isLoadingMedia {
                     ProgressView()
                 } else {
-                    Image(systemName: "photo.stack.fill")
-                        .font(.system(size: 42, weight: .light))
+                    Image(systemName: "photo.badge.plus")
+                        .font(.system(size: 48, weight: .medium))
                         .foregroundStyle(palette.accent)
                     Text("Your short", bundle: .module, comment: "Story composer placeholder title")
                         .font(.headline.weight(.semibold))
@@ -365,27 +408,11 @@ public struct StoryComposerSheet: View {
             }
             .padding(AlohaMetrics.space4)
 
-            VStack {
-                Spacer()
-                HStack {
-                    Image(systemName: "photo.on.rectangle")
-                    Text("Library", bundle: .module, comment: "Story composer library chip")
-                    Spacer()
-                    Image(systemName: "camera")
-                }
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(palette.secondaryLabel)
-                .padding(AlohaMetrics.space3)
-            }
         }
         .aspectRatio(9 / 16, contentMode: .fit)
         .frame(maxWidth: 300)
+        .clipShape(.rect(cornerRadius: 28))
         .frame(maxWidth: .infinity)
-        .clipShape(RoundedRectangle(cornerRadius: AlohaMetrics.cornerLarge, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: AlohaMetrics.cornerLarge, style: .continuous)
-                .strokeBorder(palette.separator, style: StrokeStyle(lineWidth: 1.5, dash: [8, 6]))
-        )
     }
 
     private var recentStrip: some View {
@@ -470,8 +497,8 @@ public struct StoryComposerSheet: View {
             }
             .aspectRatio(Self.canvas.width / Self.canvas.height, contentMode: .fit)
             .frame(maxWidth: 300)
-            .frame(maxWidth: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: AlohaMetrics.cornerLarge, style: .continuous))
+            .frame(maxWidth: .infinity)
 
             HStack(spacing: AlohaMetrics.space2) {
                 Text("Stickers", bundle: .module, comment: "Story composer section")

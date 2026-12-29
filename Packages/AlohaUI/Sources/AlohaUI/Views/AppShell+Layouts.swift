@@ -106,6 +106,7 @@ extension ThemedAppShell {
                     .pickerStyle(.segmented)
                     .fixedSize()
                 }
+                .sharedBackgroundVisibility(.hidden)
             }
         }
     #endif
@@ -652,9 +653,9 @@ extension ThemedAppShell {
                     // own "new" beside this one — a new album, a new message —
                     // and two plus signs side by side said nothing about
                     // which was which.
-                    Image(systemName: "square.and.pencil")
+                    Image(systemName: AlohaSymbol.compose)
                 #else
-                    Image(systemName: usesSidebar ? "square.and.pencil" : AlohaSymbol.compose)
+                    Image(systemName: AlohaSymbol.compose)
                 #endif
             }
         }
@@ -678,7 +679,7 @@ extension ThemedAppShell {
     func modeRoot(_ mode: FeedMode, session: AccountSession) -> some View {
         switch mode {
         case .shorts:
-            // Full screen, and there is no source to choose in it.
+            // Shorts owns the feed switcher and playback chrome.
             ShortsView(session: session, models: feedModels) { handle($0, session: session) }
                 .navigationTitle(modeTitle(mode))
                 #if os(iOS)
@@ -783,14 +784,9 @@ extension ThemedAppShell {
             .modifier(
                 TimelineSourceMenu(
                     source: $selectedSource,
-                    offersForYou: session.capabilities.isNextcloudSocial,
-                    isHome: sidebarItem == .mode(.home))
+                    offersForYou: session.capabilities.isNextcloudSocial)
             )
             #if os(iOS)
-                // The source menu is the title's, and only an inline title
-                // carries one: as a large title — or inline-large — it drew no
-                // chevron and tapping it opened nothing, so on a phone the
-                // source could not be changed at all. iPad is inline already.
                 .toolbarTitleDisplayMode(.inline)
                 .toolbar {
                     // Only on the phone: the split shell carries the account
@@ -835,6 +831,7 @@ extension ThemedAppShell {
                             } label: {
                                 Image(systemName: AlohaSymbol.compose)
                             }
+                            .buttonStyle(.glassProminent)
                             .keyboardShortcut("n", modifiers: .command)
                             .accessibilityLabel(
                                 Text("New post", bundle: .module, comment: "Toolbar action")

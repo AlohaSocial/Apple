@@ -65,8 +65,13 @@ extension ComposerView {
             }
         }
         .font(.title3)
-        .padding(.horizontal, AlohaMetrics.space4)
-        .padding(.vertical, AlohaMetrics.space3)
+        .padding(.leading, AlohaMetrics.space2)
+        .padding(.trailing, AlohaMetrics.space4)
+        .padding(.vertical, AlohaMetrics.space1)
+        .alohaGlassEffect(.regular, in: RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .frame(maxWidth: 820)
+        .padding(.horizontal, AlohaMetrics.space2)
+        .padding(.vertical, AlohaMetrics.space2)
         #if os(iOS)
             .onAppear { refreshPasteboard() }
             .onReceive(
@@ -386,7 +391,7 @@ extension ComposerView {
                             "Add a photo from the library", bundle: .module,
                             comment: "Composer action")
                     } icon: {
-                        Image(systemName: "photo.stack")
+                        Image(systemName: AlohaSymbol.media)
                     }
                 }
                 .disabled(!model.canAddMedia)

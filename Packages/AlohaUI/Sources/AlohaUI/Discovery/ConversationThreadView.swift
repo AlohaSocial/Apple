@@ -171,12 +171,17 @@ public struct ConversationThreadView: View {
         // After the inset, so the field sits on the palette rather than on
         // whatever is behind the window — glass needs that to blur.
         .background(palette.background)
-        .navigationTitle(Text(title))
+        #if !os(macOS)
+            .navigationTitle(Text(title))
+        #endif
         #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
             ToolbarItem(placement: .principal) { header }
+                #if os(macOS)
+                    .sharedBackgroundVisibility(.hidden)
+                #endif
             if talk != nil, !others.isEmpty {
                 ToolbarItem(placement: .primaryAction) { callButton }
             }
@@ -289,16 +294,26 @@ public struct ConversationThreadView: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(palette.label)
                         .lineLimit(1)
-                    Text(
-                        "Private conversation", bundle: .module,
-                        comment: "Conversation header subtitle"
-                    )
+                    Label {
+                        Text(
+                            "Private conversation", bundle: .module,
+                            comment: "Conversation header subtitle"
+                        )
+                    } icon: {
+                        Image(systemName: "lock.fill")
+                    }
+                    .labelStyle(.titleAndIcon)
                     .font(.caption2)
-                    .foregroundStyle(palette.tertiaryLabel)
+                    .lineLimit(1)
+                    .foregroundStyle(palette.secondaryLabel)
                 }
             }
         }
         .buttonStyle(.plain)
+        #if os(macOS)
+            .padding(.horizontal, 12).padding(.vertical, 4)
+            .alohaGlassEffect(.regular.interactive(), in: Capsule())
+        #endif
         // With nobody else in the thread there is no profile to open, and a
         // control that does nothing is worse than no control at all.
         .disabled(others.isEmpty)

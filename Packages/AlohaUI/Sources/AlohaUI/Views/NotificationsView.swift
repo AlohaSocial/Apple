@@ -207,19 +207,9 @@ public struct NotificationsView: View {
             isNativeList: false, rowsAreButtons: true
         )
         .alohaGround(palette)
-        #if os(macOS)
-            .toolbarFilter(
-                Text("Filter", bundle: .module, comment: "Notification filter picker"),
-                selection: singleKind, options: Self.kindOptions)
-        #else
-            // The kind filter sits in the toolbar, where a system app keeps
-            // it, instead of a strip of pills floating over the list. The
-            // list then scrolls under the bar the way every other screen's
-            // does, with the scroll-edge effect keeping the menu legible.
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { filterMenu }
-            }
-        #endif
+        .toolbar {
+            if !sharesToolbar { ToolbarItem(placement: .primaryAction) { filterMenu } }
+        }
         .overlay {
             if isLoading && groups.isEmpty && flat.isEmpty {
                 SkeletonListRow(person: 4)
@@ -515,22 +505,6 @@ public struct NotificationsView: View {
         #endif
     }
 
-    #if os(macOS)
-        /// The filter as one choice, for the Mac's toolbar control: all, or
-        /// one kind.
-        private var singleKind: Binding<NotificationKind?> {
-            Binding(
-                get: { selectedKinds.count == 1 ? selectedKinds.first : nil },
-                set: { kind in selectedKinds = kind.map { [$0] } ?? [] })
-        }
-
-        private static var kindOptions: [(value: NotificationKind?, title: String)] {
-            [
-                (nil, String(localized: "All", bundle: .module, comment: "Notification filter"))
-            ] + filterKinds.map { (value: $0.kind, title: $0.title) }
-        }
-    #endif
-
     /// The kinds the filter offers, in the order they are shown. Nextcloud
     /// Social's own filters come first, in its order.
     nonisolated static var filterKinds: [(kind: NotificationKind, title: String)] {
@@ -597,15 +571,18 @@ public struct NotificationsView: View {
                 }
             }
         } label: {
-            Image(systemName: "line.3.horizontal.decrease.circle")
-                .overlay(alignment: .topTrailing) {
-                    if !selectedKinds.isEmpty {
-                        Circle()
-                            .fill(palette.accent)
-                            .frame(width: 7, height: 7)
-                            .offset(x: 3, y: -3)
-                    }
+            Image(
+                systemName: selectedKinds.isEmpty
+                    ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill"
+            )
+            .overlay(alignment: .topTrailing) {
+                if !selectedKinds.isEmpty {
+                    Circle()
+                        .fill(palette.accent)
+                        .frame(width: 7, height: 7)
+                        .offset(x: 3, y: -3)
                 }
+            }
         }
         .accessibilityLabel(
             Text("Filter activities", bundle: .module, comment: "Notification filter menu"))
@@ -614,18 +591,19 @@ public struct NotificationsView: View {
     /// The small tinted tile that opens the policy rows — the sidebar's
     /// `IconTile` language, sized for a list row.
     private func headerGlyph(_ symbol: String) -> some View {
-        let tile = RoundedRectangle(cornerRadius: 8, style: .continuous)
-        return Image(systemName: symbol)
+        Image(systemName: symbol)
             .font(.system(size: 14, weight: .semibold))
             .foregroundStyle(palette.accent)
-            .frame(width: 30, height: 30)
-            .background(tile.fill(palette.accent.opacity(0.15)))
-            .overlay(tile.strokeBorder(palette.accent.opacity(0.2), lineWidth: 0.5))
+            .frame(width: 36, height: 36)
+            .alohaGlassEffect(.regular, in: Circle())
             .accessibilityHidden(true)
     }
 
     private func errorStrip(_ message: String) -> some View {
-        AlohaErrorStrip(message: message) {
+        AlohaErrorStrip(
+            message: message, style: groups.isEmpty && flat.isEmpty ? .placeholder : .strip,
+            retryEnabled: !isLoading
+        ) {
             Task { await load() }
         }
         .listRowBackground(palette.background)
@@ -1193,7 +1171,7 @@ public struct NotificationsView: View {
         case .update: AlohaSymbol.edit
         case .moderationWarning, .severedRelationships: AlohaSymbol.warning
         case .storyReaction: "face.smiling"
-        case .storyComment: "bubble.left"
+        case .storyComment: AlohaSymbol.reply
         case .tagged: "person.crop.rectangle"
         case .blueskyRepostLiked: AlohaSymbol.favouriteFilled
         case .blueskyRepostReposted: AlohaSymbol.boost

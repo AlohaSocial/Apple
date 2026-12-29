@@ -95,8 +95,8 @@ struct ActionFeedbackToast: View {
 
     private func toast(_ message: ActionFeedback.Message) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: AlohaMetrics.space2) {
-            Image(systemName: AlohaSymbol.warning)
-                .foregroundStyle(palette.accent)
+            Image(systemName: "exclamationmark.circle.fill")
+                .foregroundStyle(palette.destructive)
                 .accessibilityHidden(true)
             Text(verbatim: message.text)
                 .fixedSize(horizontal: false, vertical: true)
@@ -105,11 +105,8 @@ struct ActionFeedbackToast: View {
         .foregroundStyle(palette.label)
         .padding(.horizontal, AlohaMetrics.space4)
         .padding(.vertical, AlohaMetrics.space3)
-        .background(
-            palette.surfaceRaised,
-            in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
-        )
-        .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
+        .frame(maxWidth: 520)
+        .alohaGlassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
         .padding(.horizontal, AlohaMetrics.space4)
         .padding(.bottom, AlohaMetrics.space4)
         .contentShape(Rectangle())

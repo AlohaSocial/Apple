@@ -112,7 +112,12 @@ import XCTest
         }
 
         func testProfileIsAccessible() throws {
-            app.staticTexts["Alice"].firstMatch.tap()
+            // The post combines its children for VoiceOver. Hit the avatar
+            // inside that row, which has no separate accessibility element.
+            let post = app.labelled("Test post number 1")
+            XCTAssertTrue(post.waitForExistence(timeout: 10))
+            post.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: 24, dy: 24)).tap()
             XCTAssertTrue(app.labelled("Followers").waitForExistence(timeout: 20))
             try audit("Profile")
         }

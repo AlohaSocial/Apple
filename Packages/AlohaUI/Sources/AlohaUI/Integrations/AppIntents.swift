@@ -667,7 +667,7 @@ public struct AlohaShortcuts: AppShortcutsProvider {
                 "Answer my latest \(.applicationName) mention",
             ],
             shortTitle: LocalizedStringResource("Reply to mention", comment: "App Shortcut title"),
-            systemImageName: "bubble.left")
+            systemImageName: "text.bubble")
 
         AppShortcut(
             intent: ReadMessagesIntent(),
@@ -677,7 +677,7 @@ public struct AlohaShortcuts: AppShortcutsProvider {
                 "Any new messages in \(.applicationName)",
             ],
             shortTitle: LocalizedStringResource("Read messages", comment: "App Shortcut title"),
-            systemImageName: "paperplane")
+            systemImageName: "bubble.left.and.text.bubble.right")
 
         AppShortcut(
             intent: SearchIntent(),

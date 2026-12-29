@@ -152,7 +152,7 @@ struct WatchPostBody: View {
                             "Show post", comment: "Watch, reveal a post behind its content warning")
                     }
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(.glass)
                 // Revealing the warning reveals the whole post, pictures too:
                 // the warning was the one question asked.
                 if isRevealed { content(blursMedia: false) }
@@ -187,7 +187,7 @@ struct WatchPostBody: View {
                         }
                         .font(.caption2)
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.glass)
                 }
             }
         }

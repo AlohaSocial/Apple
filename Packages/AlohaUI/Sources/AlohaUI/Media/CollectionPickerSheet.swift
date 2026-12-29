@@ -116,7 +116,7 @@ public struct CollectionPickerSheet: View {
         } label: {
             HStack(spacing: AlohaMetrics.space3) {
                 RemoteImage(url: collection.thumbnail) {
-                    Image(systemName: "rectangle.stack")
+                    Image(systemName: AlohaSymbol.collections)
                         .foregroundStyle(palette.tertiaryLabel)
                 }
                 .frame(width: 44, height: 44)
@@ -198,7 +198,7 @@ public struct CollectionPickerSheet: View {
             errorMessage = nil
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 
@@ -220,7 +220,7 @@ public struct CollectionPickerSheet: View {
             errorMessage = nil
         } catch {
             await session.handle(error)
-            errorMessage = (error as? APIError)?.errorDescription
+            errorMessage = LoadFailure.message(for: error)
         }
     }
 }

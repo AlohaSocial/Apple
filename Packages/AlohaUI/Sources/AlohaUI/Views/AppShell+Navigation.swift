@@ -293,7 +293,7 @@ extension ThemedAppShell {
                 .enumerated().map { index, place in
                     CommandPalette.Item(
                         id: "place-\(index)", title: place.title,
-                        symbolName: "arrow.right.circle", route: place.route)
+                        symbolName: place.symbolName, route: place.route)
                 }
             func add(_ id: String, _ title: String, _ symbol: String, _ route: Route) {
                 items.append(
@@ -302,7 +302,7 @@ extension ThemedAppShell {
             add(
                 "profile",
                 String(localized: "My profile", bundle: .module, comment: "Account menu item"),
-                "person.crop.circle", .profile(accountID: session.snapshot.serverAccountID))
+                AlohaSymbol.profile, .profile(accountID: session.snapshot.serverAccountID))
             add(
                 "lists",
                 String(localized: "Your lists", bundle: .module, comment: "Account menu item"),

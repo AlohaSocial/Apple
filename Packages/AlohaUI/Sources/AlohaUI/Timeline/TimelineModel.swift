@@ -1356,6 +1356,7 @@ public final class TimelineModel {
     // MARK: - Errors
 
     private func handle(_ error: any Error) async {
+        guard !LoadFailure.isCancellation(error) else { return }
         await session.handle(error)
 
         if case APIError.transport = error {
@@ -1364,8 +1365,6 @@ public final class TimelineModel {
             errorMessage = nil
             return
         }
-        if case APIError.cancelled = error { return }
-
         isOffline = false
         errorMessage =
             (error as? APIError)?.errorDescription
