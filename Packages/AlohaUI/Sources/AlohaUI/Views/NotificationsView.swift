@@ -10,7 +10,6 @@ import SwiftUI
 public struct NotificationsView: View {
     @Environment(\.alohaPalette) private var palette
     @Environment(AppEnvironment.self) private var environment
-    @Namespace private var chipIndicator
 
     private let session: AccountSession
     private let onAction: (StatusRowAction) -> Void
@@ -169,18 +168,17 @@ public struct NotificationsView: View {
             isNativeList: false, rowsAreButtons: true
         )
         .alohaGround(palette)
-        // A bar, not an opaque inset: the system's scroll-edge effect keeps
-        // the chips legible over the rows passing under them, the way a
-        // toolbar does, instead of a slab of ground colour cutting the list.
         #if os(macOS)
             .toolbarFilter(
                 Text("Filter", bundle: .module, comment: "Notification filter picker"),
                 selection: singleKind, options: Self.kindOptions)
         #else
-            .safeAreaBar(edge: .top, spacing: 0) {
-                filterChips
-                .padding(.horizontal, AlohaMetrics.space3)
-                .padding(.vertical, AlohaMetrics.space2)
+            // The kind filter sits in the toolbar, where a system app keeps
+            // it, instead of a strip of pills floating over the list. The
+            // list then scrolls under the bar the way every other screen's
+            // does, with the scroll-edge effect keeping the menu legible.
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) { filterMenu }
             }
         #endif
         .overlay {
@@ -475,7 +473,7 @@ public struct NotificationsView: View {
     }
 
     #if os(macOS)
-        /// The chips as one choice, for the Mac's toolbar control: all, or
+        /// The filter as one choice, for the Mac's toolbar control: all, or
         /// one kind.
         private var singleKind: Binding<NotificationKind?> {
             Binding(
@@ -485,109 +483,89 @@ public struct NotificationsView: View {
 
         private static var kindOptions: [(value: NotificationKind?, title: String)] {
             [
-                (nil, String(localized: "All", bundle: .module, comment: "Notification filter")),
-                (
-                    .mention,
-                    String(localized: "Mentions", bundle: .module, comment: "Notification filter")
-                ),
-                (
-                    .favourite,
-                    String(localized: "Favorites", bundle: .module, comment: "Notification filter")
-                ),
-                (
-                    .reblog,
-                    String(localized: "Boosts", bundle: .module, comment: "Notification filter")
-                ),
-                (
-                    .follow,
-                    String(localized: "Follows", bundle: .module, comment: "Notification filter")
-                ),
-                (
-                    .poll,
-                    String(localized: "Polls", bundle: .module, comment: "Notification filter")
-                ),
-                (
-                    .update,
-                    String(localized: "Edits", bundle: .module, comment: "Notification filter")
-                ),
-            ]
+                (nil, String(localized: "All", bundle: .module, comment: "Notification filter"))
+            ] + filterKinds.map { (value: $0.kind, title: $0.title) }
         }
     #endif
 
-    private var filterChips: some View {
-        ScrollView(.horizontal) {
-            AlohaGlassContainer(spacing: AlohaMetrics.space2) {
-                HStack(spacing: AlohaMetrics.space2) {
-                    chip(
-                        nil,
-                        label: String(
-                            localized: "All", bundle: .module, comment: "Notification filter"))
-                    chip(
-                        .mention,
-                        label: String(
-                            localized: "Mentions", bundle: .module, comment: "Notification filter"))
-                    // Nextcloud Social's own filters, in its order.
-                    chip(
-                        .favourite,
-                        label: String(
-                            localized: "Favorites", bundle: .module, comment: "Notification filter")
-                    )
-                    chip(
-                        .reblog,
-                        label: String(
-                            localized: "Boosts", bundle: .module, comment: "Notification filter"))
-                    chip(
-                        .follow,
-                        label: String(
-                            localized: "Follows", bundle: .module, comment: "Notification filter"))
-                    chip(
-                        .poll,
-                        label: String(
-                            localized: "Polls", bundle: .module, comment: "Notification filter"))
-                    chip(
-                        .update,
-                        label: String(
-                            localized: "Edits", bundle: .module, comment: "Notification filter"))
-                }
-                .padding(.vertical, AlohaMetrics.space1)
-            }
-        }
-        .scrollIndicators(.hidden)
-        .listRowInsets(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 16))
-        // Chrome, not content: the strip is pinned under the title, and the
-        // hairline the plain list draws under it read as a divider between
-        // the chips and the row they belong to.
-        .listRowBackground(palette.background)
-        .listRowSeparator(.hidden)
+    /// The kinds the filter offers, in the order they are shown. Nextcloud
+    /// Social's own filters come first, in its order.
+    nonisolated static var filterKinds: [(kind: NotificationKind, title: String)] {
+        [
+            (
+                .mention,
+                String(localized: "Mentions", bundle: .module, comment: "Notification filter")
+            ),
+            (
+                .favourite,
+                String(localized: "Favorites", bundle: .module, comment: "Notification filter")
+            ),
+            (
+                .reblog,
+                String(localized: "Boosts", bundle: .module, comment: "Notification filter")
+            ),
+            (
+                .follow,
+                String(localized: "Follows", bundle: .module, comment: "Notification filter")
+            ),
+            (
+                .poll,
+                String(localized: "Polls", bundle: .module, comment: "Notification filter")
+            ),
+            (
+                .update,
+                String(localized: "Edits", bundle: .module, comment: "Notification filter")
+            ),
+        ]
     }
 
-    private func chip(_ kind: NotificationKind?, label: String) -> some View {
-        let isSelected = kind.map { selectedKinds.contains($0) } ?? selectedKinds.isEmpty
-        return Button {
-            guard let kind else {
+    /// The filter as a toolbar menu: "All" clears it, each kind toggles its
+    /// checkmark. A dot on the glyph says a filter is on, the way a system
+    /// list marks itself narrowed.
+    private var filterMenu: some View {
+        Menu {
+            Button {
                 selectedKinds = []
-                return
+            } label: {
+                Label {
+                    Text("All", bundle: .module, comment: "Notification filter")
+                } icon: {
+                    if selectedKinds.isEmpty { Image(systemName: "checkmark") }
+                }
             }
-            if selectedKinds.contains(kind) {
-                selectedKinds.remove(kind)
-            } else {
-                selectedKinds.insert(kind)
+
+            Divider()
+
+            ForEach(Self.filterKinds, id: \.kind) { option in
+                Button {
+                    if selectedKinds.contains(option.kind) {
+                        selectedKinds.remove(option.kind)
+                    } else {
+                        selectedKinds.insert(option.kind)
+                    }
+                } label: {
+                    Label {
+                        Text(verbatim: option.title)
+                    } icon: {
+                        if selectedKinds.contains(option.kind) {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
             }
         } label: {
-            Text(label)
-                .font(.footnote.weight(isSelected ? .semibold : .regular))
-                .foregroundStyle(isSelected ? palette.onAccent : palette.label)
-                .padding(.horizontal, AlohaMetrics.space3)
-                .frame(minHeight: 44)
-                .contentShape(Capsule())
+            Image(systemName: "line.3.horizontal.decrease.circle")
+                .overlay(alignment: .topTrailing) {
+                    if !selectedKinds.isEmpty {
+                        Circle()
+                            .fill(palette.accent)
+                            .frame(width: 7, height: 7)
+                            .offset(x: 3, y: -3)
+                    }
+                }
         }
-        .buttonStyle(.plain)
-        .alohaGlassEffect(
-            .regular.tint(isSelected ? palette.accent : nil).interactive(),
-            in: Capsule()
-        )
-        .alohaGlassEffectID(label, in: chipIndicator)
-        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityLabel(
+            Text("Filter activities", bundle: .module, comment: "Notification filter menu"))
     }
 
     private func errorStrip(_ message: String) -> some View {

@@ -7026,6 +7026,17 @@
         }
       }
     },
+    "Filter activities" : {
+      "comment" : "Notification filter menu",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktivitäten filtern"
+          }
+        }
+      }
+    },
     "Filter this post" : {
       "comment" : "Screen title",
       "localizations" : {
@@ -12309,8 +12320,19 @@
         }
       }
     },
+    "Open media" : {
+      "comment" : "Photos grid item action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medium öffnen"
+          }
+        }
+      }
+    },
     "Open post" : {
-      "comment" : "Collection item action\nConversation bubble action\nTagged photo action",
+      "comment" : "Collection item action\nConversation bubble action\nTagged photo action\nPhotos grid item action",
       "localizations" : {
         "de" : {
           "stringUnit" : {

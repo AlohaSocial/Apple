@@ -270,7 +270,7 @@ public struct PhotosModeView: View {
 
                 LazyVGrid(columns: Self.columns, spacing: Self.gutter) {
                     ForEach(statuses) { status in
-                        cell(status)
+                        cell(status, opensPost: true)
                             .aspectRatio(1, contentMode: .fit)
                             // Square tiles, so a square lift (visionOS).
                             .alohaHoverLift(scale: 1.015, cornerRadius: 0)
@@ -356,7 +356,11 @@ public struct PhotosModeView: View {
         }
     #endif
 
-    private func cell(_ status: Status, aspect: Double = 1) -> some View {
+    /// A tap opens the post — on the iPad that is the detail column beside
+    /// the grid — and the media viewer stays a context-menu away. The Mac's
+    /// masonry keeps the viewer on the tap itself, where a click on a wall
+    /// of pictures means "show me this one".
+    private func cell(_ status: Status, aspect: Double = 1, opensPost: Bool = false) -> some View {
         let attachments = status.displayed.mediaAttachments
         let first = attachments.first
         let isCovered =
@@ -364,7 +368,11 @@ public struct PhotosModeView: View {
             && !session.settings.sensitiveMediaPolicy.allowsAutomaticReveal
 
         return Button {
-            onAction(.openMedia(status: status.displayed, index: 0))
+            if opensPost {
+                onAction(.open(status.displayed))
+            } else {
+                onAction(.openMedia(status: status.displayed, index: 0))
+            }
         } label: {
             ZStack(alignment: .topTrailing) {
                 GalleryImage(attachments: attachments)
@@ -395,6 +403,33 @@ public struct PhotosModeView: View {
             .clipped()
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            if opensPost {
+                Button {
+                    onAction(.openMedia(status: status.displayed, index: 0))
+                } label: {
+                    Label {
+                        Text(
+                            "Open media", bundle: .module,
+                            comment: "Photos grid item action")
+                    } icon: {
+                        Image(systemName: "photo")
+                    }
+                }
+            } else {
+                Button {
+                    onAction(.open(status.displayed))
+                } label: {
+                    Label {
+                        Text(
+                            "Open post", bundle: .module,
+                            comment: "Photos grid item action")
+                    } icon: {
+                        Image(systemName: "arrow.up.right.square")
+                    }
+                }
+            }
+        }
         .mediaTransitionSource(id: first?.id ?? status.id, in: mediaTransition)
     }
 

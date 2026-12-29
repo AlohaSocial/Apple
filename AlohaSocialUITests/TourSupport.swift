@@ -195,6 +195,42 @@ extension XCUIElement {
     }
 }
 
+extension XCUIApplication {
+    /// A photo tile's way into the media viewer: a tap on the Mac's masonry,
+    /// where a click on the wall of pictures means "show me this one"; the
+    /// tile's context menu where a tap opens the post instead.
+    @discardableResult
+    func openMediaViewer(from tile: XCUIElement) -> Bool {
+        #if os(macOS)
+            tile.tapOrClick()
+            return buttons["Close"].waitForExistence(timeout: 20)
+        #else
+            // A synthesized long press can read as a tap and open the post
+            // instead of the menu; come back to the grid and try once more.
+            for _ in 0..<2 {
+                tile.press(forDuration: 1.3)
+                let item = buttons["Open media"].firstMatch
+                if item.waitForExistence(timeout: 6) {
+                    item.tap()
+                    return buttons["Close"].waitForExistence(timeout: 20)
+                }
+                if navigationBars["Post"].waitForExistence(timeout: 2) {
+                    let close = buttons["Close"].firstMatch
+                    if close.exists {
+                        close.tap()
+                    } else {
+                        navigationBars.buttons.matching(
+                            NSPredicate(format: "identifier == 'BackButton'")
+                        ).firstMatch.tap()
+                    }
+                    _ = tile.waitForExistence(timeout: 10)
+                }
+            }
+            return false
+        #endif
+    }
+}
+
 extension XCUICoordinate {
     func tapOrClick() {
         #if os(macOS)
@@ -240,14 +276,19 @@ extension XCUICoordinate {
 
         /// Activities is a toolbar button on the feeds, beside Direct
         /// messages; its label carries the unread count ("Activities, 2
-        /// unread").
+        /// unread"). On the iPad sidebar shell it is a sidebar row instead.
         @discardableResult
         func openActivities() -> Bool {
             let button = buttons.matching(
                 NSPredicate(format: "label BEGINSWITH 'Activities'")
             ).firstMatch
-            guard button.waitForExistence(timeout: 8) else { return false }
-            button.tap()
+            if button.waitForExistence(timeout: 8) {
+                button.tap()
+                return true
+            }
+            let row = sidebarRow("Activities")
+            guard row.waitForExistence(timeout: 10), row.isHittable else { return false }
+            row.tapOrClick()
             return true
         }
 

@@ -102,6 +102,30 @@ import XCTest
             app.buttons["Grid"].firstMatch.tap()
             XCTAssertFalse(feed.exists, "Grid switch did not change the layout")
             shoot("57-photos-grid")
+
+            // A tap opens the post the picture belongs to — the detail
+            // column on the iPad — not the viewer, which stays a
+            // long-press away.
+            let tile = app.buttons.matching(
+                NSPredicate(format: "label CONTAINS 'photograph'")
+            ).firstMatch
+            XCTAssertTrue(tile.waitForExistence(timeout: 20), "No photo tile")
+            tile.tap()
+            XCTAssertTrue(
+                app.navigationBars["Post"].waitForExistence(timeout: 20),
+                "The tile did not open its post")
+            shoot("57b-photos-grid-post")
+            let close = app.buttons["Close"].firstMatch
+            if close.exists {
+                close.tap()
+            } else {
+                // No detail column at this width: the thread was pushed, and
+                // Back is the navigation bar's own button, not its first.
+                app.navigationBars.buttons.matching(
+                    NSPredicate(format: "identifier == 'BackButton'")
+                ).firstMatch.tap()
+            }
+
             app.buttons["Photo layout"].firstMatch.tap()
             app.buttons["Feed"].firstMatch.tap()
             XCTAssertTrue(feed.waitForExistence(timeout: 20))
@@ -116,8 +140,7 @@ import XCTest
                 NSPredicate(format: "label CONTAINS 'photograph'")
             ).firstMatch
             XCTAssertTrue(tile.waitForExistence(timeout: 20), "No photo tile")
-            tile.tap()
-            XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 20), "Viewer did not open")
+            XCTAssertTrue(app.openMediaViewer(from: tile), "Viewer did not open")
             sleep(1)
             shoot("35-media-viewer")
             app.buttons["Close"].tap()

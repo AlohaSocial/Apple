@@ -203,8 +203,7 @@ import XCTest
                 NSPredicate(format: "label CONTAINS 'photograph'")
             ).firstMatch
             XCTAssertTrue(tile.waitForExistence(timeout: 20))
-            tile.tap()
-            XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.openMediaViewer(from: tile))
             try audit("Media viewer")
         }
 
