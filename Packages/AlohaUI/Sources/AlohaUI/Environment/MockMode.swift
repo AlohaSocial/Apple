@@ -112,6 +112,9 @@ import Foundation
         /// Seeds one signed-in account so the shell lands on Home.
         @MainActor
         public static func seedIfNeeded(_ environment: AppEnvironment) async {
+            // A route left by an earlier notification or shortcut must not
+            // steer a mock UI tour away from its deterministic Home start.
+            _ = IntentNavigation.take()
             // The theme is persisted in `UserDefaults`, which survives a
             // relaunch of the same install. A tour that chose a theme left it
             // chosen for whatever ran next, so the screenshots of every other
@@ -121,6 +124,9 @@ import Foundation
             environment.theme = .system
             if CommandLine.arguments.contains("-AlohaMockResetPhotoLayout") {
                 UserDefaults.standard.removeObject(forKey: "aloha.photosLayout")
+            }
+            if CommandLine.arguments.contains("-AlohaMockResetContextColumn") {
+                UserDefaults.standard.removeObject(forKey: MacOptions.contextColumnKey)
             }
             // First-run hints, so a tour can dismiss one and prove that it
             // stays dismissed across a relaunch without deleting the app.

@@ -519,10 +519,8 @@ public enum SidebarItem: Hashable, Sendable {
 }
 
 extension View {
-    /// The selected sidebar row wears the server's colour in its words as
-    /// well as its symbol. The system's own selection is left as it is —
-    /// on the Mac that is a neutral capsule, which says "selected" and
-    /// nothing about whose app this is.
+    /// Only the Mac customizes its selected row; iOS draws the native sidebar
+    /// highlight supplied by `NavigationSplitView`.
     @ViewBuilder
     fileprivate func sidebarSelectionAccent(_ isSelected: Bool) -> some View {
         #if os(macOS)
@@ -896,6 +894,17 @@ public struct SidebarView: View {
                 }
             }
         #else
+            // The iPad's navigation bar already has the account switcher.
+            // visionOS keeps the card in its sidebar as well as its toolbar.
+            #if !os(iOS)
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    AccountMenuButton(
+                        session: session,
+                        onOpen: { selection = .route($0) },
+                        onAddAccount: onAddAccount,
+                        showsBrowseDestinations: false, showsName: true, usesCompactMenu: true)
+                }
+            #endif
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     AccountMenuButton(

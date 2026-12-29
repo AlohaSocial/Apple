@@ -12,6 +12,7 @@ import SwiftUI
 /// What is put away stays away, per hint, so nobody is told twice.
 struct AlohaHint: View {
     @Environment(\.alohaPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let id: String
     let symbol: String
@@ -39,14 +40,15 @@ struct AlohaHint: View {
         if !isDismissed {
             HStack(alignment: .top, spacing: AlohaMetrics.space3) {
                 Image(systemName: symbol)
-                    .font(.title3)
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(palette.accent)
-                    .frame(width: 28)
+                    .frame(width: 20, height: 20)
+                    .padding(.top, 1)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 2) {
                     title
-                        .font(.subheadline.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                         .foregroundStyle(palette.label)
                     message
                         .font(.footnote)
@@ -61,7 +63,7 @@ struct AlohaHint: View {
                                 .padding(.top, 2)
                                 .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.alohaPressTight)
                     }
                 }
 
@@ -71,22 +73,28 @@ struct AlohaHint: View {
                     dismiss()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(palette.tertiaryLabel)
-                        .frame(width: 32, height: 32)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(palette.secondaryLabel)
+                        .frame(width: 24, height: 24)
+                        .background(palette.label.opacity(0.07), in: Circle())
+                        .frame(
+                            width: AlohaMetrics.tapTargetMin, height: AlohaMetrics.tapTargetMin
+                        )
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.alohaPressTight)
+                .padding(.top, -8)
+                .padding(.trailing, -8)
                 .accessibilityLabel(Text("Dismiss hint", bundle: .module, comment: "Hint action"))
             }
-            .padding(AlohaMetrics.space3)
+            .padding(.vertical, AlohaMetrics.space3)
+            .padding(.leading, AlohaMetrics.space3)
+            .padding(.trailing, AlohaMetrics.space2)
+            // A quiet wash of the app's own accent instead of a second grey
+            // card: the hint is a note in the margin, not a banner.
             .background(
-                palette.surfaceRaised,
+                palette.accent.opacity(0.07),
                 in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
-                    .strokeBorder(palette.separator.opacity(0.6), lineWidth: 0.5)
             )
             .contentShape(Rectangle())
             .gesture(
@@ -94,11 +102,11 @@ struct AlohaHint: View {
                     if abs(value.translation.width) > 60 { dismiss() }
                 }
             )
-            .transition(.opacity.combined(with: .move(edge: .top)))
+            .transition(.opacity)
         }
     }
 
     private func dismiss() {
-        withAnimation(.easeOut(duration: 0.22)) { isDismissed = true }
+        withAnimation(reduceMotion ? nil : AlohaMotion.fadeOut) { isDismissed = true }
     }
 }

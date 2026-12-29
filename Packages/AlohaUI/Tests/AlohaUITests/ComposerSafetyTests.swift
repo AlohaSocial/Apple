@@ -646,6 +646,18 @@ struct RetryKeyTests {
         retry.forget()
         #expect(retry.key(for: "On my way!") != other)
     }
+
+    @Test("A finished send forgets its own key, not a newer send's")
+    func forgetOnlyMatchingKey() {
+        var retry = RetryKey()
+        let first = retry.key(for: "First")
+        let second = retry.key(for: "Second")
+        #expect(first != second)
+        retry.forget(first)
+        #expect(retry.key(for: "Second") == second)
+        retry.forget(second)
+        #expect(retry.key(for: "Second") != second)
+    }
 }
 
 // MARK: - Support

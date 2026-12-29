@@ -93,6 +93,18 @@ extension ThemedAppShell {
     func handOver(toSidebar: Bool) {
         guard let session = windowSession else { return }
         if !toSidebar {
+            // Carrying the open direct-message conversation to the phone's
+            // stack, above the list, so a narrow window shows the thread it
+            // was showing beside the list. This goes on before the detail
+            // routes, which are things opened from the thread: they belong
+            // on top of it, not below it.
+            if sidebarItem == .route(.conversations), let selectedConversation {
+                var path = sidebarPaths[.route(.conversations), default: []]
+                if path.last != .conversation(selectedConversation) {
+                    path.append(.conversation(selectedConversation))
+                }
+                sidebarPaths[.route(.conversations)] = path
+            }
             // A phone has no detail column: what it had open is pushed on
             // its row's stack first, as a narrow window shows it.
             for (item, detail) in detailPaths {
@@ -104,6 +116,24 @@ extension ThemedAppShell {
             let state = ShellLayout.sidebarState(tab: selectedTab, tabPaths: tabPaths)
             sidebarItem = state.item
             sidebarPaths = state.paths
+            // A place with no tab of its own is pushed onto the feed tab on
+            // a phone. Unfolding returns to that place's row, not to the feed
+            // that happened to carry it.
+            let phonePath = tabPaths[selectedTab, default: []]
+            if case .mode(let feed) = sidebarItem,
+                let carried = ShellLayout.carriedSidebarPlace(in: phonePath)
+            {
+                sidebarItem = .route(carried.root)
+                sidebarPaths[.route(carried.root)] = carried.path
+                // The place came over on the feed's stack. Take the suffix
+                // back, leaving the feed's own routes where they were.
+                sidebarPaths[.mode(feed)] = carried.feedPrefix
+                tabPaths[selectedTab] = carried.feedPrefix
+                if case .conversation(let conversation) = carried.path.first {
+                    selectedConversation = conversation
+                    sidebarPaths[.route(carried.root)] = Array(carried.path.dropFirst())
+                }
+            }
         } else {
             let feed =
                 session.visibleModes.contains(selectedMode)

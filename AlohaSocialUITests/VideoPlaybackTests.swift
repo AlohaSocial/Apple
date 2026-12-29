@@ -36,7 +36,7 @@ final class VideoPlaybackTests: XCTestCase {
 
     /// The Videos tab, then the first card, which is the mock's video status.
     private func openVideoPost() {
-        app.tabBars.buttons["Videos"].tap()
+        XCTAssertTrue(app.selectMode("Videos"), "No Videos navigation item")
         let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play '"))
             .firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 20), "No video card in Videos")

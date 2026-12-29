@@ -250,6 +250,9 @@ public struct VideoWatchView: View {
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
         .accessibilityElement(children: .combine)
+        .frame(minHeight: 44, alignment: .leading)
+        .contentShape(Rectangle())
+        .accessibilityIdentifier("video.facts")
     }
 
     /// PeerTube sends a language code; the person reads a language name.
@@ -446,16 +449,6 @@ public struct VideoWatchView: View {
                     label: Text("Like", bundle: .module, comment: "Status action"),
                     isOn: target.favourited, tint: palette.favourite
                 ) { onAction(.favourite(status)) }
-
-                if session.capabilities.isNextcloudSocial {
-                    pill(
-                        symbol: extras.disliked == true
-                            ? "hand.thumbsdown.fill" : "hand.thumbsdown",
-                        title: Text(dislikeCount, format: .number.notation(.compactName)),
-                        label: Text("Dislike", bundle: .module, comment: "Status action"),
-                        isOn: extras.disliked == true, tint: palette.destructive
-                    ) { toggleDislike(status) }
-                }
 
                 pill(
                     symbol: AlohaSymbol.boost,
@@ -677,6 +670,10 @@ public struct VideoWatchView: View {
         }
     }
 
+    private var dislikeCount: Int {
+        extras.dislikesCount ?? extras.video?.dislikes ?? 0
+    }
+
     /// The position this account last left the video at, handed to the player
     /// as a seek. Set before the player exists, so `prepare()` picks it up the
     /// moment the item is ready rather than starting from the top.
@@ -695,19 +692,6 @@ public struct VideoWatchView: View {
             saved >= WatchPositionRules.minimumReportableSeconds
         else { return }
         seekRequest = saved
-    }
-
-    private var dislikeCount: Int {
-        extras.dislikesCount ?? extras.video?.dislikes ?? 0
-    }
-
-    /// Optimistic, like the other toggles: the pill flips now, and the
-    /// action layer tells the server.
-    private func toggleDislike(_ status: Status) {
-        let wasDisliked = extras.disliked == true
-        extras.disliked = !wasDisliked
-        extras.dislikesCount = max(0, dislikeCount + (wasDisliked ? -1 : 1))
-        onAction(.dislike(status))
     }
 
     /// A like, a boost or a dislike as the server settled it — or as it was

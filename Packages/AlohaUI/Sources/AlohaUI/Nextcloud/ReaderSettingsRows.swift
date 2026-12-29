@@ -44,7 +44,7 @@ struct AccountSetupBanner: View {
                     } label: {
                         Text("Open in browser", bundle: .module, comment: "Account setup action")
                     }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.alohaProminentCompact)
                 }
             }
             .padding(.vertical, AlohaMetrics.space1)

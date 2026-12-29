@@ -152,7 +152,8 @@ struct ShareImageSheet: View {
         async let avatar: CGImage? =
             if let url = post.account.preferredAvatarURL {
                 await ImageLoader.shared.image(
-                    for: url, targetSize: CGSize(width: 44, height: 44), scale: 3)
+                    for: url, targetSize: CGSize(width: 44, height: 44), scale: 3,
+                    accountID: session.id)
             } else {
                 nil
             }
@@ -160,7 +161,7 @@ struct ShareImageSheet: View {
             if let url = picture?.displayImageURL {
                 await ImageLoader.shared.image(
                     for: url, targetSize: CGSize(width: PostImageCard.width, height: 360),
-                    scale: 3)
+                    scale: 3, accountID: session.id)
             } else {
                 nil
             }

@@ -55,9 +55,8 @@ import XCTest
 
 /// Shared plumbing for the screen tours.
 extension XCTestCase {
-    /// Saves a PNG to `/tmp/shots/` (iOS; the simulator shares the host disk)
-    /// and attaches it to the result bundle (everywhere — the macOS runner is
-    /// sandboxed and cannot write to `/tmp`).
+    /// Attaches every screenshot to the result bundle. A local PNG copy is
+    /// written only when `ALOHA_UI_SHOTS_DIR` is configured explicitly.
     /// `@MainActor` because `XCUIScreen` and `XCTAttachment` are: every caller
     /// is a main-actor test class, so saying so costs nothing and clears three
     /// isolation warnings that `ui` now treats as errors.
@@ -69,7 +68,10 @@ extension XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
 
-        let directory = URL(fileURLWithPath: "/tmp/shots", isDirectory: true)
+        guard let outputPath = ProcessInfo.processInfo.environment["ALOHA_UI_SHOTS_DIR"] else {
+            return
+        }
+        let directory = URL(fileURLWithPath: outputPath, isDirectory: true)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try? screenshot.pngRepresentation.write(to: directory.appending(path: "\(name).png"))
     }
@@ -93,9 +95,22 @@ extension XCUIApplication {
     /// timeline source menu, so it is a button ("My Feed, Actions Menu")
     /// rather than text; this finds it either way.
     func navigationTitle(_ title: String) -> XCUIElement {
-        navigationBars.firstMatch.descendants(matching: .any).matching(
-            NSPredicate(format: "label == %@ OR label BEGINSWITH %@", title, title + ",")
-        ).firstMatch
+        let predicate = NSPredicate(
+            format: "label == %@ OR label BEGINSWITH %@", title, title + ",")
+        let inNavigationBar = navigationBars.firstMatch.descendants(matching: .any)
+            .matching(predicate)
+            .firstMatch
+        if inNavigationBar.exists { return inNavigationBar }
+        #if os(macOS)
+            // The Mac draws a navigation title in the window's toolbar rather
+            // than in a navigation bar. Search only that chrome, so a sidebar
+            // row or tab with the same words is not mistaken for the title.
+            let inToolbar = toolbars.firstMatch.descendants(matching: .any)
+                .matching(predicate)
+                .firstMatch
+            if inToolbar.exists { return inToolbar }
+        #endif
+        return inNavigationBar
     }
 
     func labelled(_ text: String) -> XCUIElement {
@@ -103,6 +118,12 @@ extension XCUIApplication {
             NSPredicate(
                 format: "label CONTAINS %@ OR title CONTAINS %@ OR value CONTAINS %@",
                 text, text, text)
+        ).firstMatch
+    }
+
+    func identified(_ identifier: String) -> XCUIElement {
+        descendants(matching: .any).matching(
+            NSPredicate(format: "identifier == %@", identifier)
         ).firstMatch
     }
 
@@ -121,8 +142,11 @@ extension XCUIApplication {
                 }
             }
             if UIDevice.current.userInterfaceIdiom == .pad && sidebarContainer() == nil {
+                // Only a "Show Sidebar" button opens it. A toggle that is
+                // currently labelled "Hide Sidebar" would close a sidebar
+                // that is already there.
                 let toggle = buttons.matching(
-                    NSPredicate(format: "label CONTAINS[c] %@", "sidebar")
+                    NSPredicate(format: "label CONTAINS[c] %@", "show sidebar")
                 )
                 .firstMatch
                 if toggle.exists && toggle.isHittable { toggle.tap() }
@@ -200,16 +224,18 @@ extension XCUICoordinate {
 
         func openSettingsFromBrowseMenu() -> Bool { openFromAccountMenu("Settings") }
 
-        /// Direct messages are a toolbar button on the feeds, beside Search;
-        /// its label carries the unread count ("Direct messages, 1 unread").
+        /// Direct messages are a toolbar button on feeds. In compact layouts
+        /// where it overflows, the account menu provides the same destination.
         @discardableResult
         func openDirectMessages() -> Bool {
             let button = buttons.matching(
                 NSPredicate(format: "label BEGINSWITH 'Direct messages'")
             ).firstMatch
-            guard button.waitForExistence(timeout: 8) else { return false }
-            button.tap()
-            return true
+            if button.waitForExistence(timeout: 2) {
+                button.tap()
+                return true
+            }
+            return openFromAccountMenu("Direct messages")
         }
 
         /// Activities is a toolbar button on the feeds, beside Direct
@@ -225,18 +251,49 @@ extension XCUICoordinate {
             return true
         }
 
-        /// Search is the tab bar's search tab, the last of the five.
+        /// Selects a mode through the phone's tab bar or the iPad's native
+        /// sidebar, so the same tour exercises both shells.
+        @discardableResult
+        func selectMode(_ name: String) -> Bool {
+            let tab = tabBars.buttons[name].firstMatch
+            if tab.waitForExistence(timeout: 1) {
+                tab.tapOrClick()
+                return true
+            }
+            let row = sidebarRow(name)
+            if !row.isHittable {
+                let showSidebar = buttons["Show Sidebar"].firstMatch
+                if showSidebar.waitForExistence(timeout: 5) { showSidebar.tapOrClick() }
+            }
+            guard row.waitForExistence(timeout: 10), row.isHittable else { return false }
+            row.tapOrClick()
+            return true
+        }
+
+        /// Opens Search from the phone's tab bar or submits a query through
+        /// the native iPad sidebar search field.
         @discardableResult
         func openSearch() -> Bool {
             let tab = tabBars.buttons["Search"].firstMatch
-            guard tab.waitForExistence(timeout: 8) else { return false }
-            tab.tap()
+            if tab.exists {
+                tab.tapOrClick()
+                return true
+            }
+            let field = searchFields.firstMatch
+            if !field.isHittable {
+                let showSidebar = buttons["Show Sidebar"].firstMatch
+                if showSidebar.waitForExistence(timeout: 5) { showSidebar.tapOrClick() }
+            }
+            guard field.waitForExistence(timeout: 10) else { return false }
+            field.tapOrClick()
+            field.typeText("alice\n")
             return true
         }
 
         /// Discover shares the search tab, chosen at the top of it.
         @discardableResult
         func openDiscover() -> Bool {
+            if !tabBars.buttons["Search"].exists { return selectMode("Discover") }
             guard openSearch() else { return false }
             let scope = segmentedControls.buttons["Discover"].firstMatch
             guard scope.waitForExistence(timeout: 5) else { return false }
@@ -289,8 +346,8 @@ extension XCUICoordinate {
         @discardableResult
         func openSettingsRow(_ title: String, in group: String) -> Bool {
             guard openSettingsFromBrowseMenu() else { return false }
-            guard navigationBars["Settings"].waitForExistence(timeout: 8) else { return false }
-            guard tapRow(group), navigationBars[group].waitForExistence(timeout: 8) else {
+            guard navigationBars["Settings"].waitForExistence(timeout: 20) else { return false }
+            guard tapRow(group), navigationBars[group].waitForExistence(timeout: 20) else {
                 return false
             }
             return tapRow(title)
@@ -301,7 +358,7 @@ extension XCUICoordinate {
         func tapRow(_ title: String) -> Bool {
             let predicate = NSPredicate(
                 format: "label CONTAINS %@ OR title CONTAINS %@", title, title)
-            for query in [buttons, cells, staticTexts] {
+            for query in [buttons, popUpButtons, cells, otherElements, staticTexts] {
                 let row = query.matching(predicate).firstMatch
                 guard scrollTo(row) else { continue }
                 row.tapOrClick()

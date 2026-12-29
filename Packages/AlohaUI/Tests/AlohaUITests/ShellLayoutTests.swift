@@ -73,6 +73,17 @@ struct ShellLayoutTests {
         #expect(state.paths.count == 1)
     }
 
+    @Test("Unfolding takes the sidebar suffix off the feed and keeps its prefix")
+    func carryingASidebarPlace() {
+        let carried = ShellLayout.carriedSidebarPlace(
+            in: [.thread(statusID: "1"), .conversations, .hashtag("swift")])
+        #expect(carried?.root == .conversations)
+        #expect(carried?.path == [.hashtag("swift")])
+        #expect(carried?.feedPrefix == [.thread(statusID: "1")])
+        // A feed with no carried place is left alone.
+        #expect(ShellLayout.carriedSidebarPlace(in: [.thread(statusID: "1")]) == nil)
+    }
+
     // MARK: - The iPad's detail column
 
     @Test("Posts and profiles open in the detail column; places of their own do not")
@@ -128,6 +139,26 @@ struct ShellLayoutTests {
         // At the threshold itself the list still has its room.
         let threshold = ShellLayout.detailColumnMinimumWidth
         #expect(ShellLayout.listWidth(forWindowWidth: threshold) >= ShellLayout.minimumListWidth)
+    }
+
+    @Test("The detail column gives the sidebar's room back to the list")
+    func detailColumnWithSidebar() {
+        // A 13-inch iPad in landscape: sidebar, a list of 420 or more, and
+        // the detail at its minimum all fit.
+        #expect(
+            ShellLayout.showsDetailColumn(forWindowWidth: 1210, sidebarWidth: 281))
+        // Upright the same iPad has no room for all three with the sidebar
+        // showing, but has it when the sidebar is put away.
+        #expect(
+            !ShellLayout.showsDetailColumn(forWindowWidth: 1032, sidebarWidth: 281))
+        #expect(
+            ShellLayout.showsDetailColumn(forWindowWidth: 1032, sidebarWidth: 0))
+        // A window too narrow for a detail column stays too narrow, sidebar
+        // or no sidebar.
+        #expect(
+            !ShellLayout.showsDetailColumn(forWindowWidth: 951, sidebarWidth: 0))
+        #expect(
+            !ShellLayout.showsDetailColumn(forWindowWidth: 951, sidebarWidth: 281))
     }
 
     @Test("Narrower windows push: 11-inch upright, an unfolded iPhone Duo, half a 13-inch")

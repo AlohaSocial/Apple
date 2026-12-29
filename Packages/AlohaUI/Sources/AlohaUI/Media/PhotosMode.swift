@@ -545,9 +545,6 @@ public struct PhotoPostCard: View {
     @State private var isRevealed = false
     @State private var isCaptionExpanded = false
     @State private var isHearting = false
-    /// Counts the double taps that undid a like, so the lighter haptic has
-    /// something of the person's own to trigger on rather than a server sync.
-    @State private var unlikeTick = 0
     /// A pointer over the card — a trackpad or mouse on iPad — which has no
     /// swipe to page with and needs the arrows the Mac always shows.
     @State private var isPointerOver = false
@@ -766,9 +763,7 @@ public struct PhotoPostCard: View {
             }
         }
         // Liking taps through `Senses`, with the like's own tick, wherever
-        // it comes from; a second haptic here doubled it. Unliking has no
-        // cue there, so it keeps its light one.
-        .alohaSensoryFeedback(.impact(weight: .light), trigger: unlikeTick)
+        // it comes from.
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint(
@@ -845,16 +840,13 @@ public struct PhotoPostCard: View {
         guard !isCovered else { return }
         let wasFavourited = displayed.favourited
         onAction(.favourite(status))
-        guard !wasFavourited else {
-            unlikeTick += 1
-            return
-        }
-        withAnimation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.5)) {
+        guard !wasFavourited else { return }
+        withAnimation(reduceMotion ? nil : AlohaMotion.heart) {
             isHearting = true
         }
         Task {
             try? await Task.sleep(for: .milliseconds(650))
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.25)) { isHearting = false }
+            withAnimation(reduceMotion ? nil : AlohaMotion.fadeOut) { isHearting = false }
         }
     }
 
@@ -871,7 +863,7 @@ public struct PhotoPostCard: View {
         .padding(.horizontal, AlohaMetrics.space1)
         .padding(.top, AlohaMetrics.space1)
         .animation(
-            reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.55),
+            reduceMotion ? nil : AlohaMotion.heart,
             value: displayed.favourited)
     }
 
@@ -891,7 +883,9 @@ public struct PhotoPostCard: View {
                     }
                     if !isCaptionExpanded && caption.count > 90 {
                         Button {
-                            withAnimation(.easeOut(duration: 0.2)) { isCaptionExpanded = true }
+                            withAnimation(reduceMotion ? nil : AlohaMotion.fadeOut) {
+                                isCaptionExpanded = true
+                            }
                         } label: {
                             Text("more", bundle: .module, comment: "Expand a truncated caption")
                                 .font(.subheadline)
@@ -1206,7 +1200,7 @@ public struct StoryPlayer: View {
     }
 
     private func react(_ emoji: String, to story: Story) async {
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.55)) { floatingReaction = emoji }
+        withAnimation(AlohaMotion.heart) { floatingReaction = emoji }
         do {
             _ = try await session.client.send(Endpoint.storyExtras.react(story.id, reaction: emoji))
         } catch {
@@ -1217,7 +1211,7 @@ public struct StoryPlayer: View {
                     comment: "Story reaction failure"))
         }
         try? await Task.sleep(for: .milliseconds(700))
-        withAnimation(.easeOut(duration: 0.25)) { floatingReaction = nil }
+        withAnimation(AlohaMotion.fadeOut) { floatingReaction = nil }
     }
 
     private func sendReply(to story: Story) async {
@@ -1327,7 +1321,7 @@ public struct StoryPlayer: View {
     private func show(_ text: String) async {
         withAnimation(.easeOut(duration: 0.2)) { notice = text }
         try? await Task.sleep(for: .seconds(1.6))
-        withAnimation(.easeOut(duration: 0.25)) { notice = nil }
+        withAnimation(AlohaMotion.fadeStandard) { notice = nil }
     }
 
     /// What the countdown runs for; a hold ends it, letting go starts it

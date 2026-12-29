@@ -455,11 +455,11 @@ public struct ModerationTrendsView: View {
     }
 
     private func errorStrip(_ message: String) -> some View {
-        HStack(spacing: AlohaMetrics.space2) {
-            Image(systemName: AlohaSymbol.warning)
-            Text(message).font(.footnote)
-            Spacer()
-            Button {
+        AlohaErrorStrip(
+            message: message,
+            title: String(localized: "Couldn't update trends", bundle: .module),
+            retryEnabled: !isLoading && decidingIDs.isEmpty,
+            retry: {
                 Task {
                     if let failedDecision {
                         await decide(id: failedDecision.id, approve: failedDecision.approve)
@@ -467,12 +467,7 @@ public struct ModerationTrendsView: View {
                         await load()
                     }
                 }
-            } label: {
-                Text("Retry", bundle: .module, comment: "Trends reload action")
-            }
-            .font(.footnote.weight(.semibold))
-        }
-        .foregroundStyle(palette.destructive)
+            })
     }
 
     private var isEmpty: Bool {

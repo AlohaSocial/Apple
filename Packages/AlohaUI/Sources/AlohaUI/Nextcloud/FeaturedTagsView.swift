@@ -35,13 +35,7 @@ public struct FeaturedTagsView: View {
         List {
             if let errorMessage {
                 Section {
-                    Label {
-                        Text(errorMessage)
-                    } icon: {
-                        Image(systemName: AlohaSymbol.warning)
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(palette.destructive)
+                    AlohaInlineError(errorMessage)
                     Button(String(localized: "Try again", bundle: .module, comment: "Retry action"))
                     { Task { await load() } }
                     .buttonStyle(.bordered)
@@ -119,7 +113,7 @@ public struct FeaturedTagsView: View {
                                 Image(systemName: "checkmark.circle.fill")
                             }
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(.alohaProminentCompact)
                         .disabled(!isValid(draft) || isSaving)
                         .accessibilityLabel(
                             Text(
@@ -127,12 +121,10 @@ public struct FeaturedTagsView: View {
                                 comment: "Featured tag action"))
                     }
                     if !draft.isEmpty && !isValid(draft) {
-                        Text(
-                            "That isn't a hashtag.", bundle: .module,
-                            comment: "Featured tag validation"
-                        )
-                        .font(.caption)
-                        .foregroundStyle(palette.destructive)
+                        AlohaInlineError(
+                            String(
+                                localized: "That isn't a hashtag.", bundle: .module,
+                                comment: "Featured tag validation"))
                     }
                 } header: {
                     Text("Add one", bundle: .module, comment: "Featured tags section")

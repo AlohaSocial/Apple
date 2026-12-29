@@ -15,6 +15,8 @@ import SwiftUI
 public struct RemoteImage<Placeholder: View>: View {
     @Environment(\.alohaPalette) private var palette
     @Environment(\.displayScale) private var displayScale
+    @Environment(\.windowAccountID) private var windowAccountID
+    @Environment(AppEnvironment.self) private var environment: AppEnvironment?
 
     private let url: URL?
     private let blurhash: String?
@@ -25,10 +27,14 @@ public struct RemoteImage<Placeholder: View>: View {
     @State private var image: CGImage?
     @State private var blurred: CGImage?
     @State private var loadedURL: URL?
+    @State private var loadedAccountID: UUID?
+    @State private var loadedBlurhash: String?
     @State private var size: CGSize = .zero
 
     private struct LoadKey: Hashable {
         let url: URL?
+        let blurhash: String?
+        let accountID: UUID?
         let width: Int
         let height: Int
         let scale: Double
@@ -54,21 +60,24 @@ public struct RemoteImage<Placeholder: View>: View {
         Color.clear
             .overlay {
                 ZStack {
-                    let placeholderImage = blurred ?? cachedBlur
-                    if placeholderImage == nil && image == nil {
+                    let belongsToCurrentRequest = loadedURL == url && loadedAccountID == accountID
+                    let placeholderImage =
+                        (belongsToCurrentRequest ? blurred : nil) ?? cachedBlur
+                    let displayedImage = belongsToCurrentRequest ? image : nil
+                    if placeholderImage == nil && displayedImage == nil {
                         if Placeholder.self == EmptyView.self {
                             palette.surfaceRaised
                         } else {
                             placeholder
                         }
                     }
-                    if let placeholderImage, image == nil {
+                    if let placeholderImage, displayedImage == nil {
                         Image(decorative: placeholderImage, scale: 1)
                             .resizable()
                             .aspectRatio(contentMode: contentMode)
                     }
-                    if let image {
-                        Image(decorative: image, scale: displayScale)
+                    if let displayedImage {
+                        Image(decorative: displayedImage, scale: displayScale)
                             .resizable()
                             .aspectRatio(contentMode: contentMode)
                             .transition(.opacity)
@@ -98,9 +107,15 @@ public struct RemoteImage<Placeholder: View>: View {
     private var loadKey: LoadKey {
         LoadKey(
             url: url,
+            blurhash: blurhash,
+            accountID: accountID,
             width: Int(size.width.rounded(.up)),
             height: Int(size.height.rounded(.up)),
             scale: displayScale)
+    }
+
+    private var accountID: UUID? {
+        environment?.session(for: windowAccountID)?.id ?? windowAccountID
     }
 
     /// A placeholder decoded for an earlier appearance, so a row scrolling
@@ -119,25 +134,36 @@ public struct RemoteImage<Placeholder: View>: View {
     private func load() async {
         let size = size
         let scale = displayScale
-        if loadedURL != url {
+        let accountID = accountID
+        let identityChanged = loadedURL != url || loadedAccountID != accountID
+        if identityChanged {
             image = nil
             blurred = nil
             loadedURL = url
+            loadedAccountID = accountID
+        } else if loadedBlurhash != blurhash {
+            blurred = nil
         }
+        loadedBlurhash = blurhash
         guard let url, size.width > 0, size.height > 0 else {
             await loadPlaceholder()
             return
         }
         // Already decoded for this size: no fade, no placeholder frame.
-        if let ready = ImageLoader.shared.memoryImage(for: url, targetSize: size, scale: scale) {
+        if let ready = ImageLoader.shared.memoryImage(
+            for: url, targetSize: size, scale: scale, accountID: accountID)
+        {
             image = ready
             return
         }
         await loadPlaceholder()
-        let loaded = await ImageLoader.shared.image(for: url, targetSize: size, scale: scale)
+        let loaded = await ImageLoader.shared.image(
+            for: url, targetSize: size, scale: scale, accountID: accountID)
         // A reused row may already represent a different URL by the time
         // the shared request finishes. Never replace its image with that result.
-        guard !Task.isCancelled, loadedURL == url, let loaded else { return }
+        guard !Task.isCancelled, loadedURL == url, loadedAccountID == accountID, let loaded else {
+            return
+        }
         withAnimation(.easeOut(duration: 0.18)) { image = loaded }
     }
 

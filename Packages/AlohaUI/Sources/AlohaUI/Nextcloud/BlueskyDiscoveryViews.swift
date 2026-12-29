@@ -73,9 +73,7 @@ struct BlueskySuggestionsSection: View {
             if !people.isEmpty {
                 Section {
                     if let errorMessage {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(palette.destructive)
+                        AlohaInlineError(errorMessage)
                     }
                     ForEach(people.prefix(10)) { person in
                         Button {
@@ -362,7 +360,7 @@ struct BlueskyStarterPackView: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.alohaProminent)
         .disabled(isFollowing || toFollow.isEmpty)
     }
 

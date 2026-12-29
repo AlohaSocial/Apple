@@ -61,12 +61,20 @@ public final class Senses {
     public enum Cue: Sendable, Hashable, CaseIterable {
         /// A soft tick.
         case like
+        /// Taking a like back: a release rather than a tap, clearly softer
+        /// than the like it undoes.
+        case unlike
         /// A breath of air as a post goes out.
         case post
         /// Two notes, for a direct message arriving.
         case directMessage
-        /// A boost or a reaction — the same tick as a like, one step lighter.
+        /// A boost or a reaction — the same tick as a like, one step heavier.
         case interact
+        /// A choice landing: a poll vote, a filter chip. Lighter than a like —
+        /// a selection is frequent and should feel like a detent, not a event.
+        case select
+        /// Something kept for later: a bookmark clicking into place.
+        case save
         /// Something did not work.
         case failure
 
@@ -75,6 +83,8 @@ public final class Senses {
         var systemSoundID: UInt32 {
             switch self {
             case .like, .interact: 1103  // Tink
+            case .unlike, .select: 1103  // Tink — a selection is the same tick, quieter in the hand
+            case .save: 1104
             case .post: 1004  // SentMessage
             case .directMessage: 1003  // ReceivedMessage
             case .failure: 1053
@@ -85,7 +95,8 @@ public final class Senses {
         /// Settings → Sound, which every Mac has.
         var macSoundName: String {
             switch self {
-            case .like, .interact: "Tink"
+            case .like, .interact, .select, .unlike: "Tink"
+            case .save: "Pop"
             case .post: "Blow"
             case .directMessage: "Glass"
             case .failure: "Basso"
@@ -133,15 +144,25 @@ public final class Senses {
             switch cue {
             case .failure:
                 UINotificationFeedbackGenerator().notificationOccurred(.error)
+            case .select:
+                UISelectionFeedbackGenerator().selectionChanged()
+            case .unlike:
+                // A soft release: present, but deliberately quieter than the
+                // like it takes back.
+                UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.6)
             case .post:
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            default:
+                // A post going out is the one thing worth a clear success.
+                UINotificationFeedbackGenerator().notificationOccurred(.success)
+            case .save:
+                // The crisp click of a detent: a bookmark settling into place.
+                UIImpactFeedbackGenerator(style: .rigid).impactOccurred(intensity: 0.8)
+            case .like, .interact, .directMessage:
                 UIImpactFeedbackGenerator(style: .light).impactOccurred()
             }
         #elseif os(watchOS)
             switch cue {
             case .failure: WKInterfaceDevice.current().play(.failure)
-            case .post: WKInterfaceDevice.current().play(.success)
+            case .post, .save: WKInterfaceDevice.current().play(.success)
             case .directMessage: WKInterfaceDevice.current().play(.notification)
             default: WKInterfaceDevice.current().play(.click)
             }
@@ -151,8 +172,8 @@ public final class Senses {
             // nothing at all.
             let pattern: NSHapticFeedbackManager.FeedbackPattern =
                 switch cue {
-                case .like, .interact: .alignment
-                case .post, .directMessage, .failure: .levelChange
+                case .like, .interact, .select, .unlike: .alignment
+                case .post, .directMessage, .save, .failure: .levelChange
                 }
             NSHapticFeedbackManager.defaultPerformer.perform(pattern, performanceTime: .now)
         #endif

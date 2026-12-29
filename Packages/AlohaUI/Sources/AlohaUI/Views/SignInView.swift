@@ -287,10 +287,7 @@ public struct SignInView: View {
     /// hatches for a self-hoster tucked under it.
     private func failureLine(_ failure: SignInModel.Failure) -> some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
-            Text(failure.message)
-                .font(.footnote)
-                .foregroundStyle(palette.destructive)
-                .fixedSize(horizontal: false, vertical: true)
+            AlohaInlineError(failure.message)
                 .accessibilityIdentifier("sign-in-error")
 
             if let setupURL = failure.setupURL {

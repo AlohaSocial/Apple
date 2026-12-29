@@ -23,6 +23,7 @@ public struct MediaViewer: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.windowAccountID) private var windowAccountID
     @Environment(AppEnvironment.self) private var environment
 
     private let attachments: [MediaAttachment]
@@ -138,7 +139,7 @@ public struct MediaViewer: View {
             .animation(reduceMotion ? nil : .spring(duration: 0.3), value: saver.phase)
         }
         .animation(.easeInOut(duration: 0.2), value: chromeHidden)
-        .loadsPhotoColours(of: tintAttachment, into: $photoColours)
+        .loadsPhotoColours(of: tintAttachment, into: $photoColours, accountID: accountID)
         .offset(dragOffset)
         // The zoom transition already lets a swipe shrink the picture back
         // into its cell, following the finger. A second, home-made swipe on
@@ -158,7 +159,8 @@ public struct MediaViewer: View {
         // Only the picture on screen is asked after, and each only once.
         .task(id: index) {
             guard let attachment = attachments[safe: index], spatialFiles[attachment.id] == nil,
-                let file = await SpatialOriginal.previewFile(for: attachment)
+                let file = await SpatialOriginal.previewFile(
+                    for: attachment, accountID: accountID)
             else { return }
             spatialFiles[attachment.id] = file
         }
@@ -242,7 +244,7 @@ public struct MediaViewer: View {
         .scaleEffect(zoom, anchor: .center)
         .offset(offset)
         .onTapGesture(count: 2) {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+            withAnimation(AlohaMotion.zoom) {
                 zoom = zoom > 1 ? 1 : MediaZoom.doubleTap
                 committedZoom = zoom
                 if zoom == 1 { resetOffset() }
@@ -286,8 +288,10 @@ public struct MediaViewer: View {
             fetchingScene = attachment.id
             defer { fetchingScene = nil }
             guard let source = attachment.url ?? attachment.displayImageURL,
-                let original = await ImageLoader.shared.original(for: source),
-                let file = await DepthFile.named(original, id: attachment.id)
+                let original = await ImageLoader.shared.original(
+                    for: source, accountID: accountID),
+                let file = await DepthFile.named(
+                    original, id: attachment.id, accountID: accountID)
             else {
                 depthFailed(attachment, .scene)
                 return
@@ -395,6 +399,10 @@ public struct MediaViewer: View {
     /// The controls stay for VoiceOver: hiding them would leave nothing to
     /// close the viewer with.
     private var chromeHidden: Bool { isChromeHidden && !isVoiceOverOn }
+
+    private var accountID: UUID? {
+        session?.id ?? environment.session(for: windowAccountID)?.id ?? windowAccountID
+    }
 
     private var isShowingPhoto: Bool {
         attachments[safe: index].map { !$0.type.isPlayable } ?? false
@@ -579,7 +587,7 @@ public struct MediaViewer: View {
                 {
                     dismiss()
                 } else {
-                    withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+                    withAnimation(AlohaMotion.zoom) {
                         dragOffset = .zero
                     }
                 }
@@ -593,7 +601,7 @@ public struct MediaViewer: View {
             }
             .onEnded { _ in
                 committedZoom = zoom
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+                withAnimation(AlohaMotion.zoom) {
                     if zoom <= 1 {
                         resetOffset()
                     } else {

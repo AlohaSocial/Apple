@@ -66,6 +66,9 @@ struct StatusActionButton: View {
     /// the glyph — undoing a favourite is not a celebration.
     @State private var burst = 0
     @State private var spin = 0
+    /// The heart's own pop: a quick swell as it lands, the way the big heart
+    /// does in Photos — the burst throws hearts *off* it; this is the heart.
+    @State private var popScale: Double = 1
     /// The celebration on screen, if one is playing. Mounted per tap and
     /// gone when done, so an idle row carries none of it (`CelebrationBurst`).
     @State private var playingBurst: Int?
@@ -83,12 +86,21 @@ struct StatusActionButton: View {
                     Button(action: action) {
                         glyph
                             .frame(
-                                minWidth: max(iconSide + 6, RowTargets.minimumSide),
+                                // An opened post gives each action an equal
+                                // share of the screen. On a phone that share
+                                // is about 70pt, so the glyph and its number
+                                // share it without one button's frame running
+                                // over the next: the glyph keeps its own
+                                // width and the number keeps a full-height
+                                // target beside it.
+                                minWidth: prominence == .detail
+                                    ? max(iconSide, RowTargets.minimumSide)
+                                    : max(iconSide + 6, RowTargets.minimumSide),
                                 minHeight: minimumHeight
                             )
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.alohaPressTight)
                     .accessibilityLabel(label)
 
                     Button(action: onCountTap) {
@@ -97,12 +109,13 @@ struct StatusActionButton: View {
                             // target around a one-digit count; a timeline row
                             // does not, and keeps its number beside the glyph.
                             .frame(
-                                minWidth: prominence == .detail ? 44 : RowTargets.minimumSide,
+                                minWidth: prominence == .detail
+                                    ? max(40, RowTargets.minimumSide) : RowTargets.minimumSide,
                                 minHeight: minimumHeight
                             )
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.alohaPressTight)
                     .accessibilityLabel(
                         Text("\(label) \(Text(count, format: .number))", bundle: .module)
                     )
@@ -117,7 +130,7 @@ struct StatusActionButton: View {
                     .frame(maxWidth: .infinity, alignment: alignment)
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.alohaPressTight)
                 .accessibilityLabel(label)
                 .modifier(CountAccessibilityValue(count: count))
             }
@@ -138,6 +151,10 @@ struct StatusActionButton: View {
             case .heart, .pop:
                 burst += 1
                 if Self.celebrates(style, reduceMotion: reduceMotion) { playingBurst = burst }
+                if style == .heart, !reduceMotion {
+                    popScale = 1.32
+                    withAnimation(AlohaMotion.settle) { popScale = 1 }
+                }
             case .spin: spin += 1
             case .plain: break
             }
@@ -162,6 +179,7 @@ struct StatusActionButton: View {
                 // replace transition, and turning an action on bounces
                 // or turns the glyph the way the system's own do.
                 .contentTransition(.symbolEffect(.replace))
+                .scaleEffect(popScale)
                 .symbolEffect(.bounce.up, options: .nonRepeating, value: burst)
                 .symbolEffect(.rotate.clockwise, options: .nonRepeating, value: spin)
                 .symbolEffectsRemoved(reduceMotion)
@@ -215,7 +233,9 @@ private struct CountAccessibilityValue: ViewModifier {
 ///
 /// Drawn rather than rendered as a disabled button, because a disabled control
 /// says "not now" and this is "not ever, from here" — the server publishes the
-/// count and serves no route to add to it.
+/// count and serves no route to add to it. It wears the app's quiet chip
+/// rather than a bare glyph and digit, which read as a stray dislike button
+/// on the line under the post's actions.
 struct StatusMetric: View {
     @Environment(\.alohaPalette) private var palette
 
@@ -226,15 +246,18 @@ struct StatusMetric: View {
     var body: some View {
         HStack(spacing: AlohaMetrics.space1) {
             Image(systemName: symbol)
-                .font(.footnote)
-                .frame(width: 18, height: 18)
+                .font(.caption2.weight(.semibold))
+                .accessibilityHidden(true)
             Text(count, format: .number.notation(.compactName))
                 .font(.caption.monospacedDigit().weight(.medium))
                 .fontDesign(.rounded)
                 .contentTransition(.numericText())
         }
-        .foregroundStyle(palette.tertiaryLabel)
-        .frame(minWidth: 44, minHeight: RowTargets.height, alignment: .leading)
+        .foregroundStyle(palette.secondaryLabel)
+        .padding(.horizontal, AlohaMetrics.space2)
+        .frame(minWidth: 44, minHeight: RowTargets.height, alignment: .center)
+        .background(palette.surfaceRaised, in: Capsule())
+        .contentShape(Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(label)
         .alohaLargeContentViewer(symbol: symbol, label: label)

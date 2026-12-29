@@ -14,6 +14,7 @@ import XCTest
 
         private func launch(_ extra: [String] = []) {
             app = XCUIApplication.tour()
+            app.terminate()
             app.launchArguments = ["-AlohaMockServer"] + extra
             app.launch()
             app.dismissSystemAlertsIfPresent()
@@ -89,7 +90,7 @@ import XCTest
 
         func testPhotosStartsWithPostFeedAndCanShowGrid() {
             launch(["-AlohaMockResetPhotoLayout"])
-            app.tabBars.buttons["Photos"].tap()
+            XCTAssertTrue(app.selectMode("Photos"))
             let feed = app.scrollViews["photos.feed"].firstMatch
             XCTAssertTrue(
                 feed.waitForExistence(timeout: 20), "Photos did not default to the post feed")
@@ -108,7 +109,7 @@ import XCTest
 
         func testMediaViewerOpensFromPhotos() {
             launch()
-            app.tabBars.buttons["Photos"].tap()
+            XCTAssertTrue(app.selectMode("Photos"))
             app.buttons["Photo layout"].firstMatch.tap()
             app.buttons["Grid"].firstMatch.tap()
             let tile = app.buttons.matching(
@@ -168,13 +169,15 @@ import XCTest
         /// A source in the open menu — not the "My Feed" tab, which shares
         /// the name, nor the title button. The menu hangs above the tab bar.
         private func sourceMenuItem(_ name: String) -> XCUIElement {
-            let barTop = app.tabBars.firstMatch.frame.minY
             let candidates = app.buttons.matching(NSPredicate(format: "label == %@", name))
+            let tabBar = app.tabBars.firstMatch
+            guard tabBar.exists else { return candidates.firstMatch }
+            let barTop = tabBar.frame.minY
             for index in 0..<candidates.count {
                 let item = candidates.element(boundBy: index)
                 if item.frame.maxY < barTop { return item }
             }
-            return candidates.element(boundBy: candidates.count)
+            return candidates.firstMatch
         }
 
         func testDiscoverAndListsAreReachable() {
@@ -190,7 +193,7 @@ import XCTest
             sleep(1)
             shoot("37-explore")
             // The account menu is on the feeds, not on the search tab.
-            app.tabBars.buttons["My Feed"].tap()
+            XCTAssertTrue(app.selectMode("My Feed"))
             XCTAssertTrue(
                 app.openFromAccountMenu("Your lists"), "Your lists missing from the account menu")
             XCTAssertTrue(app.labelled("Colleagues").waitForExistence(timeout: 20), "Lists empty")
@@ -205,7 +208,8 @@ import XCTest
             ).firstMatch
             XCTAssertTrue(switcher.waitForExistence(timeout: 20), "No account switcher")
             switcher.tap()
-            app.buttons["Switch account"].firstMatch.tap()
+            // The accounts are rows in this menu now: no "Switch account"
+            // submenu stands between the reader and the account they want.
             shoot("99-phone-account-options")
             print("PHONE ACCOUNT OPTIONS:\n\(app.debugDescription)")
             let other = app.buttons.matching(
@@ -259,7 +263,7 @@ import XCTest
             for _ in 0..<6 where !pollRow.exists { app.swipeUp() }
             XCTAssertTrue(pollRow.exists, "Poll row never appeared")
             shoot("39-poll-card")
-            pollRow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+            pollRow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
             XCTAssertTrue(
                 app.labelled("Nextcloud Social").waitForExistence(timeout: 20),
                 "Poll options did not render")
@@ -272,6 +276,41 @@ import XCTest
             XCTAssertTrue(boosted.exists, "Boost row never appeared")
             XCTAssertTrue(app.labelled("Boosted by Bob").exists, "Boost context line missing")
             shoot("40-boost-reply")
+        }
+
+        func testTimelineTwoPhotoComposition() {
+            launch()
+            let post = app.descendants(matching: .any)
+                .matching(identifier: "status.990")
+                .firstMatch
+            for _ in 0..<18 where !post.isHittable { app.swipeUp() }
+            XCTAssertTrue(post.isHittable, "Two-photo post never became visible")
+            XCTAssertTrue(post.label.contains("2 attachments"), "Post is not multi-photo")
+            shoot("65-timeline-two-photo")
+        }
+
+        func testTimelineQuoteCard() {
+            launch()
+            let post = app.descendants(matching: .any)
+                .matching(identifier: "status.989")
+                .firstMatch
+            for _ in 0..<18 where !post.isHittable { app.swipeUp() }
+            XCTAssertTrue(post.isHittable, "Quote post never became visible")
+            let quote = app.buttons["quotedStatus.998"]
+            XCTAssertTrue(quote.waitForExistence(timeout: 20), "Quoted status did not load")
+            XCTAssertTrue(quote.isHittable, "Quoted status is not visible in its row")
+            shoot("66-timeline-quote")
+        }
+
+        func testTimelineLongFederatedIdentity() {
+            launch()
+            let post = app.descendants(matching: .any)
+                .matching(identifier: "status.988")
+                .firstMatch
+            for _ in 0..<18 where !post.isHittable { app.swipeUp() }
+            XCTAssertTrue(post.isHittable, "Remote author post never became visible")
+            XCTAssertTrue(post.label.contains("Field Notes from the Northern Coast"))
+            shoot("67-timeline-long-federated-handle")
         }
 
         func testLargeText() {
@@ -291,7 +330,7 @@ import XCTest
             launch()
             sleep(1)
             shoot("47-dark-home")
-            app.tabBars.buttons["Photos"].tap()
+            XCTAssertTrue(app.selectMode("Photos"))
             sleep(2)
             shoot("48-dark-photos")
             app.openDirectMessages()
@@ -360,7 +399,7 @@ import XCTest
         /// title, follow button, action pills and comments.
         func testVideoWatchPageOpens() {
             launch()
-            app.tabBars.buttons["Videos"].tap()
+            XCTAssertTrue(app.selectMode("Videos"))
             let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play '"))
                 .firstMatch
             XCTAssertTrue(card.waitForExistence(timeout: 20), "No video card")
@@ -390,8 +429,9 @@ import XCTest
             XCTAssertTrue(next.exists)
             // With nothing typed, Continue goes to the field rather than on.
             next.tap()
+            let error = app.identified("sign-in-error")
             XCTAssertFalse(
-                app.staticTexts["sign-in-error"].exists, "An empty field is not an error")
+                error.exists, "An empty field is not an error")
             for gone in ["Skip", "Not now", "I'll choose a server later", "Agree and continue"] {
                 XCTAssertFalse(app.buttons[gone].exists, "\(gone) is back on the first screen")
             }
@@ -440,8 +480,8 @@ import XCTest
             field.tap()
             field.typeText("nothing.example.test")
             next.tap()
-            let error = app.staticTexts["sign-in-error"]
             XCTAssertTrue(error.waitForExistence(timeout: 20), "No inline error")
+            shoot("sign-in-invalid-server-error")
             XCTAssertEqual(field.value as? String, "nothing.example.test")
             XCTAssertTrue(app.buttons["Copy setup instructions for the admin"].exists)
             XCTAssertTrue(app.buttons["Advanced"].exists || app.labelled("Advanced").exists)

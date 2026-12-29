@@ -202,20 +202,34 @@
         /// for. The image cache's files have none, and RealityKit decides
         /// how to read a file by its name.
         @concurrent
-        static func named(_ original: URL, id: String) async -> URL? {
+        static func named(_ original: URL, id: String, accountID: UUID? = nil) async -> URL? {
             guard let source = CGImageSourceCreateWithURL(original as CFURL, nil),
                 let type = CGImageSourceGetType(source),
                 let ext = UTType(type as String)?.preferredFilenameExtension
             else { return nil }
             let safeName = id.filter { $0.isLetter || $0.isNumber }
+            let scope = accountID?.uuidString ?? "shared"
             let copy = FileManager.default.temporaryDirectory
-                .appending(path: "depth-\(safeName.isEmpty ? "photo" : safeName).\(ext)")
+                .appending(
+                    path: "depth-\(scope)-\(safeName.isEmpty ? "photo" : safeName).\(ext)")
             if !FileManager.default.fileExists(atPath: copy.path()) {
                 guard (try? FileManager.default.copyItem(at: original, to: copy)) != nil else {
                     return nil
                 }
             }
             return copy
+        }
+
+        @concurrent
+        static func clear(accountID: UUID) async {
+            let prefix = "depth-\(accountID.uuidString)-"
+            guard
+                let files = try? FileManager.default.contentsOfDirectory(
+                    at: FileManager.default.temporaryDirectory, includingPropertiesForKeys: nil)
+            else { return }
+            for file in files where file.lastPathComponent.hasPrefix(prefix) {
+                try? FileManager.default.removeItem(at: file)
+            }
         }
     }
 #endif

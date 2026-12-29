@@ -86,7 +86,7 @@ struct ActionFeedbackToast: View {
             }
         }
         .animation(
-            reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.3),
+            reduceMotion ? AlohaMotion.crossfade : AlohaMotion.snap,
             value: feedback.message
         )
         .onAppear { feedback.register(host) }

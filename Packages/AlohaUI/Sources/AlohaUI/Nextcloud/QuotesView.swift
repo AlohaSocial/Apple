@@ -111,22 +111,16 @@ public struct QuotesView: View {
     }
 
     private func errorRow(_ message: String) -> some View {
-        VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-            Label(message, systemImage: AlohaSymbol.warning)
-                .font(.footnote)
-                .foregroundStyle(palette.destructive)
-            Button {
+        AlohaErrorStrip(
+            message: message,
+            title: String(localized: "Couldn't load quotes", bundle: .module),
+            retryEnabled: !isLoading,
+            retry: {
                 Task {
                     if retryOlder { await loadMore() } else { await load() }
                 }
-            } label: {
-                Text("Retry", bundle: .module, comment: "Quotes retry action")
             }
-            .font(.footnote.weight(.semibold))
-            .buttonStyle(.bordered)
-            .disabled(isLoading)
-        }
-        .padding(.vertical, AlohaMetrics.space2)
+        )
         .listRowBackground(palette.background)
     }
 

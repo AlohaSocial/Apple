@@ -7,6 +7,22 @@ import SwiftUI
 
 /// The screen each route shows, and the titles of the feeds.
 extension ThemedAppShell {
+    /// A conversation pushed as its own screen, using the same account-scoped
+    /// draft and retry key as the split view beside it.
+    func pushedConversation(_ conversation: Conversation, session: AccountSession) -> some View {
+        let key = ConversationDraftKey(
+            accountID: session.id, conversationID: conversation.id)
+        return ConversationThreadView(
+            conversation: conversation, session: session,
+            onAction: { handle($0, session: session) },
+            draft: Binding(
+                get: { conversationDrafts[key] ?? "" },
+                set: { conversationDrafts[key] = $0 }),
+            sendKey: Binding(
+                get: { conversationSendKeys[key] ?? RetryKey() },
+                set: { conversationSendKeys[key] = $0 }))
+    }
+
     /// A screen, root or pushed. `isRoot` is for the sidebar shells, whose
     /// root already wears "New post" and (on iPad) the account menu: a pushed
     /// screen keeps "New post" — writing should never be a Back away — but
@@ -125,18 +141,33 @@ extension ThemedAppShell {
             SafetyListsView(session: session)
                 .readerColumn
         case .conversations:
-            #if os(macOS)
-                ConversationsSplitView(session: session) { handle($0, session: session) }
-            #else
+            // Where the shell has a sidebar there is room for two columns,
+            // and a list whose every tap throws it away is a phone's habit.
+            // The same condition the shell uses, so the layout cannot change
+            // part-way through a window: a pad, or an unfolded Duo, keeps the
+            // conversations beside the thread they opened.
+            if usesSidebar {
+                #if os(macOS) || os(iOS)
+                    ConversationsSplitView(
+                        session: session,
+                        onAction: { handle($0, session: session) },
+                        selected: $selectedConversation,
+                        drafts: $conversationDrafts,
+                        sendKeys: $conversationSendKeys)
+                #else
+                    ConversationsView(
+                        session: session,
+                        onAction: { handle($0, session: session) },
+                        onOpen: { open($0) })
+                #endif
+            } else {
                 ConversationsView(
                     session: session,
                     onAction: { handle($0, session: session) },
                     onOpen: { open($0) })
-            #endif
-        case .conversation(let conversation):
-            ConversationThreadView(conversation: conversation, session: session) {
-                handle($0, session: session)
             }
+        case .conversation(let conversation):
+            pushedConversation(conversation, session: session)
         case .video(let statusID):
             VideoWatchView(statusID: statusID, session: session) { handle($0, session: session) }
         case .notificationRequests:

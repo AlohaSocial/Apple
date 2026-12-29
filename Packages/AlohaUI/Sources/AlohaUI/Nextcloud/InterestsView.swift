@@ -64,20 +64,11 @@ public struct InterestsView: View {
     private var feed: some View {
         List {
             if let errorMessage {
-                HStack(spacing: AlohaMetrics.space2) {
-                    Image(systemName: AlohaSymbol.warning)
-                        .accessibilityHidden(true)
-                    Text(errorMessage).font(.footnote)
-                    Spacer()
-                    Button {
-                        Task { await refresh() }
-                    } label: {
-                        Text("Retry", bundle: .module, comment: "Interests retry action")
-                    }
-                    .font(.footnote.weight(.semibold))
-                }
-                .foregroundStyle(palette.destructive)
-                .padding(.vertical, AlohaMetrics.space2)
+                AlohaErrorStrip(
+                    message: errorMessage,
+                    title: String(localized: "Couldn't refresh For you", bundle: .module),
+                    retry: { Task { await refresh() } }
+                )
                 .listRowBackground(palette.background)
             }
 
@@ -200,7 +191,7 @@ public struct InterestsView: View {
                 } label: {
                     Text("Got it", bundle: .module, comment: "For you notice action")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.alohaProminentCompact)
             }
             .disabled(isAnsweringNotice)
         }
@@ -279,7 +270,7 @@ public struct InterestsView: View {
             NavigationLink(value: Route.interests) {
                 Text("For you settings", bundle: .module, comment: "Empty interests feed action")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.alohaProminent)
         }
         .padding(.top, AlohaMetrics.space6)
     }
@@ -517,21 +508,13 @@ struct InterestsSettingsView: View {
     var body: some View {
         List {
             if let errorMessage {
-                HStack(spacing: AlohaMetrics.space2) {
-                    Image(systemName: AlohaSymbol.warning)
-                        .accessibilityHidden(true)
-                    Text(errorMessage).font(.footnote)
-                    Spacer()
-                    Button {
-                        Task { await load() }
-                    } label: {
-                        Text("Retry", bundle: .module, comment: "Interests retry action")
-                    }
-                    .font(.footnote.weight(.semibold))
-                    .buttonStyle(.bordered)
-                    .disabled(isWorking || isLoadingState)
-                }
-                .foregroundStyle(palette.destructive)
+                AlohaErrorStrip(
+                    message: errorMessage,
+                    title: String(localized: "Couldn't load your interests", bundle: .module),
+                    retryEnabled: !isWorking && !isLoadingState,
+                    retry: { Task { await load() } }
+                )
+                .listRowBackground(palette.background)
             }
 
             Group {
@@ -679,7 +662,7 @@ struct InterestsSettingsView: View {
                         .font(.title2)
                         .frame(width: 44, height: 44)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.alohaProminentCompact)
                 .disabled(!isLanguageDraftValid)
                 .accessibilityLabel(
                     Text("Add language", bundle: .module, comment: "Interests language add action"))

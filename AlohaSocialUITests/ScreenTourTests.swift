@@ -8,8 +8,8 @@ import XCTest
     ///
     /// This exists because reading code found fourteen bugs and missed the four
     /// that were visible in the first screenshot. Each test asserts the elements a
-    /// screen must have, and saves a PNG to `/tmp/shots/` — the simulator shares
-    /// the host filesystem — so a person can look at it.
+    /// screen must have, and attaches a screenshot to the result bundle so a
+    /// person can look at it.
     /// `@MainActor` because every `XCUIElement` member is: without it each
     /// `tap()` and `waitForExistence` is a nonisolated call into main-actor
     /// state, which is a warning per line and a build failure once warnings
@@ -26,6 +26,7 @@ import XCTest
         override func setUp() async throws {
             continueAfterFailure = true
             app = XCUIApplication.tour()
+            app.terminate()
             app.launchArguments = ["-AlohaMockServer"]
             app.launch()
             app.dismissSystemAlertsIfPresent()
@@ -46,9 +47,11 @@ import XCTest
         func testEveryTabOpens() {
             XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 20))
             for name in ["Photos", "Videos", "Shorts", "Search"] {
-                let tab = app.tabBars.buttons[name]
-                XCTAssertTrue(tab.waitForExistence(timeout: 20), "\(name) tab missing")
-                tab.tap()
+                if name == "Search" {
+                    XCTAssertTrue(app.openSearch(), "Search is not reachable")
+                } else {
+                    XCTAssertTrue(app.selectMode(name), "\(name) mode missing")
+                }
                 sleep(2)
                 shoot("11-tab-\(name.lowercased())")
             }
@@ -112,7 +115,7 @@ import XCTest
 
         func testShortsRendersOverlay() {
             XCTAssertTrue(app.navigationTitle("My Feed").waitForExistence(timeout: 20))
-            app.tabBars.buttons["Shorts"].tap()
+            XCTAssertTrue(app.selectMode("Shorts"))
             XCTAssertTrue(
                 app.buttons["Unmute"].waitForExistence(timeout: 20), "Shorts overlay missing")
             sleep(1)

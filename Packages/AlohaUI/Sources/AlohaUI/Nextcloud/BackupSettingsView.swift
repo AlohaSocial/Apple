@@ -103,13 +103,7 @@ struct BackupSettingsView: View {
 
             if let errorMessage {
                 Section {
-                    Label {
-                        Text(errorMessage)
-                    } icon: {
-                        Image(systemName: AlohaSymbol.warning)
-                    }
-                    .font(.footnote)
-                    .foregroundStyle(palette.destructive)
+                    AlohaInlineError(errorMessage)
                     if backup == nil {
                         Button {
                             Task { await load() }
@@ -198,20 +192,11 @@ struct BackupSettingsView: View {
             }
 
             if let error = backup.lastError {
-                Label {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(
-                            "The last backup failed", bundle: .module,
-                            comment: "Backup error heading"
-                        )
-                        .font(.subheadline.weight(.semibold))
-                        Text(error)
-                            .font(.footnote)
-                    }
-                } icon: {
-                    Image(systemName: AlohaSymbol.warning)
-                }
-                .foregroundStyle(palette.destructive)
+                AlohaErrorStrip(
+                    message: error,
+                    title: String(
+                        localized: "The last backup failed", bundle: .module,
+                        comment: "Backup error heading"))
             }
         } header: {
             Text("Status", bundle: .module, comment: "Backup settings section")

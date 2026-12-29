@@ -63,6 +63,20 @@ enum ShellLayout {
         width >= detailColumnMinimumWidth
     }
 
+    /// The same, with the sidebar's room taken out before the column is
+    /// offered. A 1210-point landscape iPad can show all three: the sidebar,
+    /// a list of 420 or more, and the detail at its minimum. The 13-inch
+    /// upright (1032) cannot: with the sidebar showing, the list would be
+    /// narrower than any phone.
+    nonisolated static func showsDetailColumn(
+        forWindowWidth width: CGFloat, sidebarWidth: CGFloat
+    ) -> Bool {
+        guard showsDetailColumn(forWindowWidth: width) else { return false }
+        let contentWidth = max(0, width - sidebarWidth)
+        let detailWidth = detailColumnWidth(forWindowWidth: contentWidth)
+        return contentWidth - detailWidth >= minimumListWidth
+    }
+
     /// What is left for the list once the detail column has its share.
     nonisolated static func listWidth(forWindowWidth width: CGFloat) -> CGFloat {
         width - detailColumnWidth(forWindowWidth: width)
@@ -135,6 +149,22 @@ enum ShellLayout {
         let feedTab = ShellTab.mode(feed)
         paths[feedTab, default: []] += [route] + (sidebarPaths[item] ?? [])
         return (feedTab, paths)
+    }
+
+    /// The sidebar place a fold pushed onto the feed stack, if there is one.
+    /// Folding appends `[route] + its stack` after the feed's own routes, so
+    /// unfolding takes that suffix back and leaves the feed's prefix behind.
+    static func carriedSidebarPlace(
+        in path: [Route]
+    ) -> (root: Route, path: [Route], feedPrefix: [Route])? {
+        guard
+            let start = path.firstIndex(where: { SidebarItem.sidebarRoutes.contains($0) })
+        else { return nil }
+        return (
+            root: path[start],
+            path: Array(path.dropFirst(start + 1)),
+            feedPrefix: Array(path[..<start])
+        )
     }
 
     private static func sidebarItem(for tab: ShellTab) -> SidebarItem {

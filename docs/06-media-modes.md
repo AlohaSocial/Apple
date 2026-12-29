@@ -133,11 +133,12 @@ the player. Posting a comment is an ordinary reply through
 
 ### Dislikes are read-only
 
-A federated PeerTube video carries `dislikes_count` and `disliked`, and the row
-shows the count. It is **not** a button: the server publishes the field and
-serves no route to write one (`DislikeService` is wired to no controller), so a
-button there 404s on every video that has one. `Endpoint.statusExtras.dislike`
-exists against the day the server grows the route.
+A federated PeerTube video carries `dislikes_count` and `disliked`; the timeline
+and watch page may show the count as quiet metadata, labelled as coming from
+elsewhere. It is **not** a button: the server publishes the field and serves no
+route to write one (`DislikeService` is wired to no controller), so a button
+there 404s on every video that has one. `Endpoint.statusExtras.dislike` exists
+against the day the server grows the route.
 
 ## 4. Shorts mode
 
@@ -177,6 +178,9 @@ unit tests over a fixture corpus. It is the single place the rule lives.
 
 - Full-screen vertical pager, one short per page, edge to edge, ignoring safe
   areas except for the action rail and the caption.
+- On iPad, keep the page's vertical scroll/paging area full height but center
+  the video in a 9:16 frame that fits the available column. BlurHash fills the
+  surrounding space without fetching another image; phones remain edge to edge.
 - Autoplay on appear, loop, and **start muted while the Start muted setting is
   on** (the default). An unmute is remembered for the rest of the app's run,
   per account, until the setting changes.

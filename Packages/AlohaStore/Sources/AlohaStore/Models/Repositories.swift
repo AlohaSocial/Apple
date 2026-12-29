@@ -295,13 +295,23 @@ public actor SupportStore: ModelActor {
             .first.map(DraftSnapshot.init)
     }
 
+    /// Check and write on the same actor turn so a completed upload cannot
+    /// overwrite a newer edit or recreate a draft deleted after posting.
+    public func updateDraft(
+        _ snapshot: DraftSnapshot, ifUnchangedSince expected: Date
+    ) throws -> Bool {
+        guard try draft(id: snapshot.id)?.updatedAt == expected else { return false }
+        _ = try saveDraft(snapshot)
+        return true
+    }
+
     public func deleteDraft(id: UUID) throws {
-        let accountID = try modelContext.fetch(
-            FetchDescriptor<DraftRecord>(predicate: #Predicate { $0.id == id })
-        ).first?.accountID
-        try modelContext.delete(model: DraftRecord.self, where: #Predicate { $0.id == id })
+        let descriptor = FetchDescriptor<DraftRecord>(predicate: #Predicate { $0.id == id })
+        guard let record = try modelContext.fetch(descriptor).first else { return }
+        let accountID = record.accountID
+        modelContext.delete(record)
         try modelContext.save()
-        if let accountID { draftsChanged?(accountID) }
+        draftsChanged?(accountID)
     }
 
     /// Takes a draft off the send queue and says why, so it waits in Drafts

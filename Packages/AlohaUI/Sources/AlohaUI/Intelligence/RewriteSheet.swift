@@ -49,13 +49,7 @@ public struct RewriteSheet: View {
                                 .foregroundStyle(palette.secondaryLabel)
                         }
                     } else if let errorMessage {
-                        Label {
-                            Text(errorMessage)
-                        } icon: {
-                            Image(systemName: AlohaSymbol.warning)
-                        }
-                        .font(.footnote)
-                        .foregroundStyle(palette.destructive)
+                        AlohaInlineError(errorMessage)
                     } else {
                         block(
                             title: String(
@@ -182,9 +176,7 @@ public struct SummarySheet: View {
                     if isWorking {
                         ProgressView()
                     } else if let errorMessage {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(palette.destructive)
+                        AlohaInlineError(errorMessage)
                     } else {
                         Text(summary).font(.body)
                     }

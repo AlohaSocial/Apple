@@ -10,13 +10,18 @@ import XCTest
             XCUIDevice.shared.appearance = .light
         }
 
-        func testSidebarAndTopTabs() throws {
+        func testNativeSidebarAndAccountMenu() throws {
             try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "iPad only")
             continueAfterFailure = false
-            XCUIDevice.shared.orientation = .landscapeLeft
             let app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer", "-AlohaMockResetPhotoLayout"]
             app.launch()
+            XCUIDevice.shared.orientation = .landscapeLeft
+            let deadline = Date().addingTimeInterval(10)
+            while app.windows.firstMatch.frame.width < 1_000 && Date() < deadline {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            }
+            XCTAssertGreaterThan(app.windows.firstMatch.frame.width, 1_000)
             XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 20))
             shoot("98-native-ipad-initial")
             let sidebar = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'"))
@@ -28,14 +33,13 @@ import XCTest
             if !homeRow.exists || !homeRow.isHittable { sidebar.tap() }
             XCTAssertTrue(homeRow.waitForExistence(timeout: 20))
             shoot("98-native-ipad-expanded")
-            sidebar.tap()
+            app.buttons["Hide Sidebar"].firstMatch.tapOrClick()
             shoot("98-native-ipad-toggled")
-            XCTAssertTrue(app.buttons["My Feed"].firstMatch.isHittable)
-            XCTAssertTrue(app.buttons["Photos"].firstMatch.isHittable)
-            app.buttons["Photos"].firstMatch.tap()
+            XCTAssertTrue(app.labelled("Test post number 1").waitForExistence(timeout: 10))
+            app.buttons["Show Sidebar"].firstMatch.tapOrClick()
+            app.sidebarRow("Photos").tapOrClick()
             XCTAssertTrue(app.scrollViews["photos.feed"].waitForExistence(timeout: 20))
             shoot("98-native-ipad-top-photos")
-            sidebar.tap()
             let discover = app.sidebarRow("Discover")
             XCTAssertTrue(discover.waitForExistence(timeout: 20))
             discover.tap()
@@ -43,13 +47,12 @@ import XCTest
             XCTAssertTrue(app.segmentedControls.firstMatch.exists)
             shoot("98-native-ipad-discover")
             _ = app.sidebarRow("Discover")
-            let menu = try XCTUnwrap(
-                app.buttons.matching(NSPredicate(format: "label CONTAINS 'account menu'"))
-                    .allElementsBoundByIndex.max(by: { $0.frame.maxY < $1.frame.maxY }))
-            XCTAssertGreaterThan(menu.frame.minY, app.frame.height * 0.5)
+            let menu = app.buttons.matching(
+                NSPredicate(format: "label CONTAINS 'account menu'")
+            ).firstMatch
+            XCTAssertTrue(menu.waitForExistence(timeout: 10), "No account menu in the sidebar")
+            XCTAssertLessThan(menu.frame.minY, app.frame.height * 0.5)
             menu.tap()
-            XCTAssertTrue(app.buttons["Switch account"].firstMatch.waitForExistence(timeout: 20))
-            app.buttons["Switch account"].firstMatch.tap()
             shoot("98-native-ipad-account-picker")
             let bob = app.buttons.matching(
                 NSPredicate(

@@ -930,7 +930,7 @@ private struct ExportShareSheet: View {
                     Image(systemName: AlohaSymbol.share)
                 }
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.alohaProminentCompact)
             Button {
                 dismiss()
             } label: {

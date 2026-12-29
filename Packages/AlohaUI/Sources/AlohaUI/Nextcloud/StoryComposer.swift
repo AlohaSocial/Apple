@@ -90,9 +90,7 @@ public struct StoryComposerSheet: View {
                     }
 
                     if let errorMessage {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(palette.destructive)
+                        AlohaInlineError(errorMessage)
                     }
                 }
                 .padding(AlohaMetrics.space4)

@@ -370,7 +370,7 @@ public struct VideoCard: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(VideoTitle.of(status))
-                        .font(.subheadline.weight(.medium))
+                        .font(.subheadline.weight(.semibold))
                         .lineLimit(2)
                         .truncationMode(.tail)
                         .fixedSize(horizontal: false, vertical: true)

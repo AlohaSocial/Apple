@@ -31,6 +31,8 @@ import SwiftUI
         let isChromeHidden: Bool
 
         @Environment(\.displayScale) private var displayScale
+        @Environment(\.windowAccountID) private var windowAccountID
+        @Environment(AppEnvironment.self) private var environment: AppEnvironment?
         @State private var analysis: ImageAnalysis?
         @State private var imageSize: CGSize?
         @State private var pageSize: CGSize = .zero
@@ -50,15 +52,24 @@ import SwiftUI
                         .aspectRatio(imageSize, contentMode: .fit)
                     }
                 }
-                .task(id: AnalysisKey(url: url, isActive: isActive, hasSize: pageSize != .zero)) {
+                .task(
+                    id: AnalysisKey(
+                        url: url, accountID: accountID, isActive: isActive,
+                        hasSize: pageSize != .zero)
+                ) {
                     await analyse()
                 }
         }
 
         private struct AnalysisKey: Hashable {
             let url: URL?
+            let accountID: UUID?
             let isActive: Bool
             let hasSize: Bool
+        }
+
+        private var accountID: UUID? {
+            environment?.session(for: windowAccountID)?.id ?? windowAccountID
         }
 
         private func analyse() async {
@@ -67,11 +78,14 @@ import SwiftUI
             else { return }
             // The screen's own pixels, capped where a larger decode would
             // cost memory and buy the recogniser nothing.
-            let source = await LiveTextSource.url(original: url, preview: previewURL)
+            let accountID = accountID
+            let source = await LiveTextSource.url(
+                original: url, preview: previewURL, accountID: accountID)
             let longest = min(max(pageSize.width, pageSize.height) * displayScale, 4096)
             guard
                 let image = await ImageLoader.shared.image(
-                    for: source, targetSize: CGSize(width: longest, height: longest), scale: 1),
+                    for: source, targetSize: CGSize(width: longest, height: longest), scale: 1,
+                    accountID: accountID),
                 !Task.isCancelled
             else { return }
             let configuration = ImageAnalyzer.Configuration([
@@ -199,10 +213,11 @@ import SwiftUI
 enum LiveTextSource {
     static func url(
         original: URL, preview: URL?, policy: PlaybackPolicy = MediaNetworkPath.shared.policy(),
-        loader: ImageLoader = .shared
+        loader: ImageLoader = .shared, accountID: UUID? = nil
     ) async -> URL {
         guard let preview, !policy.allowsUnaskedOriginals else { return original }
-        return await loader.cachedOriginal(for: original) == nil ? preview : original
+        return await loader.cachedOriginal(for: original, accountID: accountID) == nil
+            ? preview : original
     }
 }
 

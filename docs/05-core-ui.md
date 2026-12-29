@@ -16,11 +16,14 @@ has the same four scopes as a switch along its top.
 **iPhone** — `TabView` with a bottom bar: one tab per feed, then Activities.
 Every feed and Activities fit in five tabs. Direct messages are a toolbar
 button on the feeds, beside Search, with the unread count on it; compose is the
-toolbar's `+`. The account menu (the avatar) holds Discover, Lists, Collections,
-My profile and the account places.
+toolbar's `+`. When that button overflows in a compact layout, the account menu
+(the avatar) also offers Direct messages under Inbox. It holds Discover, Lists,
+Collections, My profile and the account places as well.
 
-**iPad** — a sidebar-adaptable `TabView`, **Mac and Vision Pro** — a
-`NavigationSplitView`.
+**iPad** — a native, glass `NavigationSplitView`: two columns for browsing,
+three when a post or profile is open. Its system sidebar supplies the search,
+selection and collapse controls; the account chooser appears once in its
+navigation bar. **Mac and Vision Pro** also use `NavigationSplitView`.
 
 **iPhone Duo** is an iPhone, in the same iOS target. Folded it has the iPhone's
 tab bar; unfolded, its inner screen is regular in both size classes and it
@@ -41,9 +44,10 @@ regular wide but compact tall, and keeps the tab bar.
   view. The rest — My profile, Bookmarks, Liked posts, Lists, Collections, Follow
   requests, Blocking, Archived posts, Statistics, Settings — is folded into one
   **More** section on iPad, closed until opened; every row in it can still be
-  pinned to the tab bar. The search field is at the top, as it is on the web,
-  and the account menu is at the bottom. (Feed subscriptions were removed: the
-  server dropped them in 0.26.95.)
+  pinned to the tab bar. Search stays at the top, as on the web. iPad uses the
+  system sidebar's native search and selection; its account chooser is in the
+  sidebar navigation bar. Mac keeps its account card at the sidebar's foot.
+  (Feed subscriptions were removed: the server dropped them in 0.26.95.)
 - *Account menu*: My profile, Follow requests, Liked posts, Bookmarks, Archived
   posts, Statistics, Blocking, Settings, and the other accounts to switch to.
   For you's own settings — what the server has learned, and the learning
@@ -124,6 +128,19 @@ scales with cross-fades and disables the Shorts auto-advance animation. Haptics
 follow the app's own Vibrate switch only: Reduce Motion is about what moves on
 screen, and the system does not tie haptics to it either.
 
+**The motion tokens.** Durations, curves and springs live in `AlohaMotion`
+(AlohaDesign), not in the views: `press`/`snap`/`heart`/`settle`/`lift`/`page`/
+`zoom` for springs, `instant`…`celebration` for durations, and
+`pressScale`/`pressOpacity` for the press every borderless button shares
+(`.alohaPress`, `.alohaPressTight`). A view names the feel it wants; it does
+not invent a spring. Haptic cues are `Senses.Cue` — like, unlike, boost, bookmark
+(`.save`), selection (`.select`), post, message, failure — each mapped to the
+platform's own generator, and each fired only for the moment it names. Taking
+a like, boost or bookmark back is `.unlike`: a soft release, clearly quieter
+than the action that turned it on. A post going out is the one clear success
+notification; a bookmark settles with a crisp, rigid detent; a failure is an
+error notification.
+
 **The action signatures.** Favouriting bounces the heart and throws a ring and
 a fan of small hearts; boosting turns the arrows once round; bookmarking
 throws sparks — each in the action's colour, landing with the tick and tap
@@ -158,6 +175,20 @@ quite theirs.
 `onAccent` follows the same rule, measured against the *adjusted* colour, and
 prefers the server's `color-text` only where that passes too. Boost green,
 favourite amber and bookmark violet never move: they carry meaning.
+
+### Depth
+
+- **Elevation** (`AlohaElevation`, AlohaDesign): four steps — none, card,
+  raised, floating — each with its own radius, y-offset and low shadow alpha
+  (`alohaShadow`). Most of the interface is flat on purpose; the shadow is only
+  for a toast, a lifted card or a floating pill, and the few layers agree.
+- **Metrics**: `AlohaMetrics` carries the shared rhythm (4-point spacing,
+  corner radii 8/14/22), the minimum touch target (`tapTargetMin`, 44), a
+  hairline (0.5) and three symbol sizes (16/20/24) beside the density and type
+  settings.
+- **Hints** (`AlohaHint`) are a quiet wash of the accent, not a grey card: a
+  small accent glyph, a footnote title and message, a 44-point dismiss target
+  with a 24-point glyph, and a swipe away. They sit in the flow, not over it.
 
 The **app icon** is still a choice (`AlohaIconVariant`), because an icon is
 about finding the app on a crowded Home Screen rather than about the server.
@@ -219,6 +250,13 @@ Rules:
   (`RevealedContent`, session memory only) or in the sheet itself.
 - **Swipe actions** are configurable: leading pair and trailing pair, each
   chosen from reply / boost / favourite / bookmark / share / none.
+- **Your own posts** carry a short accent capsule beside the avatar, as tall
+  as four fifths of it (`StatusRow`). It used to run the full height of the row
+  at the screen's left edge, where it read as the scroll indicator; the short
+  mark says "this is yours" without looking like chrome.
+- **Read-only counts** (a federated video's dislikes, quotes, views on your
+  own post) sit under the actions as quiet raised capsules (`StatusMetric`),
+  never as bare glyphs that read like another button.
 
 ### Performance requirements
 
@@ -436,6 +474,13 @@ A conversation can be deleted and the whole list marked read. Deleting takes the
 conversation off the list and leaves the messages alone on both sides — a later
 message brings it back — which the row says, because "delete" reads stronger
 than what it does.
+
+Conversation pages follow the server's `Link` cursor and deduplicate IDs both
+within a page and across pages. A read marker changes the local unread dot and
+badge only after the server confirms it; a failed request leaves both intact.
+Thread context responses are generation-checked so a late load cannot replace
+newer content, and a streamed edit is not overwritten by an older context copy.
+New direct replies are appended only when their parent is already in that thread.
 
 ## 8. Lists, hashtags, bookmarks, favourites, conversations
 

@@ -82,20 +82,11 @@ public struct MemoriesView: View {
     }
 
     private func errorRow(_ message: String) -> some View {
-        VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-            Label(message, systemImage: AlohaSymbol.warning)
-                .font(.footnote)
-                .foregroundStyle(palette.destructive)
-            Button {
-                Task { await load() }
-            } label: {
-                Text("Retry", bundle: .module, comment: "Memories retry action")
-            }
-            .font(.footnote.weight(.semibold))
-            .buttonStyle(.bordered)
-            .disabled(isLoading || isSaving)
-        }
-        .padding(.vertical, AlohaMetrics.space2)
+        AlohaErrorStrip(
+            message: message,
+            title: String(localized: "Couldn't update memories", bundle: .module),
+            retryEnabled: !isLoading && !isSaving,
+            retry: { Task { await load() } })
     }
 
     private func load() async {

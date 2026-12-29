@@ -389,6 +389,39 @@ public nonisolated struct AlohaMetrics: Sendable, Hashable {
     public static let cornerMedium: Double = 14
     public static let cornerLarge: Double = 22
 
+    /// The smallest side of anything a finger is expected to hit.
+    public static let tapTargetMin: Double = 44
+    /// A hairline: a separation the eye reads without a line being drawn.
+    public static let hairline: Double = 0.5
+
+    /// The three symbol sizes the interface uses: inline in text, a row's
+    /// control, and a hero glyph.
+    public static let iconSmall: Double = 16
+    public static let iconMedium: Double = 20
+    public static let iconLarge: Double = 24
+
+    /// The narrowest column a card grid gives its items, widened on a wide
+    /// window so a pad shows more of them rather than larger gaps.
+    ///
+    /// Every grid in the app set its own minimum — 150 for collections, 160
+    /// for starter packs — and a single adaptive column then stretched each
+    /// item to fill the pane, so an iPad showed four fat cards where it had
+    /// room for eight. Screens ask here instead, and the number follows the
+    /// width they were given.
+    nonisolated public static func gridMinimum(forWidth width: CGFloat) -> CGFloat {
+        switch width {
+        case ..<520: 150
+        case ..<760: 160
+        case ..<1_000: 180
+        default: 200
+        }
+    }
+
+    /// The columns for a card grid at this width, using `gridMinimum`.
+    nonisolated public static func gridColumns(forWidth width: CGFloat) -> [GridItem] {
+        [GridItem(.adaptive(minimum: gridMinimum(forWidth: width)), spacing: space3)]
+    }
+
     public var avatarSize: Double {
         switch density {
         case .compact: 40
@@ -742,7 +775,7 @@ extension View {
                     radius: isPointerOver ? 14 : 0, y: isPointerOver ? 6 : 0
                 )
                 .onHover { isPointerOver = $0 }
-                .animation(.spring(response: 0.28, dampingFraction: 0.8), value: isPointerOver)
+                .animation(AlohaMotion.lift, value: isPointerOver)
         }
     }
 #endif

@@ -1,0 +1,192 @@
+// SPDX-License-Identifier: MIT
+
+import UIKit
+import XCTest
+
+#if os(iOS)
+    /// Screens and conditions of the premium pass: direct messages, shorts, the
+    /// video watch page, and all of them again at the largest text size.
+    ///
+    /// Every shot is attached to the result bundle, so a reviewer can look at
+    /// the actual pixels rather than trust a green check.
+    /// `@MainActor` like the other tours: `XCUIElement` is main-actor.
+    @MainActor
+    final class ExperienceTourTests: XCTestCase {
+        private var app: XCUIApplication!
+
+        override func tearDown() async throws {
+            XCUIDevice.shared.orientation = .portrait
+            XCUIDevice.shared.appearance = .light
+        }
+
+        override func setUp() async throws {
+            continueAfterFailure = true
+            app = XCUIApplication.tour()
+            app.launchArguments = ["-AlohaMockServer", "-AlohaMockMedia"]
+            app.launch()
+            app.dismissSystemAlertsIfPresent()
+            XCTAssertTrue(
+                app.labelled("Test post number 1").waitForExistence(timeout: 20),
+                "Home did not render")
+        }
+
+        // MARK: - Direct messages
+
+        /// The conversation row is a whole row: unread, name, preview, time.
+        private var bobConversation: XCUIElement {
+            app.descendants(matching: .any).matching(
+                NSPredicate(format: "label CONTAINS 'Bob' AND label CONTAINS 'Test post number 2'")
+            )
+            .firstMatch
+        }
+
+        /// Opens the one mock conversation and waits for its field.
+        @discardableResult
+        private func openBobConversation() -> Bool {
+            guard app.openDirectMessages() else { return false }
+            let row = bobConversation
+            guard row.waitForExistence(timeout: 20) else { return false }
+            row.tap()
+            return app.textFields["conversation.field"].waitForExistence(timeout: 20)
+        }
+
+        func testDirectMessageListAndThread() {
+            XCTAssertTrue(app.openDirectMessages(), "Direct messages not reachable")
+            XCTAssertTrue(bobConversation.waitForExistence(timeout: 20), "No conversation row")
+            sleep(1)
+            shoot("20-dm-list")
+
+            bobConversation.tap()
+            let field = app.textFields["conversation.field"]
+            XCTAssertTrue(field.waitForExistence(timeout: 20), "Conversation did not open")
+            sleep(1)
+            shoot("21-dm-thread")
+
+            // Writing: the field grows, the send button becomes usable, and
+            // the keyboard must not cover the field.
+            field.tap()
+            field.typeText("Aloha from the tour")
+            XCTAssertTrue(app.buttons["Send"].waitForExistence(timeout: 10), "No send button")
+            sleep(1)
+            shoot("22-dm-typing")
+            XCTAssertTrue(field.isHittable, "The keyboard covers the message field")
+            XCTAssertGreaterThan(field.frame.height, 0)
+        }
+
+        func testFeedDislikesAreReadOnlyMetadata() {
+            let metric = app.labelled("dislike elsewhere")
+            XCTAssertTrue(metric.waitForExistence(timeout: 10), "No PeerTube dislike count")
+            XCTAssertFalse(app.buttons["Dislike"].exists, "The feed count is not an action")
+            shoot("31-feed-metadata")
+        }
+
+        // MARK: - Shorts
+
+        private func selectMode(_ name: String) {
+            if app.tabBars.buttons[name].exists {
+                app.tabBars.buttons[name].tap()
+                return
+            }
+            let row = app.sidebarRow(name)
+            if !row.isHittable {
+                app.buttons["Show Sidebar"].firstMatch.tapOrClick()
+            }
+            row.tapOrClick()
+        }
+
+        private func selectShorts() { selectMode("Shorts") }
+
+        private func openShorts() {
+            selectShorts()
+            XCTAssertTrue(app.buttons["Unmute"].waitForExistence(timeout: 20), "Shorts missing")
+            sleep(1)
+        }
+
+        func testShortsChrome() {
+            if UIDevice.current.userInterfaceIdiom == .pad {
+                XCUIDevice.shared.orientation = .landscapeLeft
+            } else {
+                XCUIDevice.shared.orientation = .portrait
+            }
+            XCUIDevice.shared.appearance = .light
+            openShorts()
+            shoot("23-shorts-ipad-landscape")
+
+            // The rail's own actions are labelled and hittable over the video.
+            for name in ["Like", "Boost", "Reply", "Bookmark", "Share", "More actions"] {
+                let button = app.buttons.matching(
+                    NSPredicate(format: "label BEGINSWITH %@ OR label == %@", name, name)
+                ).firstMatch
+                XCTAssertTrue(button.waitForExistence(timeout: 10), "Shorts is missing \(name)")
+                XCTAssertTrue(button.isHittable, "Shorts \(name) is not hittable")
+            }
+            XCTAssertTrue(
+                app.buttons["Search"].firstMatch.isHittable,
+                "Shorts search not reachable")
+
+            // Pausing shows the play badge; the same tap resumes.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+            sleep(1)
+            shoot("24-shorts-paused-ipad-landscape")
+        }
+
+        // MARK: - Videos
+
+        func testVideoWatchPage() {
+            selectMode("Videos")
+            let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Play '"))
+                .firstMatch
+            XCTAssertTrue(card.waitForExistence(timeout: 20), "No video card in Videos")
+            sleep(1)
+            shoot("25-videos-list")
+            card.tap()
+            XCTAssertTrue(
+                app.staticTexts["Comments"].waitForExistence(timeout: 20), "Watch page missing")
+            XCTAssertFalse(
+                app.buttons["Dislike"].exists,
+                "The server has no dislike action route")
+            sleep(1)
+            shoot("26-video-watch")
+        }
+
+        // MARK: - Largest text
+
+        /// The same screens at AX5, where a row can only hold a few words a
+        /// line. Nothing may be cut off in a way that makes it unusable.
+        func testLargestTextScreens() {
+            app.terminate()
+            let large = XCUIApplication.tour()
+            large.launchArguments = [
+                "-AlohaMockServer",
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+            ]
+            large.launch()
+            large.dismissSystemAlertsIfPresent()
+            XCTAssertTrue(
+                large.labelled("Test post").waitForExistence(timeout: 20), "AX5 home did not load")
+            sleep(1)
+            shoot("27-ax5-home")
+            app = large
+
+            XCTAssertTrue(app.openDirectMessages(), "AX5: direct messages not reachable")
+            XCTAssertTrue(bobConversation.waitForExistence(timeout: 20), "AX5: no conversation row")
+            sleep(1)
+            shoot("28-ax5-dm-list")
+
+            bobConversation.tap()
+            let field = app.textFields["conversation.field"]
+            XCTAssertTrue(field.waitForExistence(timeout: 20), "AX5: conversation did not open")
+            sleep(1)
+            shoot("29-ax5-dm-thread")
+            XCTAssertTrue(field.isHittable, "AX5: the message field is not reachable")
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.openDirectMessages() || app.tabBars.buttons["Shorts"].exists)
+
+            selectShorts()
+            XCTAssertTrue(
+                app.buttons["Unmute"].waitForExistence(timeout: 20), "AX5: shorts missing")
+            sleep(2)
+            shoot("30-ax5-shorts")
+        }
+    }
+#endif

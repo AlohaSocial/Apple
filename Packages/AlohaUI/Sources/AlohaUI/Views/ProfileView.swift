@@ -29,6 +29,9 @@ public struct ProfileView: View {
     @State private var familiar: [Account] = []
     @State private var stories: [Story] = []
     @State private var collections: [Collection] = []
+    /// The width the collections grid is drawn in, for its column count.
+    /// Zero until the first layout pass, which reads as the narrow case.
+    @State private var collectionsWidth: CGFloat = 0
     @State private var tab: Tab
     /// Which half of Saved is showing: Favorites or Bookmarks.
     @State private var savedKind: SavedKind
@@ -257,7 +260,7 @@ public struct ProfileView: View {
                 HStack(spacing: AlohaMetrics.space2) {
                     ForEach(availableTabs) { option in
                         Button {
-                            withAnimation(.easeOut(duration: 0.2)) { tab = option }
+                            withAnimation(AlohaMotion.fadeOut) { tab = option }
                         } label: {
                             title(for: option)
                                 .font(.subheadline.weight(tab == option ? .semibold : .regular))
@@ -282,7 +285,7 @@ public struct ProfileView: View {
             .accessibilityIdentifier("profile-tabs")
             .onAppear { proxy.scrollTo(tab.id, anchor: .center) }
             .onChange(of: tab) { _, selected in
-                withAnimation(.easeOut(duration: 0.2)) {
+                withAnimation(AlohaMotion.fadeOut) {
                     proxy.scrollTo(selected.id, anchor: .center)
                 }
             }
@@ -374,7 +377,7 @@ public struct ProfileView: View {
         HStack(spacing: AlohaMetrics.space2) {
             if let taggedFilter {
                 Button {
-                    withAnimation(.easeOut(duration: 0.2)) { self.taggedFilter = nil }
+                    withAnimation(AlohaMotion.fadeOut) { self.taggedFilter = nil }
                 } label: {
                     HStack(spacing: AlohaMetrics.space1) {
                         Text(verbatim: "#\(taggedFilter)")
@@ -557,19 +560,31 @@ public struct ProfileView: View {
     /// their own field so a client does not have to know which spellings of
     /// "Pronouns" a profile row might use.
     private func handleLine(_ account: Account) -> some View {
-        HStack(spacing: AlohaMetrics.space1) {
-            Text(account.qualifiedHandle(localHost: session.snapshot.instanceHost))
-                .textSelection(.enabled)
-            if let pronouns = account.pronouns {
-                Text(verbatim: "·").accessibilityHidden(true)
-                Text(pronouns)
-                    .accessibilityLabel(
-                        Text("Pronouns: \(pronouns)", bundle: .module, comment: "Profile pronouns"))
+        let handle = Text(account.qualifiedHandle(localHost: session.snapshot.instanceHost))
+            .textSelection(.enabled)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: AlohaMetrics.space1) {
+                handle
+                if let pronouns = account.pronouns {
+                    Text(verbatim: "·").accessibilityHidden(true)
+                    pronounLabel(pronouns)
+                }
             }
+            .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
+                handle
+                if let pronouns = account.pronouns { pronounLabel(pronouns) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
         }
         .font(.subheadline)
         .foregroundStyle(palette.secondaryLabel)
-        .lineLimit(1)
+    }
+
+    private func pronounLabel(_ pronouns: String) -> some View {
+        Text(pronouns)
+            .accessibilityLabel(
+                Text("Pronouns: \(pronouns)", bundle: .module, comment: "Profile pronouns"))
     }
 
     /// This instance's verification: who it is in the name of, said in the
@@ -636,6 +651,12 @@ public struct ProfileView: View {
         // was shown faded on every profile.
         if stories.isEmpty {
             AvatarView(account: account, size: 72)
+                // A ring of the page colour separates the picture from the
+                // banner behind it, whose fallback gradient is drawn in the
+                // very same colour as the avatar's monogram.
+                .overlay {
+                    Circle().strokeBorder(palette.background, lineWidth: 3)
+                }
                 .accessibilityElement()
                 .accessibilityLabel(
                     Text("Profile picture", bundle: .module, comment: "Profile avatar"))
@@ -734,25 +755,36 @@ public struct ProfileView: View {
     private func stats(_ account: Account) -> some View {
         // The reader may prefer not to see the crowd's size; the lists stay
         // navigable either way (docs/05 §4).
-        let showsCounts = session.settings.showPopularityCounts
-        return HStack(spacing: AlohaMetrics.space4) {
-            stat(
-                showsCounts ? account.statusesCount : nil,
-                Text("Posts", bundle: .module, comment: "Profile stat"))
-            NavigationLink(value: Route.following(accountID: accountID)) {
-                stat(
-                    showsCounts ? account.followingCount : nil,
-                    Text("Following", bundle: .module, comment: "Profile stat"))
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: AlohaMetrics.space4) {
+                profileStatistics(account)
             }
-            .buttonStyle(.plain)
-            NavigationLink(value: Route.followers(accountID: accountID)) {
-                stat(
-                    showsCounts ? account.followersCount : nil,
-                    Text("Followers", bundle: .module, comment: "Profile stat"))
+            .fixedSize(horizontal: true, vertical: false)
+            VStack(alignment: .leading, spacing: 0) {
+                profileStatistics(account)
             }
-            .buttonStyle(.plain)
         }
         .font(.footnote)
+    }
+
+    @ViewBuilder
+    private func profileStatistics(_ account: Account) -> some View {
+        let showsCounts = session.settings.showPopularityCounts
+        stat(
+            showsCounts ? account.statusesCount : nil,
+            Text("Posts", bundle: .module, comment: "Profile stat"))
+        NavigationLink(value: Route.following(accountID: accountID)) {
+            stat(
+                showsCounts ? account.followingCount : nil,
+                Text("Following", bundle: .module, comment: "Profile stat"))
+        }
+        .buttonStyle(.plain)
+        NavigationLink(value: Route.followers(accountID: accountID)) {
+            stat(
+                showsCounts ? account.followersCount : nil,
+                Text("Followers", bundle: .module, comment: "Profile stat"))
+        }
+        .buttonStyle(.plain)
     }
 
     private func stat(_ value: Int?, _ label: Text) -> some View {
@@ -764,8 +796,9 @@ public struct ProfileView: View {
             }
             label.foregroundStyle(palette.secondaryLabel)
         }
-        .frame(minHeight: 32)
+        .frame(minHeight: AlohaMetrics.tapTargetMin)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
     }
 
     /// "Followed by Alice, Bob and 3 others you follow."
@@ -844,7 +877,7 @@ public struct ProfileView: View {
                     // with it, as Mastodon's own profile page shows them. The
                     // hashtag's timeline everywhere is one long press away.
                     Button {
-                        withAnimation(.easeOut(duration: 0.2)) {
+                        withAnimation(AlohaMotion.fadeOut) {
                             taggedFilter = isPicked ? nil : tag.name
                             tab = .posts
                         }
@@ -1010,52 +1043,112 @@ public struct ProfileView: View {
         .padding(.vertical, AlohaMetrics.space2)
     }
 
+    /// A pinned post on the shelf. A post with a picture shows the picture,
+    /// with its words laid over a soft foot in white; a text post is a quiet
+    /// card that hugs its words. The shelf used to be grey boxes with an icon
+    /// and an age and nothing in them worth tapping.
     private func pinnedCard(_ status: Status) -> some View {
         let target = status.displayed
         let plain = StatusHTMLParser().plainText(target.content)
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        let caption =
+            target.hasContentWarning
+            ? target.spoilerText
+            : plain.isEmpty
+                ? String(
+                    localized: "Media post", bundle: .module,
+                    comment: "Pinned card without text")
+                : plain
+        let policy = session.settings.sensitiveMediaPolicy
+        // A pinned card is seen before it is opened, so it must reveal no
+        // more than a row would: a content warning hides its media until the
+        // reader discloses it, and a sensitive post is hidden unless the
+        // person asked for automatic reveal. Checking `sensitive` alone let
+        // both cases through — a warned post whose flag was false, and any
+        // sensitive post for a reader who reveals media automatically.
+        let hidden =
+            target.hasContentWarning
+            || (target.sensitive && !policy.allowsAutomaticReveal)
+        let picture =
+            hidden
+            ? nil
+            : target.mediaAttachments.first { $0.type == .image || $0.isVideo }
+        let shape = RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous)
+
         return Button {
             onAction(.open(status))
         } label: {
-            VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-                Text(
-                    target.hasContentWarning
-                        ? target.spoilerText
-                        : plain.isEmpty
-                            ? String(
-                                localized: "Media post", bundle: .module,
-                                comment: "Pinned card without text")
-                            : plain
-                )
-                .font(.footnote)
-                .lineLimit(4)
-                .multilineTextAlignment(.leading)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
-                Spacer(minLength: 0)
-                HStack(spacing: AlohaMetrics.space2) {
-                    if !target.mediaAttachments.isEmpty {
-                        Image(systemName: AlohaSymbol.media).font(.caption2)
+            Group {
+                if let picture {
+                    ZStack(alignment: .bottomLeading) {
+                        RemoteImage(
+                            url: picture.displayImageURL, blurhash: picture.blurhash,
+                            contentMode: .fill
+                        )
+                        .frame(width: 220, height: 132)
+                        .clipped()
+                        LinearGradient(
+                            colors: [.clear, .black.opacity(0.72)],
+                            startPoint: .center, endPoint: .bottom
+                        )
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(caption)
+                                .font(.footnote.weight(.medium))
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                            Text(PostAge.short(target.createdAt))
+                                .font(AlohaType.meta)
+                                .opacity(0.85)
+                        }
+                        .foregroundStyle(.white)
+                        .padding(AlohaMetrics.space3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    Text(PostAge.short(target.createdAt))
-                        .font(AlohaType.meta)
+                    .frame(width: 220, height: 132)
+                } else {
+                    VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
+                        Text(caption)
+                            .font(.footnote)
+                            .lineLimit(4)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                        Spacer(minLength: 0)
+                        HStack(spacing: AlohaMetrics.space2) {
+                            if !target.mediaAttachments.isEmpty {
+                                Image(systemName: AlohaSymbol.media).font(.caption2)
+                            }
+                            Text(PostAge.short(target.createdAt))
+                                .font(AlohaType.meta)
+                        }
+                        .foregroundStyle(palette.tertiaryLabel)
+                    }
+                    .padding(AlohaMetrics.space3)
+                    .frame(width: 220, height: 120, alignment: .topLeading)
+                    .background(palette.surfaceRaised)
                 }
-                .foregroundStyle(palette.tertiaryLabel)
             }
-            .padding(AlohaMetrics.space3)
-            .frame(width: 220, height: 120, alignment: .topLeading)
-            .background(
-                palette.surfaceRaised,
-                in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous))
+            .clipShape(shape)
+            .contentShape(shape)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.alohaPress)
         .contextMenu { StatusMenu(status: status, onAction: onAction) }
+        .accessibilityLabel(
+            Text(
+                "Pinned post: \(target.account.bestDisplayName). \(caption). \(PostAge.short(target.createdAt))",
+                bundle: .module,
+                comment: "Accessibility label for a pinned post card: author, caption, age"))
     }
 
     // MARK: - Collections tab
 
     private var collectionsGrid: some View {
+        // The grid takes its width from the pane it is drawn in, so a wide
+        // iPad window shows more collections rather than four stretched ones.
+        // `onGeometryChange` rather than a `GeometryReader` in front of the
+        // grid: a reader would leave the grid with no width of its own and
+        // stretch it to fill the height as well.
         LazyVGrid(
-            columns: [GridItem(.adaptive(minimum: 150), spacing: AlohaMetrics.space3)],
+            columns: AlohaMetrics.gridColumns(forWidth: collectionsWidth),
             spacing: AlohaMetrics.space3
         ) {
             ForEach(collections) { collection in
@@ -1084,6 +1177,11 @@ public struct ProfileView: View {
             }
         }
         .padding(AlohaMetrics.space3)
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.width
+        } action: { width in
+            collectionsWidth = width
+        }
         .overlay {
             if collections.isEmpty {
                 ContentUnavailableView {
@@ -1131,8 +1229,7 @@ public struct ProfileView: View {
                     .contentTransition(.symbolEffect(.replace))
             }
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.small)
+        .buttonStyle(.alohaProminentCompact)
         .animation(reduceMotion ? nil : .snappy, value: followSymbol)
         // From "not following" to "following" only: loading the profile
         // of somebody you already follow goes from nil to following, and is

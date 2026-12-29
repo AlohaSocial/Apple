@@ -70,9 +70,8 @@
 
             case "api/v1/directories/search":
                 let q = (query.first { $0.name == "q" }?.value ?? "").lowercased()
-                var carol = Fixtures.account(id: "3", username: "carol", host: "mastodon.example")
-                carol["acct"] = "carol@mastodon.example"
-                let accounts = q.isEmpty || "carol".contains(q) ? [carol] : []
+                let carol = Fixtures.profile("3", host: host)
+                let accounts = q.isEmpty || "carol".contains(q) ? [carol].compactMap { $0 } : []
                 return respond(
                     url: url, status: 200,
                     json: [

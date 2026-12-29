@@ -77,32 +77,22 @@ struct PostDetailFooter: View {
     /// where an opened post keeps translate, report, edit and delete.
     /// Flows for the same reason the numbers used to: a long app name next to
     /// an exact moment is wider than a narrow phone in a large text size.
+    /// The facts in one calm line, or in a short stack when the text size
+    /// leaves no room for a line. The wrapping is decided by the system's
+    /// `ViewThatFits` rather than a hand-written layout: a custom flow layout
+    /// inside a list row measured the pieces taller than the row and pushed
+    /// the action strip out of sight.
     private var provenance: some View {
-        HStack(alignment: .top, spacing: AlohaMetrics.space2) {
-            FlowLayout(spacing: AlohaMetrics.space2) {
-                Text(verbatim: PostAge.absolute(displayed.createdAt))
-
-                if let application = displayed.application {
-                    applicationLabel(application)
+        HStack(alignment: .center, spacing: AlohaMetrics.space2) {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: AlohaMetrics.space2) {
+                    provenancePieces
                 }
-
-                if let editedAt = displayed.editedAt {
-                    Text(
-                        "Edited \(PostAge.absolute(editedAt))",
-                        bundle: .module, comment: "When the focused post was last edited")
+                .fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
+                    provenancePieces
                 }
-
-                if showsCounts {
-                    if let quotes = displayed.quotesCount, quotes > 0 {
-                        quoteCount(quotes)
-                    }
-                    if showsDislikes {
-                        dislikeCount(displayed.dislikesCount)
-                    }
-                    if isOwn, let views = displayed.viewCount, views > 0 {
-                        viewCount(views)
-                    }
-                }
+                .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -110,6 +100,36 @@ struct PostDetailFooter: View {
         }
         .font(.footnote)
         .foregroundStyle(palette.tertiaryLabel)
+    }
+
+    @ViewBuilder
+    private var provenancePieces: some View {
+        Text(verbatim: PostAge.absolute(displayed.createdAt))
+            .monospacedDigit()
+
+        if let application = displayed.application {
+            applicationLabel(application)
+        }
+
+        if let editedAt = displayed.editedAt {
+            Text(
+                "Edited \(PostAge.absolute(editedAt))",
+                bundle: .module, comment: "When the focused post was last edited"
+            )
+            .monospacedDigit()
+        }
+
+        if showsCounts {
+            if let quotes = displayed.quotesCount, quotes > 0 {
+                quoteCount(quotes)
+            }
+            if showsDislikes {
+                dislikeCount(displayed.dislikesCount)
+            }
+            if isOwn, let views = displayed.viewCount, views > 0 {
+                viewCount(views)
+            }
+        }
     }
 
     @ViewBuilder
@@ -172,12 +192,16 @@ struct PostDetailFooter: View {
                 bundle: .module, comment: "View count on your own post"))
     }
 
+    /// The glyph and its words as an explicit pair: a `Label` with an
+    /// inflected string drew the icon alone here, its text collapsed to no
+    /// width in the list row.
     private func statisticLabel(_ symbol: String, text: Text) -> some View {
-        Label {
-            text
-        } icon: {
+        HStack(spacing: AlohaMetrics.space1) {
             Image(systemName: symbol)
+                .accessibilityHidden(true)
+            text
         }
+        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Menu
@@ -192,7 +216,9 @@ struct PostDetailFooter: View {
             Image(systemName: AlohaSymbol.more)
                 .font(.footnote)
                 .foregroundStyle(palette.secondaryLabel)
-                .frame(width: 32, height: 28)
+                .frame(
+                    width: AlohaMetrics.tapTargetMin, height: AlohaMetrics.tapTargetMin
+                )
                 .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)

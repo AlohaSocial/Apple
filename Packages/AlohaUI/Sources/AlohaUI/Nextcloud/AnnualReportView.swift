@@ -145,19 +145,14 @@ public struct AnnualReportView: View {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if let errorMessage {
-            VStack(spacing: AlohaMetrics.space3) {
-                Label(errorMessage, systemImage: AlohaSymbol.warning)
-                    .font(.footnote)
-                    .foregroundStyle(palette.destructive)
-                Button {
-                    Task { await load() }
-                } label: {
-                    Text("Retry", bundle: .module, comment: "Annual report retry action")
-                }
-                .font(.footnote.weight(.semibold))
-                .buttonStyle(.bordered)
-            }
-            .padding(AlohaMetrics.space4)
+            AlohaErrorStrip(
+                message: errorMessage,
+                title: String(localized: "Couldn't load your annual report", bundle: .module),
+                style: .placeholder,
+                retryLabel: String(localized: "Retry", bundle: .module),
+                retryEnabled: !isLoading,
+                retry: { Task { await load() } }
+            )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ContentUnavailableView {

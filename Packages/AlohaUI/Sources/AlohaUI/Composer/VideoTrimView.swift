@@ -76,7 +76,7 @@ public struct VideoTrimView: View {
                 .foregroundStyle(palette.secondaryLabel)
 
                 if let errorMessage {
-                    Text(errorMessage).font(.footnote).foregroundStyle(palette.destructive)
+                    AlohaInlineError(errorMessage)
                 }
 
                 Spacer()

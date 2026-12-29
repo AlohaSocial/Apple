@@ -22,15 +22,12 @@ struct StoryViewersSheet: View {
         NavigationStack {
             List {
                 if let errorMessage {
-                    VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(palette.destructive)
-                        Button(
-                            String(localized: "Try again", bundle: .module, comment: "Retry action")
-                        ) { Task { await load() } }
-                        .buttonStyle(.bordered)
-                    }
+                    AlohaErrorStrip(
+                        message: errorMessage,
+                        title: String(localized: "Couldn't load viewers", bundle: .module),
+                        retryEnabled: !isLoading,
+                        retry: { Task { await load() } }
+                    )
                     .listRowBackground(palette.background)
                 }
                 ForEach(viewers) { account in
@@ -132,15 +129,12 @@ struct StoryReactionsSheet: View {
         NavigationStack {
             List {
                 if let errorMessage {
-                    VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(palette.destructive)
-                        Button(
-                            String(localized: "Try again", bundle: .module, comment: "Retry action")
-                        ) { Task { await load() } }
-                        .buttonStyle(.bordered)
-                    }
+                    AlohaErrorStrip(
+                        message: errorMessage,
+                        title: String(localized: "Couldn't load reactions", bundle: .module),
+                        retryEnabled: !isLoading,
+                        retry: { Task { await load() } }
+                    )
                     .listRowBackground(palette.background)
                 }
                 ForEach(reactions) { reaction in

@@ -95,6 +95,24 @@ public struct Status: Codable, Sendable, Hashable, Identifiable {
     public var quotesCount: Int?
     /// How many people read it. Only the author's own posts carry a value.
     public var viewCount: Int?
+    /// Keys the server actually supplied. This is decoding metadata, not part
+    /// of a status's equality or identity.
+    private var wireFields: WireFieldPresence
+
+    private struct WireFieldPresence: Sendable, Hashable {
+        let keys: Set<String>
+
+        static func == (_: Self, _: Self) -> Bool { true }
+        func hash(into hasher: inout Hasher) {}
+    }
+
+    public func hasWireField(_ key: String) -> Bool { wireFields.keys.contains(key) }
+
+    public var hasIncompleteContent: Bool {
+        !hasWireField("content") || !hasWireField("media_attachments")
+            || (reblog?.value.hasIncompleteContent ?? false)
+            || (quote?.quotedStatus?.value.hasIncompleteContent ?? false)
+    }
 
     /// A quoted post as the server embeds it.
     public struct QuotedStatus: Codable, Sendable, Hashable {
@@ -291,7 +309,7 @@ public struct Status: Codable, Sendable, Hashable, Identifiable {
         }
     }
 
-    enum CodingKeys: String, CodingKey {
+    enum CodingKeys: String, CodingKey, CaseIterable {
         case id, uri, url, content, visibility, sensitive, language, account, reblog
         case mentions, tags, emojis, poll, card, application, text, filtered
         case favourited, reblogged, bookmarked, pinned, muted, reactions
@@ -323,6 +341,16 @@ public struct Status: Codable, Sendable, Hashable, Identifiable {
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
+        var wireFields = Set(c.allKeys.map(\.stringValue))
+        if (try? c.decodeIfPresent(String.self, forKey: .content)) == nil {
+            wireFields.remove(CodingKeys.content.rawValue)
+        }
+        let decodedAttachments = try? c.decode(
+            LossyArray<MediaAttachment>.self, forKey: .mediaAttachments)
+        if decodedAttachments == nil || !(decodedAttachments?.failures.isEmpty ?? false) {
+            wireFields.remove(CodingKeys.mediaAttachments.rawValue)
+        }
+        self.wireFields = WireFieldPresence(keys: wireFields)
         _id = try c.decode(FlexibleID.self, forKey: .id)
         uri = try c.decodeIfPresent(String.self, forKey: .uri) ?? ""
         _url = try c.decode(LenientURL.self, forKey: .url)
@@ -347,9 +375,7 @@ public struct Status: Codable, Sendable, Hashable, Identifiable {
         _inReplyToID = try c.decode(FlexibleOptionalID.self, forKey: .inReplyToID)
         _inReplyToAccountID = try c.decode(FlexibleOptionalID.self, forKey: .inReplyToAccountID)
         reblog = try? c.decodeIfPresent(Box<Status>.self, forKey: .reblog)
-        mediaAttachments =
-            (try? c.decode(LossyArray<MediaAttachment>.self, forKey: .mediaAttachments))?.elements
-            ?? []
+        mediaAttachments = decodedAttachments?.elements ?? []
         mentions = (try? c.decode(LossyArray<Mention>.self, forKey: .mentions))?.elements ?? []
         tags = (try? c.decode(LossyArray<StatusTag>.self, forKey: .tags))?.elements ?? []
         emojis = (try? c.decode(LossyArray<CustomEmoji>.self, forKey: .emojis))?.elements ?? []
@@ -452,10 +478,88 @@ public struct Status: Codable, Sendable, Hashable, Identifiable {
         self.interest = interest
         self.quotesCount = quotesCount
         self.viewCount = viewCount
+        wireFields = WireFieldPresence(keys: Set(CodingKeys.allCases.map(\.stringValue)))
     }
 }
 
 extension Status {
+    /// Fills fields the incoming response omitted from the cached copy. An
+    /// explicit empty value remains authoritative; only absent wire keys fall
+    /// back, so an edit that removes media still removes it.
+    public func preservingMissingFields(from cached: Status) -> Status {
+        var status = self
+        func present(_ field: CodingKeys) -> Bool { hasWireField(field.rawValue) }
+        if !present(.uri) { status.uri = cached.uri }
+        if !present(.url) { status.url = cached.url }
+        if !present(.createdAt) { status.createdAt = cached.createdAt }
+        if !present(.editedAt) { status.editedAt = cached.editedAt }
+        if !present(.content) { status.content = cached.content }
+        if !present(.spoilerText) { status.spoilerText = cached.spoilerText }
+        if !present(.visibility) { status.visibility = cached.visibility }
+        if !present(.sensitive) { status.sensitive = cached.sensitive }
+        if !present(.language) { status.language = cached.language }
+        if !present(.account) { status.account = cached.account }
+        if !present(.repliesCount) { status.repliesCount = cached.repliesCount }
+        if !present(.reblogsCount) { status.reblogsCount = cached.reblogsCount }
+        if !present(.favouritesCount) { status.favouritesCount = cached.favouritesCount }
+        if !present(.favourited) { status.favourited = cached.favourited }
+        if !present(.reblogged) { status.reblogged = cached.reblogged }
+        if !present(.bookmarked) { status.bookmarked = cached.bookmarked }
+        if !present(.pinned) { status.pinned = cached.pinned }
+        if !present(.muted) { status.muted = cached.muted }
+        if !present(.inReplyToID) { status.inReplyToID = cached.inReplyToID }
+        if !present(.inReplyToAccountID) { status.inReplyToAccountID = cached.inReplyToAccountID }
+        if !present(.reblog) {
+            status.reblog = cached.reblog
+        } else if let incoming = status.reblog?.value,
+            let previous = cached.reblog?.value, incoming.id == previous.id
+        {
+            status.reblog = Box(incoming.preservingMissingFields(from: previous))
+        }
+        if !present(.mediaAttachments) { status.mediaAttachments = cached.mediaAttachments }
+        if !present(.mentions) { status.mentions = cached.mentions }
+        if !present(.tags) { status.tags = cached.tags }
+        if !present(.emojis) { status.emojis = cached.emojis }
+        if !present(.poll) { status.poll = cached.poll }
+        if !present(.card) { status.card = cached.card }
+        if !present(.application) { status.application = cached.application }
+        if !present(.text) { status.text = cached.text }
+        if !present(.filtered) { status.filtered = cached.filtered }
+        if !present(.reactions) { status.reactions = cached.reactions }
+        if !present(.quoteID) { status.quoteID = cached.quoteID }
+        if !present(.quote) {
+            status.quote = cached.quote
+        } else if var quote = status.quote,
+            let incoming = quote.quotedStatus?.value,
+            let previous = cached.quote?.quotedStatus?.value,
+            incoming.id == previous.id
+        {
+            quote.quotedStatus = Box(incoming.preservingMissingFields(from: previous))
+            status.quote = quote
+        }
+        if !present(.quoteApprovalPolicy) {
+            status.quoteApprovalPolicy = cached.quoteApprovalPolicy
+        }
+        if !present(.quoteApproval) { status.quoteApproval = cached.quoteApproval }
+        if !present(.interactionPolicy) { status.interactionPolicy = cached.interactionPolicy }
+        if !present(.dislikesCount) { status.dislikesCount = cached.dislikesCount }
+        if !present(.disliked) { status.disliked = cached.disliked }
+        if !present(.archived) { status.archived = cached.archived }
+        if !present(.place) { status.place = cached.place }
+        if !present(.replyPolicy) { status.replyPolicy = cached.replyPolicy }
+        if !present(.hiddenByAuthor) { status.hiddenByAuthor = cached.hiddenByAuthor }
+        if !present(.canHide) { status.canHide = cached.canHide }
+        if !present(.replyApproval) { status.replyApproval = cached.replyApproval }
+        if !present(.aiGenerated) { status.aiGenerated = cached.aiGenerated }
+        if !present(.bluesky) { status.bluesky = cached.bluesky }
+        if !present(.interest) { status.interest = cached.interest }
+        if !present(.quotesCount) { status.quotesCount = cached.quotesCount }
+        if !present(.viewCount) { status.viewCount = cached.viewCount }
+        status.wireFields = WireFieldPresence(
+            keys: wireFields.keys.union(cached.wireFields.keys))
+        return status
+    }
+
     /// The status whose content is actually drawn. For a boost that is the
     /// boosted post; the wrapper only contributes the context line.
     public var displayed: Status { reblog?.value ?? self }

@@ -52,7 +52,7 @@ public struct DeleteAccountView: View {
     public var body: some View {
         List {
             if let errorMessage {
-                Text(errorMessage).font(.footnote).foregroundStyle(palette.destructive)
+                AlohaInlineError(errorMessage)
             }
 
             Section {

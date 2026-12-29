@@ -16,15 +16,16 @@ struct StoreProblemLine: ViewModifier {
     func body(content: Content) -> some View {
         content.safeAreaInset(edge: .bottom, spacing: 0) {
             if let problem {
-                Text(Self.message(for: problem))
-                    .font(.footnote)
-                    .foregroundStyle(palette.secondaryLabel)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, AlohaMetrics.space4)
-                    .padding(.vertical, AlohaMetrics.space2)
-                    .background(palette.background)
+                AlohaErrorStrip(
+                    message: Self.message(for: problem),
+                    title: String(
+                        localized: "Your accounts and drafts are still here.",
+                        bundle: .module, comment: "Store recovery banner title"),
+                    tone: .attention
+                )
+                .padding(.horizontal, AlohaMetrics.space3)
+                .padding(.vertical, AlohaMetrics.space2)
+                .background(palette.background)
             }
         }
     }

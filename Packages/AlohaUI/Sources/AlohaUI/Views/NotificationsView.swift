@@ -864,14 +864,17 @@ public struct NotificationsView: View {
                     .foregroundStyle(palette.label)
 
                 if let status {
+                    // The post, marked by a quiet rule rather than dropped in
+                    // a second card inside the card: one surface per activity.
                     statusPreview(status)
-                        .padding(AlohaMetrics.space2)
+                        .padding(.vertical, 2)
+                        .padding(.leading, AlohaMetrics.space2)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(
-                            palette.background.opacity(0.5),
-                            in: RoundedRectangle(
-                                cornerRadius: AlohaMetrics.cornerSmall, style: .continuous)
-                        )
+                        .overlay(alignment: .leading) {
+                            Capsule()
+                                .fill(palette.separator.opacity(0.8))
+                                .frame(width: 2)
+                        }
                 } else if let detail {
                     // What the moderator did, how many follows went, or the
                     // reporter's comment.

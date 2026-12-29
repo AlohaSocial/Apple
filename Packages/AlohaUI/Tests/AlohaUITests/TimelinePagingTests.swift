@@ -311,6 +311,31 @@ struct TimelinePagingTests {
         #expect(!model.isLoadingFirstPage)
     }
 
+    @Test("A partial refresh preserves the displayed text and attachments")
+    func partialRefreshPreservesDisplayedContent() throws {
+        let complete = Status(
+            id: "partial", content: "<p>Complete</p>",
+            account: Account(id: "1", username: "alice", acct: "alice@example.test"),
+            mediaAttachments: [
+                MediaAttachment(
+                    id: "media", type: .image,
+                    url: URL(string: "https://media.example.test/full.png"))
+            ])
+        var object = try #require(
+            JSONSerialization.jsonObject(with: AlohaJSON.encoder.encode(complete))
+                as? [String: Any])
+        object.removeValue(forKey: "content")
+        object.removeValue(forKey: "media_attachments")
+        let partial = try AlohaJSON.decoder.decode(
+            Status.self, from: JSONSerialization.data(withJSONObject: object))
+
+        let rows = TimelineModel.merging(
+            [partial], into: [.status(complete)], direction: .newer, pageWasFull: false)
+
+        #expect(rows.compactMap(\.status).first?.content == complete.content)
+        #expect(rows.compactMap(\.status).first?.mediaAttachments == complete.mediaAttachments)
+    }
+
     // MARK: - Helpers
 
     /// Status IDs for a range, newest first, the way a timeline lists them.

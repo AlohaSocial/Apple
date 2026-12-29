@@ -59,12 +59,7 @@ struct DraftSyncSettingsRow: View {
                     .foregroundStyle(palette.secondaryLabel)
             }
         } else if let error = state.lastError {
-            Label {
-                Text(error)
-            } icon: {
-                Image(systemName: AlohaSymbol.warning)
-            }
-            .foregroundStyle(palette.destructive)
+            AlohaInlineError(error)
         } else if let last = state.lastSyncedAt {
             Text(
                 "Last synced \(last.formatted(.relative(presentation: .named)))",

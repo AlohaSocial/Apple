@@ -52,9 +52,7 @@ public struct NextcloudConnectView: View {
 
                 if let errorMessage {
                     Section {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(palette.destructive)
+                        AlohaInlineError(errorMessage)
                     }
                 }
             }
@@ -131,7 +129,7 @@ public struct NextcloudConnectView: View {
                             bundle: .module, comment: "Nextcloud connect action")
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.alohaProminentCompact)
                 .disabled(isStarting)
             }
         }

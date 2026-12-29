@@ -7,6 +7,13 @@ import Testing
 
 @testable import AlohaMedia
 
+private struct TestImageCacheMetadata: Codable {
+    let etag: String?
+    let lastModified: String?
+    let expiresAt: Date
+    let isNoStore: Bool
+}
+
 @Suite("Image disk cache", .serialized)
 struct ImageDiskCacheTests {
 
@@ -25,7 +32,7 @@ struct ImageDiskCacheTests {
 
     private func files(in directory: URL) -> Set<String> {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path())) ?? []
-        return Set(names)
+        return Set(names.filter { !$0.hasSuffix(".httpcache") })
     }
 
     private func modificationDate(_ file: URL) throws -> Date {
@@ -74,12 +81,12 @@ struct ImageDiskCacheTests {
 
     // MARK: - Keys
 
-    @Test("A resource key is the URL's SHA-256 in lowercase hex")
+    @Test("A shared resource key includes the URL's SHA-256 in lowercase hex")
     func resourceKey() throws {
         let url = try #require(URL(string: "https://media.example/emoji/blobcat.png"))
         #expect(
             ImageLoader.resourceKey(url)
-                == "146380245cb3340be9beb4d667022dba88657597520c65609c6e3b3b4c73d866")
+                == "shared-146380245cb3340be9beb4d667022dba88657597520c65609c6e3b3b4c73d866")
     }
 
     // MARK: - Eviction
@@ -124,6 +131,9 @@ struct ImageDiskCacheTests {
         for (index, url) in urls.enumerated() {
             let file = ImageLoader.diskURL(in: directory, resource: ImageLoader.resourceKey(url))
             try png.write(to: file)
+            let metadata = TestImageCacheMetadata(
+                etag: nil, lastModified: nil, expiresAt: .distantFuture, isNoStore: false)
+            try JSONEncoder().encode(metadata).write(to: file.appendingPathExtension("httpcache"))
             try setModificationDate(
                 Date.now.addingTimeInterval(Double(index - 3) * 86_400), of: file)
         }

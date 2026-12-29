@@ -245,7 +245,7 @@ struct ReaderView: View {
                         Image(systemName: "safari")
                     }
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.alohaProminent)
                 Button {
                     LinkOpening.open(url, with: openURL)
                 } label: {

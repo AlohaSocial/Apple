@@ -29,6 +29,8 @@ public struct ConversationsView: View {
     @State private var query = ""
     @State private var filter: Filter = .all
     @State private var isComposing = false
+    @State private var isMarkingAllRead = false
+    @State private var readRequestIDs: [String: UUID] = [:]
     /// Guards a response from being committed over a newer request — a filter
     /// change while the first load is still on the wire used to bring the old
     /// list back.
@@ -194,7 +196,7 @@ public struct ConversationsView: View {
                         Image(systemName: "checkmark.message")
                     }
                 }
-                .disabled(unreadCount == 0)
+                .disabled(unreadCount == 0 || isMarkingAllRead)
             }
         }
         .sheet(isPresented: $isComposing) {
@@ -230,16 +232,21 @@ public struct ConversationsView: View {
     }
 
     private func markAllRead() async {
-        let previous = conversations
-        let previousUnread = serverUnread
-        for index in conversations.indices { conversations[index].unread = false }
-        serverUnread = 0
+        guard !isMarkingAllRead else { return }
+        isMarkingAllRead = true
+        defer { isMarkingAllRead = false }
         do {
             _ = try await session.client.send(Endpoint.timelines.markAllConversationsRead)
+            let result = ConversationReadUpdate.markAllSucceeded(
+                conversations: conversations, unreadCount: serverUnread, confirmed: true)
+            conversations = result.conversations
+            serverUnread = result.unreadCount
+            readRequestIDs.removeAll()
+            loadID = UUID()
+            isLoading = false
+            isLoadingMore = false
             publishUnread()
         } catch {
-            conversations = previous
-            serverUnread = previousUnread
             await session.handle(error)
             errorMessage = (error as? APIError)?.errorDescription
         }
@@ -363,7 +370,7 @@ public struct ConversationsView: View {
                         "Start a conversation", bundle: .module,
                         comment: "Empty conversations action")
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(.alohaProminent)
             }
         }
         .frame(maxWidth: .infinity)
@@ -418,20 +425,34 @@ public struct ConversationsView: View {
 
     // MARK: - Actions
 
-    /// Opening marks it read on the server and here, so the dot goes at once
-    /// rather than on the next refresh.
+    /// Marks it read locally only after the server confirms the change.
     private func open(_ conversation: Conversation) {
         onOpen(.conversation(conversation))
         guard conversation.unread else { return }
 
-        if let index = conversations.firstIndex(where: { $0.id == conversation.id }) {
-            conversations[index].unread = false
-        }
-        if let count = serverUnread { serverUnread = max(0, count - 1) }
-        publishUnread()
+        let requestID = UUID()
+        readRequestIDs[conversation.id] = requestID
         Task {
-            _ = try? await session.client.send(
-                Endpoint.timelines.markConversationRead(conversation.id))
+            do {
+                _ = try await session.client.send(
+                    Endpoint.timelines.markConversationRead(conversation.id))
+                guard readRequestIDs[conversation.id] == requestID else { return }
+                readRequestIDs[conversation.id] = nil
+                let result = ConversationReadUpdate.individualReadSucceeded(
+                    conversationID: conversation.id, conversations: conversations,
+                    unreadCount: serverUnread, confirmed: true)
+                conversations = result.conversations
+                serverUnread = result.unreadCount
+                loadID = UUID()
+                isLoading = false
+                isLoadingMore = false
+                publishUnread()
+            } catch {
+                guard readRequestIDs[conversation.id] == requestID else { return }
+                readRequestIDs[conversation.id] = nil
+                await session.handle(error)
+                errorMessage = (error as? APIError)?.errorDescription
+            }
         }
     }
 
@@ -467,7 +488,7 @@ public struct ConversationsView: View {
             guard !Task.isCancelled, loadID == requestID else { return }
             // The server keys a conversation by the root of its thread however
             // deep a reply goes, so a page is already one row per thread.
-            conversations = page.value.elements
+            conversations = Self.uniqueConversations(page.value.elements)
             nextPage = page.mayHaveMore ? page.link.next : nil
             serverUnread = unread?.count
             publishUnread()
@@ -496,7 +517,7 @@ public struct ConversationsView: View {
                 LossyArray<Conversation>.self, following: next, limit: Self.pageSize)
             guard !Task.isCancelled, loadID == requestID else { return }
             let known = Set(conversations.map(\.id))
-            conversations += page.value.elements.filter { !known.contains($0.id) }
+            conversations += Self.uniqueConversations(page.value.elements, existingIDs: known)
             nextPage = page.mayHaveMore ? page.link.next : nil
         } catch {
             guard !Task.isCancelled, loadID == requestID else { return }
@@ -513,6 +534,45 @@ public struct ConversationsView: View {
         #if os(iOS)
             WatchBridge.shared.sendConversationsChanged()
         #endif
+    }
+
+    nonisolated static func uniqueConversations(
+        _ incoming: [Conversation], existingIDs: Set<String> = []
+    ) -> [Conversation] {
+        var seen = existingIDs
+        return incoming.filter { seen.insert($0.id).inserted }
+    }
+}
+
+nonisolated enum ConversationReadUpdate {
+    struct Result: Sendable {
+        let conversations: [Conversation]
+        let unreadCount: Int?
+    }
+
+    static func individualReadSucceeded(
+        conversationID: String, conversations: [Conversation], unreadCount: Int?,
+        confirmed: Bool
+    ) -> Result {
+        guard confirmed, let index = conversations.firstIndex(where: { $0.id == conversationID }),
+            conversations[index].unread
+        else { return Result(conversations: conversations, unreadCount: unreadCount) }
+        var updated = conversations
+        updated[index].unread = false
+        return Result(
+            conversations: updated,
+            unreadCount: unreadCount.map { max(0, $0 - 1) })
+    }
+
+    static func markAllSucceeded(
+        conversations: [Conversation], unreadCount: Int?, confirmed: Bool
+    ) -> Result {
+        guard confirmed else {
+            return Result(conversations: conversations, unreadCount: unreadCount)
+        }
+        var updated = conversations
+        for index in updated.indices { updated[index].unread = false }
+        return Result(conversations: updated, unreadCount: 0)
     }
 }
 
@@ -754,18 +814,13 @@ struct NewMessageView: View {
     }
 
     private func errorStrip(_ message: String) -> some View {
-        HStack(spacing: AlohaMetrics.space2) {
-            Image(systemName: AlohaSymbol.warning)
-            Text(message).font(.footnote)
-            Spacer()
-            Button {
+        AlohaErrorStrip(
+            message: message,
+            title: String(localized: "Couldn't search for people", bundle: .module),
+            retry: {
                 Task { await search() }
-            } label: {
-                Text("Retry", bundle: .module, comment: "New message search retry")
             }
-            .font(.footnote.weight(.semibold))
-        }
-        .foregroundStyle(palette.destructive)
+        )
         .listRowBackground(palette.background)
         .listRowSeparator(.hidden)
     }

@@ -529,11 +529,11 @@ public final class AppEnvironment {
     private func clearLocalState(for id: UUID) async {
         AccountTeardown.removeSharedState(for: id, in: AppGroup.defaults)
         ReadingSignals.forget(id)
-        // Responses were cached under this account's token; they are not
-        // keyed by account, so the cache goes as a whole.
+        // Clear responses old builds may have stored without an account key.
+        // Current authenticated sessions do not use a shared URL cache.
         transport.removeCachedResponses()
-        // Builds before this one fetched Nextcloud previews, with the app
-        // password, through the shared session, whose cache kept them.
+        // Builds before this one fetched Nextcloud previews with the app
+        // password through the shared session, whose cache kept them.
         URLCache.shared.removeAllCachedResponses()
         // Asked of the system, which may take its time or never answer:
         // Spotlight did not, and the secrets below stayed. The requests are
@@ -546,10 +546,13 @@ public final class AppEnvironment {
             _ = await (alerts, index)
         }
         await Self.wait(for: system, atMost: systemLimit)
-        // So do the pictures: a direct message's or a private post's are in
-        // the image cache like any other, which is not keyed by account
-        // either. Public media comes back on the next scroll.
-        await imageLoader.clear()
+        // Private media has its own cache scope and is removed with this
+        // account; public media from other signed-in accounts stays available.
+        await imageLoader.clear(accountID: id)
+        await SpatialOriginal.clear(accountID: id)
+        #if os(visionOS)
+            await DepthFile.clear(accountID: id)
+        #endif
         credentials.removeSecrets(for: id)
     }
 

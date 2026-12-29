@@ -373,7 +373,7 @@ struct ListEditorView: View {
         NavigationStack {
             List {
                 if let errorMessage {
-                    Text(errorMessage).font(.footnote).foregroundStyle(palette.destructive)
+                    AlohaInlineError(errorMessage)
                 }
 
                 Section {

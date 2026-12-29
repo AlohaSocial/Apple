@@ -110,19 +110,11 @@ public struct ChannelsView: View {
     }
 
     private func errorRow(_ message: String) -> some View {
-        HStack(spacing: AlohaMetrics.space2) {
-            Image(systemName: AlohaSymbol.warning)
-                .accessibilityHidden(true)
-            Text(message).font(.footnote)
-            Spacer()
-            Button {
-                Task { await load() }
-            } label: {
-                Text("Retry", bundle: .module, comment: "Channels retry action")
-            }
-            .font(.footnote.weight(.semibold))
-        }
-        .foregroundStyle(palette.destructive)
+        AlohaErrorStrip(
+            message: message,
+            title: String(localized: "Couldn't load video channels", bundle: .module),
+            retryEnabled: !isLoading,
+            retry: { Task { await load() } })
     }
 
     private func load() async {
@@ -272,9 +264,7 @@ struct ChannelEditor: View {
 
                 if let errorMessage {
                     Section {
-                        Text(errorMessage)
-                            .font(.footnote)
-                            .foregroundStyle(palette.destructive)
+                        AlohaInlineError(errorMessage)
                     }
                 }
             }

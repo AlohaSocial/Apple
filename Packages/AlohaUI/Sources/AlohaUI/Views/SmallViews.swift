@@ -199,13 +199,7 @@ public struct DraftsView: View {
             }
 
             if let reason = draft.lastSendError {
-                Label {
-                    Text(reason)
-                } icon: {
-                    Image(systemName: AlohaSymbol.warning)
-                }
-                .font(.caption)
-                .foregroundStyle(palette.destructive)
+                AlohaInlineError(reason)
             }
 
             HStack(spacing: AlohaMetrics.space2) {
@@ -345,8 +339,7 @@ public struct NotificationRequestsView: View {
                                 "Show these", bundle: .module,
                                 comment: "Notification request action")
                         }
-                        .buttonStyle(.borderedProminent)
-                        .controlSize(.small)
+                        .buttonStyle(.alohaProminentCompact)
 
                         Button {
                             Task { await dismiss(request) }

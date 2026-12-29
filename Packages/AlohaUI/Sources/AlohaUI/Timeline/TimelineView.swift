@@ -95,7 +95,7 @@ public struct TimelineView: View {
                         Text("Refreshing", bundle: .module, comment: "Timeline refresh progress"))
                 }
             }
-            .animation(.easeInOut(duration: 0.2), value: model.isRefreshing)
+            .animation(AlohaMotion.crossfade, value: model.isRefreshing)
         #endif
         .actionFeedbackToast()
         .background(palette.background.ignoresSafeArea())
@@ -177,7 +177,7 @@ public struct TimelineView: View {
     }
 
     private var pillAnimation: Animation {
-        reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.72)
+        reduceMotion ? AlohaMotion.crossfade : AlohaMotion.settle
     }
 
     /// Scrolling the list for the reader is a jump, not a glide, with Reduce
@@ -269,14 +269,15 @@ public struct TimelineView: View {
         }
     }
 
-    /// What the rows will ask the image loader for, so the prefetch asks for
-    /// the same sizes (`TimelineModel.prefetchRequests`).
+    /// What the full-width timeline rows will ask the image loader for, so
+    /// prefetch requests land in those same cache entries.
     private func reportPrefetchGeometry() {
         let avatar = AvatarView.dimension(base: metrics.avatarSize, typeScale: typeScale)
         let inset = readingInset(for: listWidth)
         model.prefetchGeometry = PrefetchGeometry(
-            contentWidth: max(1, listWidth - 2 * inset - avatar - AlohaMetrics.space3),
-            avatarSize: avatar, scale: displayScale)
+            contentWidth: max(1, listWidth - 2 * inset),
+            avatarSize: avatar, scale: displayScale,
+            maximumMediaHeight: MediaGrid.timelineRowHeightLimit)
     }
 
     private func readingInset(for width: CGFloat) -> CGFloat {
@@ -335,6 +336,7 @@ public struct TimelineView: View {
                         canReact: session.capabilities.emojiReactions,
                         isOwn: status.displayed.account.id == session.snapshot.serverAccountID,
                         showsCounts: session.settings.showPopularityCounts,
+                        presentation: .timeline,
                         onAction: onAction
                     )
                     // Only the rows whose post changed redraw (`StatusRow: Equatable`).
@@ -495,37 +497,18 @@ public struct TimelineView: View {
     // MARK: - Non-content states
 
     private var reauthenticationBanner: some View {
-        HStack(spacing: AlohaMetrics.space3) {
-            Image(systemName: AlohaSymbol.warning)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Your sign-in has expired", bundle: .module, comment: "Re-auth banner title")
-                    .font(.footnote.weight(.semibold))
-                // Nothing is deleted: the cache stays, and so does the account.
-                Text(
-                    "Your posts are still here. Sign in again to refresh.",
-                    bundle: .module, comment: "Re-auth banner detail"
-                )
-                .font(.caption)
-                .foregroundStyle(palette.secondaryLabel)
-            }
-            Spacer()
-            // The banner said what to do and offered no way to do it; the
-            // sheet this opens goes straight to the account's own server.
-            Button {
-                signInAgain(session.id)
-            } label: {
-                Text("Sign in", bundle: .module, comment: "Re-auth banner action")
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.small)
-            .accessibilityHint(
-                Text(
-                    "Opens your server's sign-in page", bundle: .module,
-                    comment: "Re-auth banner action hint"))
+        AlohaErrorStrip(
+            message: String(
+                localized: "Your posts are still here. Sign in again to refresh.",
+                bundle: .module, comment: "Re-auth banner detail"),
+            title: String(
+                localized: "Your sign-in has expired", bundle: .module,
+                comment: "Re-auth banner title"),
+            tone: .attention, actionEmphasis: .prominent,
+            retryLabel: String(localized: "Sign in", bundle: .module, comment: "Re-auth action")
+        ) {
+            signInAgain(session.id)
         }
-        .padding(AlohaMetrics.space3)
-        .background(palette.surfaceRaised)
-        .unifiedGlass(.regular)
         .listRowInsets(EdgeInsets())
         .listRowBackground(palette.background)
     }
@@ -543,9 +526,13 @@ public struct TimelineView: View {
     }
 
     private func errorStrip(_ message: String) -> some View {
-        AlohaErrorStrip(message: message) {
-            Task { await model.refresh() }
-        }
+        AlohaErrorStrip(
+            message: message,
+            title: String(localized: "Couldn't refresh this feed", bundle: .module),
+            retry: {
+                Task { await model.refresh() }
+            }
+        )
         .listRowBackground(palette.background)
     }
 

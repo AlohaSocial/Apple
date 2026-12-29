@@ -7,6 +7,10 @@ import AlohaNetwork
 import SwiftUI
 
 public struct StatusRow: View {
+    public enum Presentation: Sendable, Hashable {
+        case compact
+        case timeline
+    }
     @Environment(\.alohaPalette) private var palette
     @Environment(\.alohaMetrics) private var metrics
     @Environment(AppEnvironment.self) private var environment
@@ -36,6 +40,11 @@ public struct StatusRow: View {
     /// a blue stripe against the edge of the screen, which looked like a
     /// selection that had gone wrong rather than a way to find yourself.
     private let showsOwnMarker: Bool
+    /// Whether the row carries its own overflow menu. A focused thread post
+    /// already has one beside its timestamp, underneath the words; a second
+    /// one in the header would put the same menu in two places.
+    private let showsMoreMenu: Bool
+    private let presentation: Presentation
     private let onAction: (StatusRowAction) -> Void
 
     @State private var isSpoilerRevealed = false
@@ -46,11 +55,11 @@ public struct StatusRow: View {
     /// `statusListNavigation`): the click is then the list's, and the post
     /// opens on a double click or Return instead.
     @Environment(\.statusListSelects) private var listSelects
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #if os(macOS)
         /// Whether the pointer is over this row. A Mac row that does not
         /// answer the pointer reads as a picture of a row.
         @State private var isPointerOver = false
-        @Environment(\.accessibilityReduceMotion) private var reduceMotionOnHover
     #endif
 
     public init(
@@ -74,6 +83,8 @@ public struct StatusRow: View {
         /// the header only repeats it.
         showsTimestamp: Bool = true,
         showsOwnMarker: Bool = true,
+        showsMoreMenu: Bool = true,
+        presentation: Presentation = .compact,
         onAction: @escaping (StatusRowAction) -> Void
     ) {
         self.status = status
@@ -88,6 +99,8 @@ public struct StatusRow: View {
         self.selectableText = selectableText
         self.showsTimestamp = showsTimestamp
         self.showsOwnMarker = showsOwnMarker
+        self.showsMoreMenu = showsMoreMenu
+        self.presentation = presentation
         self.onAction = onAction
     }
 
@@ -101,7 +114,7 @@ public struct StatusRow: View {
             if showActions, !actionsHaveSomethingToSay, isPointerOver {
                 HStack(spacing: 0) {
                     actions
-                    moreMenu
+                    if presentation == .compact, showsMoreMenu { moreMenu }
                 }
                 .frame(width: 300)
                 .padding(.horizontal, AlohaMetrics.space2)
@@ -154,7 +167,18 @@ public struct StatusRow: View {
     }
 
     private var verticalPadding: Double {
-        switch emphasis {
+        // The timeline breathes evenly: what a post carries changes how much
+        // room it needs inside the body, not how far it stands from its
+        // neighbours. Otherwise a photo post and a one-line reply left a gap
+        // the reader reads as a missing separator.
+        if presentation == .timeline {
+            return switch emphasis {
+            case .quiet: metrics.density.rowPadding * 0.85
+            case .standard: metrics.density.rowPadding
+            case .rich: metrics.density.rowPadding
+            }
+        }
+        return switch emphasis {
         case .quiet: metrics.density.rowPadding * 0.75
         case .standard: metrics.density.rowPadding
         case .rich: metrics.density.rowPadding * 1.35
@@ -168,75 +192,26 @@ public struct StatusRow: View {
             if showsContextLine, let context = contextLine {
                 contextRow(context)
             }
-
-            HStack(alignment: .top, spacing: AlohaMetrics.space3) {
-                Button {
-                    onAction(.openProfile(displayed.account))
-                } label: {
-                    AvatarView(
-                        account: displayed.account,
-                        size: emphasis == .quiet ? metrics.avatarSize * 0.82 : nil)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHidden(true)
-                .profilePeek(displayed.account, showsCounts: showsCounts) {
-                    onAction(.openProfile(displayed.account))
-                }
-
-                VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-                    header
-                    if displayed.hasContentWarning { spoilerRow }
-                    if !displayed.hasContentWarning || isSpoilerRevealed { statusBody }
-                    if showActions {
-                        #if os(macOS)
-                            // Only a row with something to report keeps its
-                            // actions in line — a count, a like already
-                            // given — dimmed until the pointer is over the
-                            // post. A row with nothing to say holds no band
-                            // for them at all: they arrive over its corner
-                            // (`hoverActions`), so posts sit an even distance
-                            // apart whatever their numbers.
-                            if actionsHaveSomethingToSay {
-                                actionRow
-                                    .padding(.horizontal, AlohaMetrics.space2)
-                                    .background {
-                                        RoundedRectangle(
-                                            cornerRadius: AlohaMetrics.cornerSmall,
-                                            style: .continuous
-                                        )
-                                        .fill(palette.accent.opacity(0.13))
-                                        .scaleEffect(
-                                            x: 1, y: isPointerOver ? 1 : 0.2, anchor: .top
-                                        )
-                                        .opacity(isPointerOver ? 1 : 0)
-                                    }
-                                    .padding(.horizontal, -AlohaMetrics.space2)
-                                    .opacity(isPointerOver ? 1 : 0.6)
-                            }
-                        #else
-                            actionRow
-                        #endif
-                    }
-                }
+            if presentation == .timeline {
+                timelineContent
+            } else {
+                compactContent
             }
         }
         .padding(.vertical, verticalPadding)
-        // Your own posts carry a rule in the accent down their leading edge —
-        // enough to find yourself in a timeline, not enough to shout.
-        .overlay(alignment: .leading) {
-            if isOwn, showsOwnMarker {
-                Capsule()
-                    .fill(palette.accent.opacity(0.55))
-                    .frame(width: 3)
-                    .padding(.vertical, verticalPadding * 0.6)
-                    .offset(x: -AlohaMetrics.space3)
-            }
-        }
-        .opacity(emphasis == .quiet ? 0.92 : 1)
         .contentShape(Rectangle())
         // Here rather than in each list, so every list of posts — thread,
         // search, profile, notifications — lights up on visionOS alike.
         .alohaRowHighlight()
+        #if os(iOS) || os(visionOS)
+            .overlay(alignment: .bottom) {
+                if presentation == .timeline {
+                    Rectangle()
+                    .fill(palette.separator.opacity(0.35))
+                    .frame(height: 0.5)
+                }
+            }
+        #endif
         #if os(macOS)
             // The Mac's own answer to the pointer: a soft card behind the
             // row it is over, wider than the words so it does not crowd them.
@@ -255,7 +230,7 @@ public struct StatusRow: View {
             }
             .onHover { isPointerOver = $0 }
             .animation(
-                reduceMotionOnHover ? nil : .easeOut(duration: 0.16), value: isPointerOver)
+                reduceMotion ? nil : AlohaMotion.fadeOut, value: isPointerOver)
         #endif
         // Not a `Button`: the row holds buttons and links of its own, and a
         // button around them swallows every tap on a mention or hashtag. A
@@ -277,6 +252,130 @@ public struct StatusRow: View {
         // Voice Control: "Tap Alice" rather than reading out the whole post.
         .accessibilityInputLabels(inputLabels)
         .accessibilityActions { accessibilityActions }
+    }
+
+    private var compactContent: some View {
+        HStack(alignment: .top, spacing: AlohaMetrics.space3) {
+            authorAvatar
+            VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
+                header
+                postContent
+            }
+        }
+    }
+
+    private var timelineContent: some View {
+        VStack(alignment: .leading, spacing: metrics.density.rowSpacing) {
+            HStack(alignment: .top, spacing: AlohaMetrics.space3) {
+                authorAvatar
+                timelineHeader
+            }
+            postContent
+        }
+    }
+
+    private var authorAvatar: some View {
+        Button {
+            onAction(.openProfile(displayed.account))
+        } label: {
+            AvatarView(
+                account: displayed.account,
+                size: emphasis == .quiet ? metrics.avatarSize * 0.82 : nil)
+        }
+        .buttonStyle(.alohaPress)
+        // Your own posts wear a ring around the face — the edge of the row is
+        // not where a reader looks for identity, and a rule hanging off the
+        // margin read as a stray scroll indicator.
+        .overlay {
+            if isOwn, showsOwnMarker {
+                Group {
+                    if metrics.avatarShape == .circle {
+                        Circle()
+                            .stroke(palette.accent.opacity(0.7), lineWidth: 1.5)
+                    } else {
+                        RoundedRectangle(
+                            cornerRadius: AlohaMetrics.cornerSmall, style: .continuous
+                        )
+                        .stroke(palette.accent.opacity(0.7), lineWidth: 1.5)
+                    }
+                }
+                .padding(-1.5)
+                .accessibilityHidden(true)
+            }
+        }
+        .accessibilityHidden(true)
+        .profilePeek(displayed.account, showsCounts: showsCounts) {
+            onAction(.openProfile(displayed.account))
+        }
+    }
+
+    private var postContent: some View {
+        VStack(
+            alignment: .leading,
+            spacing: presentation == .timeline ? metrics.density.rowSpacing : AlohaMetrics.space2
+        ) {
+            if displayed.hasContentWarning { spoilerRow }
+            if !displayed.hasContentWarning || isSpoilerRevealed { statusBody }
+            if showActions {
+                #if os(macOS)
+                    // Counts stay in line; quiet actions appear on hover so
+                    // rows with no engagement data need no empty action band.
+                    if actionsHaveSomethingToSay {
+                        actionRow
+                            .padding(.horizontal, AlohaMetrics.space2)
+                            .background {
+                                RoundedRectangle(
+                                    cornerRadius: AlohaMetrics.cornerSmall, style: .continuous
+                                )
+                                .fill(palette.accent.opacity(0.13))
+                                .scaleEffect(x: 1, y: isPointerOver ? 1 : 0.2, anchor: .top)
+                                .opacity(isPointerOver ? 1 : 0)
+                            }
+                            .padding(.horizontal, -AlohaMetrics.space2)
+                            .opacity(isPointerOver ? 1 : 0.6)
+                    }
+                #else
+                    actionRow
+                #endif
+            }
+        }
+    }
+
+    /// The author block of a timeline row: who wrote it, then their handle
+    /// and the age of the post on one quiet line under the name. The age sits
+    /// beside the handle rather than in a column of its own at the far edge —
+    /// a timestamp flung to the opposite margin reads as a table cell, not as
+    /// something a person wrote.
+    private var timelineHeader: some View {
+        HStack(alignment: .center, spacing: AlohaMetrics.space2) {
+            Button {
+                onAction(.openProfile(displayed.account))
+            } label: {
+                VStack(alignment: .leading, spacing: 1) {
+                    HStack(alignment: .firstTextBaseline, spacing: AlohaMetrics.space1) {
+                        displayName(lineLimit: dynamicTypeSize.isAccessibilitySize ? nil : 1)
+                        botBadge
+                    }
+                    HStack(alignment: .firstTextBaseline, spacing: AlohaMetrics.space1) {
+                        handle(lineLimit: dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                        if showsTimestamp {
+                            Text(verbatim: "·")
+                                .font(AlohaType.meta)
+                                .foregroundStyle(palette.tertiaryLabel)
+                                .accessibilityHidden(true)
+                            postAge
+                        }
+                        postMarks
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if showsMoreMenu { moreMenu }
+        }
     }
 
     /// The post's words for VoiceOver, from the same parse the body is drawn
@@ -359,7 +458,9 @@ public struct StatusRow: View {
                 .lineLimit(1)
         }
         .foregroundStyle(context.tint)
-        .padding(.leading, avatarColumnWidth + AlohaMetrics.space3)
+        .padding(
+            .leading,
+            presentation == .timeline ? 0 : avatarColumnWidth + AlohaMetrics.space3)
     }
 
     /// Name, handle, age and badges on one line — until the text is an
@@ -432,7 +533,9 @@ public struct StatusRow: View {
     private func handle(lineLimit: Int) -> some View {
         Text(displayed.account.qualifiedHandle(localHost: localHost))
             .font(AlohaType.meta)
-            .foregroundStyle(palette.tertiaryLabel)
+            .foregroundStyle(
+                presentation == .timeline ? palette.secondaryLabel : palette.tertiaryLabel
+            )
             .lineLimit(lineLimit)
             .truncationMode(.middle)
     }
@@ -440,34 +543,41 @@ public struct StatusRow: View {
     /// The age and the marks a post carries about itself.
     @ViewBuilder
     private var metaBadges: some View {
-        if showsTimestamp {
-            PostAgeText(displayed.createdAt)
-                .font(AlohaType.meta)
-                .foregroundStyle(palette.tertiaryLabel)
-                .lineLimit(1)
-        }
+        if showsTimestamp { postAge }
+        postMarks
+    }
 
-        if displayed.isEdited {
-            Image(systemName: AlohaSymbol.edit)
-                .font(.caption2)
-                .foregroundStyle(palette.tertiaryLabel)
-                .accessibilityLabel(Text("Edited", bundle: .module, comment: "Edited badge"))
-        }
+    private var postAge: some View {
+        PostAgeText(displayed.createdAt)
+            .font(AlohaType.meta)
+            .foregroundStyle(
+                presentation == .timeline ? palette.secondaryLabel : palette.tertiaryLabel
+            )
+            .lineLimit(1)
+    }
 
-        // A label the post carries about itself — by a hashtag, or by a
-        // picture whose metadata said so (`ai_generated`). A quiet mark,
-        // never a warning: it is not a judgement of the post.
-        if isAIGenerated {
-            Image(systemName: "wand.and.sparkles")
-                .font(.caption2)
-                .foregroundStyle(palette.tertiaryLabel)
-                .accessibilityLabel(
-                    Text("Made with AI", bundle: .module, comment: "AI-generated badge")
-                )
-                .help(Text("Made with AI", bundle: .module, comment: "AI-generated badge"))
-        }
+    private var postMarks: some View {
+        HStack(spacing: AlohaMetrics.space2) {
+            if displayed.isEdited {
+                Image(systemName: AlohaSymbol.edit)
+                    .font(.caption2)
+                    .foregroundStyle(palette.tertiaryLabel)
+                    .accessibilityLabel(Text("Edited", bundle: .module, comment: "Edited badge"))
+            }
 
-        visibilityBadge
+            // A quiet mark, never a warning or a judgement of the post.
+            if isAIGenerated {
+                Image(systemName: "wand.and.sparkles")
+                    .font(.caption2)
+                    .foregroundStyle(palette.tertiaryLabel)
+                    .accessibilityLabel(
+                        Text("Made with AI", bundle: .module, comment: "AI-generated badge")
+                    )
+                    .help(Text("Made with AI", bundle: .module, comment: "AI-generated badge"))
+            }
+
+            visibilityBadge
+        }
     }
 
     private var isAIGenerated: Bool {
@@ -493,28 +603,35 @@ public struct StatusRow: View {
     /// A content warning collapses the body **and** the media, both.
     private var spoilerRow: some View {
         Button {
-            withAnimation(.easeOut(duration: 0.18)) { isSpoilerRevealed.toggle() }
+            withAnimation(reduceMotion ? nil : AlohaMotion.fadeOut) {
+                isSpoilerRevealed.toggle()
+            }
             // Remembered for what is shared from outside the row, such as the
             // post drawn as a picture: only what the reader opened goes in it.
             RevealedContent.shared.setSpoiler(displayed.id, revealed: isSpoilerRevealed)
         } label: {
             HStack(spacing: AlohaMetrics.space2) {
                 Image(systemName: AlohaSymbol.warning)
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(palette.secondaryLabel)
                 EmojiLabel(
-                    displayed.spoilerText, emojis: displayed.emojis, relativeTo: .footnote,
+                    displayed.spoilerText, emojis: displayed.emojis, relativeTo: .subheadline,
                     lineLimit: nil
                 )
+                .font(.subheadline.weight(.medium))
                 .multilineTextAlignment(.leading)
                 Spacer(minLength: 0)
                 Image(systemName: isSpoilerRevealed ? "chevron.up" : "chevron.down")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(palette.secondaryLabel)
             }
-            .font(.footnote.weight(.medium))
             .foregroundStyle(palette.label)
-            .padding(AlohaMetrics.space3)
+            .padding(.horizontal, AlohaMetrics.space3)
+            .padding(.vertical, AlohaMetrics.space2 + 2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 palette.surfaceRaised,
-                in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerSmall, style: .continuous))
+                in: RoundedRectangle(cornerRadius: AlohaMetrics.cornerMedium, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -529,7 +646,9 @@ public struct StatusRow: View {
                 MediaGrid(
                     attachments: displayed.mediaAttachments,
                     isSensitive: displayed.sensitive,
-                    policy: policy
+                    policy: policy,
+                    rowHeightLimit: presentation == .timeline
+                        ? MediaGrid.timelineRowHeightLimit : nil
                 ) { index in
                     onAction(.openMedia(status: displayed, index: index))
                 }
@@ -578,23 +697,22 @@ public struct StatusRow: View {
         }
     }
 
-    /// The four actions and the menu on one line, evenly spread; the counts
-    /// the row only reports — quotes, dislikes, views — on a quiet line below
-    /// when there are any. Squeezing both onto one line pushed Save or the
-    /// menu off a narrow phone, and split the four actions unevenly.
+    /// The four actions on one line, evenly spread; the counts the row only
+    /// reports — quotes, dislikes, views — on a quiet line below when present.
+    /// Compact rows keep their overflow menu at the end of the action strip.
     private var actionRow: some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space1) {
             HStack(spacing: 0) {
                 actions
-                moreMenu
+                if presentation == .compact, showsMoreMenu { moreMenu }
             }
             if hasCountMetrics {
-                HStack(spacing: 0) { countMetrics }
+                HStack(spacing: AlohaMetrics.space2) { countMetrics }
             }
         }
-        .padding(.top, AlohaMetrics.space1)
-        .animation(.spring(response: 0.32, dampingFraction: 0.55), value: displayed.favourited)
-        .animation(.spring(response: 0.42, dampingFraction: 0.7), value: displayed.reblogged)
+        .padding(.top, presentation == .timeline ? 0 : AlohaMetrics.space2)
+        .animation(AlohaMotion.heart, value: displayed.favourited)
+        .animation(AlohaMotion.settle, value: displayed.reblogged)
     }
 
     /// Whether the read-only line has anything on it, so an empty row is not
@@ -635,12 +753,18 @@ public struct StatusRow: View {
             displayed.mediaAttachments.contains(where: { $0.type.isPlayable }),
             displayed.dislikesCount > 0
         {
-            StatusMetric(
-                symbol: "hand.thumbsdown",
-                count: displayed.dislikesCount,
-                label: Text(
+            HStack(spacing: AlohaMetrics.space1) {
+                Image(systemName: "hand.thumbsdown")
+                    .font(.caption2.weight(.semibold))
+                    .accessibilityHidden(true)
+                Text(
                     "^[\(displayed.dislikesCount) dislike](inflect: true) elsewhere",
-                    bundle: .module, comment: "Read-only dislike count on a federated video"))
+                    bundle: .module, comment: "Read-only dislike count on a federated video"
+                )
+                .font(.caption)
+            }
+            .foregroundStyle(palette.secondaryLabel)
+            .accessibilityElement(children: .combine)
         }
 
         // Mastodon 4.5's quote count. A link rather than a number: the
@@ -799,6 +923,17 @@ public struct StatusRow: View {
         if displayed.poll != nil {
             parts.append(
                 String(localized: "Poll", bundle: .module, comment: "Accessibility poll marker"))
+        }
+        if showsCounts,
+            displayed.mediaAttachments.contains(where: { $0.type.isPlayable }),
+            displayed.dislikesCount > 0
+        {
+            parts.append(
+                String(
+                    AttributedString(
+                        localized: "^[\(displayed.dislikesCount) dislike](inflect: true) elsewhere",
+                        bundle: .module, comment: "Read-only dislike count on a federated video"
+                    ).characters))
         }
         return Text(verbatim: parts.joined(separator: ". "))
     }
@@ -1000,7 +1135,9 @@ struct QuotedStatusCard: View {
         .accessibilityLabel(
             Text(
                 "Quoted post by \(status.account.bestDisplayName)",
-                bundle: .module, comment: "Accessibility label for a quote card"))
+                bundle: .module, comment: "Accessibility label for a quote card")
+        )
+        .accessibilityIdentifier("quotedStatus.\(status.id)")
     }
 }
 
@@ -1027,6 +1164,8 @@ extension StatusRow: @MainActor Equatable {
             && lhs.selectableText == rhs.selectableText
             && lhs.showsTimestamp == rhs.showsTimestamp
             && lhs.showsOwnMarker == rhs.showsOwnMarker
+            && lhs.showsMoreMenu == rhs.showsMoreMenu
+            && lhs.presentation == rhs.presentation
     }
 }
 

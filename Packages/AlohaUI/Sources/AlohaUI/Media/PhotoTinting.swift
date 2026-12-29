@@ -54,16 +54,17 @@ extension View {
     /// never by downloading — and hands them to `colours`, fading them in.
     /// `nil` clears them.
     func loadsPhotoColours(
-        of attachment: MediaAttachment?, into colours: Binding<PhotoColours?>
+        of attachment: MediaAttachment?, into colours: Binding<PhotoColours?>,
+        accountID: UUID? = nil
     ) -> some View {
-        task(id: attachment?.id) {
+        task(id: PhotoColourLoadKey(attachmentID: attachment?.id, accountID: accountID)) {
             guard let attachment else {
                 colours.wrappedValue = nil
                 return
             }
             let found = await PhotoColours.cached(
                 imageURLs: PhotoTintSource.cachedURLs(for: attachment),
-                blurhash: attachment.blurhash)
+                blurhash: attachment.blurhash, accountID: accountID)
             guard !Task.isCancelled else { return }
             // A fade, not a movement: Reduce Motion has nothing to take away.
             withAnimation(.easeOut(duration: 0.4)) { colours.wrappedValue = found }
@@ -85,4 +86,9 @@ extension View {
             alohaGround(palette)
         }
     }
+}
+
+private struct PhotoColourLoadKey: Hashable {
+    let attachmentID: String?
+    let accountID: UUID?
 }
