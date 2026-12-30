@@ -101,17 +101,14 @@ enum ShellLayout {
         width - detailColumnWidth(forWindowWidth: width)
     }
 
-    /// The Mac measures the space *after* the resizable sidebar. Reserve
-    /// a point for the divider and keep the three-feed deck intact.
-    nonisolated static func macDetailFits(contentWidth: CGFloat, deck: Bool) -> Bool {
-        !deck && listWidth(forWindowWidth: contentWidth) >= minimumListWidth + 1
-    }
+    /// The same on the Mac, where the sidebar is always showing and takes
+    /// its share first: a window has to be wider before a list and a post
+    /// both fit at a readable measure.
+    nonisolated static let macDetailColumnMinimumWidth: CGFloat = 1320
 
-    nonisolated static func macHighlightsWidth(contentWidth: CGFloat) -> CGFloat? {
-        let available = contentWidth - minimumListWidth - 1
-        guard available >= minimumContextColumnWidth else { return nil }
-        return min(available, min(340, max(280, contentWidth * 0.3)))
-    }
+    /// The window width from which the Mac's context column fits beside the
+    /// feed without squeezing it.
+    nonisolated static let contextColumnMinimumWidth: CGFloat = 1100
 
     /// The detail column's width for a window this wide: enough for a
     /// thread at a readable measure, never so much that the list it was

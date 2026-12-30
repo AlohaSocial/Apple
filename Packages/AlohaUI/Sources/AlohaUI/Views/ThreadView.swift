@@ -140,7 +140,7 @@ public struct ThreadView: View {
                 // window opening over what is being answered. It answers the
                 // opened post. The button beside it opens the full composer
                 // with what was written, for anything more than words.
-                .safeAreaBar(edge: .bottom, spacing: 0) {
+                .safeAreaInset(edge: .bottom, spacing: 0) {
                     if let focused {
                         QuickPostField(session: session, replyTo: focused) { draft in
                             onAction(.reply(focused, draft: draft))
@@ -151,6 +151,7 @@ public struct ThreadView: View {
                         .padding(.vertical, AlohaMetrics.space2)
                         .frame(maxWidth: ReadingMeasure.width)
                         .frame(maxWidth: .infinity)
+                        .background(.bar)
                     }
                 }
             #endif

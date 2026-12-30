@@ -189,8 +189,8 @@ public struct TimelineView: View {
     private var list: some View {
         ScrollViewReader { proxy in
             rows(horizontalInset: readingInset(for: listSize.width))
-                .environment(\.timelinePreviewHeight, previewHeight)
-                .environment(\.timelineAuthorInset, authorInset)
+                // Measured, not read: a GeometryReader around the whole list
+                // re-evaluated it on every size pass for one number.
                 .onGeometryChange(for: CGSize.self) {
                     $0.size
                 } action: { size in
@@ -269,35 +269,15 @@ public struct TimelineView: View {
         }
     }
 
-    /// Align text and media with the author's name where the body has room.
-    private var authorInset: CGFloat {
-        #if os(macOS) || os(iOS)
-            let width = listSize.width - 2 * readingInset(for: listSize.width)
-            let avatar = AvatarView.dimension(base: metrics.avatarSize, typeScale: typeScale)
-            let inset = avatar + AlohaMetrics.space3
-            return !shellUsesTabBar && width - inset >= 440 ? inset : 0
-        #else
-            0
-        #endif
-    }
-
-    private var previewHeight: Double {
-        #if os(macOS) || os(iOS)
-            MediaGrid.previewHeight(viewport: listSize.height, usesSidebar: !shellUsesTabBar)
-        #else
-            MediaGrid.timelineRowHeightLimit
-        #endif
-    }
-
     /// What the full-width timeline rows will ask the image loader for, so
     /// prefetch requests land in those same cache entries.
     private func reportPrefetchGeometry() {
         let avatar = AvatarView.dimension(base: metrics.avatarSize, typeScale: typeScale)
         let inset = readingInset(for: listSize.width)
         model.prefetchGeometry = PrefetchGeometry(
-            contentWidth: max(1, listSize.width - 2 * inset - authorInset),
+            contentWidth: max(1, listSize.width - 2 * inset),
             avatarSize: avatar, scale: displayScale,
-            maximumMediaHeight: previewHeight)
+            maximumMediaHeight: MediaGrid.timelineRowHeightLimit)
     }
 
     private func readingInset(for width: CGFloat) -> CGFloat {
@@ -611,8 +591,4 @@ struct LinkRotorEntry: Identifiable, Hashable {
         let path = url.path()
         return path.isEmpty || path == "/" ? host : host + path
     }
-}
-
-extension EnvironmentValues {
-    @Entry var timelineAuthorInset: CGFloat = 0
 }

@@ -65,12 +65,8 @@ public struct MediaGrid: View {
     /// `nonisolated`: the timeline's prefetch, off the main actor, sizes its
     /// requests by it.
     nonisolated static let maximumRowHeight: Double = 300
-    /// Keep a post's author and actions in reach around a portrait preview.
-    nonisolated static func previewHeight(viewport: CGFloat, usesSidebar: Bool) -> Double {
-        guard usesSidebar, viewport > 0 else { return timelineRowHeightLimit }
-        return min(timelineRowHeightLimit, max(maximumRowHeight, viewport * 0.6))
-    }
-
+    /// Full-width timeline rows can show a 4:5 portrait at its natural width
+    /// on iPad; unusually tall media still cannot dominate the whole scroll.
     nonisolated static let timelineRowHeightLimit: Double = 700
 
     private var shouldCover: Bool {
@@ -125,9 +121,11 @@ public struct MediaGrid: View {
                 if attachment.type.isPlayable {
                     Image(systemName: AlohaSymbol.play)
                         .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(.primary)
-                        .frame(width: 56, height: 56)
-                        .alohaGlassEffect(.regular.interactive(), in: Circle())
+                        .foregroundStyle(.white)
+                        .frame(width: 52, height: 52)
+                        .background(.ultraThinMaterial, in: Circle())
+                        .overlay(Circle().strokeBorder(.white.opacity(0.55), lineWidth: 1))
+                        .shadow(color: .black.opacity(0.22), radius: 10, y: 4)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .allowsHitTesting(false)
                 }
@@ -284,8 +282,4 @@ struct SensitiveThumbnail: View {
             }
         }
     }
-}
-
-extension EnvironmentValues {
-    @Entry var timelinePreviewHeight = MediaGrid.timelineRowHeightLimit
 }

@@ -102,9 +102,13 @@ import SwiftUI
                     }
                     .padding(.horizontal, AlohaMetrics.space3)
                     .padding(.vertical, fieldPadding)
-                    .alohaGlassEffect(
-                        .regular,
-                        in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+                    .background(
+                        palette.surfaceRaised,
+                        in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                            .strokeBorder(palette.separator.opacity(0.5), lineWidth: 0.5))
 
                     Button {
                         Task { await send() }
@@ -148,10 +152,11 @@ import SwiftUI
                         comment: "Quick reply: characters left before the server's limit"))
         }
 
-        /// A finger needs a bigger target than a pointer.
+        /// A finger needs a bigger target than a pointer. The Mac still needs a
+        /// size: the send button is a glass circle drawn around this frame.
         private var buttonSide: CGFloat {
             #if os(iOS)
-                40
+                36
             #else
                 26
             #endif
@@ -160,7 +165,7 @@ import SwiftUI
         /// Lines the avatar and the text up with the middle of a taller button.
         private var avatarInset: CGFloat {
             #if os(iOS)
-                7
+                5
             #else
                 0
             #endif

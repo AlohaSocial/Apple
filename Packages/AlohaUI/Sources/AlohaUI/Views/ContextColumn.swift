@@ -5,20 +5,6 @@ import AlohaModels
 import AlohaNetwork
 import SwiftUI
 
-// A single native List can reuse rows across sections. The server may
-// assign the same string ID to a list, a suggested account and a tag.
-extension Tag {
-    var highlightRoute: Route { .hashtag(name) }
-}
-
-extension Suggestion {
-    var highlightRoute: Route { .profile(accountID: account.id) }
-}
-
-extension AccountList {
-    var highlightRoute: Route { .timeline(TimelineKey(mode: .home, source: .list(id: id))) }
-}
-
 /// What is going on around the feed, beside it: the hashtags trending on
 /// the server, people it suggests, and the reader's own lists.
 ///
@@ -33,92 +19,95 @@ struct ContextColumn: View {
 
     @State private var tags: [Tag] = []
     @State private var suggestions: [Suggestion] = []
-    @Environment(\.sidebarSources) private var sources
-    private var lists: [AccountList] { sources.lists }
+    @State private var lists: [AccountList] = []
     @State private var hasLoaded = false
 
     var body: some View {
-        List {
-            if !tags.isEmpty {
-                Section {
-                    ForEach(tags.prefix(8), id: \.highlightRoute) { tag in
-                        row(symbol: "number", title: tag.name) {
-                            onOpen(tag.highlightRoute)
-                        }
-                    }
-                } header: {
-                    Text("Trending", bundle: .module, comment: "Context column section")
-                }
-            }
-            if !suggestions.isEmpty {
-                Section {
-                    ForEach(suggestions.prefix(5), id: \.highlightRoute) { suggestion in
-                        Button {
-                            onOpen(suggestion.highlightRoute)
-                        } label: {
-                            HStack(spacing: AlohaMetrics.space2) {
-                                AvatarView(account: suggestion.account, size: 30)
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text(verbatim: suggestion.account.bestDisplayName)
-                                        .font(.subheadline.weight(.medium))
-                                        .lineLimit(1)
-                                    Text(verbatim: "@" + suggestion.account.acct)
-                                        .font(.caption)
-                                        .foregroundStyle(palette.secondaryLabel)
-                                        .lineLimit(1)
-                                }
-                                Spacer(minLength: 0)
+        ScrollView {
+            VStack(alignment: .leading, spacing: AlohaMetrics.space4) {
+                if !tags.isEmpty {
+                    section(
+                        Text("Trending", bundle: .module, comment: "Context column section")
+                    ) {
+                        ForEach(tags.prefix(8)) { tag in
+                            row(symbol: "number", title: tag.name) {
+                                onOpen(.hashtag(tag.name))
                             }
-                            .frame(minHeight: rowHeight)
-                            .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
                     }
-                } header: {
+                }
+                if !suggestions.isEmpty {
+                    section(
+                        Text(
+                            "People to follow", bundle: .module,
+                            comment: "Context column section")
+                    ) {
+                        ForEach(suggestions.prefix(5)) { suggestion in
+                            Button {
+                                onOpen(.profile(accountID: suggestion.account.id))
+                            } label: {
+                                HStack(spacing: AlohaMetrics.space2) {
+                                    AvatarView(account: suggestion.account, size: 30)
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        Text(verbatim: suggestion.account.bestDisplayName)
+                                            .font(.subheadline.weight(.medium))
+                                            .lineLimit(1)
+                                        Text(verbatim: "@" + suggestion.account.acct)
+                                            .font(.caption)
+                                            .foregroundStyle(palette.secondaryLabel)
+                                            .lineLimit(1)
+                                    }
+                                    Spacer(minLength: 0)
+                                }
+                                .frame(minHeight: AlohaMetrics.tapTargetMin)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+                if !lists.isEmpty {
+                    section(
+                        Text("Your lists", bundle: .module, comment: "Context column section")
+                    ) {
+                        ForEach(lists.prefix(8)) { list in
+                            row(symbol: AlohaSymbol.list, title: list.title) {
+                                onOpen(
+                                    .timeline(
+                                        TimelineKey(mode: .home, source: .list(id: list.id))))
+                            }
+                        }
+                    }
+                }
+                if hasLoaded && tags.isEmpty && suggestions.isEmpty && lists.isEmpty {
                     Text(
-                        "People to follow", bundle: .module,
-                        comment: "Context column section")
+                        "Nothing is trending on this server yet.",
+                        bundle: .module, comment: "Context column empty state"
+                    )
+                    .font(.callout)
+                    .foregroundStyle(palette.secondaryLabel)
                 }
             }
-            if !lists.isEmpty {
-                Section {
-                    ForEach(lists.prefix(8), id: \.highlightRoute) { list in
-                        row(symbol: AlohaSymbol.list, title: list.title) {
-                            onOpen(list.highlightRoute)
-                        }
-                    }
-                } header: {
-                    Text("Your lists", bundle: .module, comment: "Context column section")
-                }
-            }
-            if hasLoaded && tags.isEmpty && suggestions.isEmpty && lists.isEmpty {
-                Text(
-                    "Nothing is trending on this server yet.",
-                    bundle: .module, comment: "Context column empty state"
-                )
-                .font(.callout)
-                .foregroundStyle(palette.secondaryLabel)
-            }
-        }
-        #if os(macOS)
-            .listStyle(.inset)
-        #else
-            .listStyle(.insetGrouped)
-        #endif
-        .scrollContentBackground(.hidden)
-        .overlay {
-            if !hasLoaded { ProgressView() }
+            .padding(AlohaMetrics.space3)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .task(id: session.id) { await load() }
-        .refreshable { await load() }
     }
 
-    private var rowHeight: CGFloat {
-        #if os(macOS)
-            26
-        #else
-            AlohaMetrics.tapTargetMin
-        #endif
+    private func section(_ title: Text, @ViewBuilder content: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
+            title
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(palette.secondaryLabel)
+                .textCase(.uppercase)
+            VStack(alignment: .leading, spacing: AlohaMetrics.space2, content: content)
+                .padding(AlohaMetrics.space3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(
+                    palette.surfaceRaised,
+                    in: RoundedRectangle(
+                        cornerRadius: AlohaMetrics.cornerMedium, style: .continuous))
+        }
     }
 
     private func row(symbol: String, title: String, action: @escaping () -> Void) -> some View {
@@ -131,7 +120,7 @@ struct ContextColumn: View {
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
-            .frame(minHeight: rowHeight)
+            .frame(minHeight: AlohaMetrics.tapTargetMin)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -144,10 +133,11 @@ struct ContextColumn: View {
             LossyArray<Tag>.self, from: Endpoint.search.trendingTags(limit: 8))
         async let suggested = try? session.client.decode(
             LossyArray<Suggestion>.self, from: Endpoint.search.suggestions)
-        let results = await (trending, suggested)
-        guard !Task.isCancelled else { return }
-        tags = results.0?.elements ?? []
-        suggestions = results.1?.elements ?? []
+        async let own = try? session.client.decode(
+            LossyArray<AccountList>.self, from: Endpoint.lists.all)
+        tags = await trending?.elements ?? []
+        suggestions = await suggested?.elements ?? []
+        lists = await own?.elements ?? []
         hasLoaded = true
     }
 }
@@ -158,39 +148,40 @@ struct ContextColumn: View {
     /// timeline in the middle of it is mostly margin. An option
     /// (`MacOptions.deckKey`), off unless switched on.
     struct DeckView: View {
+        @Environment(\.alohaPalette) private var palette
+
         let session: AccountSession
         let onAction: (StatusRowAction) -> Void
 
         var body: some View {
-            ScrollView(.horizontal) {
-                HStack(alignment: .top, spacing: 0) {
-                    column(Text("My Feed", bundle: .module, comment: "Timeline source")) {
-                        TimelineView(
-                            key: TimelineKey(mode: .home, source: .home), session: session,
-                            onAction: onAction)
-                    }
-                    // The first column takes the keyboard when the window
-                    // appears; the others when they are clicked or tabbed to.
-                    column(Text("Activities", bundle: .module, comment: "Screen title")) {
-                        NotificationsView(session: session, onAction: onAction)
-                            .environment(\.statusListTakesFocus, false)
-                    }
-                    column(Text("Local", bundle: .module, comment: "Timeline source")) {
-                        TimelineView(
-                            key: TimelineKey(mode: .home, source: .local), session: session,
-                            onAction: onAction
-                        )
-                        .environment(\.statusListTakesFocus, false)
-                    }
+            HStack(alignment: .top, spacing: AlohaMetrics.space3) {
+                column(Text("My Feed", bundle: .module, comment: "Timeline source")) {
+                    TimelineView(
+                        key: TimelineKey(mode: .home, source: .home), session: session,
+                        onAction: onAction)
                 }
-                .scrollTargetLayout()
+                // The first column takes the keyboard when the window
+                // appears; the others when they are clicked or tabbed to.
+                column(Text("Activities", bundle: .module, comment: "Screen title")) {
+                    NotificationsView(session: session, onAction: onAction)
+                        .environment(\.statusListTakesFocus, false)
+                }
+                column(Text("Local", bundle: .module, comment: "Timeline source")) {
+                    TimelineView(
+                        key: TimelineKey(mode: .home, source: .local), session: session,
+                        onAction: onAction
+                    )
+                    .environment(\.statusListTakesFocus, false)
+                }
             }
-            .scrollTargetBehavior(.viewAligned)
+            .padding(.horizontal, AlohaMetrics.space3)
+            .padding(.bottom, AlohaMetrics.space3)
             .environment(\.sharesToolbar, true)
         }
 
         private func column(_ title: Text, @ViewBuilder content: () -> some View) -> some View {
-            VStack(spacing: 0) {
+            let panel = RoundedRectangle(cornerRadius: 14, style: .continuous)
+            return VStack(spacing: 0) {
                 title
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -199,11 +190,17 @@ struct ContextColumn: View {
                 Divider()
                 content()
             }
-            .frame(maxHeight: .infinity)
-            .containerRelativeFrame(.horizontal) { width, _ in
-                max(300, width / 3)
+            .frame(minWidth: 300, maxWidth: .infinity, maxHeight: .infinity)
+            .background(palette.background)
+            .clipShape(panel)
+            .overlay(panel.strokeBorder(palette.separator.opacity(0.35), lineWidth: 0.5))
+            // The shadow is the panel's, drawn under it: on the column itself
+            // it was worked out again from every frame of the scrolling
+            // content's alpha.
+            .background {
+                panel.fill(palette.background)
+                    .shadow(color: .black.opacity(0.25), radius: 14, y: 5)
             }
-            .overlay(alignment: .trailing) { Divider() }
         }
     }
 #endif
