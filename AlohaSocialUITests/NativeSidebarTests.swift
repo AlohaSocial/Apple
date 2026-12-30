@@ -10,55 +10,6 @@ import XCTest
             XCUIDevice.shared.appearance = .light
         }
 
-        func testListAndHashtagShortcuts() throws {
-            try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "iPad only")
-            continueAfterFailure = false
-            XCUIDevice.shared.orientation = .landscapeLeft
-            let app = XCUIApplication.tour()
-            app.launchArguments = ["-AlohaMockServer", "-AlohaMockResetContextColumn"]
-            app.launch()
-            XCTAssertTrue(app.labelled("Test post number").waitForExistence(timeout: 20))
-            let list = app.sidebarRow("Colleagues")
-            XCTAssertTrue(list.waitForExistence(timeout: 10))
-            list.tap()
-            XCTAssertTrue(app.navigationBars["Colleagues"].waitForExistence(timeout: 10))
-            // The hashtag is below the fold on the 11-inch iPad. Scroll
-            // the sidebar itself and query the newly materialised cells.
-            let sidebar = app.collectionViews["Sidebar"].firstMatch
-            for _ in 0..<2 {
-                let tag = app.sidebarRow("nextcloud")
-                if tag.exists && tag.isHittable { break }
-                sidebar.swipeUp()
-            }
-            let tag = app.sidebarRow("nextcloud")
-            XCTAssertTrue(tag.waitForExistence(timeout: 10))
-            tag.tap()
-            XCTAssertTrue(app.navigationBars["#nextcloud"].waitForExistence(timeout: 10))
-            shoot("98-ipad-hashtag")
-        }
-
-        func testProfileFromSidebar() throws {
-            try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "iPad only")
-            continueAfterFailure = false
-            XCUIDevice.shared.orientation = .landscapeLeft
-            let app = XCUIApplication.tour()
-            app.launchArguments = ["-AlohaMockServer", "-AlohaMockResetContextColumn"]
-            app.launch()
-            XCTAssertTrue(app.labelled("Test post number").waitForExistence(timeout: 20))
-            _ = app.sidebarRow("My Feed")
-            XCTAssertTrue(app.openFromAccountMenu("My profile"))
-            XCTAssertTrue(app.labelled("Edit profile").waitForExistence(timeout: 15))
-            let edit = app.labelled("Edit profile")
-            let column = app.navigationBars["Alice"].firstMatch
-            XCTAssertTrue(column.waitForExistence(timeout: 10))
-            XCTAssertLessThan(column.frame.maxX - edit.frame.maxX, 48)
-            shoot("98-ipad-profile")
-            XCUIDevice.shared.orientation = .portrait
-            XCTAssertTrue(edit.waitForExistence(timeout: 10))
-            XCTAssertLessThan(column.frame.maxX - edit.frame.maxX, 48)
-            shoot("98-ipad-profile-portrait")
-        }
-
         func testNativeSidebarAndAccountMenu() throws {
             try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "iPad only")
             continueAfterFailure = false

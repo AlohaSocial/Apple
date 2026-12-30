@@ -199,38 +199,13 @@ public struct ProfileView: View {
 
     // MARK: - Layout
 
-    @State private var profileWidth: CGFloat = 0
-
-    private var wideProfile: Bool {
-        #if os(iOS)
-            !usesTabs && profileWidth >= 740 && typeSize <= .xLarge
-        #else
-            false
-        #endif
-    }
-
-    private var bannerHeight: CGFloat {
-        #if os(iOS)
-            if !usesTabs { return min(300, max(168, profileWidth * 0.235)) }
-        #endif
-        return usesBannerActions ? 168 : 130
-    }
-
-    private var pinnedWidth: CGFloat {
-        guard wideProfile else { return 220 }
-        let columns = max(3, floor(profileWidth / 300))
-        return floor(
-            (profileWidth - 2 * AlohaMetrics.space4
-                - (columns - 1) * AlohaMetrics.space3) / columns)
-    }
-
     private func content(_ account: Account) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
                 header(account)
 
                 if !featuredTags.isEmpty { featuredTagChips }
-                if !wideProfile && isOwn && !endorsed.isEmpty { endorsedStrip }
+                if isOwn && !endorsed.isEmpty { endorsedStrip }
                 if let highlights, highlights.available { highlightsStrip(highlights) }
                 if !pinned.isEmpty && tab == .posts { pinnedStrip }
 
@@ -240,12 +215,6 @@ public struct ProfileView: View {
                     tabBar
                 }
             }
-        }
-        .frame(maxWidth: .infinity)
-        .onGeometryChange(for: CGFloat.self) {
-            $0.size.width
-        } action: {
-            profileWidth = $0
         }
         #if os(macOS)
             .background(alignment: .top) { backdrop(account) }
@@ -285,32 +254,7 @@ public struct ProfileView: View {
     /// Your own profile has more tabs than an iPhone is wide, so the strip
     /// scrolls, and keeps the selected tab in view: a deep link to Drafts
     /// or Saved lands on a tab that would otherwise start off screen.
-    @ViewBuilder
     private var tabBar: some View {
-        if wideProfile {
-            ViewThatFits(in: .horizontal) {
-                Picker(selection: $tab) {
-                    ForEach(availableTabs) { option in
-                        title(for: option).tag(option)
-                    }
-                } label: {
-                    Text("Profile", bundle: .module, comment: "Profile tab picker")
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .controlSize(.large)
-                .padding(.horizontal, AlohaMetrics.space4)
-                .padding(.vertical, AlohaMetrics.space2)
-                .accessibilityIdentifier("profile-tabs")
-                scrollingTabs
-            }
-            .background(.bar)
-        } else {
-            scrollingTabs
-        }
-    }
-
-    private var scrollingTabs: some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 HStack(spacing: AlohaMetrics.space2) {
@@ -367,7 +311,7 @@ public struct ProfileView: View {
     private func tabContent(_ account: Account) -> some View {
         switch tab {
         case .posts:
-            postsFilterBar.profileReadingWidth
+            postsFilterBar
             statusList(
                 .home,
                 ProfilePostFilter(includeBoosts: showsBoosts, tagged: taggedFilter))
@@ -383,7 +327,7 @@ public struct ProfileView: View {
             TaggedGrid(accountID: accountID, session: session, onAction: onAction)
                 .padding(.top, AlohaMetrics.space2)
         case .saved:
-            savedSwitch.profileReadingWidth
+            savedSwitch
             savedList
         case .drafts:
             ProfileDraftsTab(session: session, onAction: onAction)
@@ -415,7 +359,6 @@ public struct ProfileView: View {
         let key = TimelineKey(mode: .home, source: source)
         return ProfileStatusList(key: key, session: session, onAction: onAction)
             .id(key.storageKey)
-            .profileReadingWidth
     }
 
     /// One tab's posts. Keyed on the narrowing, so changing it starts a fresh
@@ -424,7 +367,6 @@ public struct ProfileView: View {
         let key = TimelineKey(mode: mode, source: .profile(id: accountID, filter: filter))
         return ProfileStatusList(key: key, session: session, onAction: onAction)
             .id(key.storageKey)
-            .profileReadingWidth
     }
 
     /// What narrows the Posts tab: a picked featured hashtag, and whether
@@ -506,29 +448,6 @@ public struct ProfileView: View {
 
     // MARK: - Header
 
-    @Environment(\.shellUsesTabBar) private var usesTabs
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    private var usesBannerActions: Bool {
-        #if os(iOS) || os(macOS)
-            !usesTabs && !typeSize.isAccessibilitySize
-        #else
-            false
-        #endif
-    }
-
-    @ViewBuilder
-    private func profileActions(_ account: Account) -> some View {
-        if isOwn {
-            NavigationLink(value: Route.editProfile) {
-                Text("Edit profile", bundle: .module, comment: "Profile action")
-            }
-            .alohaGlassButtonStyle()
-        } else {
-            relationshipControls(account)
-        }
-    }
-
     private func header(_ account: Account) -> some View {
         VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
             ZStack(alignment: .bottomLeading) {
@@ -542,120 +461,97 @@ public struct ProfileView: View {
                         ],
                         startPoint: .topLeading, endPoint: .bottomTrailing)
                 }
-                .frame(maxWidth: .infinity)
-                .frame(height: bannerHeight)
+                .frame(height: 130)
                 .clipped()
-                .overlay(alignment: .bottomTrailing) {
-                    if usesBannerActions {
-                        AlohaGlassContainer(spacing: 8) {
-                            profileActions(account)
-                                .controlSize(.large)
-                        }
-                        .padding(.leading, 108)
-                        .padding([.bottom, .trailing], AlohaMetrics.space4)
-                    }
-                }
 
                 avatar(account)
                     .padding(.leading, AlohaMetrics.space4)
-                    .offset(y: wideProfile ? 40 : 28)
+                    .offset(y: 28)
             }
-            .padding(.bottom, wideProfile ? 40 : 28)
+            .padding(.bottom, 28)
 
-            HStack(alignment: .top, spacing: AlohaMetrics.space5) {
-                identity(account)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if wideProfile {
-                    VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-                        stats(account)
-                            .padding(.horizontal, AlohaMetrics.space4)
-                        if isOwn && !endorsed.isEmpty { endorsedStrip }
+            VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: AlohaMetrics.space1) {
+                            EmojiLabel(
+                                account.bestDisplayName, emojis: account.emojis,
+                                relativeTo: .title2, lineLimit: 2
+                            )
+                            .font(AlohaType.display)
+                            if account.locked {
+                                Image(systemName: AlohaSymbol.lock)
+                                    .font(.caption)
+                                    .foregroundStyle(palette.tertiaryLabel)
+                                    .accessibilityLabel(
+                                        Text(
+                                            "Approves followers", bundle: .module,
+                                            comment: "Locked account badge"))
+                            }
+                            if account.bot {
+                                Image(systemName: "gearshape.2")
+                                    .font(.caption)
+                                    .foregroundStyle(palette.tertiaryLabel)
+                                    .accessibilityLabel(
+                                        Text(
+                                            "Automated account", bundle: .module,
+                                            comment: "Bot badge"))
+                            }
+                            if let verification = account.verification {
+                                verificationBadge(verification)
+                            }
+                        }
+                        handleLine(account)
+                        if let bluesky = account.bluesky ?? localBluesky, bluesky.isShowable {
+                            blueskyLine(bluesky)
+                        }
                     }
-                    .frame(width: min(390, profileWidth * 0.42), alignment: .leading)
+                    Spacer()
+                    if isOwn {
+                        NavigationLink(value: Route.editProfile) {
+                            Text("Edit profile", bundle: .module, comment: "Profile action")
+                        }
+                        .buttonStyle(.bordered)
+                        .controlSize(.small)
+                    } else {
+                        relationshipControls(account)
+                    }
                 }
+
+                relationshipLine
+
+                if !account.note.isEmpty {
+                    RichTextView(
+                        status: Status(
+                            id: "note-\(account.id)", content: account.note, account: account)
+                    ) { link in onAction(.followLink(link)) }
+                }
+
+                if let supportLink = account.supportLink {
+                    Link(destination: supportLink) {
+                        Label {
+                            Text(
+                                "Support \(account.bestDisplayName)", bundle: .module,
+                                comment: "Profile action")
+                        } icon: {
+                            Image(systemName: "heart.circle")
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                }
+
+                if !account.fields.isEmpty { fieldsTable(account) }
+
+                if let note = relationship?.note, !note.isEmpty { privateNote(note) }
+
+                stats(account)
+
+                if !familiar.isEmpty { familiarLine }
             }
             .padding(.horizontal, AlohaMetrics.space4)
         }
         .padding(.bottom, AlohaMetrics.space2)
-    }
-
-    private func identity(_ account: Account) -> some View {
-        VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: AlohaMetrics.space1) {
-                        EmojiLabel(
-                            account.bestDisplayName, emojis: account.emojis,
-                            relativeTo: .title2, lineLimit: 2
-                        )
-                        .font(AlohaType.display)
-                        if account.locked {
-                            Image(systemName: AlohaSymbol.lock)
-                                .font(.caption)
-                                .foregroundStyle(palette.tertiaryLabel)
-                                .accessibilityLabel(
-                                    Text(
-                                        "Approves followers", bundle: .module,
-                                        comment: "Locked account badge"))
-                        }
-                        if account.bot {
-                            Image(systemName: "gearshape.2")
-                                .font(.caption)
-                                .foregroundStyle(palette.tertiaryLabel)
-                                .accessibilityLabel(
-                                    Text(
-                                        "Automated account", bundle: .module,
-                                        comment: "Bot badge"))
-                        }
-                        if let verification = account.verification {
-                            verificationBadge(verification)
-                        }
-                    }
-                    handleLine(account)
-                    if let bluesky = account.bluesky ?? localBluesky, bluesky.isShowable {
-                        blueskyLine(bluesky)
-                    }
-                }
-                Spacer()
-                if !usesBannerActions && !typeSize.isAccessibilitySize {
-                    profileActions(account).controlSize(.small)
-                }
-            }
-            if typeSize.isAccessibilitySize {
-                profileActions(account)
-            }
-
-            relationshipLine
-
-            if !account.note.isEmpty {
-                RichTextView(
-                    status: Status(
-                        id: "note-\(account.id)", content: account.note, account: account)
-                ) { link in onAction(.followLink(link)) }
-            }
-
-            if let supportLink = account.supportLink {
-                Link(destination: supportLink) {
-                    Label {
-                        Text(
-                            "Support \(account.bestDisplayName)", bundle: .module,
-                            comment: "Profile action")
-                    } icon: {
-                        Image(systemName: "heart.circle")
-                    }
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-            }
-
-            if !account.fields.isEmpty { fieldsTable(account) }
-
-            if let note = relationship?.note, !note.isEmpty { privateNote(note) }
-
-            if !wideProfile { stats(account) }
-
-            if !familiar.isEmpty { familiarLine }
-        }
     }
 
     /// The handle, and the pronouns beside it — Aloha Social sends them as
@@ -752,7 +648,7 @@ public struct ProfileView: View {
         // draws its label dimmed, so without stories the picture itself
         // was shown faded on every profile.
         if stories.isEmpty {
-            AvatarView(account: account, size: wideProfile ? 100 : 72)
+            AvatarView(account: account, size: 72)
                 // A ring of the page colour separates the picture from the
                 // banner behind it, whose fallback gradient is drawn in the
                 // very same colour as the avatar's monogram.
@@ -767,7 +663,7 @@ public struct ProfileView: View {
             Button {
                 playingStoriesFrom = 0
             } label: {
-                AvatarView(account: account, size: wideProfile ? 100 : 72)
+                AvatarView(account: account, size: 72)
                     .padding(3)
                     .overlay {
                         Circle().strokeBorder(
@@ -890,14 +786,9 @@ public struct ProfileView: View {
     }
 
     private func stat(_ value: Int?, _ label: Text) -> some View {
-        let layout =
-            wideProfile
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
-            : AnyLayout(HStackLayout(spacing: 4))
-        return layout {
+        HStack(spacing: 4) {
             if let value {
                 Text(value, format: .number.notation(.compactName))
-                    .font(wideProfile ? .title2 : .footnote)
                     .fontWeight(.semibold)
                     .fontDesign(.rounded)
             }
@@ -1192,7 +1083,7 @@ public struct ProfileView: View {
                             url: picture.displayImageURL, blurhash: picture.blurhash,
                             contentMode: .fill
                         )
-                        .frame(width: pinnedWidth, height: wideProfile ? 156 : 132)
+                        .frame(width: 220, height: 132)
                         .clipped()
                         LinearGradient(
                             colors: [.clear, .black.opacity(0.72)],
@@ -1211,7 +1102,7 @@ public struct ProfileView: View {
                         .padding(AlohaMetrics.space3)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .frame(width: pinnedWidth, height: wideProfile ? 156 : 132)
+                    .frame(width: 220, height: 132)
                 } else {
                     VStack(alignment: .leading, spacing: AlohaMetrics.space2) {
                         Text(caption)
@@ -1230,9 +1121,7 @@ public struct ProfileView: View {
                         .foregroundStyle(palette.tertiaryLabel)
                     }
                     .padding(AlohaMetrics.space3)
-                    .frame(
-                        width: pinnedWidth, height: wideProfile ? 156 : 120, alignment: .topLeading
-                    )
+                    .frame(width: 220, height: 120, alignment: .topLeading)
                     .background(palette.surfaceRaised)
                 }
             }
@@ -1338,7 +1227,7 @@ public struct ProfileView: View {
                     .contentTransition(.symbolEffect(.replace))
             }
         }
-        .alohaGlassProminentButtonStyle()
+        .buttonStyle(.alohaProminentCompact)
         .animation(reduceMotion ? nil : .snappy, value: followSymbol)
         // From "not following" to "following" only: loading the profile
         // of somebody you already follow goes from nil to following, and is
@@ -1467,8 +1356,6 @@ public struct ProfileView: View {
                 .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
-        .menuIndicator(.hidden)
-        .alohaGlassEffect(.regular.interactive(), in: Capsule())
         .accessibilityLabel(Text("More actions", bundle: .module, comment: "Profile action"))
     }
 
@@ -1710,12 +1597,5 @@ struct ProfileStatusList: View {
             guard let posted = session.lastPosted else { return }
             Task { await model.insertOwn(posted) }
         }
-    }
-}
-
-extension View {
-    fileprivate var profileReadingWidth: some View {
-        frame(maxWidth: ReadingMeasure.width + 2 * AlohaMetrics.space4)
-            .frame(maxWidth: .infinity)
     }
 }

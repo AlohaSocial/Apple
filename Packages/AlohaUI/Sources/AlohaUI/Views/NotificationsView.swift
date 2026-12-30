@@ -215,11 +215,7 @@ public struct NotificationsView: View {
                 SkeletonListRow(person: 4)
             }
         }
-        .navigationTitle(
-            sharesToolbar
-                ? Text("My Feed", bundle: .module, comment: "Timeline source")
-                : Text("Activities", bundle: .module, comment: "Screen title")
-        )
+        .navigationTitle(Text("Activities", bundle: .module, comment: "Screen title"))
         .alohaRefreshable { await load() }
         .task { await load() }
         // The chips ask the server (`types[]`), so the older mentions are
