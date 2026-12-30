@@ -51,8 +51,8 @@ public nonisolated enum AlohaSymbol {
     public static let lock = "lock"
     /// The DM inbox and "send a message" actions. Not `envelope`: that reads
     /// as email, and Nextcloud ships a Mail app.
-    public static let directMessage = "bubble.left.and.text.bubble.right"
-    public static let directMessageFilled = "bubble.left.and.text.bubble.right.fill"
+    public static let directMessage = "paperplane"
+    public static let directMessageFilled = "paperplane.fill"
     /// A post with direct visibility: on the fediverse that is a private
     /// mention, so it wears the mention sign rather than the inbox icon.
     public static let directVisibility = "at"
