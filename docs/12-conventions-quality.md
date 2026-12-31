@@ -79,6 +79,7 @@ parallel simulator cloning; keep the full UI suite for release validation.
 | `LossyArray` | A page with one bad element decodes the rest. |
 | `Link` header parsing | Every documented form, plus absent, malformed, and single-rel. |
 | API base discovery | Each candidate order, first-wins, all-fail, timeout, and the re-probe trigger. |
+| Aloha Directory | A valid list, a changed one, another root key, a replay, a revoked key, 90 days, the directory's real files, ordering, unusable entries. |
 | OAuth | PKCE challenge derivation, state validation, the no-`scope`-on-token rule, redirect parsing with a pre-existing query string and with a fragment. |
 | `AlohaHTML` | A corpus of real status HTML: mentions, hashtags, custom emoji, nested formatting, malformed tags, entity edge cases, and a 50 KB pathological input with a time bound. |
 | `ContentClassifier` | The short/photo/video/audio/news decision over a fixture corpus, including the missing-`meta` deferral path. |

@@ -31,6 +31,7 @@ let package = Package(
         .testTarget(
             name: "AlohaNetworkTests",
             dependencies: ["AlohaNetwork"],
+            resources: [.copy("Fixtures")],
             swiftSettings: settings
         ),
     ]

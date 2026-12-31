@@ -145,6 +145,8 @@ scrolling list, so it is forbidden.
 - `RateLimiter` — reads `X-RateLimit-*` where present; otherwise a per-host
   token bucket to keep polling from hammering small instances.
 - `ServerProbe` — the API-base discovery and capability detection routine.
+- `AlohaDirectory` — an actor. Fetches, verifies and keeps the Aloha
+  Directory's signed list of servers ([03](03-auth-and-accounts.md) §9).
 
 ### `AlohaStore`
 

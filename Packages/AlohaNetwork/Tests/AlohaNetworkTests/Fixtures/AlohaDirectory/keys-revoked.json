@@ -1,0 +1,10 @@
+{
+    "payload": "eyJleHBpcmVzX2F0IjoiMjAyNy0xMS0xNFQwMjowMjowNFoiLCJpc3N1ZWRfYXQiOiIyMDI2LTExLTE0VDAyOjAyOjA0WiIsImtleXMiOlt7ImFsZyI6IkVkMjU1MTkiLCJraWQiOiJ0ZXN0LWxpc3QtYSIsInB1YmxpY19rZXkiOiJpb2pqM1hRSjhaWDlVdHN0UExwZGNzcG5DYjhkbEJJYjgzU0lBYlFQYjF3Iiwic3RhdHVzIjoicmV2b2tlZCJ9XSwibGlzdCI6ImtleXMiLCJzZXJpYWwiOjIsInZlcnNpb24iOjF9",
+    "signatures": [
+        {
+            "kid": "test-root",
+            "alg": "Ed25519",
+            "sig": "H--27ylXLtaOuEEHx6v7ZPoyB6gif7tdwlJ_m2sBl9--hkL67a0R1UmFnQ9AxNuhlMkHCCBygOhWbj-HGqKFCQ"
+        }
+    ]
+}
