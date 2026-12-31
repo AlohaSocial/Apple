@@ -109,8 +109,11 @@ public struct DirectoryServer: Decodable, Sendable, Hashable, Identifiable {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         let domain = try values.decode(String.self, forKey: .domain).lowercased()
         // The domain becomes an address the app opens, so it has to be a host
-        // name and nothing else: no path, port, user or other script.
-        guard domain.wholeMatch(of: /([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z0-9-]*[a-z0-9]/) != nil
+        // name and nothing else: no path, port, user, other script or IP
+        // address, whose last part is a number.
+        guard
+            domain.wholeMatch(of: /([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?/)
+                != nil
         else {
             throw DecodingError.dataCorruptedError(
                 forKey: .domain, in: values, debugDescription: "not a host name")
@@ -154,12 +157,10 @@ public struct DirectoryServer: Decodable, Sendable, Hashable, Identifiable {
         share = (weight > 0 ? weight : 1) * (balance > 0 ? balance : 1)
     }
 
-    /// `url` if it is a web page: the directory's word is no reason to open
-    /// anything else.
+    /// `url` if it is a web page over https: the directory's word is no
+    /// reason to open anything else.
     private static func webPage(_ url: URL?) -> URL? {
-        guard let url, let scheme = url.scheme?.lowercased(), url.host() != nil,
-            scheme == "https" || scheme == "http"
-        else { return nil }
+        guard let url, url.scheme?.lowercased() == "https", url.host() != nil else { return nil }
         return url
     }
 }

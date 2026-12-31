@@ -122,9 +122,10 @@ sharing.
 
 "Data Not Collected" across the board. Besides the servers a person signs in
 to, the app asks only the Aloha Directory for its public list of servers, when
-someone looks for one before signing in, and the server they open there; the
-requests say nothing about them (docs/03 §8). This is only true if it stays
-true — any future addition of analytics requires changing this document first.
+someone looks for one before signing in, and the server they open there. The
+requests carry no account or identifier, and the one to the directory not even
+the person's languages (docs/03 §8). This is only true if it stays true — any
+future addition of analytics requires changing this document first.
 
 ### Usage descriptions
 

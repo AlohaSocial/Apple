@@ -74,7 +74,7 @@ public actor ServerDirectory {
 
     private func refresh(_ kept: inout Kept) async -> ServerList? {
         var keys = kept.keys.flatMap {
-            try? SignedList.keys(in: $0, signedBy: roots, now: now())
+            try? SignedList.keys(in: $0, signedBy: roots, now: now(), isKept: true)
         }
         if keys == nil { (kept.keys, kept.keysTag) = (nil, nil) }
         if let (data, tag) = await fetch("keys.json", unless: kept.keysTag) {
@@ -91,7 +91,7 @@ public actor ServerDirectory {
         guard let keys else { return nil }
 
         var list = kept.servers.flatMap {
-            try? SignedList.servers(in: $0, signedBy: keys.keys, now: now())
+            try? SignedList.servers(in: $0, signedBy: keys.keys, now: now(), isKept: true)
         }
         if list == nil { (kept.servers, kept.serversTag) = (nil, nil) }
         if let (data, tag) = await fetch("servers.json", unless: kept.serversTag) {
@@ -114,6 +114,8 @@ public actor ServerDirectory {
     private func fetch(_ name: String, unless tag: String?) async -> (Data, String?)? {
         var request = URLRequest(url: Self.website.appending(path: "lists/v1/\(name)"))
         request.setValue("application/json", forHTTPHeaderField: "Accept")
+        // Named, or URLSession fills in the person's own languages.
+        request.setValue("*", forHTTPHeaderField: "Accept-Language")
         request.timeoutInterval = 20
         if let tag { request.setValue(tag, forHTTPHeaderField: "If-None-Match") }
         guard let (data, response) = try? await transport.sendFailingFast(request),

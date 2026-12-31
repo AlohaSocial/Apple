@@ -267,12 +267,14 @@ server's is.
   root key signs the keys, a key signs the servers, and the Ed25519 signature
   is checked over the payload's exact bytes before they are read. The signed
   files are kept and checked again on every use; an older `serial` never
-  replaces a newer one, and offline a list serves until it is 90 days old.
+  replaces a newer one, and offline a list serves until it is 90 days old. An
+  entry whose `domain` is not a plain host name is left out, and so is a link
+  that is not https.
 - It is asked only when someone opens the page, and the request says nothing
-  about them. Servers that speak the person's language come first, featured
-  ones before the rest, then by chance in the measure of the directory's
-  weights, doubled for the person's own country. The device works the order
-  out.
+  about them, not even their languages, which `URLSession` would add. Servers
+  that speak the person's language come first, featured ones before the rest,
+  then by chance in the measure of the directory's weights, doubled for the
+  person's own country. The device works the order out.
 - A server's page shows its country, languages, who runs it, contact, the
   terms of a free account, its rules and its terms and privacy pages. The
   contact, today's rules and whether the sign-up is open come from the

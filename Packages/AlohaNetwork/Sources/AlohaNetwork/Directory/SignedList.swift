@@ -76,8 +76,15 @@ enum SignedList {
     }
 
     /// The active keys of a key set signed by one of `roots`.
-    static func keys(in file: Data, signedBy roots: Keys, now: Date) throws -> KeySet {
-        let (header, payload) = try open(file, list: "keys", signedBy: roots, now: now)
+    ///
+    /// `isKept` is for a file accepted before. Its date was judged then: a
+    /// clock set back since must not drop it, and with it the serial that
+    /// keeps older files out.
+    static func keys(
+        in file: Data, signedBy roots: Keys, now: Date, isKept: Bool = false
+    ) throws -> KeySet {
+        let (header, payload) = try open(
+            file, list: "keys", signedBy: roots, now: now, isKept: isKept)
         var keys: Keys = [:]
         for key in try AlohaJSON.decoder.decode(KeysPayload.self, from: payload).keys
         where key.alg == "Ed25519" && key.status == "active" {
@@ -87,9 +94,12 @@ enum SignedList {
         return KeySet(serial: header.serial, keys: keys)
     }
 
-    /// The servers of a list signed by one of `keys`.
-    static func servers(in file: Data, signedBy keys: Keys, now: Date) throws -> ServerList {
-        let (header, payload) = try open(file, list: "servers", signedBy: keys, now: now)
+    /// The servers of a list signed by one of `keys`; `isKept` as above.
+    static func servers(
+        in file: Data, signedBy keys: Keys, now: Date, isKept: Bool = false
+    ) throws -> ServerList {
+        let (header, payload) = try open(
+            file, list: "servers", signedBy: keys, now: now, isKept: isKept)
         let entries = try AlohaJSON.decoder.decode(ServersPayload.self, from: payload).entries
         return ServerList(
             serial: header.serial, issuedAt: header.issuedAt, servers: entries.elements)
@@ -101,7 +111,7 @@ enum SignedList {
     }
 
     private static func open(
-        _ file: Data, list: String, signedBy keys: Keys, now: Date
+        _ file: Data, list: String, signedBy keys: Keys, now: Date, isKept: Bool
     ) throws -> (Header, Data) {
         let envelope = try AlohaJSON.decoder.decode(Envelope.self, from: file)
         guard let payload = Data(base64URLEncoded: envelope.payload),
@@ -115,7 +125,7 @@ enum SignedList {
 
         let header = try AlohaJSON.decoder.decode(Header.self, from: payload)
         guard header.list == list, header.version == 1 else { throw Failure.unknownFormat }
-        guard header.issuedAt <= now.addingTimeInterval(clockSkew) else {
+        guard isKept || header.issuedAt <= now.addingTimeInterval(clockSkew) else {
             throw Failure.fromTheFuture
         }
         return (header, payload)
