@@ -48,7 +48,7 @@ Select a screenshot to open the full-size image.
 The clients target version 27 of iOS, iPadOS, macOS, visionOS, watchOS and tvOS.
 The Mastodon API connects Aloha Social to Mastodon, GoToSocial and Akkoma.
 The [Aloha Social server](https://github.com/AlohaSocial/social) on
-[Nextcloud](https://nextcloud.com) also supports media feeds, stories,
+[Nextcloud](https://nextcloud.com) also supports media feeds, 24-hour shorts,
 Nextcloud Files and Talk, and an AT Protocol bridge for Bluesky and Eurosky.
 The app checks the server’s capabilities before offering these features.
 
@@ -70,8 +70,8 @@ Counts of favorites, boosts and followers stay hidden until you switch them on.
 
 **Media modes.** Photos as a feed or a grid, long video with a watch page,
 Shorts, an audio player with a queue, lock-screen controls, playback speed and
-a sleep timer, a reader for news and long posts, and stories with their own
-camera. Watch Together uses SharePlay. Low Data Mode and cellular lower the
+a sleep timer, a reader for news and long posts, and 24-hour shorts with their
+own camera. Watch Together uses SharePlay. Low Data Mode and cellular lower the
 video bit rate and the image prefetch.
 
 **Posting.** One composer for text, photos (with filters, focal point and alt
@@ -92,7 +92,7 @@ Foundation Models on the device. Nothing is ranked: timelines stay in order.
 have no account yet, and a skippable first run that helps a new account find
 people through interests, suggestions and starter packs.
 
-**Aloha Social server extras.** Memories, "Your year", statistics, stories,
+**Aloha Social server extras.** Memories, "Your year", statistics, 24-hour shorts,
 channels, collections, Nextcloud Files browsing and saving, Talk calls, account
 backup and migration from other networks, and the Bluesky / Eurosky bridge.
 
@@ -157,7 +157,7 @@ work (Transifex).
 | [docs/03-auth-and-accounts.md](docs/03-auth-and-accounts.md) | API base discovery, OAuth + PKCE, Keychain, multi-account |
 | [docs/04-data-model.md](docs/04-data-model.md) | SwiftData schema, DTO mapping, cache policy, migrations |
 | [docs/05-core-ui.md](docs/05-core-ui.md) | Timelines, threads, profiles, notifications, search, settings |
-| [docs/06-media-modes.md](docs/06-media-modes.md) | Photos, Video, Shorts, Audio, News, Stories, the media viewer |
+| [docs/06-media-modes.md](docs/06-media-modes.md) | Photos, Video, Shorts, Audio, News, 24-hour shorts, the media viewer |
 | [docs/07-composer.md](docs/07-composer.md) | Posting: text, media, alt text, polls, threads, drafts, scheduling |
 | [docs/08-notifications-sync.md](docs/08-notifications-sync.md) | Polling engine, background refresh, streaming, push |
 | [docs/09-platforms-integrations.md](docs/09-platforms-integrations.md) | Per-platform UI, widgets, App Intents, share extension, Handoff |

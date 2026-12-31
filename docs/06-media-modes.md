@@ -243,7 +243,7 @@ from it:
 - **Sensitive media is still not autoplayed** under the `default` or `hide_all`
   reading policy — that is a consent decision, not a network one, and it stands.
 - **Audio never starts unmuted** while Start muted is on (the default), in
-  Shorts, stories, the media viewer and the watch page alike. Autoplay means
+  both kinds of shorts, the media viewer and the watch page alike. Autoplay means
   picture; sound is the person's choice. An audio file opened in the viewer
   is the exception: with nothing to look at, it starts with sound.
 - **Image prefetch adapts too.** The timeline fetches images 10 rows ahead
@@ -307,19 +307,20 @@ Where the Pixelfed routes are present: trending posts
 can be popular on one and absent from the other — do not merge or dedupe them,
 just pick the Pixelfed shape here because it is image-first.
 
-## 6. Stories
+## 6. Shorts that last 24 hours
 
-Where `capabilities.stories`.
+Where `capabilities.stories`. The API calls these stories, and so do the wire
+types and the code; the UI says short.
 
 - A horizontal carousel at the top of **Photos mode** and on profiles: own
-  stories first, then followed accounts', oldest first — the order the server
+  shorts first, then followed accounts', oldest first — the order the server
   returns from `/api/v1/stories/carousel`, which is the order to play them in.
   Unseen ones ring-highlighted from the `seen` flag.
-- Tapping opens a full-screen story player: tap-forward, tap-back, hold-to-pause,
+- Tapping opens a full-screen short player: tap-forward, tap-back, hold-to-pause,
   swipe-down to dismiss, segment progress bars across the top.
-- `POST /api/v1/stories/{id}/seen` fires as each story becomes visible;
+- `POST /api/v1/stories/{id}/seen` fires as each short becomes visible;
   it is idempotent, so a repeat is a no-op rather than a second view.
-- Own stories additionally show `view_count`, which the server fills in only on
+- Own shorts additionally show `view_count`, which the server fills in only on
   `/stories/carousel` and `/stories/self` — how many people watched is told to
   the poster and to nobody else. Who they were, and what they said back, are
   Pixelfed's `v1.2` routes: `/stories/viewers`, `/stories/reactions`,
@@ -327,7 +328,7 @@ Where `capabilities.stories`.
   parameter rather than in the path** — `PixelfedController` serves no
   `/api/v1/stories/{id}/…` shape at all, so a path-style call 404s however
   reasonable it looks.
-- Posting: one image or video from the composer's Story affordance —
+- Posting: one image or video from the composer's Short affordance —
   `media_id` required, `caption` ≤ 500 characters, `duration` clamped to 3–30
   seconds, max 40 live at once.
 - Expiry: never longer than 24 h from insert, enforced client-side as well as by
@@ -336,10 +337,10 @@ Where `capabilities.stories`.
   own `POST /api/v1.1/stories/self-expire/{id}` on a 404 — a server that serves
   its story routes and not Mastodon's answers there instead, and a 404 on the
   first must not read to the poster as "could not be deleted".
-- **Expect the carousel to be sparse.** Pixelfed only fans stories out to
-  instances it has identified as Pixelfed, so stories from Pixelfed accounts do
+- **Expect the carousel to be sparse.** Pixelfed only fans shorts out to
+  instances it has identified as Pixelfed, so shorts from Pixelfed accounts do
   not arrive at a Nextcloud instance at all. The empty state says
-  "No stories right now", never anything that reads as an error.
+  "No shorts right now", never anything that reads as an error.
 
 ## 7. News and Audio modes
 

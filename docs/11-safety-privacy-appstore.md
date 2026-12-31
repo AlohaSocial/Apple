@@ -138,7 +138,7 @@ stays: the share sheet's Save Image, offered whenever the app shares a
 picture (a post as an image, an annual-report card), runs in the app's
 process and needs it. The Mac app carries no
 photo-library keys at all, so nothing on the Mac reads the library — the
-story composer's recent strip and "Post my last photo" are iPhone, iPad and
+short composer's recent strip and "Post my last photo" are iPhone, iPad and
 Vision Pro only. The share extensions carry no usage descriptions either:
 their composer leaves out the camera, "Share what's playing" and the Mac's
 file picker (`ComposerHost.isAppExtension`).

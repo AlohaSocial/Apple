@@ -114,6 +114,12 @@ struct ActivityCatchUpInputTests {
         #expect(entries[1].item.text == "followed you")
     }
 
+    @Test("Answers to a 24-hour short are told in the app's words")
+    func shorts() {
+        #expect(ActivityCatchUpInput.phrase(.storyReaction) == "reacted to your short")
+        #expect(ActivityCatchUpInput.phrase(.storyComment) == "answered your short")
+    }
+
     @Test("A post behind a content warning is named without its words")
     func contentWarnings() {
         let notifications = [

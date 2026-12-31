@@ -426,7 +426,7 @@ exist undocumented.
   like Aloha Social's own `show_counts`. Off, it hides reply/boost/
   favorite counts on posts, follower/following/post counts on profiles and
   in the Mac hover card, the "and N others" tail of grouped notifications,
-  story view counts, and the follower figures in the year-in-review. Poll
+  short view counts, and the follower figures in the year-in-review. Poll
   results, unread counts and character limits stay.
 
 ## 7. Search and Explore

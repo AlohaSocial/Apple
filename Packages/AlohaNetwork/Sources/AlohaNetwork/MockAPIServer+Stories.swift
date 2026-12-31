@@ -116,7 +116,7 @@
                 "url": "https://\(host)/media/story-\(id).jpg",
                 "preview_url": "https://\(host)/media/story-\(id)_small.jpg",
                 "type": "image",
-                "caption": "A story from \(username.capitalized).",
+                "caption": "A short from \(username.capitalized).",
                 "duration": 5,
                 "published_at": published,
                 "expires_at": expires,

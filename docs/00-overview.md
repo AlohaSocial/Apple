@@ -8,7 +8,7 @@ only, targeting the 2026 OS releases and nothing before them.
 It talks the **Mastodon client API**. That makes it work against Mastodon,
 GoToSocial, Akkoma, Pleroma and anything else serving that protocol. Its
 **primary target is Nextcloud**, which serves that API plus a set of
-extensions — video ladders, story carousels, Pixelfed and PeerTube route
+extensions — video ladders, 24-hour shorts, Pixelfed and PeerTube route
 translations, per-reader watch positions — that no other server has in one
 place. Aloha Social uses them where they exist and degrades cleanly where they
 do not.
@@ -81,7 +81,7 @@ Full treatment in [06-media-modes.md](06-media-modes.md).
   replies, threads, polls, media with alt text, video and short-video capture
   and upload, drafts, scheduled posts.
 - Four media modes with idiomatic UI, plus a shared full-screen media viewer.
-- Stories where the server serves them.
+- 24-hour shorts where the server serves them.
 - Filters (v2), domain blocks, blocked/muted account management.
 - Opt-in on-device AI: rewrite, alt text generation, summarise, translate.
 - Widgets, App Intents/Shortcuts, share extension, deep links, Handoff,
@@ -128,7 +128,7 @@ Used consistently across every document and expected in the code.
 | **Boost** | Mastodon's `reblog`. `boost` in UI, `reblog` in wire types. |
 | **Favorite** | Mastodon's `favourite`. `Favorite` in UI, undone with `Remove from favorites`; `favourite` or `like` in wire types and code. |
 | **Mode** | A top-level content destination: Home, Photos, Video, Shorts, News, Audio. `FeedMode` in code — `ContentMode` collides with SwiftUI's. |
-| **Short** | A video classified as short-form vertical. See [06-media-modes.md](06-media-modes.md) §4. |
+| **Short** | A video classified as short-form vertical, in Shorts mode ([06-media-modes.md](06-media-modes.md) §4), and a post that disappears after 24 hours ([06-media-modes.md](06-media-modes.md) §6). The second is a `Story` in wire types and code. |
 
 ## 8. Success criteria for 1.0
 

@@ -343,9 +343,9 @@ Target: `AlohaIntents`.
 - Intents are donated on use so Spotlight and Siri suggestions learn them.
 - Controls (Control Center, the Lock Screen, the Action button), each an
   `alohasocial://` link handed over by `ControlLink`, so none needs the app
-  group: New post (`compose`), New story (`story`), Messages
+  group: New post (`compose`), New short (`story`), Messages
   (`conversations`), Scheduled posts (`scheduled`), Search (`search`) and
-  Story camera (`story?camera=1`), which opens the story composer with the
+  Short camera (`story?camera=1`), which opens the short composer with the
   full-screen system camera already up for a picture or a video. The
   composer's own canvas is a live viewfinder too, but it takes stills only.
 
@@ -373,7 +373,7 @@ Direct messages was two widgets, a count and a list (`Conversations`), that
 read the same snapshot and opened the same screen; the family now says which
 is wanted, and the count's kind was kept so Lock Screens that had it keep it.
 
-Controls: New post, New story, Story camera, Messages, Scheduled posts,
+Controls: New post, New short, Short camera, Messages, Scheduled posts,
 Search (§7).
 
 - Timelines are built from the SwiftData store in the app group, never from the

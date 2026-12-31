@@ -337,7 +337,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du hast schon %lld Shorts online. Lösche einen oder warte, bis einer abläuft."
+            "value" : "Du hast schon %lld Shorts online. Lösche eins oder warte, bis eins abläuft."
           }
         }
       }
@@ -370,7 +370,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Du kannst gerade keinen weiteren Short posten. Lösche einen oder warte, bis einer abläuft."
+            "value" : "Du kannst gerade kein weiteres Short posten. Lösche eins oder warte, bis eins abläuft."
           }
         }
       }

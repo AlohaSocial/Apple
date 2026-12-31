@@ -369,8 +369,8 @@ enum ActivityCatchUpInput {
         case .poll: "a poll ended"
         case .status: "posted"
         case .update: "edited a post"
-        case .storyReaction: "reacted to your story"
-        case .storyComment: "answered your story"
+        case .storyReaction: "reacted to your short"
+        case .storyComment: "answered your short"
         case .tagged: "tagged you in a photo"
         default: nil
         }
