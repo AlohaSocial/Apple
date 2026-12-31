@@ -620,7 +620,7 @@ Rules the tour keeps:
 
 - **Done** is on every page; Back and Continue are at the bottom, and a
   horizontal swipe does the same.
-- **Nothing that depends on the server.** Stories, For you, News and any other
+- **Nothing that depends on the server.** 24-hour shorts, For you, News and any other
   capability-gated feature are not promised.
 - **No claim the defaults contradict.** The copy is checked against the
   settings' defaults (`AccountSettings`) and the offered feeds.
