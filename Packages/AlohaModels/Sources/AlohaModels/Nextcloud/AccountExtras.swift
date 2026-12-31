@@ -165,10 +165,29 @@ public struct MigrationLookup: Sendable, Hashable, Decodable {
 public struct MigrationReport: Sendable, Hashable, Decodable {
     public var lines: [(key: String, value: String)]
     public var log: [String]
+    /// What could not be done, by account or post, with the server's reason.
+    public var failures: [Failure]
+
+    public struct Failure: Sendable, Hashable {
+        public var what: String
+        public var why: String
+
+        public init(what: String, why: String) {
+            self.what = what
+            self.why = why
+        }
+    }
+
+    /// One line by the server's key.
+    public subscript(_ key: String) -> String? { lines.first { $0.key == key }?.value }
+
+    /// One line as a number, 0 when it is missing or is none.
+    public func count(_ key: String) -> Int { self[key].flatMap(Int.init) ?? 0 }
 
     public static func == (lhs: MigrationReport, rhs: MigrationReport) -> Bool {
         lhs.lines.map(\.key) == rhs.lines.map(\.key)
             && lhs.lines.map(\.value) == rhs.lines.map(\.value) && lhs.log == rhs.log
+            && lhs.failures == rhs.failures
     }
 
     public func hash(into hasher: inout Hasher) {
@@ -177,11 +196,15 @@ public struct MigrationReport: Sendable, Hashable, Decodable {
             hasher.combine(line.value)
         }
         hasher.combine(log)
+        hasher.combine(failures)
     }
 
-    public init(lines: [(key: String, value: String)] = [], log: [String] = []) {
+    public init(
+        lines: [(key: String, value: String)] = [], log: [String] = [], failures: [Failure] = []
+    ) {
         self.lines = lines
         self.log = log
+        self.failures = failures
     }
 
     private struct AnyKey: CodingKey {
@@ -195,6 +218,7 @@ public struct MigrationReport: Sendable, Hashable, Decodable {
         let c = try decoder.container(keyedBy: AnyKey.self)
         var lines: [(String, String)] = []
         var log: [String] = []
+        var failures: [Failure] = []
         for key in c.allKeys.sorted(by: { $0.stringValue < $1.stringValue }) {
             if key.stringValue == "log", let entries = try? c.decode([String].self, forKey: key) {
                 log = entries
@@ -206,10 +230,16 @@ public struct MigrationReport: Sendable, Hashable, Decodable {
                 lines.append((key.stringValue, value))
             } else if let value = try? c.decode([String].self, forKey: key) {
                 lines.append((key.stringValue, String(value.count)))
+            } else if ["failed", "failures", "post_failures"].contains(key.stringValue),
+                let named = try? c.decode([String: String].self, forKey: key)
+            {
+                failures += named.sorted { $0.key < $1.key }
+                    .map { Failure(what: $0.key, why: $0.value) }
             }
         }
         self.lines = lines
         self.log = log
+        self.failures = failures
     }
 }
 

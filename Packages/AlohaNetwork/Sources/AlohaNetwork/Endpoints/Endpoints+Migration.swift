@@ -62,7 +62,8 @@ extension Endpoint.migration {
     /// got: `{"imports": […]}`.
     public static var imports: Endpoint { Endpoint(path: "api/v1/migration/imports") }
 
-    /// Takes a finished import off the list. Answers the list as it now is.
+    /// Takes a finished import off the list, or ends one that is queued or
+    /// waiting; what it brought stays. Answers the list as it now is.
     public static func dismissImport(_ id: String) -> Endpoint {
         Endpoint(method: .delete, path: "api/v1/migration/imports/\(id)")
     }
@@ -90,6 +91,12 @@ extension Endpoint.migration {
                 URLQueryItem(name: "posts", value: posts ? "1" : "0"),
                 URLQueryItem(name: "fetch_media", value: fetchMedia ? "1" : "0"),
             ]))
+    }
+
+    /// Whether the last step can be taken: what has arrived, whether other
+    /// servers find this account, and how many followers came.
+    public static var moveInReadiness: Endpoint {
+        Endpoint(path: "api/v1/migration/move-in/readiness")
     }
 
     /// When the old server is Aloha Social too, starts the last step from

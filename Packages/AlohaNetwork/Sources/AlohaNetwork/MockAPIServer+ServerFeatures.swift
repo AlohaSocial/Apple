@@ -53,7 +53,8 @@
                 let id = String(route.dropFirst("api/v1/migration/imports/".count))
                 let before = serverFeatures.imports.count
                 serverFeatures.imports.removeAll {
-                    ($0["id"] as? Int).map(String.init) == id && ($0["status"] as? String) == "done"
+                    ($0["id"] as? Int).map(String.init) == id
+                        && ($0["status"] as? String) != "running"
                 }
                 guard serverFeatures.imports.count < before else {
                     return respond(
@@ -85,12 +86,28 @@
                             "name": "Old account", "url": "https://old.example/@\(handle)",
                             "avatar": "", "following": ["total": 42, "readable": true],
                             "posts": ["total": 300, "readable": false], "finishable": true,
+                            "minutes": 25,
                         ]
                     ])
 
             case ("api/v1/migration/move-in", "POST"):
                 guard aloha else { return notFound }
                 return respond(url: url, status: 202, json: ["import": queueImport("move_in")])
+
+            case ("api/v1/migration/move-in/readiness", "GET"):
+                guard aloha else { return notFound }
+                return respond(
+                    url: url, status: 200,
+                    json: [
+                        "ready": true, "cron": true, "reachable": true, "alias": true,
+                        "arrived": "done", "moved": false, "approves_followers": false,
+                        "followers": 12, "old_followers": 340,
+                        "source": [
+                            "id": "https://old.example/users/alice", "acct": "alice@old.example",
+                            "finishable": false,
+                            "move_url": "https://old.example/settings/migration",
+                        ],
+                    ])
 
             case ("api/v1/migration/move-in/finish", "POST"):
                 guard aloha else { return notFound }

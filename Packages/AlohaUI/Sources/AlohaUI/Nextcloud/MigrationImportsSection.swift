@@ -19,10 +19,15 @@ struct MigrationImportsSection: View {
     /// Only these kinds, or every kind when `nil`.
     var kinds: Set<String>?
     var reload: Int = 0
+    /// Told the list each time it is read.
+    var onLoad: ([MigrationImport]) -> Void = { _ in }
 
     @State private var imports: [MigrationImport] = []
     @State private var errorMessage: String?
     @State private var dismissing: Set<String> = []
+    @State private var isRepeating = false
+    /// Bumped to read the list again after another run was queued from it.
+    @State private var repeats = 0
 
     private static let pollInterval: Duration = .seconds(3)
 
@@ -48,7 +53,7 @@ struct MigrationImportsSection: View {
                 }
             }
         }
-        .task(id: reload) { await poll() }
+        .task(id: [reload, repeats]) { await poll() }
     }
 
     private func row(_ job: MigrationImport) -> some View {
@@ -69,7 +74,11 @@ struct MigrationImportsSection: View {
                         .progressViewStyle(.linear)
                 }
             }
-            if job.total > 0 {
+            if job.status.isActive {
+                Text(MigrationImportText.progress(job))
+                    .font(AlohaType.meta)
+                    .foregroundStyle(palette.secondaryLabel)
+            } else if job.total > 0 {
                 Text(
                     "\(job.done) of \(job.total) done, \(job.skipped) skipped, \(job.failed) failed",
                     bundle: .module, comment: "Migration import progress counts"
@@ -78,11 +87,31 @@ struct MigrationImportsSection: View {
                 .foregroundStyle(palette.secondaryLabel)
             }
             if !job.status.isActive {
-                ForEach(job.report.log.prefix(5), id: \.self) { line in
-                    Text(line)
-                        .font(AlohaType.meta)
-                        .foregroundStyle(palette.tertiaryLabel)
+                outcome(job)
+            }
+            if job.isWorthRepeating {
+                Button {
+                    Task { await moveInAgain(job) }
+                } label: {
+                    Text("Try again", bundle: .module, comment: "Migration import action")
                 }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .disabled(
+                    isRepeating || imports.contains { $0.kind == .moveIn && $0.status.isActive })
+            }
+            if job.status == .queued {
+                Button {
+                    Task { await dismiss(job) }
+                } label: {
+                    Text("Stop", bundle: .module, comment: "Migration import action")
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityHint(
+                    Text(
+                        "What was brought over already stays", bundle: .module,
+                        comment: "Migration import stop hint"))
             }
         }
         .padding(.vertical, AlohaMetrics.space1)
@@ -113,13 +142,47 @@ struct MigrationImportsSection: View {
                 }
             }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
+    }
+
+    /// What is missing of a finished import and why, so that it can be acted
+    /// on.
+    @ViewBuilder private func outcome(_ job: MigrationImport) -> some View {
+        if job.status == .failed {
+            Text(MigrationImportText.failure(job))
+                .font(AlohaType.meta)
+                .foregroundStyle(palette.destructive)
+        }
+        ForEach(MigrationImportText.missing(job), id: \.self) { line in
+            Text(line)
+                .font(AlohaType.meta)
+        }
+        ForEach(job.report.log.prefix(5), id: \.self) { line in
+            Text(line)
+                .font(AlohaType.meta)
+                .foregroundStyle(palette.tertiaryLabel)
+        }
+        let named = job.report.failures.prefix(5)
+        ForEach(named, id: \.self) { failure in
+            Text(verbatim: "\(failure.what) — \(failure.why)")
+                .font(AlohaType.meta)
+                .foregroundStyle(palette.tertiaryLabel)
+        }
+        if !named.isEmpty, job.failed > named.count {
+            Text(
+                "and \(job.failed - named.count) more", bundle: .module,
+                comment: "Migration import: failures beyond the ones named"
+            )
+            .font(AlohaType.meta)
+            .foregroundStyle(palette.tertiaryLabel)
+        }
     }
 
     private func statusLabel(_ job: MigrationImport) -> some View {
         Group {
             switch job.status {
-            case .queued: Text("Waiting", bundle: .module, comment: "Migration import status")
+            case .running where job.waiting != nil, .queued:
+                Text("Waiting", bundle: .module, comment: "Migration import status")
             case .running: Text("Running", bundle: .module, comment: "Migration import status")
             case .done: Text("Done", bundle: .module, comment: "Migration import status")
             case .failed: Text("Failed", bundle: .module, comment: "Migration import status")
@@ -138,6 +201,7 @@ struct MigrationImportsSection: View {
                 imports = try await session.client.decode(
                     MigrationImportList.self, from: Endpoint.migration.imports
                 ).imports
+                onLoad(imports)
                 errorMessage = nil
             } catch APIError.notFound {
                 // A server without the queue: nothing to show.
@@ -161,6 +225,25 @@ struct MigrationImportsSection: View {
             imports = try await session.client.decode(
                 MigrationImportList.self, from: Endpoint.migration.dismissImport(job.id)
             ).imports
+            onLoad(imports)
+        } catch {
+            await session.handle(error)
+            errorMessage = LoadFailure.message(for: error)
+        }
+    }
+
+    /// Moves in once more from the same account; only what is missing comes.
+    private func moveInAgain(_ job: MigrationImport) async {
+        guard !isRepeating else { return }
+        isRepeating = true
+        defer { isRepeating = false }
+        do {
+            _ = try await session.client.decode(
+                MigrationQueued.self,
+                from: Endpoint.migration.moveIn(
+                    handle: job.options.acct, follows: job.options.follows,
+                    posts: job.options.posts, fetchMedia: true))
+            repeats += 1
         } catch {
             await session.handle(error)
             errorMessage = LoadFailure.message(for: error)
@@ -168,8 +251,122 @@ struct MigrationImportsSection: View {
     }
 }
 
-/// What a queued import is called on screen.
+/// What a queued import is called on screen, and what is said about it.
 enum MigrationImportText {
+    /// How far an import that is not finished has got, and what it waits for.
+    static func progress(_ job: MigrationImport) -> String {
+        let counted =
+            job.total > 0
+            ? String(
+                localized: "\(job.done) of \(job.total)", bundle: .module,
+                comment: "Migration import: done out of all") : nil
+        if let waiting = job.waiting {
+            return [counted, self.waiting(waiting)].compactMap { $0 }.joined(separator: " · ")
+        }
+        switch job.step {
+        case "reading-following":
+            return String(
+                localized: "Reading whom your old account follows: \(job.stepCount) so far",
+                bundle: .module, comment: "Migration import step")
+        case "reading-posts":
+            return String(
+                localized: "Reading the posts of your old account: \(job.stepCount) so far",
+                bundle: .module, comment: "Migration import step")
+        default:
+            break
+        }
+        if let counted { return counted }
+        return job.status == .queued
+            ? String(
+                localized: "It runs in the background and starts in a few minutes.",
+                bundle: .module, comment: "Migration import step")
+            : String(localized: "Starting…", bundle: .module, comment: "Migration import step")
+    }
+
+    private static func waiting(_ waiting: MigrationImport.Waiting) -> String {
+        let time = waiting.until?.formatted(date: .omitted, time: .shortened)
+        switch (waiting.reason, time) {
+        case (.followLimit, _):
+            return String(
+                localized:
+                    "This server follows only so many accounts an hour. It goes on by itself in a while.",
+                bundle: .module, comment: "Migration import waiting")
+        case (.unreachable, let time?):
+            return String(
+                localized: "Some servers did not answer. They are asked once more at \(time).",
+                bundle: .module, comment: "Migration import waiting, with a time of day")
+        case (.serverBusy, let time?):
+            return String(
+                localized:
+                    "The other server asked for a pause or did not answer. It goes on by itself at \(time).",
+                bundle: .module, comment: "Migration import waiting, with a time of day")
+        default:
+            return String(
+                localized: "It goes on by itself in a while.", bundle: .module,
+                comment: "Migration import waiting")
+        }
+    }
+
+    /// Why an import stopped: the server's sentence, where it has one.
+    static func failure(_ job: MigrationImport) -> String {
+        if let error = job.report["error"], !error.isEmpty { return error }
+        return String(
+            localized:
+                "The import stopped because of a problem on the server. Try again; if it happens again, ask your administrator.",
+            bundle: .module, comment: "Migration import failed without a reason")
+    }
+
+    /// What did not arrive of a finished move here, and what to do about it.
+    static func missing(_ job: MigrationImport) -> [String] {
+        let report = job.report
+        var missing: [String] = []
+        if report["following_complete"] == "no" {
+            let found = report.count("following_found")
+            switch report["following_incomplete"] {
+            case "hidden":
+                missing.append(
+                    String(
+                        localized:
+                            "Your old server hides whom you follow. Export the list there and import the file here.",
+                        bundle: .module, comment: "Move here incomplete"))
+            case "too-many":
+                missing.append(
+                    String(
+                        localized: "Only the first \(found) accounts were taken over.",
+                        bundle: .module, comment: "Move here incomplete, always thousands"))
+            default:
+                missing.append(
+                    String(
+                        localized:
+                            "Your old server stopped answering: \(found) of the \(report.count("following_total")) accounts you follow were read.",
+                        bundle: .module, comment: "Move here incomplete"))
+            }
+        }
+        if report["posts_complete"] == "no" {
+            let found = report.count("posts_found")
+            switch report["posts_incomplete"] {
+            case "hidden":
+                missing.append(
+                    String(
+                        localized:
+                            "Your old server does not show your posts. Export the archive there and import the file here.",
+                        bundle: .module, comment: "Move here incomplete"))
+            case "too-many":
+                missing.append(
+                    String(
+                        localized: "Only your newest \(found) posts were read.",
+                        bundle: .module, comment: "Move here incomplete, always thousands"))
+            default:
+                missing.append(
+                    String(
+                        localized:
+                            "Your old server stopped answering. Posts read so far: \(found), the newest ones.",
+                        bundle: .module, comment: "Move here incomplete"))
+            }
+        }
+        return missing
+    }
+
     static func title(_ kind: MigrationImport.Kind) -> String {
         switch kind {
         case .follows:
