@@ -186,6 +186,7 @@ struct DirectoryServerPage: View {
             row(
                 Text("Free accounts", bundle: .module, comment: "Server fact: how to get one"),
                 server.accountTerms)
+            row(Text("Bluesky", bundle: .module, comment: "Network name"), server.blueskyText)
             row(
                 Text("Minimum age", bundle: .module, comment: "Server fact"),
                 server.minimumAge > 0 ? server.minimumAge.formatted() : "")

@@ -47,6 +47,13 @@ struct FindServerTests {
         #expect(first.storageText.contains("2"))
     }
 
+    @Test("Every server says whether it works with Bluesky")
+    func bluesky() async throws {
+        let servers = try await servers(environment())
+        #expect(servers.map(\.blueskyText) == ["Works with Bluesky", "No Bluesky"])
+        #expect(servers.allSatisfy { $0.facts.hasSuffix($0.blueskyText) })
+    }
+
     @Test("A directory that cannot be trusted reads as not reached")
     func untrusted() async {
         let finder = ServerFinder()

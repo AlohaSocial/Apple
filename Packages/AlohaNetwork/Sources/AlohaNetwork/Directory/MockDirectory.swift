@@ -35,8 +35,12 @@
                     [
                         "list": "servers", "version": 1, "serial": 1, "issued_at": issued,
                         "entries": [
-                            entry(host, name: "Example Social", state: "featured"),
-                            entry("quiet.example", name: "Quiet Corner", state: "listed"),
+                            entry(
+                                host, name: "Example Social", state: "featured",
+                                worksWithBluesky: true),
+                            entry(
+                                "quiet.example", name: "Quiet Corner", state: "listed",
+                                worksWithBluesky: false),
                         ],
                     ], with: list, kid: "mock-list")
             default:
@@ -44,7 +48,9 @@
             }
         }
 
-        private static func entry(_ domain: String, name: String, state: String) -> [String: Any] {
+        private static func entry(
+            _ domain: String, name: String, state: String, worksWithBluesky: Bool
+        ) -> [String: Any] {
             [
                 "domain": domain, "name": name, "state": state, "weight": 1, "balance": 1,
                 "description": "A friendly server for people in Hamburg and everybody else.",
@@ -60,6 +66,7 @@
                     "capacity": "plenty",
                 ],
                 "account": ["storage_mb": 2048],
+                "atproto": ["enabled": worksWithBluesky],
             ]
         }
 

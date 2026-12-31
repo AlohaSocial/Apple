@@ -381,6 +381,17 @@ struct ServerDirectoryTests {
         #expect(server.operatorWebsite == nil)
     }
 
+    @Test("Bluesky is supported only where the list says so")
+    func bluesky() async throws {
+        let servers = try await servers([
+            ["domain": "yes.example", "atproto": ["enabled": true, "move_away": false]],
+            ["domain": "no.example", "atproto": ["enabled": false]],
+            ["domain": "silent.example", "atproto": [String: Any]()],
+            ["domain": "missing.example"],
+        ])
+        #expect(servers.map(\.worksWithBluesky) == [true, false, false, false])
+    }
+
     @Test("A list without servers is an answer, not a failure")
     func empty() async throws {
         let list = try await directory(try StubDirectory(servers: "serversEmpty")).servers()

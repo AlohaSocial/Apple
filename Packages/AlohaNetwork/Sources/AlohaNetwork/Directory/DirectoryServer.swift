@@ -25,6 +25,8 @@ public struct DirectoryServer: Decodable, Sendable, Hashable, Identifiable {
     public var storageMegabytes: Int
     public var needsApproval: Bool
     public var needsEmail: Bool
+    /// Whether it supports Bluesky; an entry that does not say so does not.
+    public var worksWithBluesky: Bool
     var signUpState: String
     var capacity: String
     var state: String
@@ -59,7 +61,7 @@ public struct DirectoryServer: Decodable, Sendable, Hashable, Identifiable {
 
     private enum CodingKeys: String, CodingKey {
         case domain, name, description, languages, region, `operator`, moderation, rules
-        case signup, account, state, weight, balance
+        case signup, account, atproto, state, weight, balance
         case longDescription = "long_description"
         case termsURL = "terms_url"
         case privacyURL = "privacy_url"
@@ -103,6 +105,10 @@ public struct DirectoryServer: Decodable, Sendable, Hashable, Identifiable {
     private struct Space: Decodable {
         var storageMegabytes: Int?
         enum CodingKeys: String, CodingKey { case storageMegabytes = "storage_mb" }
+    }
+
+    private struct Bluesky: Decodable {
+        var enabled: Bool?
     }
 
     public init(from decoder: any Decoder) throws {
@@ -149,6 +155,8 @@ public struct DirectoryServer: Decodable, Sendable, Hashable, Identifiable {
         let signUp = try values.decodeIfPresent(SignUp.self, forKey: .signup)
         needsApproval = signUp?.mode == "approval"
         needsEmail = signUp?.emailRequired ?? false
+        worksWithBluesky =
+            try values.decodeIfPresent(Bluesky.self, forKey: .atproto)?.enabled ?? false
         signUpState = signUp?.state ?? ""
         capacity = signUp?.capacity ?? ""
         state = try text(.state)

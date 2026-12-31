@@ -84,7 +84,18 @@ extension DirectoryServer {
         }
     }
 
-    /// One line for the list: where it is, what is spoken, who runs it.
+    var blueskyText: String {
+        worksWithBluesky
+            ? String(
+                localized: "Works with Bluesky", bundle: .module,
+                comment: "Server fact: it supports Bluesky")
+            : String(
+                localized: "No Bluesky", bundle: .module,
+                comment: "Server fact: it does not support Bluesky")
+    }
+
+    /// One line for the list: where it is, what is spoken, who runs it,
+    /// whether there is room and whether it works with Bluesky.
     var facts: String {
         var facts: [String] = []
         if !hostingRegion.isEmpty { facts.append(Self.regionName(hostingRegion)) }
@@ -96,6 +107,7 @@ extension DirectoryServer {
                     comment: "One of several facts about a server; the argument is a name"))
         }
         facts.append(placesText)
+        facts.append(blueskyText)
         return facts.joined(separator: " · ")
     }
 

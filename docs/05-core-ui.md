@@ -599,7 +599,8 @@ Every list has three non-default states and each is designed, not a spinner:
 Before any account, the window is the first screen: what the app is, and three
 ways to start (docs/03 §8). "I have an account" leads to one field, one
 Continue, then the server's own web login; "Find a server with free accounts"
-to the Aloha Directory's servers; "Run your own server" to the documentation.
+to the Aloha Directory's servers, each saying whether it works with Bluesky;
+"Run your own server" to the documentation.
 Continuing is also the agreement to the community rules (docs/11 §1.5), and
 every feed the server supports starts on. There are no intro pages, terms
 sheet or feed choice in front of it.

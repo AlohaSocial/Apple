@@ -50,6 +50,14 @@ struct PackageLocalizationTests {
             german(LocalizedStringResource("Remove from favorites", bundle: .module))
                 == "Aus Favoriten entfernen")
     }
+
+    @Test("Whether a server works with Bluesky resolves in German")
+    func bluesky() {
+        #expect(
+            german(LocalizedStringResource("Works with Bluesky", bundle: .module))
+                == "Funktioniert mit Bluesky")
+        #expect(german(LocalizedStringResource("No Bluesky", bundle: .module)) == "Ohne Bluesky")
+    }
 }
 
 /// The apps share one vocabulary with the web app (docs/00 §7): a post is

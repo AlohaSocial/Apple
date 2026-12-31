@@ -275,6 +275,8 @@ server's is.
   that speak the person's language come first, featured ones before the rest,
   then by chance in the measure of the directory's weights, doubled for the
   person's own country. The device works the order out.
+- The list and a server's page say "Works with Bluesky" or "No Bluesky", from
+  `atproto.enabled` in the server's entry. An entry without it counts as no.
 - A server's page shows its country, languages, who runs it, contact, the
   terms of a free account, its rules and its terms and privacy pages. The
   contact, today's rules and whether the sign-up is open come from the

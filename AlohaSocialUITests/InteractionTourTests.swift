@@ -463,6 +463,9 @@ import XCTest
             find.tap()
             let server = app.buttons["find-server-cloud.example.test"]
             XCTAssertTrue(server.waitForExistence(timeout: 20), "No servers listed")
+            XCTAssertTrue(server.label.contains("Works with Bluesky"), server.label)
+            let other = app.buttons["find-server-quiet.example"]
+            XCTAssertTrue(other.label.contains("No Bluesky"), other.label)
             XCTAssertTrue(app.identified("sign-in-find-aloha-server").exists)
             XCTAssertTrue(app.identified("sign-in-find-mastodon-server").exists)
             shoot("welcome-find-server")
@@ -471,7 +474,7 @@ import XCTest
             XCTAssertTrue(
                 app.labelled("admin@cloud.example.test").waitForExistence(timeout: 20),
                 "The server's contact address is missing")
-            for fact in ["Germany", "Example e.V.", "Be kind."] {
+            for fact in ["Germany", "Example e.V.", "Works with Bluesky", "Be kind."] {
                 XCTAssertTrue(app.labelled(fact).exists, "\(fact) is missing")
             }
             shoot("welcome-server")

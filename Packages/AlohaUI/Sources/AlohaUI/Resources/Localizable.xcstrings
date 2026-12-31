@@ -10949,6 +10949,17 @@
         }
       }
     },
+    "No Bluesky" : {
+      "comment" : "Server fact: it does not support Bluesky",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Bluesky"
+          }
+        }
+      }
+    },
     "No boosts yet" : {
       "comment" : "Empty list of who boosted",
       "localizations" : {
@@ -21983,6 +21994,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wird bearbeitet …"
+          }
+        }
+      }
+    },
+    "Works with Bluesky" : {
+      "comment" : "Server fact: it supports Bluesky",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funktioniert mit Bluesky"
           }
         }
       }
