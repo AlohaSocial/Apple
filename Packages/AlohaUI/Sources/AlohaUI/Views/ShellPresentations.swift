@@ -112,7 +112,7 @@ struct ShellSheets: ViewModifier {
                     #if os(macOS)
                         // One field and one button: a compact sheet, just
                         // big enough for the column not to scroll.
-                        .frame(minWidth: 400, idealWidth: 440, minHeight: 440, idealHeight: 480)
+                        .frame(minWidth: 440, idealWidth: 480, minHeight: 520, idealHeight: 560)
                     #endif
             }
             #if os(macOS)

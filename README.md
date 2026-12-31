@@ -88,9 +88,10 @@ reports, and a moderation view for admins.
 you missed, alt-text suggestions and rewriting help, all with Apple's
 Foundation Models on the device. Nothing is ranked: timelines stay in order.
 
-**Getting started.** One sign-in screen, a short way to find a server if you
-have no account yet, and a skippable first run that helps a new account find
-people through interests, suggestions and starter packs.
+**Getting started.** Sign in to your server, pick one with free accounts from
+the Aloha Directory, or read how to run your own; then a skippable first run
+that helps a new account find people through interests, suggestions and starter
+packs.
 
 **Aloha Social server extras.** Memories, "Your year", statistics, stories,
 channels, collections, Nextcloud Files browsing and saving, Talk calls, account

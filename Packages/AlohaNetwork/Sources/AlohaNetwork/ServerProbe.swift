@@ -179,6 +179,16 @@ public struct ServerProbe: Sendable {
             self.winningCandidate = winningCandidate
             self.attempted = attempted
         }
+
+        /// Where to create an account here, or nil when the server takes
+        /// nobody new. Only a page of the server itself: the answer is no
+        /// reason to send a newcomer anywhere else.
+        public var signUpPage: URL? {
+            guard instance.registrationsEnabled, let page = instance.registrationURL,
+                page.scheme?.lowercased() == "https", page.isSameOrigin(as: apiBase)
+            else { return nil }
+            return page
+        }
     }
 
     public enum ProbeFailure: Error, Sendable {

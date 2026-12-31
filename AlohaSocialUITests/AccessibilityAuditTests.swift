@@ -278,34 +278,55 @@ import XCTest
             let fresh = XCUIApplication.tour()
             fresh.launchArguments = ["-AlohaMockServer", "-AlohaMockNoAccount"]
             fresh.launch()
-            XCTAssertTrue(fresh.labelled("A calmer client").waitForExistence(timeout: 20))
+            app = fresh
+            XCTAssertTrue(fresh.buttons["welcome-sign-in"].waitForExistence(timeout: 20))
             shoot("96-welcome-before-audit")
-            // Let the screen's opening transition finish: the audit samples
-            // rendered pixels, and a half-faded header is not a colour the app
-            // chose.
-            sleep(2)
-            try fresh.performAccessibilityAudit(for: auditTypes) { issue in
-                // The same pixel check the main audit uses: SwiftUI's node
-                // frame includes the backdrop, and the system's own contrast
-                // probe calls plainly legible labels failures. Measure the
-                // element itself and accept only at 4.5:1 or better.
-                if issue.auditType == .contrast, let element = issue.element,
-                    let ratio = Self.measuredContrast(of: element)
-                {
+            func auditPage(_ page: String) throws {
+                // Let the page's opening transition finish: the audit samples
+                // rendered pixels, and a half-faded header is not a colour
+                // the app chose.
+                sleep(2)
+                // What the page scrolls beneath the keyboard is judged where
+                // it can be seen.
+                let keyboard = keyboardFrame
+                try fresh.performAccessibilityAudit(for: auditTypes) { issue in
+                    if let frame = issue.element?.frame, keyboard.contains(frame.origin) {
+                        return true
+                    }
+                    // The same pixel check the main audit uses: SwiftUI's node
+                    // frame includes the backdrop, and the system's own contrast
+                    // probe calls plainly legible labels failures. Measure the
+                    // element itself and accept only at 4.5:1 or better.
+                    if issue.auditType == .contrast, let element = issue.element,
+                        let ratio = Self.measuredContrast(of: element)
+                    {
+                        Self.record(
+                            "[\(page)] contrast measured \(String(format: "%.1f", ratio)):1, "
+                                + "label='\(element.label)'")
+                        if ratio >= Self.minimumContrast { return true }
+                    }
                     Self.record(
-                        "[Welcome] contrast measured \(String(format: "%.1f", ratio)):1, "
-                            + "label='\(element.label)'")
-                    if ratio >= Self.minimumContrast { return true }
+                        "[\(page)] \(issue.compactDescription) — "
+                            + "label='\(issue.element?.label ?? "")' "
+                            + "frame=\(String(describing: issue.element?.frame)) "
+                            + issue.detailedDescription)
+                    return false
                 }
-                Self.record(
-                    "[Welcome] \(issue.compactDescription) — "
-                        + "label='\(issue.element?.label ?? "")' "
-                        + "frame=\(String(describing: issue.element?.frame)) "
-                        + issue.detailedDescription)
-                return false
             }
+            try auditPage("Welcome")
+            fresh.buttons["welcome-find-server"].tap()
+            let listed = fresh.buttons["find-server-cloud.example.test"]
+            XCTAssertTrue(listed.waitForExistence(timeout: 20))
+            try auditPage("Find a server")
+            listed.tap()
+            XCTAssertTrue(
+                fresh.labelled("admin@cloud.example.test").waitForExistence(timeout: 20))
+            try auditPage("A server")
+            for _ in 0..<2 { fresh.navigationBars.buttons.firstMatch.tap() }
+            fresh.buttons["welcome-sign-in"].tap()
             let server = fresh.textFields["sign-in-server-field"]
             XCTAssertTrue(server.waitForExistence(timeout: 20))
+            try auditPage("Sign in")
             server.tap()
             server.typeText("cloud.example.test")
             XCTAssertEqual(server.value as? String, "cloud.example.test")

@@ -1,6 +1,15 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "A calmer and better social network" : {
+      "comment" : "First screen headline"
+    },
+    "A client for the social web" : {
+      "comment" : "First screen, under the headline"
+    },
+    "Back" : {
+      "comment" : "tvOS: from a QR code to the first screen"
+    },
     "Code" : {
       "comment" : "tvOS code field",
       "localizations" : {
@@ -67,6 +76,9 @@
         }
       }
     },
+    "Find a server with free accounts" : {
+      "comment" : "First screen choice"
+    },
     "Following" : {
       "comment" : "tvOS shelf",
       "localizations" : {
@@ -77,6 +89,12 @@
           }
         }
       }
+    },
+    "I have an account" : {
+      "comment" : "First screen choice"
+    },
+    "No account yet? See who offers one, and pick a server you like." : {
+      "comment" : "First screen choice, detail"
     },
     "No shorts yet" : {
       "comment" : "tvOS empty shorts",
@@ -89,6 +107,12 @@
         }
       }
     },
+    "Read how to host Aloha Social yourself." : {
+      "comment" : "First screen choice, detail"
+    },
+    "Run your own server" : {
+      "comment" : "First screen choice"
+    },
     "Scan this with your phone and sign in:" : {
       "comment" : "tvOS out-of-band instruction",
       "localizations" : {
@@ -99,6 +123,12 @@
           }
         }
       }
+    },
+    "Scan this with your phone to read how to host Aloha Social yourself." : {
+      "comment" : "tvOS: under a QR code to the documentation"
+    },
+    "Scan this with your phone to see servers with free accounts. Create your account on one of them, then come back here and sign in." : {
+      "comment" : "tvOS: under a QR code to directory.aloha.social"
     },
     "Short vertical clips appear here." : {
       "comment" : "tvOS empty shorts detail",
@@ -133,16 +163,11 @@
         }
       }
     },
-    "Sign in to Aloha Social" : {
-      "comment" : "tvOS sign-in title",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bei Aloha Social anmelden"
-          }
-        }
-      }
+    "Sign in to your Aloha Social or Mastodon server." : {
+      "comment" : "First screen choice, detail"
+    },
+    "Sign in to your server" : {
+      "comment" : "Sign-in screen title for a first account"
     },
     "That code didn't work. Try again." : {
       "comment" : "tvOS sign-in error",
@@ -176,6 +201,9 @@
           }
         }
       }
+    },
+    "Your account lives on a server, and all the servers are connected: from any of them you can follow and talk to people on all the others." : {
+      "comment" : "First screen explanation"
     },
     "Your server" : {
       "comment" : "tvOS sign-in field",

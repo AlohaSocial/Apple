@@ -38,6 +38,8 @@ public final class SignInModel {
 
     public private(set) var phase: Phase = .idle
     public private(set) var currentCandidate: String?
+    /// Whether the web step is a sign-up that then goes on to sign in.
+    public private(set) var isCreatingAccount = false
     public var manualBase = ""
 
     private var outcome: ServerProbe.Outcome?
@@ -65,9 +67,31 @@ public final class SignInModel {
     public func connect(
         _ typed: String, environment: AppEnvironment, onSuccess: @escaping () -> Void
     ) async {
+        isCreatingAccount = false
         await probe(typed, environment: environment)
         guard case .found = phase else { return }
         await authorise(environment: environment, onSuccess: onSuccess)
+    }
+
+    /// Somebody new on `server`: its own sign-up page first, which goes on
+    /// to the approval that signs this app in.
+    public func createAccount(
+        at server: DirectoryServer, environment: AppEnvironment, onSuccess: @escaping () -> Void
+    ) async {
+        isCreatingAccount = true
+        await probe(server.domain, environment: environment)
+        guard case .found(let outcome) = phase else { return }
+        guard let page = outcome.signUpPage else {
+            phase = .failed(
+                Failure(
+                    message: String(
+                        localized: "\(server.name) is not taking new people right now.",
+                        bundle: .module,
+                        comment: "Sign-up failure; the argument is the server's name"),
+                    attempted: [], offersServerSnippet: false))
+            return
+        }
+        await authorise(environment: environment, signUpPage: page, onSuccess: onSuccess)
     }
 
     /// Whether a sign-in stopped because the person closed the approval page
@@ -148,6 +172,7 @@ public final class SignInModel {
     public func resolveKnownServer(
         apiBase: URL, host: String, environment: AppEnvironment
     ) async {
+        isCreatingAccount = false
         typedHost = host
         phase = .probing
         currentCandidate = apiBase.absoluteString
@@ -179,6 +204,7 @@ public final class SignInModel {
             typed = URL(string: typed.absoluteString + "/") ?? typed
         }
 
+        isCreatingAccount = false
         phase = .probing
         let probe = ServerProbe(transport: environment.transport)
         // The base the instance answered under, not the one typed: a typed
@@ -209,7 +235,11 @@ public final class SignInModel {
 
     // MARK: - Authorising
 
-    public func authorise(environment: AppEnvironment, onSuccess: @escaping () -> Void) async {
+    /// With `signUpPage`, the browser starts there instead of at the
+    /// approval page.
+    public func authorise(
+        environment: AppEnvironment, signUpPage: URL? = nil, onSuccess: @escaping () -> Void
+    ) async {
         guard let outcome else { return }
         phase = .authorising
 
@@ -244,8 +274,9 @@ public final class SignInModel {
                     endpoints: endpoints, clientID: registration.clientID)
             else { throw APIError.invalidResponse }
 
+            let page = signUpPage.flatMap { service.signUpPage($0, continuing: request) }
             let callback = try await presentWebAuthentication(
-                url: request.url, state: request.state)
+                url: page ?? request.url, state: request.state)
             let code = try service.extractCode(from: callback, expectedState: request.state)
 
             let token = try await service.exchange(

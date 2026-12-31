@@ -30,11 +30,14 @@ struct AlohaSocialApp: App {
     private static func makeEnvironment() -> AppEnvironment {
         #if DEBUG
             if MockMode.isEnabled {
+                let transport = MockMode.makeTransport()
                 return AppEnvironment(
                     container: StoreContainer.make(inMemory: true),
-                    transport: MockMode.makeTransport(),
+                    transport: transport,
                     credentials: CredentialStore(inMemory: true),
-                    intelligence: MockMode.makeIntelligence())
+                    intelligence: MockMode.makeIntelligence(),
+                    directory: ServerDirectory(
+                        transport: transport, roots: MockDirectory.rootKeys, file: nil))
             }
         #endif
         return AppEnvironment(container: StoreContainer.make())

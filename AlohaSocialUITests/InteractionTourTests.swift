@@ -444,16 +444,62 @@ import XCTest
             shoot("55-video-watch")
         }
 
-        /// Signed out, the app is one screen: the logo, one line, the field and
-        /// Continue — and Continue goes straight on to the server's own web
-        /// login, with nothing in between.
+        /// Signed out, the app says what it is and offers three ways to
+        /// start. The second lists servers with free accounts, and each says
+        /// where it is, who runs it, how to reach them and its rules.
+        func testFirstScreenAndFindingAServer() {
+            app = XCUIApplication.tour()
+            app.launchArguments = ["-AlohaMockServer", "-AlohaMockNoAccount"]
+            app.launch()
+            let find = app.buttons["welcome-find-server"]
+            XCTAssertTrue(find.waitForExistence(timeout: 20), "First screen missing")
+            XCTAssertTrue(app.staticTexts["A calmer and better social network"].exists)
+            XCTAssertTrue(app.staticTexts["A client for the social web"].exists)
+            XCTAssertTrue(app.buttons["welcome-sign-in"].exists)
+            XCTAssertTrue(app.identified("welcome-run-server").exists)
+            XCTAssertFalse(app.textFields["sign-in-server-field"].exists)
+            shoot("welcome")
+
+            find.tap()
+            let server = app.buttons["find-server-cloud.example.test"]
+            XCTAssertTrue(server.waitForExistence(timeout: 20), "No servers listed")
+            XCTAssertTrue(app.identified("sign-in-find-aloha-server").exists)
+            XCTAssertTrue(app.identified("sign-in-find-mastodon-server").exists)
+            shoot("welcome-find-server")
+
+            server.tap()
+            XCTAssertTrue(
+                app.labelled("admin@cloud.example.test").waitForExistence(timeout: 20),
+                "The server's contact address is missing")
+            for fact in ["Germany", "Example e.V.", "Be kind."] {
+                XCTAssertTrue(app.labelled(fact).exists, "\(fact) is missing")
+            }
+            shoot("welcome-server")
+
+            // Creating an account opens the server's own page, and closing
+            // that leaves the address ready for signing in.
+            let create = app.buttons["find-server-create-account"]
+            for _ in 0..<3 where !create.isHittable { app.scrollViews.firstMatch.swipeUp() }
+            create.tap()
+            let prompt = webLoginPrompt()
+            XCTAssertTrue(prompt.waitForExistence(timeout: 20), "No sign-up page")
+            prompt.buttons["Cancel"].firstMatch.tap()
+            let field = app.textFields["sign-in-server-field"]
+            XCTAssertTrue(field.waitForExistence(timeout: 20))
+            XCTAssertEqual(field.value as? String, "cloud.example.test")
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(find.waitForExistence(timeout: 20), "No way back to the first screen")
+        }
+
+        /// Signing in is one page: the field and Continue — and Continue goes
+        /// straight on to the server's own web login, with nothing in between.
         func testSignInIsOneScreen() {
             app = XCUIApplication.tour()
             app.launchArguments = ["-AlohaMockServer", "-AlohaMockNoAccount"]
             app.launch()
+            app.buttons["welcome-sign-in"].tap()
             let field = app.textFields["sign-in-server-field"]
             XCTAssertTrue(field.waitForExistence(timeout: 20), "Sign-in screen missing")
-            XCTAssertTrue(app.labelled("A calmer client").exists, "Tagline missing")
             let next = app.buttons["sign-in-continue"]
             XCTAssertTrue(next.exists)
             // With nothing typed, Continue goes to the field rather than on.
@@ -489,20 +535,12 @@ import XCTest
                 app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
             }
 
-            // Somebody with no account anywhere is told where to get one: the
-            // Aloha Directory first, a Mastodon server second.
+            // Somebody with no account anywhere finds one from here too.
             app.buttons["sign-in-no-account"].tap()
             XCTAssertTrue(
-                app.navigationBars["Get an account"].waitForExistence(timeout: 20),
+                app.navigationBars["Servers with free accounts"].waitForExistence(timeout: 20),
                 "Where to get an account did not open")
-            XCTAssertTrue(
-                app.descendants(matching: .any)["sign-in-find-aloha-server"].exists,
-                "No Aloha Directory link")
-            XCTAssertTrue(
-                app.descendants(matching: .any)["sign-in-find-mastodon-server"].exists,
-                "No Mastodon link")
-            shoot("sign-in-no-account")
-            app.navigationBars["Get an account"].buttons["Done"].tap()
+            app.navigationBars["Servers with free accounts"].buttons.firstMatch.tap()
 
             // A server that does not answer: one line under the field, the
             // field kept, and the escape hatches tucked under it.
@@ -551,6 +589,11 @@ import XCTest
                 "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
             ]
             app.launch()
+            let start = app.buttons["welcome-sign-in"]
+            XCTAssertTrue(start.waitForExistence(timeout: 20))
+            shoot("welcome-large-text")
+            for _ in 0..<3 where !start.isHittable { app.scrollViews.firstMatch.swipeUp() }
+            start.tap()
             let field = app.textFields["sign-in-server-field"]
             XCTAssertTrue(field.waitForExistence(timeout: 20))
             for _ in 0..<3 where !field.isHittable { app.scrollViews.firstMatch.swipeUp() }
@@ -558,7 +601,16 @@ import XCTest
             field.tap()
             field.typeText("cloud.example.test")
             let next = app.buttons["sign-in-continue"]
-            for _ in 0..<3 where !next.isHittable { app.scrollViews.firstMatch.swipeUp() }
+            // In steps shorter than the room above the keyboard, which a swipe
+            // is not.
+            let page = app.scrollViews.firstMatch
+            for _ in 0..<6 where !next.isHittable {
+                page.coordinate(withNormalizedOffset: CGVector(dx: 0.05, dy: 0.45))
+                    .press(
+                        forDuration: 0.1,
+                        thenDragTo: page.coordinate(
+                            withNormalizedOffset: CGVector(dx: 0.05, dy: 0.25)))
+            }
             XCTAssertTrue(next.isHittable, "Continue unreachable above keyboard")
             shoot("sign-in-large-text")
         }

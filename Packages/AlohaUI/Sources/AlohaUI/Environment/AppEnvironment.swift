@@ -29,6 +29,8 @@ public final class AppEnvironment {
     public let credentials: CredentialStore
     public let intelligence: any IntelligenceProviding
     public let transport: any HTTPTransport
+    /// The servers somebody without an account can choose from.
+    public let directory: ServerDirectory
     public let sync: SyncEngine
     public let notifier: LocalNotifier
     /// Shared by every account's client. The buckets are per host, so two
@@ -67,13 +69,14 @@ public final class AppEnvironment {
         transport: any HTTPTransport = URLSessionTransport(),
         credentials: CredentialStore = .shared,
         intelligence: any IntelligenceProviding = OnDeviceIntelligence(),
-        imageLoader: ImageLoader = .shared
+        imageLoader: ImageLoader = .shared, directory: ServerDirectory? = nil
     ) {
         self.container = container
         self.storeFallback = StoreContainer.fallback(of: container)
         self.storeProblem = storeFallback
         self.imageLoader = imageLoader
         self.transport = transport
+        self.directory = directory ?? ServerDirectory(transport: transport)
         self.credentials = credentials
         self.intelligence = intelligence
         self.accounts = AccountStore(modelContainer: container)
