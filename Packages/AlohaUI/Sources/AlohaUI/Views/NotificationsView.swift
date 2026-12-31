@@ -774,7 +774,7 @@ public struct NotificationsView: View {
             symbol: AlohaSymbol.notifications,
             title: Text("Nothing yet", bundle: .module, comment: "Empty notifications"),
             message: Text(
-                "Replies, boosts and likes land here.",
+                "Replies, boosts and favorites land here.",
                 bundle: .module, comment: "Empty notifications detail")
         )
         .listRowBackground(palette.background)
@@ -1228,7 +1228,7 @@ public struct NotificationsView: View {
         switch group.type {
         case .favourite:
             return String(
-                localized: "\(who) liked your post", bundle: .module,
+                localized: "\(who) favorited your post", bundle: .module,
                 comment: "Notification summary")
         case .reblog:
             return String(
@@ -1263,7 +1263,7 @@ public struct NotificationsView: View {
                 comment: "Notification summary")
         case .blueskyRepostLiked:
             return String(
-                localized: "\(who) liked your repost on Bluesky", bundle: .module,
+                localized: "\(who) favorited your repost on Bluesky", bundle: .module,
                 comment: "Notification summary")
         case .blueskyRepostReposted:
             return String(

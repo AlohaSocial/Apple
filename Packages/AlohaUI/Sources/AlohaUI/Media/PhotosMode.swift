@@ -817,8 +817,11 @@ public struct PhotoPostCard: View {
         .accessibilityAction(
             named: Text(
                 displayed.favourited
-                    ? String(localized: "Unlike", bundle: .module, comment: "Accessibility action")
-                    : String(localized: "Like", bundle: .module, comment: "Accessibility action"))
+                    ? String(
+                        localized: "Remove from favorites", bundle: .module,
+                        comment: "Accessibility action")
+                    : String(
+                        localized: "Favorite", bundle: .module, comment: "Accessibility action"))
         ) { heart() }
         .mediaTransitionSource(
             id: attachments.indices.contains(page) ? attachments[page].id : displayed.id,
@@ -1497,20 +1500,22 @@ struct StoryVideoSurface: View {
 private enum PhotosHintText {
     static var title: Text {
         #if os(macOS)
-            Text("Double-click to like", bundle: .module, comment: "Photos hint title on the Mac")
+            Text(
+                "Double-click to favorite", bundle: .module, comment: "Photos hint title on the Mac"
+            )
         #else
-            Text("Double-tap to like", bundle: .module, comment: "Photos hint title")
+            Text("Double-tap to favorite", bundle: .module, comment: "Photos hint title")
         #endif
     }
 
     static var message: Text {
         #if os(macOS)
             Text(
-                "Double-click a photo to like or unlike it. Click it once to open it full size.",
+                "Double-click a photo to add it to your favorites or remove it. Click it once to open it full size.",
                 bundle: .module, comment: "Photos hint on the Mac")
         #else
             Text(
-                "Double-tap a photo to like or unlike it. Tap it once to open it full size.",
+                "Double-tap a photo to add it to your favorites or remove it. Tap it once to open it full size.",
                 bundle: .module, comment: "Photos hint")
         #endif
     }

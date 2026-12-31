@@ -93,8 +93,8 @@ An opened post now reads like the post screens a reader already uses (X,
 Threads, Instagram): the name and handle at the top, the words and media at
 reading size, then one line saying the exact moment, what it was written with
 and how far it got, a hairline, and one row of five evenly spread actions
-(reply, boost, favourite, bookmark, share) with each count beside its glyph
-(**12** replies, **40** boosts, **128** favourites). Tapping a glyph acts on
+(reply, boost, favorite, bookmark, share) with each count beside its glyph
+(**12** replies, **40** boosts, **128** favorites). Tapping a glyph acts on
 the post; tapping its number opens the people behind it. The post's own menu
 sits at the end of the provenance line, so translate, report, edit and delete
 are reachable where they were missing. Nothing is drawn twice.
@@ -103,20 +103,20 @@ What changed, and why:
 
 - The raised card and the accent rail around the opened post are gone. A card
   with a painted edge reads as a selected row; an opened post is the screen.
-- The two glass pills ("12 favourites", "40 boosts") are gone. They repeated
+- The two glass pills ("12 favorites", "40 boosts") are gone. They repeated
   the counts the action row had already shown, and they sat between a glass
   navigation bar and the content: glass inside glass.
 - The actions moved out of the row's text column, where they were squeezed to
   footnote size beside the avatar, into the full width underneath at tap-target
   size, centred, with their counts. The timeline keeps its compact row.
-- A thread follows the store while it is open: favouriting or boosting the
+- A thread follows the store while it is open: favoriting or boosting the
   post being read updates its counts, its glyphs and the same post in the
   replies around it at once, instead of only after the screen was loaded
   again.
 - The relative age left the header; the exact moment is stated once,
   underneath.
 - The numbers sit beside their glyphs, not on a line of their own under
-  them. A separate "**1** reply · **1** favourite · **1** boost" line was a
+  them. A separate "**1** reply · **1** favorite · **1** boost" line was a
   second place to look for the same fact, twenty points below the controls it
   described, and at the accessibility text sizes it wrapped into a stack that
   read as three unrelated sentences. Counts nobody can act on from here —
@@ -124,7 +124,7 @@ What changed, and why:
   on the provenance line, where they describe the post rather than being
   something to do to it.
 - A count is its own control: the glyph performs the action, the number opens
-  the sheet of who favourited or boosted. It is the one number on the screen
+  the sheet of who favorited or boosted. It is the one number on the screen
   that was always asking to be tapped.
 - A thread draws no accent rule beside the reader's own posts. The rule sits
   outside the row's inset, so an opened post and each of its replies by the
@@ -139,7 +139,7 @@ The rule this settles, and the rest of the app now follows it:
   states — uses the system's standard button styles** (`.bordered`,
   `.borderedProminent`). A sheet is already a layer of material; a glass button
   inside it is the nesting the platform warns about.
-- **A control is custom only where the system cannot do it**: the favourite and
+- **A control is custom only where the system cannot do it**: the favorite and
   boost celebrations (spring, sparks, symbol effects), the Large Content Viewer
   on fixed-size glyphs, and the thread's inline reply indentation. Everything
   else is a system control.
@@ -197,7 +197,7 @@ What changed, and why:
 - **The opened post shows its actions again.** The provenance line under the
   post wrapped its facts in a custom flow layout, which inside a list row
   measured taller than the row and pushed the five-action strip (reply, boost,
-  favourite, bookmark, share, with their counts) below the reply bar — a
+  favorite, bookmark, share, with their counts) below the reply bar — a
   368-point-tall footer with only the date visible. `PostDetailFooter` now lays
   the facts out with `ViewThatFits` (one line, or a short stack at large text)
   and draws a read-only count as an explicit glyph-and-words pair; a `Label`
@@ -217,7 +217,7 @@ What changed, and why:
   pin is a card that hugs its words. The shelf is no longer empty grey boxes.
 - **Activities** draw the post a notification is about beside a quiet rule
   inside one surface instead of a second card inside the card.
-- **Tactile undo**: taking a like, boost or bookmark back plays `Senses.Cue
+- **Tactile undo**: taking a favorite, boost or bookmark back plays `Senses.Cue
   .unlike`, a soft release clearly quieter than the action it undoes. A post
   going out uses the success notification; a bookmark uses a rigid detent.
 - **The composer's tool row** is neutral label-coloured glyphs with the shared

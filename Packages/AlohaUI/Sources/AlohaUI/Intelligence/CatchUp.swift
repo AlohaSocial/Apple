@@ -363,7 +363,7 @@ enum ActivityCatchUpInput {
         switch kind {
         case .mention: "mentioned you"
         case .reblog: "boosted your post"
-        case .favourite: "liked your post"
+        case .favourite: "favorited your post"
         case .follow: "followed you"
         case .followRequest: "asked to follow you"
         case .poll: "a poll ended"

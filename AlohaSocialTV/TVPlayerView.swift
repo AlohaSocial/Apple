@@ -55,8 +55,8 @@ struct TVPlayerView: View {
         items.append(
             UIAction(
                 title: liked
-                    ? String(localized: "Unlike", comment: "tvOS post action")
-                    : String(localized: "Like", comment: "tvOS post action"),
+                    ? String(localized: "Remove from favorites", comment: "tvOS post action")
+                    : String(localized: "Favorite", comment: "tvOS post action"),
                 image: UIImage(systemName: liked ? "heart.fill" : "heart"),
                 state: liked ? .on : .off
             ) { _ in

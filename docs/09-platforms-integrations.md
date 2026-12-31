@@ -8,7 +8,7 @@ full-screen media viewer, all six modes.
 **iPad** adds:
 - `NavigationSplitView` with a persistent sidebar; sidebar collapsible.
 - Full keyboard support: `⌘1`–`⌘6` for modes, `⌘N` compose, `⌘R` refresh,
-  `⌘F` search, `J`/`K` to move between rows, `L` favourite, `B` boost,
+  `⌘F` search, `J`/`K` to move between rows, `L` favorite, `B` boost,
   `R` reply, `↩` open, `esc` back. Every shortcut discoverable via the
   hold-⌘ overlay.
 - Pointer interactions with hover effects on rows, buttons and media.
@@ -53,7 +53,7 @@ Native SwiftUI on AppKit. **Not Catalyst.**
   - Go: Go to… `⌘K`, Back `⌘[`, Home `⇧⌘H`, the sidebar's places `⌘1–⌘9`,
     Search `⌘F` (focuses the toolbar's search field).
   - Post, acting on the selected post: Open `⌘O`, Quick Look `⌘Y`, Reply
-    `⇧⌘R`, Boost `⇧⌘B`, Favourite `⇧⌘L`, Bookmark `⌘D`, Translate `⇧⌘T`,
+    `⇧⌘R`, Boost `⇧⌘B`, Favorite `⇧⌘L`, Bookmark `⌘D`, Translate `⇧⌘T`,
     Copy Link `⇧⌘C`, Open in Browser `⌥⌘O`, Next/Previous Post. ⌘R stays
     Refresh, as in every reading app on the Mac, which is why Reply has ⇧.
   - Account: the accounts (`⌃⌘1–⌃⌘9`, checked for this window's), Add
@@ -67,7 +67,7 @@ Native SwiftUI on AppKit. **Not Catalyst.**
   when its window appears. `j`/`k` and ↑/↓ move the selection, Home/End go to
   the ends, Space pages down without moving it (the next `j` carries on from
   what is on screen), `⇧Space` or `⌘Y` previews the post over the list,
-  Return opens it, `l`/`f`, `b`, `r` favourite, boost and reply, `?` shows the
+  Return opens it, `l`/`f`, `b`, `r` favorite, boost and reply, `?` shows the
   shortcuts. **A click selects; a double click or Return opens** — the way
   Mail and the Finder work, and what lets the keyboard and the pointer share
   one selection, which VoiceOver and Full Keyboard Access follow. Activities'
@@ -163,7 +163,7 @@ Only the newest overlapping refresh may update a list or its loading state.
   after reading the marker first, never backwards — and the face's unread
   count is asked again and the complications reloaded
   (`WatchNotificationMarker`). A cached list moves nothing.
-- Actions: favourite, boost and bookmark on a post; follow back from a
+- Actions: favorite, boost and bookmark on a post; follow back from a
   follow notification (the server's relationship decides whether it says
   "Follow back", "Following" or "Requested"). Each tells the wrist how it
   went: a success or failure haptic once the server has answered.
@@ -256,7 +256,7 @@ Video only. Video mode and Shorts mode, nothing else.
   a vertical, paging scroll view of focusable full-screen pages. Only the
   short on screen has a player, so neighbours never play at once; Play/Pause
   pauses it, select opens the full player.
-- Actions limited to favourite, boost and follow: in the player's transport
+- Actions limited to favorite, boost and follow: in the player's transport
   bar, and in the context menu (long press) of a card or a short. No
   composer, no text entry beyond search.
 - Search via the system keyboard and dictation, backed by `/api/v2/search`
@@ -378,9 +378,9 @@ Search (§7).
 
 - Timelines are built from the SwiftData store in the app group, never from the
   network inside the widget extension.
-- **Favourite from the widget**: post and mention rows carry a heart that runs
+- **Favorite from the widget**: post and mention rows carry a heart that runs
   an intent in the extension. It reads the token from the shared Keychain
-  group, favourites on the server, and records the tap in the shared defaults
+  group, favorites on the server, and records the tap in the shared defaults
   (`WidgetFavourites`) so the row redraws filled before the next sync.
 - **Snapshot widgets**: direct messages and photos are server queries too,
   as are the scheduled posts and the account's own poll that the countdown

@@ -76,7 +76,7 @@ struct InteractionAccountsSheet: View {
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Picker(selection: $kind) {
-                        Text("Likes", bundle: .module, comment: "Who favourited a post").tag(
+                        Text("Favorites", bundle: .module, comment: "Who favourited a post").tag(
                             Kind.favourites)
                         Text("Boosts", bundle: .module, comment: "Who boosted a post").tag(
                             Kind.boosts)
@@ -106,7 +106,7 @@ struct InteractionAccountsSheet: View {
     private var title: Text {
         switch kind {
         case .favourites:
-            Text("Liked by", bundle: .module, comment: "Title of the list of who favourited")
+            Text("Favorited by", bundle: .module, comment: "Title of the list of who favourited")
         case .boosts:
             Text("Boosted by", bundle: .module, comment: "Title of the list of who boosted")
         }
@@ -115,7 +115,7 @@ struct InteractionAccountsSheet: View {
     private var emptyTitle: Text {
         switch kind {
         case .favourites:
-            Text("No likes yet", bundle: .module, comment: "Empty list of who favourited")
+            Text("No favorites yet", bundle: .module, comment: "Empty list of who favourited")
         case .boosts: Text("No boosts yet", bundle: .module, comment: "Empty list of who boosted")
         }
     }

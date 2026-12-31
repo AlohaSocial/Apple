@@ -479,11 +479,11 @@ public enum StatusActions {
         switch action {
         case .favourite:
             String(
-                localized: "The like did not go through.", bundle: .module,
+                localized: "The post could not be favorited.", bundle: .module,
                 comment: "Favourite failure")
         case .unfavourite:
             String(
-                localized: "The like could not be removed.", bundle: .module,
+                localized: "The post could not be removed from favorites.", bundle: .module,
                 comment: "Unfavourite failure")
         case .reblog:
             String(

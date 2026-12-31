@@ -67,6 +67,17 @@
         }
       }
     },
+    "Favorite" : {
+      "comment" : "tvOS post action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorisieren"
+          }
+        }
+      }
+    },
     "Following" : {
       "comment" : "tvOS shelf",
       "localizations" : {
@@ -85,6 +96,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noch keine Shorts"
+          }
+        }
+      }
+    },
+    "Remove from favorites" : {
+      "comment" : "tvOS post action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Favoriten entfernen"
           }
         }
       }
@@ -162,6 +184,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das sieht nicht nach einer Serveradresse aus."
+          }
+        }
+      }
+    },
+    "The post could not be favorited." : {
+      "comment" : "tvOS action failure",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Beitrag konnte nicht favorisiert werden."
+          }
+        }
+      }
+    },
+    "The post could not be removed from favorites." : {
+      "comment" : "tvOS action failure",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Beitrag konnte nicht aus den Favoriten entfernt werden."
           }
         }
       }

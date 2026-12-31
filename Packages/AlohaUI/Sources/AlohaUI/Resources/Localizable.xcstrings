@@ -4,6 +4,50 @@
     "" : {
 
     },
+    "%@ favorited your post" : {
+      "comment" : "Notification summary\nNotification title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat deinen Beitrag favorisiert"
+          }
+        }
+      }
+    },
+    "%@ favorited your repost on Bluesky" : {
+      "comment" : "Notification summary\nNotification title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat deinen Repost auf Bluesky favorisiert"
+          }
+        }
+      }
+    },
+    "%@. ^[%lld favorite](inflect: true), ^[%lld boost](inflect: true), ^[%lld reply](inflect: true), ^[%lld quote](inflect: true)." : {
+      "comment" : "Statistics best post, read aloud",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@. ^[%lld Favorit](inflect: true), %lld-mal geteilt, ^[%lld Antwort](inflect: true), ^[%lld Zitat](inflect: true)."
+          }
+        }
+      }
+    },
+    "^[%lld favorite](inflect: true)" : {
+      "comment" : "Digest summary kind\nVideo byline count\nWatch page count\nWatch page fact",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "^[%lld Favorit](inflect: true)"
+          }
+        }
+      }
+    },
     "· hidden there; use its export file" : {
       "comment" : "Move here list not readable",
       "localizations" : {
@@ -250,28 +294,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ ist Bluesky mit deinem Starterpaket beigetreten"
-          }
-        }
-      }
-    },
-    "%@ liked your post" : {
-      "comment" : "Notification summary\nNotification title",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ gefällt dein Beitrag"
-          }
-        }
-      }
-    },
-    "%@ liked your repost on Bluesky" : {
-      "comment" : "Notification summary\nNotification title",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ gefällt dein Repost auf Bluesky"
           }
         }
       }
@@ -529,17 +551,6 @@
         }
       }
     },
-    "%@. ^[%lld like](inflect: true), ^[%lld boost](inflect: true), ^[%lld reply](inflect: true), ^[%lld quote](inflect: true)." : {
-      "comment" : "Statistics best post, read aloud",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@. ^[%lld Like](inflect: true), %lld-mal geteilt, ^[%lld Antwort](inflect: true), ^[%lld Zitat](inflect: true)."
-          }
-        }
-      }
-    },
     "%lld boosts" : {
       "comment" : "Opens who boosted the focused post",
       "extractionState" : "stale",
@@ -575,48 +586,6 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld boosts"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "%lld favourites" : {
-      "comment" : "Opens who favourited the focused post",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Favorit"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld Favoriten"
-                }
-              }
-            }
-          }
-        },
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld favourite"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld favourites"
                 }
               }
             }
@@ -1004,17 +973,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "^[%lld Bild](inflect: true)"
-          }
-        }
-      }
-    },
-    "^[%lld like](inflect: true)" : {
-      "comment" : "Digest summary kind\nVideo byline count\nWatch page count\nWatch page fact",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "^[%lld Like](inflect: true)"
           }
         }
       }
@@ -1771,18 +1729,6 @@
         }
       }
     },
-    "A grid that opens into full posts. Double-tap a photo to like it." : {
-      "comment" : "Onboarding detail",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein Raster, aus dem sich ganze Beiträge öffnen. Doppeltippe auf ein Foto, wenn es dir gefällt."
-          }
-        }
-      }
-    },
     "A handle on your own domain" : {
       "comment" : "Bluesky settings section",
       "localizations" : {
@@ -1984,25 +1930,13 @@
         }
       }
     },
-    "A soft tick when you like something, a breath of air when a post goes out, and a chime when a direct message arrives while the app is open. Sounds are off until you turn them on." : {
+    "A soft tick when you favorite something, a breath of air when a post goes out, and a chime when a direct message arrives while the app is open. Sounds are off until you turn them on." : {
       "comment" : "Senses explanation",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ein sanftes Ticken, wenn dir etwas gefällt, ein Lufthauch, wenn ein Beitrag rausgeht, und ein Klang, wenn bei geöffneter App eine Direktnachricht eintrifft. Töne sind aus, bis du sie einschaltest."
-          }
-        }
-      }
-    },
-    "A soft tick when you like something, a breath of air when a post goes out, and a two-note chime for a direct message. Off until you turn it on. A tap in the hand follows your Reduce Motion setting." : {
-      "comment" : "Senses explanation",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ein sanftes Ticken, wenn dir etwas gefällt, ein Lufthauch, wenn ein Beitrag rausgeht, und ein Zweiklang bei einer Direktnachricht. Aus, bis du es einschaltest. Das Tippen in der Hand richtet sich nach deiner Einstellung „Bewegung reduzieren“."
+            "value" : "Ein sanftes Ticken, wenn du etwas favorisierst, ein Lufthauch, wenn ein Beitrag rausgeht, und ein Klang, wenn bei geöffneter App eine Direktnachricht eintrifft. Töne sind aus, bis du sie einschaltest."
           }
         }
       }
@@ -4076,13 +4010,13 @@
         }
       }
     },
-    "Bundle likes, boosts and follows into one notification an hour" : {
+    "Bundle favorites, boosts and follows into one notification an hour" : {
       "comment" : "Settings switch for the server's hourly notification bundles",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Likes, geteilte Beiträge und neue Follower zu einer Benachrichtigung pro Stunde bündeln"
+            "value" : "Favoriten, geteilte Beiträge und neue Follower zu einer Benachrichtigung pro Stunde bündeln"
           }
         }
       }
@@ -6174,57 +6108,57 @@
         }
       }
     },
-    "Double-click a photo to like or unlike it. Click it once to open it full size." : {
+    "Double-click a photo to add it to your favorites or remove it. Click it once to open it full size." : {
       "comment" : "Photos hint on the Mac",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Doppelklicke auf ein Foto, um es zu liken oder dein Like zu entfernen. Klicke einmal, um es in voller Größe zu öffnen."
+            "value" : "Doppelklicke auf ein Foto, um es zu favorisieren oder aus den Favoriten zu entfernen. Klicke einmal, um es in voller Größe zu öffnen."
           }
         }
       }
     },
-    "Double-click to like" : {
+    "Double-click to favorite" : {
       "comment" : "Photos hint title on the Mac",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zum Liken doppelklicken"
+            "value" : "Zum Favorisieren doppelklicken"
           }
         }
       }
     },
-    "Double-tap a photo to like it." : {
-      "comment" : "Tip detail: double-tap a photo",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tippe doppelt auf ein Foto, um es zu liken."
-          }
-        }
-      }
-    },
-    "Double-tap a photo to like or unlike it. Tap it once to open it full size." : {
+    "Double-tap a photo to add it to your favorites or remove it. Tap it once to open it full size." : {
       "comment" : "Photos hint",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe doppelt auf ein Foto, um es zu liken oder dein Like zu entfernen. Tippe einmal, um es in voller Größe zu öffnen."
+            "value" : "Tippe doppelt auf ein Foto, um es zu favorisieren oder aus den Favoriten zu entfernen. Tippe einmal, um es in voller Größe zu öffnen."
           }
         }
       }
     },
-    "Double-tap anywhere on a short to like it without looking for the button." : {
+    "Double-tap a photo to favorite it." : {
+      "comment" : "Tip detail: double-tap a photo",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe doppelt auf ein Foto, um es zu favorisieren."
+          }
+        }
+      }
+    },
+    "Double-tap anywhere on a short to favorite it without looking for the button." : {
       "comment" : "Tip detail: double-tap a short",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe irgendwo doppelt auf ein Short, um es zu liken, ohne nach der Taste zu suchen."
+            "value" : "Tippe irgendwo doppelt auf ein Short, um es zu favorisieren, ohne nach der Taste zu suchen."
           }
         }
       }
@@ -6241,13 +6175,13 @@
         }
       }
     },
-    "Double-tap to like" : {
+    "Double-tap to favorite" : {
       "comment" : "Tip title: double-tap a photo\nTip title: double-tap a short",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zum Liken doppeltippen"
+            "value" : "Zum Favorisieren doppeltippen"
           }
         }
       }
@@ -6858,8 +6792,62 @@
         }
       }
     },
+    "Favorite" : {
+      "comment" : "Accessibility action\nApp Intent parameter\nKeyboard shortcut\nMenu item: the selected post\nNotification action\nStatus action\nStatus menu item\nSwipe action on a post\nSwipe action setting",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorisieren"
+          }
+        }
+      }
+    },
+    "Favorite a post in Aloha Social" : {
+      "comment" : "App Intent title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beitrag in Aloha Social favorisieren"
+          }
+        }
+      }
+    },
+    "Favorite the selected post" : {
+      "comment" : "Keyboard shortcut",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgewählten Beitrag favorisieren"
+          }
+        }
+      }
+    },
+    "Favorited by" : {
+      "comment" : "Title of the list of who favourited",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorisiert von"
+          }
+        }
+      }
+    },
+    "Favorited." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorisiert."
+          }
+        }
+      }
+    },
     "Favorites" : {
-      "comment" : "Notification filter\nProfile Saved tab switch",
+      "comment" : "Notification filter\nProfile Saved tab switch\nStatistics tile\nWho favourited a post",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7671,13 +7659,13 @@
         }
       }
     },
-    "For you learns from the hashtags of posts you open, and of posts you like, boost, reply to or save. Scrolling quickly past a post counts a little against its hashtags. What it learns stays on your server and is never shown to anyone else. You can change this any time in Settings → For you." : {
+    "For you learns from the hashtags of posts you open, and of posts you favorite, boost, reply to or save. Scrolling quickly past a post counts a little against its hashtags. What it learns stays on your server and is never shown to anyone else. You can change this any time in Settings → For you." : {
       "comment" : "For you notice text",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "„Für dich“ lernt aus den Hashtags von Beiträgen, die du öffnest, likst, teilst, beantwortest oder speicherst. Scrollst du schnell an einem Beitrag vorbei, zählt das ein wenig gegen seine Hashtags. Was gelernt wird, bleibt auf deinem Server und wird niemandem sonst gezeigt. Du kannst das jederzeit unter „Einstellungen“ → „Für dich“ ändern."
+            "value" : "„Für dich“ lernt aus den Hashtags von Beiträgen, die du öffnest, favorisierst, teilst, beantwortest oder speicherst. Scrollst du schnell an einem Beitrag vorbei, zählt das ein wenig gegen seine Hashtags. Was gelernt wird, bleibt auf deinem Server und wird niemandem sonst gezeigt. Du kannst das jederzeit unter „Einstellungen“ → „Für dich“ ändern."
           }
         }
       }
@@ -9104,40 +9092,6 @@
         }
       }
     },
-    "Like" : {
-      "comment" : "Accessibility action\nApp Intent parameter\nKeyboard shortcut\nMenu item: the selected post\nNotification action\nStatus action\nStatus menu item\nSwipe action on a post\nSwipe action setting",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gefällt mir"
-          }
-        }
-      }
-    },
-    "Like a post in Aloha Social" : {
-      "comment" : "App Intent title",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beitrag in Aloha Social liken"
-          }
-        }
-      }
-    },
-    "Like or unlike" : {
-      "comment" : "Onboarding mock action",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Liken oder Like entfernen"
-          }
-        }
-      }
-    },
     "Like people you recently followed" : {
       "comment" : "Suggestion source",
       "localizations" : {
@@ -9145,84 +9099,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ähnlich wie Leute, denen du kürzlich gefolgt bist"
-          }
-        }
-      }
-    },
-    "Like the post in focus" : {
-      "comment" : "Keyboard shortcut",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ausgewählten Beitrag liken"
-          }
-        }
-      }
-    },
-    "Like the selected post" : {
-      "comment" : "Keyboard shortcut",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ausgewählten Beitrag liken"
-          }
-        }
-      }
-    },
-    "Like, repost, reply and save keep their order. Tap to try." : {
-      "comment" : "Onboarding detail",
-      "extractionState" : "stale",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Liken, Teilen, Antworten und Speichern bleiben immer in derselben Reihenfolge. Tippe, um es auszuprobieren."
-          }
-        }
-      }
-    },
-    "Liked by" : {
-      "comment" : "Title of the list of who favourited",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gelikt von"
-          }
-        }
-      }
-    },
-    "Liked most" : {
-      "comment" : "Annual report best post",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Am häufigsten gelikt"
-          }
-        }
-      }
-    },
-    "Liked." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gefällt dir."
-          }
-        }
-      }
-    },
-    "Likes" : {
-      "comment" : "Statistics tile\nWho favourited a post",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Likes"
           }
         }
       }
@@ -10154,6 +10030,17 @@
         }
       }
     },
+    "Most favorited" : {
+      "comment" : "Annual report best post",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Am häufigsten favorisiert"
+          }
+        }
+      }
+    },
     "Most of it in %@." : {
       "comment" : "Annual report chart caption; the argument is a month name",
       "localizations" : {
@@ -10971,6 +10858,17 @@
         }
       }
     },
+    "No favorites yet" : {
+      "comment" : "Empty list of who favourited",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Favoriten"
+          }
+        }
+      }
+    },
     "No follow requests" : {
       "comment" : "Empty follow requests",
       "localizations" : {
@@ -11011,17 +10909,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noch keine Interessen."
-          }
-        }
-      }
-    },
-    "No likes yet" : {
-      "comment" : "Empty list of who favourited",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Noch keine Likes"
           }
         }
       }
@@ -13562,13 +13449,13 @@
         }
       }
     },
-    "Posting this deletes the original, with its likes, boosts and replies." : {
+    "Posting this deletes the original, with its favorites, boosts and replies." : {
       "comment" : "Composer note when redrafting",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Beim Veröffentlichen wird das Original gelöscht, samt Likes und Antworten und überall dort, wo es geteilt wurde."
+            "value" : "Beim Veröffentlichen wird das Original gelöscht, samt Favoriten und Antworten und überall dort, wo es geteilt wurde."
           }
         }
       }
@@ -14690,6 +14577,17 @@
         }
       }
     },
+    "Remove from favorites" : {
+      "comment" : "Accessibility action\nStatus menu item\nSwipe action on a post",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Favoriten entfernen"
+          }
+        }
+      }
+    },
     "Remove from followers" : {
       "comment" : "Profile action\nRemove follower action",
       "localizations" : {
@@ -14898,13 +14796,13 @@
         }
       }
     },
-    "Replies, boosts and likes land here." : {
+    "Replies, boosts and favorites land here." : {
       "comment" : "Empty notifications detail",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Antworten, geteilte Beiträge und Likes landen hier."
+            "value" : "Antworten, geteilte Beiträge und Favoriten landen hier."
           }
         }
       }
@@ -15015,13 +14913,13 @@
         }
       }
     },
-    "Reply, boost and like counts, follower and post counts, and view counts." : {
+    "Reply, boost and favorite counts, follower and post counts, and view counts." : {
       "comment" : "Settings explanation",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wie oft Beiträge beantwortet, geteilt und gelikt wurden, dazu Follower-, Beitrags- und Aufrufzahlen."
+            "value" : "Wie oft Beiträge beantwortet, geteilt und favorisiert wurden, dazu Follower-, Beitrags- und Aufrufzahlen."
           }
         }
       }
@@ -16656,13 +16554,13 @@
         }
       }
     },
-    "Shows who liked this post" : {
+    "Shows who favorited this post" : {
       "comment" : "Hint for the favourites number",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zeigt, wem dieser Beitrag gefällt"
+            "value" : "Zeigt, wer diesen Beitrag favorisiert hat"
           }
         }
       }
@@ -17787,13 +17685,13 @@
         }
       }
     },
-    "Swipe from either edge to reply, like, boost or bookmark. You choose which in Settings." : {
+    "Swipe from either edge to reply, favorite, boost or bookmark. You choose which in Settings." : {
       "comment" : "Tip detail: swipe actions on timeline posts",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wische vom linken oder rechten Rand, um zu antworten, zu liken, zu teilen oder ein Lesezeichen zu setzen. Was davon passiert, legst du in den Einstellungen fest."
+            "value" : "Wische vom linken oder rechten Rand, um zu antworten, zu favorisieren, zu teilen oder ein Lesezeichen zu setzen. Was davon passiert, legst du in den Einstellungen fest."
           }
         }
       }
@@ -18951,28 +18849,6 @@
         }
       }
     },
-    "The like could not be removed." : {
-      "comment" : "Unfavourite failure",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Like konnte nicht entfernt werden."
-          }
-        }
-      }
-    },
-    "The like did not go through." : {
-      "comment" : "Favourite failure",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Das Like hat nicht geklappt."
-          }
-        }
-      }
-    },
     "The list could not be created. Your text has been kept; please try again." : {
       "localizations" : {
         "de" : {
@@ -19136,6 +19012,17 @@
         }
       }
     },
+    "The post could not be favorited." : {
+      "comment" : "Favourite failure",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Beitrag konnte nicht favorisiert werden."
+          }
+        }
+      }
+    },
     "The post could not be pinned." : {
       "comment" : "Pin failure",
       "localizations" : {
@@ -19143,6 +19030,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Der Beitrag konnte nicht angeheftet werden."
+          }
+        }
+      }
+    },
+    "The post could not be removed from favorites." : {
+      "comment" : "Unfavourite failure",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Beitrag konnte nicht aus den Favoriten entfernt werden."
           }
         }
       }
@@ -20307,17 +20205,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unbekannt"
-          }
-        }
-      }
-    },
-    "Unlike" : {
-      "comment" : "Accessibility action\nStatus menu item\nSwipe action on a post",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gefällt mir nicht mehr"
           }
         }
       }
@@ -22558,13 +22445,13 @@
         }
       }
     },
-    "Your server holds back pushes for likes, boosts, follows, poll results and quotes, and sends one summary each hour. Mentions, direct messages and follow requests still arrive at once." : {
+    "Your server holds back pushes for favorites, boosts, follows, poll results and quotes, and sends one summary each hour. Mentions, direct messages and follow requests still arrive at once." : {
       "comment" : "Hourly notification bundles explanation",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein Server hält Push-Benachrichtigungen zu Likes, geteilten Beiträgen, neuen Followern, Umfrageergebnissen und Zitaten zurück und sendet stündlich eine Zusammenfassung. Erwähnungen, Direktnachrichten und Follower-Anfragen kommen weiterhin sofort an."
+            "value" : "Dein Server hält Push-Benachrichtigungen zu Favoriten, geteilten Beiträgen, neuen Followern, Umfrageergebnissen und Zitaten zurück und sendet stündlich eine Zusammenfassung. Erwähnungen, Direktnachrichten und Follower-Anfragen kommen weiterhin sofort an."
           }
         }
       }

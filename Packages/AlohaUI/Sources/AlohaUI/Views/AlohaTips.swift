@@ -29,7 +29,7 @@ struct SwipeActionsTip: Tip {
 
     var message: Text? {
         Text(
-            "Swipe from either edge to reply, like, boost or bookmark. You choose which in Settings.",
+            "Swipe from either edge to reply, favorite, boost or bookmark. You choose which in Settings.",
             bundle: .module, comment: "Tip detail: swipe actions on timeline posts")
     }
 
@@ -38,12 +38,12 @@ struct SwipeActionsTip: Tip {
 
 struct ShortsDoubleTapTip: Tip {
     var title: Text {
-        Text("Double-tap to like", bundle: .module, comment: "Tip title: double-tap a short")
+        Text("Double-tap to favorite", bundle: .module, comment: "Tip title: double-tap a short")
     }
 
     var message: Text? {
         Text(
-            "Double-tap anywhere on a short to like it without looking for the button.",
+            "Double-tap anywhere on a short to favorite it without looking for the button.",
             bundle: .module, comment: "Tip detail: double-tap a short")
     }
 
@@ -52,12 +52,12 @@ struct ShortsDoubleTapTip: Tip {
 
 struct PhotosDoubleTapTip: Tip {
     var title: Text {
-        Text("Double-tap to like", bundle: .module, comment: "Tip title: double-tap a photo")
+        Text("Double-tap to favorite", bundle: .module, comment: "Tip title: double-tap a photo")
     }
 
     var message: Text? {
         Text(
-            "Double-tap a photo to like it.",
+            "Double-tap a photo to favorite it.",
             bundle: .module, comment: "Tip detail: double-tap a photo")
     }
 

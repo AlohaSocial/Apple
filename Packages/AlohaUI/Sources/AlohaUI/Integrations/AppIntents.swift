@@ -304,7 +304,7 @@ public struct SearchIntent: AppIntent {
 /// post handed on from Latest mentions.
 public struct FavouriteStatusIntent: AppIntent {
     public static let title = LocalizedStringResource(
-        "Like a post in Aloha Social", comment: "App Intent title")
+        "Favorite a post in Aloha Social", comment: "App Intent title")
     public static let openAppWhenRun = false
     /// Acting in the account's name from a locked phone is what the Lock
     /// Screen's own notification actions refuse too (`LocalNotifier`). No
@@ -317,7 +317,7 @@ public struct FavouriteStatusIntent: AppIntent {
 
     /// Off takes the favourite back.
     @Parameter(
-        title: LocalizedStringResource("Like", comment: "App Intent parameter"),
+        title: LocalizedStringResource("Favorite", comment: "App Intent parameter"),
         default: true)
     public var favourite: Bool
 
@@ -345,7 +345,7 @@ public struct FavouriteStatusIntent: AppIntent {
         await IntentContext.noteUpdated(updated, accountID: context.accountID)
         return .result(
             value: PostEntity(updated, accountID: context.accountID),
-            dialog: favourite ? "Liked." : "Removed from favorites.")
+            dialog: favourite ? "Favorited." : "Removed from favorites.")
     }
 }
 

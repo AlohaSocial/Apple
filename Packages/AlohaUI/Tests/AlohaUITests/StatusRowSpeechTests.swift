@@ -9,8 +9,8 @@ import Testing
 struct StatusRowSpeechTests {
     @Test("A toggle is named for what a tap does now")
     func actionNames() {
-        #expect(StatusActionNames.like(isOn: false) == "Like")
-        #expect(StatusActionNames.like(isOn: true) == "Unlike")
+        #expect(StatusActionNames.like(isOn: false) == "Favorite")
+        #expect(StatusActionNames.like(isOn: true) == "Remove from favorites")
         #expect(StatusActionNames.boost(isOn: false) == "Boost")
         #expect(StatusActionNames.boost(isOn: true) == "Undo boost")
         #expect(StatusActionNames.bookmark(isOn: true) == "Remove bookmark")

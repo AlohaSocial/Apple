@@ -268,13 +268,13 @@ struct TVPostActions: View {
         } label: {
             if model.isFavourited(status) {
                 Label {
-                    Text("Unlike", comment: "tvOS post action")
+                    Text("Remove from favorites", comment: "tvOS post action")
                 } icon: {
                     Image(systemName: "heart.fill")
                 }
             } else {
                 Label {
-                    Text("Like", comment: "tvOS post action")
+                    Text("Favorite", comment: "tvOS post action")
                 } icon: {
                     Image(systemName: "heart")
                 }

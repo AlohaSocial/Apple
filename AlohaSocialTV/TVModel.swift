@@ -517,9 +517,11 @@ final class TVModel {
                 error,
                 notice: wasOn
                     ? String(
-                        localized: "The like could not be removed.", comment: "tvOS action failure")
+                        localized: "The post could not be removed from favorites.",
+                        comment: "tvOS action failure")
                     : String(
-                        localized: "The like did not go through.", comment: "tvOS action failure"))
+                        localized: "The post could not be favorited.",
+                        comment: "tvOS action failure"))
         }
     }
 

@@ -92,9 +92,11 @@ struct StatusRowInteractions: ViewModifier {
             swipe(.favourite(status), tint: palette.favourite) {
                 Label {
                     if displayed.favourited {
-                        Text("Unlike", bundle: .module, comment: "Swipe action on a post")
+                        Text(
+                            "Remove from favorites", bundle: .module,
+                            comment: "Swipe action on a post")
                     } else {
-                        Text("Like", bundle: .module, comment: "Swipe action on a post")
+                        Text("Favorite", bundle: .module, comment: "Swipe action on a post")
                     }
                 } icon: {
                     Image(

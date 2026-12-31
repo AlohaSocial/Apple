@@ -44,7 +44,7 @@
 - Types: `UpperCamelCase`. Protocols name capability (`ImageLoading`) or
   conformance (`Paginated`), never `…Protocol`.
 - Wire types keep the server's word (`Status`, `reblog`, `favourites_count`);
-  UI-facing strings use the product's word (post, boost, favourite). The
+  UI-facing strings use the product's word (post, boost, favorite). The
   translation happens once, in the view model.
 - Files are named for their primary type. One primary type per file.
 - Feature folders, not layer folders: `Timeline/`, `Composer/`, `Shorts/`, each
@@ -157,15 +157,15 @@ Non-negotiable, on every screen, verified before a feature is called done.
   truncate is reachable another way.
 - **VoiceOver**: every element labelled. Status rows are a single element whose
   label reads "«author», «time ago», «content»", with the action row exposed as
-  custom actions (reply, boost, favourite, bookmark, share, more) rather than as
+  custom actions (reply, boost, favorite, bookmark, share, more) rather than as
   six separate elements. Media carries its alt text as the label, or "Image
   without a description" where there is none.
 - **Rotor** support: headings in threads, links in status bodies.
 - **Reduce Motion**: every transition has a cross-fade alternative; Shorts
-  auto-advance and the favourite burst are disabled.
+  auto-advance and the favorite burst are disabled.
 - **Reduce Transparency** and **Increase Contrast**: honoured by the colour
   role definitions, which carry high-contrast variants.
-- **Differentiate Without Colour**: boost/favourite/bookmark states carry a
+- **Differentiate Without Colour**: boost/favorite/bookmark states carry a
   shape change, not only a tint.
 - **Bold Text**: honoured through the system font.
 - **Full Keyboard Access** on iPad and Mac: every action reachable, visible
@@ -215,7 +215,7 @@ A test target asserts:
   high-contrast dark.
 - Text-on-background contrast for every role pair meets WCAG AA (4.5:1 for body,
   3:1 for large text and UI components).
-- The boost/favourite/bookmark tints remain distinguishable under simulated
+- The boost/favorite/bookmark tints remain distinguishable under simulated
   protanopia, deuteranopia and tritanopia.
 
 ## 6. CI

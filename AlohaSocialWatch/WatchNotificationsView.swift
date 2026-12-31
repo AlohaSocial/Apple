@@ -6,7 +6,7 @@ import AlohaNetwork
 import SwiftUI
 
 /// The notifications list, with what groups collapsed to one summary row:
-/// "Alice and 3 others liked your post" is one thing to read on a
+/// "Alice and 3 others favorited your post" is one thing to read on a
 /// wrist, not four (docs/09 §4).
 struct WatchNotificationsView: View {
     @Environment(WatchLink.self) private var link
@@ -155,7 +155,7 @@ struct WatchNotificationGroup: Identifiable {
             return String(localized: "\(who) mentioned you", comment: "Watch notification summary")
         case .favourite:
             return String(
-                localized: "\(who) liked your post", comment: "Watch notification summary")
+                localized: "\(who) favorited your post", comment: "Watch notification summary")
         case .reblog:
             return String(
                 localized: "\(who) boosted your post", comment: "Watch notification summary")

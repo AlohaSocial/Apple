@@ -216,7 +216,7 @@ public struct VideoWatchView: View {
                 (
                     "hand.thumbsup",
                     Text(
-                        "^[\(video.likes) like](inflect: true)", bundle: .module,
+                        "^[\(video.likes) favorite](inflect: true)", bundle: .module,
                         comment: "Watch page fact")
                 ))
         }
@@ -351,7 +351,7 @@ public struct VideoWatchView: View {
         // crowd's size (docs/05 §4).
         let showsCounts = session.settings.showPopularityCounts
         let favourites = Text(
-            "^[\(target.favouritesCount) like](inflect: true)", bundle: .module,
+            "^[\(target.favouritesCount) favorite](inflect: true)", bundle: .module,
             comment: "Watch page count")
         let boosts = Text(
             "^[\(target.reblogsCount) boost](inflect: true)", bundle: .module,
@@ -446,7 +446,7 @@ public struct VideoWatchView: View {
                 pill(
                     symbol: target.favourited ? AlohaSymbol.favouriteFilled : AlohaSymbol.favourite,
                     title: Text(target.favouritesCount, format: .number.notation(.compactName)),
-                    label: Text("Like", bundle: .module, comment: "Status action"),
+                    label: Text("Favorite", bundle: .module, comment: "Status action"),
                     isOn: target.favourited, tint: palette.favourite
                 ) { onAction(.favourite(status)) }
 

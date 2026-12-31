@@ -261,7 +261,8 @@ struct AnnualReportCardView: View {
         switch kind {
         case .boosted: Text("Boosted most", bundle: .module, comment: "Annual report best post")
         case .replied: Text("Most replied to", bundle: .module, comment: "Annual report best post")
-        case .favourited: Text("Liked most", bundle: .module, comment: "Annual report best post")
+        case .favourited:
+            Text("Most favorited", bundle: .module, comment: "Annual report best post")
         }
     }
 }

@@ -66,7 +66,7 @@ The app checks the server’s capabilities before offering these features.
 your place kept across devices through the server's read markers and a
 "You're caught up" divider. Threads, quote posts, polls, edit history,
 translation (on the server or on the device), content warnings and filters.
-Counts of likes, boosts and followers stay hidden until you switch them on.
+Counts of favorites, boosts and followers stay hidden until you switch them on.
 
 **Media modes.** Photos as a feed or a grid, long video with a watch page,
 Shorts, an audio player with a queue, lock-screen controls, playback speed and

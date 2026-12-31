@@ -98,7 +98,7 @@ struct PushMatchTests {
         #expect(
             try PushMatch.notification(
                 for: payload(
-                    "Alice liked your post", id: "4969ac6019120af3ab8e40833826b70fbbea136d"),
+                    "Alice favorited your post", id: "4969ac6019120af3ab8e40833826b70fbbea136d"),
                 among: candidates, now: now)?.id == "18")
     }
 

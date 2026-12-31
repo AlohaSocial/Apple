@@ -205,7 +205,7 @@ public struct StatisticsView: View {
             ) {
                 tile(
                     e["favourites"] ?? e["likes"] ?? 0,
-                    Text("Likes", bundle: .module, comment: "Statistics tile"))
+                    Text("Favorites", bundle: .module, comment: "Statistics tile"))
                 tile(
                     e["boosts"] ?? e["reblogs"] ?? 0,
                     Text("Boosts", bundle: .module, comment: "Statistics tile"))
@@ -600,7 +600,7 @@ public struct StatisticsView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel(
                         Text(
-                            "\(post.excerpt). ^[\(post.likes) like](inflect: true), ^[\(post.boosts) boost](inflect: true), ^[\(post.replies) reply](inflect: true), ^[\(post.quotes) quote](inflect: true).",
+                            "\(post.excerpt). ^[\(post.likes) favorite](inflect: true), ^[\(post.boosts) boost](inflect: true), ^[\(post.replies) reply](inflect: true), ^[\(post.quotes) quote](inflect: true).",
                             bundle: .module, comment: "Statistics best post, read aloud"))
                 }
             }

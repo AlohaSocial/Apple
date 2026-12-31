@@ -38,7 +38,7 @@ public struct LocalNotifier: Sendable {
         // messaging does.
         let favourite = UNNotificationAction(
             identifier: "favourite",
-            title: String(localized: "Like", bundle: .module, comment: "Notification action"),
+            title: String(localized: "Favorite", bundle: .module, comment: "Notification action"),
             options: [.authenticationRequired])
         let boost = UNNotificationAction(
             identifier: "boost",
@@ -263,7 +263,7 @@ public struct LocalNotifier: Sendable {
         }
     }
 
-    /// A notification kind as it reads in a summary line: "5 likes".
+    /// A notification kind as it reads in a summary line: "5 favorites".
     static func digestPart(_ kind: NotificationKind, count: Int) -> String {
         // Agreement is only applied to attributed text.
         let text =
@@ -278,7 +278,7 @@ public struct LocalNotifier: Sendable {
                     comment: "Digest summary kind")
             case .favourite:
                 AttributedString(
-                    localized: "^[\(count) like](inflect: true)", bundle: .module,
+                    localized: "^[\(count) favorite](inflect: true)", bundle: .module,
                     comment: "Digest summary kind")
             case .follow:
                 AttributedString(
@@ -487,7 +487,7 @@ public struct LocalNotifier: Sendable {
                 comment: "Notification title")
         case .favourite:
             return String(
-                localized: "\(subject) liked your post", bundle: .module,
+                localized: "\(subject) favorited your post", bundle: .module,
                 comment: "Notification title")
         case .reblog:
             return String(
@@ -521,7 +521,7 @@ public struct LocalNotifier: Sendable {
                 comment: "Notification title")
         case .blueskyRepostLiked:
             return String(
-                localized: "\(subject) liked your repost on Bluesky", bundle: .module,
+                localized: "\(subject) favorited your repost on Bluesky", bundle: .module,
                 comment: "Notification title")
         case .blueskyRepostReposted:
             return String(

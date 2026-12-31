@@ -170,7 +170,7 @@ import XCTest
             shoot("20-mac-home")
 
             let expectations: [(row: String, marker: String)] = [
-                ("Activities", "Bob liked your post"),
+                ("Activities", "Bob favorited your post"),
                 ("Direct messages", "Bob"),
                 ("Discover", "Discover"),
                 ("Your lists", "Colleagues"),

@@ -66,7 +66,7 @@ public enum KeyboardShortcuts {
             .init(
                 keys: ["L", "F"],
                 label: String(
-                    localized: "Like the selected post", bundle: .module,
+                    localized: "Favorite the selected post", bundle: .module,
                     comment: "Keyboard shortcut")),
             .init(
                 keys: ["B"],
@@ -220,7 +220,8 @@ public enum KeyboardShortcuts {
                 ),
                 .init(
                     keys: ["⇧⌘L"],
-                    label: String(localized: "Like", bundle: .module, comment: "Keyboard shortcut")),
+                    label: String(
+                        localized: "Favorite", bundle: .module, comment: "Keyboard shortcut")),
                 .init(
                     keys: ["⌘D"],
                     label: String(

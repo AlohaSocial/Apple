@@ -714,9 +714,9 @@ public struct StatusMenu: View {
             } label: {
                 Label {
                     if displayed.favourited {
-                        Text("Unlike", bundle: .module, comment: "Status menu item")
+                        Text("Remove from favorites", bundle: .module, comment: "Status menu item")
                     } else {
-                        Text("Like", bundle: .module, comment: "Status menu item")
+                        Text("Favorite", bundle: .module, comment: "Status menu item")
                     }
                 } icon: {
                     Image(

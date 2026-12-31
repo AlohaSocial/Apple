@@ -192,11 +192,11 @@ unit tests over a fixture corpus. It is the single place the rule lives.
   preloading players for neighbouring pages was turned off because an item
   prepared for a page never reached tied up a player and could fail by the
   time it was taken.
-- Gestures: vertical swipe advances, double-tap favourites (with a heart burst
+- Gestures: vertical swipe advances, double-tap favorites (with a heart burst
   that respects Reduce Motion), long-press pauses and reveals the scrubber,
   horizontal swipe from the right edge opens the author's profile.
 - Action rail on the trailing edge: avatar (tap → profile, with a follow badge),
-  favourite, boost, comment count → thread sheet, share, more.
+  favorite, boost, comment count → thread sheet, share, more.
 - Caption overlay at the bottom: author handle, the status body truncated to two
   lines and expandable, hashtags tappable.
 - Sensitive shorts are **not** autoplayed under `default` or `hide_all` policy;

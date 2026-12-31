@@ -244,7 +244,7 @@ import SwiftUI
                     Divider()
 
                     postAction(.favourite, key: "l", modifiers: []) {
-                        Text("Like", bundle: .module, comment: "Menu item: the post in focus")
+                        Text("Favorite", bundle: .module, comment: "Menu item: the post in focus")
                     }
                     postAction(.boost, key: "b", modifiers: []) {
                         Text("Boost", bundle: .module, comment: "Menu item: the post in focus")
@@ -346,7 +346,7 @@ import SwiftUI
                         Text("Boost", bundle: .module, comment: "Menu item: the selected post")
                     }
                     postAction(.favourite, key: "l", modifiers: [.command, .shift]) {
-                        Text("Like", bundle: .module, comment: "Menu item: the selected post")
+                        Text("Favorite", bundle: .module, comment: "Menu item: the selected post")
                     }
                     postAction(.bookmark, key: "d", modifiers: .command) {
                         Text("Bookmark", bundle: .module, comment: "Menu item: the selected post")

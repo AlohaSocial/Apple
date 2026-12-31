@@ -170,8 +170,8 @@ struct FavouriteButton: View {
         .buttonStyle(.plain)
         .accessibilityLabel(
             favourited
-                ? Text("Unlike", comment: "Widget button")
-                : Text("Like", comment: "Widget button"))
+                ? Text("Remove from favorites", comment: "Widget button")
+                : Text("Favorite", comment: "Widget button"))
     }
 }
 

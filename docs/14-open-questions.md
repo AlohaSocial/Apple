@@ -169,11 +169,11 @@ A second tour on the Mac (`SidebarTourTests`, which clicks every sidebar row)
 found two more that reading never would have:
 
 - **Nothing in the sidebar but the modes did anything.** Notifications,
-  Bookmarks, Favourites, Explore, Search, Lists, Conversations and Settings were
+  Bookmarks, Favorites, Explore, Search, Lists, Conversations and Settings were
   value-based `NavigationLink`s in a `NavigationSplitView` sidebar, which has no
   stack of its own to push onto. The sidebar now selects a `SidebarItem` — a
   mode or a destination — and the detail column shows whichever is selected.
-  On iPhone, where Explore, Lists, Bookmarks, Favourites and Conversations had no
+  On iPhone, where Explore, Lists, Bookmarks, Favorites and Conversations had no
   entry point at all, they join the source menu as a “Browse” section.
 - **Shorts killed the Mac app.** SwiftUI's `VideoPlayer` aborts inside
   `_AVKit_SwiftUI` on macOS 27 while building its representable's class
@@ -184,7 +184,7 @@ found two more that reading never would have:
 
 Tapping, typing and posting — rather than only looking — found a different
 class again (`InteractionTourTests`, plus a mock server that now accepts posts,
-records favourites and boosts, and serves search, trends, lists and
+records favorites and boosts, and serves search, trends, lists and
 conversations):
 
 - **Replying published a top-level post.** The composer was presented with
@@ -243,7 +243,7 @@ a hue hashed from the handle (FNV-1a, so it survives a relaunch and a rename),
 which is what Nextcloud does server-side. A profile with no banner gets the same
 colour as a gradient instead of a grey slab.
 
-**Nothing moved.** Favouriting now springs and throws a short burst of sparks in
+**Nothing moved.** Favoriting now springs and throws a short burst of sparks in
 the action's own colour, boosting turns its arrows a full circle, counts roll
 over rather than cutting, and both tap back through the Taptic Engine. Sending a
 post gives a success haptic; the first post ever made from the app is met with
@@ -276,7 +276,7 @@ avatar as the account switcher. The Mac already had one in its sidebar.
   The reply action now runs and reaches the right status, but the text the
   person typed at the lock screen opens the thread rather than the composer —
   a composer cannot be presented from a notification response without a view
-  of ours on screen to present it from. Favourite, boost and Mute conversation
+  of ours on screen to present it from. Favorite, boost and Mute conversation
   carry out immediately.
 - **The visionOS-specific behaviour of docs/09 §3, two of three.** The app
   *runs* on visionOS — the iOS target declares `xros`, and the shell picks the
@@ -323,7 +323,7 @@ lies about what is built is worse than no list
   the marker to the group below.
 - **Notification actions run.** Four actions were registered on the mention
   and reply categories and nothing answered them. The app is now a
-  `UNUserNotificationCenterDelegate`: favourite, boost, and mute/unmute run
+  `UNUserNotificationCenterDelegate`: favorite, boost, and mute/unmute run
   immediately against the payload the notification carried — which account,
   which status — through the same `StatusActions` path the post menu uses, so
   there is no second implementation of what muting means.
@@ -350,7 +350,7 @@ lies about what is built is worse than no list
   the marker to the group below.
 - **Notification actions run.** Four actions were registered on the mention
   and reply categories and nothing answered them. The app is now a
-  `UNUserNotificationCenterDelegate`: favourite, boost, and mute/unmute run
+  `UNUserNotificationCenterDelegate`: favorite, boost, and mute/unmute run
   immediately against the payload the notification carried — which account,
   which status — through the same `StatusActions` path the post menu uses, so
   there is no second implementation of what muting means.

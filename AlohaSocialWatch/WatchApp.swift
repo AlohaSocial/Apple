@@ -296,8 +296,8 @@ struct WatchStatusView: View {
                     }
                     .accessibilityLabel(
                         isFavourited
-                            ? Text("Unlike", comment: "Watch post action")
-                            : Text("Like", comment: "Watch post action"))
+                            ? Text("Remove from favorites", comment: "Watch post action")
+                            : Text("Favorite", comment: "Watch post action"))
                     Button {
                         toggle($isBoosted, on: .reblog, off: .unreblog)
                     } label: {

@@ -184,10 +184,10 @@ import XCTest
             XCTAssertEqual(like.frame.midY, origin.midY, accuracy: 1)
             shoot("92-shorts-scrolled")
             like.tap()
-            XCTAssertTrue(like.wait(for: \.label, toEqual: "Unlike", timeout: 5))
+            XCTAssertTrue(like.wait(for: \.label, toEqual: "Remove from favorites", timeout: 5))
             end.press(
                 forDuration: 0.03, thenDragTo: start, withVelocity: .fast, thenHoldForDuration: 0)
-            XCTAssertTrue(like.wait(for: \.label, toEqual: "Like", timeout: 5))
+            XCTAssertTrue(like.wait(for: \.label, toEqual: "Favorite", timeout: 5))
             XCTAssertEqual(like.value as? String, initialCount)
         }
 
@@ -203,7 +203,7 @@ import XCTest
             shoot("23-shorts-ipad-landscape")
 
             // The rail's own actions are labelled and hittable over the video.
-            for name in ["Like", "Boost", "Reply", "Bookmark", "Share", "More actions"] {
+            for name in ["Favorite", "Boost", "Reply", "Bookmark", "Share", "More actions"] {
                 let button = app.buttons.matching(
                     NSPredicate(format: "label BEGINSWITH %@ OR label == %@", name, name)
                 ).firstMatch

@@ -51,6 +51,17 @@
         }
       }
     },
+    "%@ favorited your post" : {
+      "comment" : "Watch notification summary",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat deinen Beitrag favorisiert"
+          }
+        }
+      }
+    },
     "%@ followed you" : {
       "comment" : "Watch notification summary",
       "localizations" : {
@@ -58,17 +69,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ folgt dir jetzt"
-          }
-        }
-      }
-    },
-    "%@ liked your post" : {
-      "comment" : "Watch notification summary",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ gefällt dein Beitrag"
           }
         }
       }
@@ -282,6 +282,17 @@
         }
       }
     },
+    "Favorite" : {
+      "comment" : "Watch post action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorisieren"
+          }
+        }
+      }
+    },
     "Follow back" : {
       "comment" : "Watch action on a follow notification",
       "localizations" : {
@@ -344,17 +355,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bild"
-          }
-        }
-      }
-    },
-    "Like" : {
-      "comment" : "Watch post action",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gefällt mir"
           }
         }
       }
@@ -502,6 +502,17 @@
         }
       }
     },
+    "Remove from favorites" : {
+      "comment" : "Watch post action",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Favoriten entfernen"
+          }
+        }
+      }
+    },
     "Reply" : {
       "comment" : "Watch post action",
       "localizations" : {
@@ -597,17 +608,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Teilen rückgängig machen"
-          }
-        }
-      }
-    },
-    "Unlike" : {
-      "comment" : "Watch post action",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gefällt mir nicht mehr"
           }
         }
       }

@@ -42,4 +42,47 @@ struct PackageLocalizationTests {
         let titles = TimelineSourceMenu.options(offersForYou: false).map { german($0.title) }
         #expect(titles == ["Mein Feed", "Lokal", "Global"])
     }
+
+    @Test("Favorite and its undo resolve in German")
+    func favorites() {
+        #expect(german(LocalizedStringResource("Favorite", bundle: .module)) == "Favorisieren")
+        #expect(
+            german(LocalizedStringResource("Remove from favorites", bundle: .module))
+                == "Aus Favoriten entfernen")
+    }
+}
+
+/// The apps share one vocabulary with the web app (docs/00 §7): a post is
+/// favorited, a post that lasts 24 hours is a short, and the audience beside
+/// Public is Unlisted.
+@Suite("Every catalog keeps to the shared vocabulary")
+struct VocabularyTests {
+    private struct Catalog: Decodable {
+        struct Entry: Decodable {
+            var comment: String?
+        }
+        var strings: [String: Entry]
+    }
+
+    private static let root = URL(filePath: #filePath)
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent()
+
+    @Test(
+        "No string uses another word",
+        arguments: [
+            "AlohaSocialMac", "AlohaSocialTV", "AlohaSocialWatch", "AlohaWidgets",
+            "Packages/AlohaNetwork/Sources/AlohaNetwork/Resources",
+            "Packages/AlohaUI/Sources/AlohaUI/Resources",
+        ])
+    func oneWording(folder: String) throws {
+        let file = Self.root.appending(path: folder).appending(path: "Localizable.xcstrings")
+        let catalog = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: file))
+        #expect(!catalog.strings.isEmpty)
+        let otherWord = try Regex(
+            #"\b(likes|liked|unliked?|favourite[sd]?|stor(y|ies)|quiet public)\b|^like( the| this)? post|^like$"#
+        ).ignoresCase()
+        let offenders = catalog.strings.keys.filter { $0.contains(otherWord) }
+        #expect(offenders.isEmpty, "\(offenders.sorted())")
+    }
 }

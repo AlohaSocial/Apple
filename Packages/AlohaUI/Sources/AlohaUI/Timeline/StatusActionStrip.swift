@@ -39,7 +39,7 @@ struct StatusActionStrip: View {
                 prominence: prominence,
                 onCountTap: interactions(.favourites, count: displayed.favouritesCount),
                 countHint: Text(
-                    "Shows who liked this post", bundle: .module,
+                    "Shows who favorited this post", bundle: .module,
                     comment: "Hint for the favourites number"),
                 contentAlignment: .center
             ) { onAction(.favourite(status)) }

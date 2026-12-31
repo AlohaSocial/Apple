@@ -120,10 +120,10 @@ on the VAPID key alone meant no alerts at all on those servers.
   signed in.
 - Thread identifier per conversation so replies group in Notification Centre.
 - `interruptionLevel`: `.active` for mentions and DMs, `.passive` for
-  favourites, boosts and follows.
-- Notification actions: Reply (text input), Favourite, Boost, Open.
+  favorites, boosts and follows.
+- Notification actions: Reply (text input), Favorite, Boost, Open.
   A direct message (a mention whose post is direct) wears its own category
-  (`direct`): Reply, Favourite and Mute conversation, with no Boost, which a
+  (`direct`): Reply, Favorite and Mute conversation, with no Boost, which a
   direct post refuses. Pushes get the same category from the service
   extension. A reply typed into either is posted by `NotificationResponder`
   under the alert's account, in reply to its post, addressed to everyone in
@@ -217,7 +217,7 @@ When `capabilities.webPushVAPIDKey != nil`:
 - The in-app Notifications list is unaffected — it stays real-time.
 - **Hourly bundles** (Aloha Social servers whose `notification_delivery`
   answer carries `hourly_batching`): a switch under Notifications, "Bundle
-  favourites, boosts and follows into one notification an hour". It is the
+  favorites, boosts and follows into one notification an hour". It is the
   server's setting alone — the server holds those pushes back and sends one
   summary an hour; mentions, direct messages and follow requests still push
   at once. The switch is hidden where the key is absent (an older server),

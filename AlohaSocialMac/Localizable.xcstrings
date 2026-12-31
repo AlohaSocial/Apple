@@ -51,6 +51,17 @@
         }
       }
     },
+    "%@ favorited your post" : {
+      "comment" : "Notification title",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat deinen Beitrag favorisiert"
+          }
+        }
+      }
+    },
     "%@ followed you" : {
       "comment" : "Notification title",
       "localizations" : {
@@ -58,17 +69,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ folgt dir jetzt"
-          }
-        }
-      }
-    },
-    "%@ liked your post" : {
-      "comment" : "Notification title",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ gefällt dein Beitrag"
           }
         }
       }

@@ -3,12 +3,14 @@
 import Foundation
 
 /// What VoiceOver and Voice Control call a post's toggles: what a tap will
-/// do now, so a post already liked offers "Unlike".
+/// do now, so a post already liked offers "Remove from favorites".
 nonisolated enum StatusActionNames {
     static func like(isOn: Bool) -> String {
         isOn
-            ? String(localized: "Unlike", bundle: .module, comment: "Accessibility action")
-            : String(localized: "Like", bundle: .module, comment: "Accessibility action")
+            ? String(
+                localized: "Remove from favorites", bundle: .module, comment: "Accessibility action"
+            )
+            : String(localized: "Favorite", bundle: .module, comment: "Accessibility action")
     }
 
     static func boost(isOn: Bool) -> String {

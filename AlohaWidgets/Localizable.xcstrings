@@ -191,6 +191,28 @@
         }
       }
     },
+    "Favorite" : {
+      "comment" : "Widget button\nWidget intent parameter",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Favorisieren"
+          }
+        }
+      }
+    },
+    "Favorite a post" : {
+      "comment" : "Widget intent title, not shown in the widget itself",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einen Beitrag favorisieren"
+          }
+        }
+      }
+    },
     "Feed" : {
       "comment" : "Widget configuration parameter\nWidget configuration type name",
       "localizations" : {
@@ -264,28 +286,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neueste Beiträge"
-          }
-        }
-      }
-    },
-    "Like" : {
-      "comment" : "Widget button\nWidget intent parameter",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gefällt mir"
-          }
-        }
-      }
-    },
-    "Like a post" : {
-      "comment" : "Widget intent title, not shown in the widget itself",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Einen Beitrag mit „Gefällt mir“ markieren"
           }
         }
       }
@@ -681,6 +681,17 @@
         }
       }
     },
+    "Remove from favorites" : {
+      "comment" : "Widget button",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Favoriten entfernen"
+          }
+        }
+      }
+    },
     "Scheduled posts" : {
       "comment" : "Control Center control",
       "localizations" : {
@@ -743,17 +754,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Was andere zuletzt zu dir gesagt haben."
-          }
-        }
-      }
-    },
-    "Unlike" : {
-      "comment" : "Widget button",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gefällt mir nicht mehr"
           }
         }
       }

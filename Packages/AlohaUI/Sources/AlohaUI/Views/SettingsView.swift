@@ -481,7 +481,7 @@ public struct SettingsView: View {
             Text("Sound & touch", bundle: .module, comment: "Settings section")
         } footer: {
             Text(
-                "A soft tick when you like something, a breath of air when a post goes out, and a chime when a direct message arrives while the app is open. Sounds are off until you turn them on.",
+                "A soft tick when you favorite something, a breath of air when a post goes out, and a chime when a direct message arrives while the app is open. Sounds are off until you turn them on.",
                 bundle: .module, comment: "Senses explanation")
         }
     }
@@ -680,7 +680,7 @@ public struct SettingsView: View {
         case .none:
             Text("Nothing", bundle: .module, comment: "Swipe action setting: the edge does nothing")
         case .reply: Text("Reply", bundle: .module, comment: "Swipe action setting")
-        case .favourite: Text("Like", bundle: .module, comment: "Swipe action setting")
+        case .favourite: Text("Favorite", bundle: .module, comment: "Swipe action setting")
         case .boost: Text("Boost", bundle: .module, comment: "Swipe action setting")
         case .bookmark: Text("Bookmark", bundle: .module, comment: "Swipe action setting")
         }
@@ -877,14 +877,14 @@ public struct SettingsView: View {
                             set: { value in Task { await session.setHourlyBatching(value) } })
                     ) {
                         Text(
-                            "Bundle likes, boosts and follows into one notification an hour",
+                            "Bundle favorites, boosts and follows into one notification an hour",
                             bundle: .module,
                             comment: "Settings switch for the server's hourly notification bundles"
                         )
                     }
                 } footer: {
                     Text(
-                        "Your server holds back pushes for likes, boosts, follows, poll results and quotes, and sends one summary each hour. Mentions, direct messages and follow requests still arrive at once.",
+                        "Your server holds back pushes for favorites, boosts, follows, poll results and quotes, and sends one summary each hour. Mentions, direct messages and follow requests still arrive at once.",
                         bundle: .module, comment: "Hourly notification bundles explanation")
                 }
             }
@@ -1078,7 +1078,7 @@ extension SettingsView {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Show the numbers", bundle: .module, comment: "Settings item")
                         Text(
-                            "Reply, boost and like counts, follower and post counts, and view counts.",
+                            "Reply, boost and favorite counts, follower and post counts, and view counts.",
                             bundle: .module, comment: "Settings explanation"
                         )
                         .font(.footnote)

@@ -110,7 +110,7 @@ struct ActivityCatchUpInputTests {
         let entries = ActivityCatchUpInput.entries(flat: notifications)
         #expect(entries.map(\.item.reference) == ["1", "2"])
         #expect(entries.allSatisfy { !$0.item.text.contains("secret") })
-        #expect(entries[0].item.text == "liked your post: my post")
+        #expect(entries[0].item.text == "favorited your post: my post")
         #expect(entries[1].item.text == "followed you")
     }
 

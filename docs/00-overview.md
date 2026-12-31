@@ -68,7 +68,7 @@ Full treatment in [06-media-modes.md](06-media-modes.md).
 
 - Unlimited accounts across mixed servers, fast switching, per-account settings.
 - All Mastodon timelines: home, local, federated, list, hashtag, account,
-  favourites, bookmarks, conversations/DMs.
+  favorites, bookmarks, conversations/DMs.
 - Full thread view with ancestors and descendants, edit history, quote posts
   where the server supports them, emoji reactions where the server supports them.
 - Profiles: view, follow/unfollow, notify bell, hide-boosts, block, mute,
@@ -126,6 +126,7 @@ Used consistently across every document and expected in the code.
 | **Status** | A post. Mastodon's word; used in code and never in UI. |
 | **Post** | What a status is called in user-facing text. |
 | **Boost** | Mastodon's `reblog`. `boost` in UI, `reblog` in wire types. |
+| **Favorite** | Mastodon's `favourite`. `Favorite` in UI, undone with `Remove from favorites`; `favourite` or `like` in wire types and code. |
 | **Mode** | A top-level content destination: Home, Photos, Video, Shorts, News, Audio. `FeedMode` in code — `ContentMode` collides with SwiftUI's. |
 | **Short** | A video classified as short-form vertical. See [06-media-modes.md](06-media-modes.md) §4. |
 

@@ -41,14 +41,14 @@ only if it was playing (`PlaybackHandover`). A large iPhone on its side is
 regular wide but compact tall, and keeps the tab bar.
 
 - *Sidebar*: the feeds, Activities, Direct messages and Discover, always in
-  view. The rest — My profile, Bookmarks, Liked posts, Lists, Collections, Follow
+  view. The rest — My profile, Bookmarks, Favorites, Lists, Collections, Follow
   requests, Blocking, Archived posts, Statistics, Settings — is folded into one
   **More** section on iPad, closed until opened; every row in it can still be
   pinned to the tab bar. Search stays at the top, as on the web. iPad uses the
   system sidebar's native search and selection; its account chooser is in the
   sidebar navigation bar. Mac keeps its account card at the sidebar's foot.
   (Feed subscriptions were removed: the server dropped them in 0.26.95.)
-- *Account menu*: My profile, Follow requests, Liked posts, Bookmarks, Archived
+- *Account menu*: My profile, Follow requests, Favorites, Bookmarks, Archived
   posts, Statistics, Blocking, Settings, and the other accounts to switch to.
   For you's own settings — what the server has learned, and the learning
   switches — are in Settings → Feeds → Reading, as the web app's Settings →
@@ -103,7 +103,7 @@ it. Reduce Transparency is the system's to apply to all of it.
   both. Asset catalog colour sets with all four appearances; never a literal
   colour in a view.
 - The accent is the server's (see *The accent colour* below), with a warm
-  coral as the fallback; boost is green, favourite is amber,
+  coral as the fallback; boost is green, favorite is amber,
   bookmark is violet — kept distinct at the smallest size a badge is drawn and
   distinguishable under the common colour-vision deficiencies, verified by the
   contrast test in [12-conventions-quality.md](12-conventions-quality.md) §5.
@@ -133,18 +133,18 @@ screen, and the system does not tie haptics to it either.
 `zoom` for springs, `instant`…`celebration` for durations, and
 `pressScale`/`pressOpacity` for the press every borderless button shares
 (`.alohaPress`, `.alohaPressTight`). A view names the feel it wants; it does
-not invent a spring. Haptic cues are `Senses.Cue` — like, unlike, boost, bookmark
-(`.save`), selection (`.select`), post, message, failure — each mapped to the
+not invent a spring. Haptic cues are `Senses.Cue` — favorite (`.like`),
+its undo (`.unlike`), boost, bookmark (`.save`), selection (`.select`), post, message, failure — each mapped to the
 platform's own generator, and each fired only for the moment it names. Taking
-a like, boost or bookmark back is `.unlike`: a soft release, clearly quieter
+a favorite, boost or bookmark back is `.unlike`: a soft release, clearly quieter
 than the action that turned it on. A post going out is the one clear success
 notification; a bookmark settles with a crisp, rigid detent; a failure is an
 error notification.
 
-**The action signatures.** Favouriting bounces the heart and throws a ring and
+**The action signatures.** Favoriting bounces the heart and throws a ring and
 a fan of small hearts; boosting turns the arrows once round; bookmarking
 throws sparks — each in the action's colour, landing with the tick and tap
-`Senses` plays for the same action. A double-tap like in Photos and Shorts
+`Senses` plays for the same action. A double-tap favorite in Photos and Shorts
 throws the same hearts around its big heart, and taps once, through `Senses`,
 rather than with a second haptic of its own. The burst is mounted only while it
 plays (`CelebrationBurst`) — an idle row carries none of it, so the timeline's
@@ -174,7 +174,7 @@ quite theirs.
 
 `onAccent` follows the same rule, measured against the *adjusted* colour, and
 prefers the server's `color-text` only where that passes too. Boost green,
-favourite amber and bookmark violet never move: they carry meaning.
+favorite amber and bookmark violet never move: they carry meaning.
 
 ### Depth
 
@@ -249,7 +249,7 @@ Rules:
   stay out of it unless the reader opened them, in the timeline
   (`RevealedContent`, session memory only) or in the sheet itself.
 - **Swipe actions** are configurable: leading pair and trailing pair, each
-  chosen from reply / boost / favourite / bookmark / share / none.
+  chosen from reply / boost / favorite / bookmark / share / none.
 - **Your own posts** carry a short accent capsule beside the avatar, as tall
   as four fifths of it (`StatusRow`). It used to run the full height of the row
   at the screen's left edge, where it read as the scroll indicator; the short
@@ -320,7 +320,7 @@ hit-testing and to put a container in the accessibility tree that VoiceOver must
 then be driven through. The `⌘` shortcuts work everywhere.
 
 `J`/`K` move a focus ring through the posts and scroll it into view; `L` or `F`
-likes the one in focus, `B` boosts it, `R` replies, `O` or `Return` opens it;
+favorites the one in focus, `B` boosts it, `R` replies, `O` or `Return` opens it;
 `?` shows the list of them. `⌘N`, `⌘F` and `⌘⏎` work anywhere. The list is
 generated from one table, so a shortcut cannot be documented without existing or
 exist undocumented.
@@ -346,7 +346,7 @@ exist undocumented.
   behind "Show N more replies".
 - Edit history (`/history`) is available from the status's menu when
   `edited_at` is non-nil, shown as a diff between versions.
-- Favourited-by / boosted-by / quotes / reactions lists are pushed views.
+- Favorited-by / boosted-by / quotes / reactions lists are pushed views.
 - **A photo post's thread is tinted by its picture**, the way Music tints its
   player around album art: a still wash of the photograph's main colours
   across the top of the page, settling into the theme's ground. The colours
@@ -396,12 +396,12 @@ exist undocumented.
 
 - Prefers `GET /api/v2/notifications` (grouped) where
   `capabilities.groupedNotifications`; falls back to v1.
-- Groups render as one row: "Alice, Bob and 34 others favourited your post",
+- Groups render as one row: "Alice, Bob and 34 others favorited your post",
   with a stacked avatar row. Tapping the count opens
   `/api/v2/notifications/{group_key}/accounts`.
 - Mentions never group. Polls, edits and moderation decisions never group.
 - Filter chips across the top, in the web app's order: All · Mentions ·
-  Favourites · Boosts · Follows · Polls · Edits.
+  Favorites · Boosts · Follows · Polls · Edits.
 - Unread count from `/api/v2/notifications/unread_count` (groups, not rows) or
   the v1 route, both capped at 99 by the server.
 - The read marker is `POST /api/v1/markers` with `notifications[last_read_id]`.
@@ -424,7 +424,7 @@ exist undocumented.
   muted.
 - **"Show numbers" switch** (Settings → Notifications) — **off by default**,
   like Aloha Social's own `show_counts`. Off, it hides reply/boost/
-  favourite counts on posts, follower/following/post counts on profiles and
+  favorite counts on posts, follower/following/post counts on profiles and
   in the Mac hover card, the "and N others" tail of grouped notifications,
   story view counts, and the follower figures in the year-in-review. Poll
   results, unread counts and character limits stay.
@@ -482,7 +482,7 @@ Thread context responses are generation-checked so a late load cannot replace
 newer content, and a streamed edit is not overwritten by an older context copy.
 New direct replies are appended only when their parent is already in that thread.
 
-## 8. Lists, hashtags, bookmarks, favourites, conversations
+## 8. Lists, hashtags, bookmarks, favorites, conversations
 
 - **Lists**: CRUD, membership management, per-list `replies_policy` and
   `exclusive` where supported. A list's timeline is
@@ -495,7 +495,7 @@ New direct replies are appended only when their parent is already in that thread
 - **Tag groups**: a local-only feature — several hashtags viewed as one
   timeline, merged client-side from parallel requests, deduplicated by status
   id, ordered by `created_at`.
-- **Bookmarks** and **Favourites**: plain timelines.
+- **Bookmarks** and **Favorites**: plain timelines.
 - **Conversations** (`/api/v1/conversations`): a chat-shaped view of direct
   messages, one row per conversation with the last message and unread state;
   opening it shows the thread and a reply field pre-filled with the
