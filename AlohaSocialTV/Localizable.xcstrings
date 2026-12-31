@@ -2,13 +2,37 @@
   "sourceLanguage" : "en",
   "strings" : {
     "A calmer and better social network" : {
-      "comment" : "First screen headline"
+      "comment" : "First screen headline",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein ruhigeres und besseres soziales Netzwerk"
+          }
+        }
+      }
     },
     "A client for the social web" : {
-      "comment" : "First screen, under the headline"
+      "comment" : "First screen, under the headline",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine App für das soziale Web"
+          }
+        }
+      }
     },
     "Back" : {
-      "comment" : "tvOS: from a QR code to the first screen"
+      "comment" : "tvOS: from a QR code to the first screen",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück"
+          }
+        }
+      }
     },
     "Code" : {
       "comment" : "tvOS code field",
@@ -88,7 +112,15 @@
       }
     },
     "Find a server with free accounts" : {
-      "comment" : "First screen choice"
+      "comment" : "First screen choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Server mit kostenlosen Konten finden"
+          }
+        }
+      }
     },
     "Following" : {
       "comment" : "tvOS shelf",
@@ -102,10 +134,26 @@
       }
     },
     "I have an account" : {
-      "comment" : "First screen choice"
+      "comment" : "First screen choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ich habe ein Konto"
+          }
+        }
+      }
     },
     "No account yet? See who offers one, and pick a server you like." : {
-      "comment" : "First screen choice, detail"
+      "comment" : "First screen choice, detail",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch kein Konto? Schau, wer eins anbietet, und such dir einen Server aus."
+          }
+        }
+      }
     },
     "No shorts yet" : {
       "comment" : "tvOS empty shorts",
@@ -119,7 +167,15 @@
       }
     },
     "Read how to host Aloha Social yourself." : {
-      "comment" : "First screen choice, detail"
+      "comment" : "First screen choice, detail",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lies nach, wie du Aloha Social selbst betreibst."
+          }
+        }
+      }
     },
     "Remove from favorites" : {
       "comment" : "tvOS post action",
@@ -133,7 +189,15 @@
       }
     },
     "Run your own server" : {
-      "comment" : "First screen choice"
+      "comment" : "First screen choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigenen Server betreiben"
+          }
+        }
+      }
     },
     "Scan this with your phone and sign in:" : {
       "comment" : "tvOS out-of-band instruction",
@@ -147,10 +211,26 @@
       }
     },
     "Scan this with your phone to read how to host Aloha Social yourself." : {
-      "comment" : "tvOS: under a QR code to the documentation"
+      "comment" : "tvOS: under a QR code to the documentation",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanne den Code mit deinem Smartphone und lies nach, wie du Aloha Social selbst betreibst."
+          }
+        }
+      }
     },
     "Scan this with your phone to see servers with free accounts. Create your account on one of them, then come back here and sign in." : {
-      "comment" : "tvOS: under a QR code to directory.aloha.social"
+      "comment" : "tvOS: under a QR code to directory.aloha.social",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scanne den Code mit deinem Smartphone, um Server mit kostenlosen Konten zu sehen. Erstelle dein Konto auf einem davon, komm dann hierher zurück und melde dich an."
+          }
+        }
+      }
     },
     "Short vertical clips appear here." : {
       "comment" : "tvOS empty shorts detail",
@@ -186,10 +266,26 @@
       }
     },
     "Sign in to your Aloha Social or Mastodon server." : {
-      "comment" : "First screen choice, detail"
+      "comment" : "First screen choice, detail",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich bei deinem Aloha-Social- oder Mastodon-Server an."
+          }
+        }
+      }
     },
     "Sign in to your server" : {
-      "comment" : "Sign-in screen title for a first account"
+      "comment" : "Sign-in screen title for a first account",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bei deinem Server anmelden"
+          }
+        }
+      }
     },
     "That code didn't work. Try again." : {
       "comment" : "tvOS sign-in error",
@@ -247,7 +343,15 @@
       }
     },
     "Your account lives on a server, and all the servers are connected: from any of them you can follow and talk to people on all the others." : {
-      "comment" : "First screen explanation"
+      "comment" : "First screen explanation",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Konto liegt auf einem Server, und alle Server sind verbunden: Von jedem aus kannst du Leuten auf allen anderen folgen und mit ihnen reden."
+          }
+        }
+      }
     },
     "Your server" : {
       "comment" : "tvOS sign-in field",
