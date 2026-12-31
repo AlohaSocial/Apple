@@ -57,6 +57,65 @@ struct MigrationQueueDecodingTests {
         #expect(answer.job == nil)
     }
 
+    @Test("A move here that waits says why, until when and what it is doing")
+    func waitingMove() throws {
+        let job = try decode(
+            MigrationImport.self,
+            #"""
+            {"id": 5, "kind": "move_in", "status": "queued", "total": 1200, "done": 850,
+             "report": {}, "options": {"acct": "a@old.example", "follows": true, "posts": false},
+             "step": "following", "step_count": 0,
+             "waiting": {"until": "2026-12-31T10:20:00Z", "reason": "follow-limit"}}
+            """#)
+        #expect(job.waiting?.reason == .followLimit)
+        #expect(job.waiting?.until != nil)
+        #expect(job.step == "following")
+        #expect(job.options.acct == "a@old.example")
+        #expect(!job.options.posts)
+        #expect(!job.isWorthRepeating)
+    }
+
+    @Test("What failed is kept by name, whichever shape the kind reports it in")
+    func namedFailures() throws {
+        let move = try decode(
+            MigrationImport.self,
+            #"""
+            {"id": 5, "kind": "move_in", "status": "done", "failed": 2,
+             "options": {"acct": "a@old.example"},
+             "report": {"failed": 1, "failures": {"https://gone.example/u": "no answer"},
+                        "post_failures": {"https://old.example/1": "too long"},
+                        "following_complete": false, "following_found": 300}}
+            """#)
+        #expect(move.report.failures.map(\.why) == ["no answer", "too long"])
+        #expect(move.report["following_complete"] == "no")
+        #expect(move.report.count("following_found") == 300)
+        #expect(move.isWorthRepeating)
+        // PHP writes an empty dictionary as a list
+        let csv = try decode(MigrationReport.self, #"{"failed": {"a@b": "gone"}, "failures": []}"#)
+        #expect(csv.failures == [.init(what: "a@b", why: "gone")])
+    }
+
+    @Test("Readiness keeps only a web address to open, and needs its verdict")
+    func readiness() throws {
+        func answer(_ url: String) -> String {
+            #"""
+            {"ready": false, "cron": false, "reachable": true, "alias": true, "arrived": "running",
+             "moved": false, "approves_followers": true, "followers": 3, "old_followers": null,
+             "source": {"id": "x", "acct": "a@old.example", "finishable": false,
+                        "move_url": "\#(url)"}}
+            """#
+        }
+        let said = try decode(
+            MoveInReadiness.self, answer("https://old.example/settings/migration"))
+        #expect(!said.ready)
+        #expect(said.arrived == .running)
+        #expect(said.oldFollowers == nil)
+        #expect(said.source?.moveURL?.host() == "old.example")
+        #expect(
+            try decode(MoveInReadiness.self, answer("javascript:alert(1)")).source?.moveURL == nil)
+        #expect(throws: (any Error).self) { try decode(MoveInReadiness.self, "{}") }
+    }
+
     @Test("A broken job does not take the list down")
     func lossyList() throws {
         let list = try decode(

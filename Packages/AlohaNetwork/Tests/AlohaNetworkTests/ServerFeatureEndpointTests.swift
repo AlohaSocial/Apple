@@ -92,6 +92,13 @@ struct MigrationEndpointTests {
         #expect(value(form(endpoint), "bluesky") == "move")
     }
 
+    @Test("Readiness is read with the Social token")
+    func readinessRoute() {
+        #expect(Endpoint.migration.moveInReadiness.path == "api/v1/migration/move-in/readiness")
+        #expect(Endpoint.migration.moveInReadiness.method == .get)
+        #expect(Endpoint.migration.moveInReadiness.authentication != .nextcloudSession)
+    }
+
     @Test("Followers cannot be imported; the other lists queue at their own routes")
     func listRoutes() {
         let csv = Data("a@b\n".utf8)

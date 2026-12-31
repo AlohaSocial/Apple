@@ -596,14 +596,13 @@ Every list has three non-default states and each is designed, not a spinner:
 
 ## 11. First launch
 
-Before any account, the window is the sign-in screen: one field, one
-Continue, then the server's own web login (docs/03 §8). Under it, small and
-muted, "What's a server?" explains, and "Don't have an account yet?" opens a
-short sheet: find a server in the Aloha Directory (directory.aloha.social)
-first, or a Mastodon server (joinmastodon.org/servers). Continuing is also
-the agreement to the community rules (docs/11 §1.5), and every feed the
-server supports starts on. There are no intro pages, terms sheet or feed
-choice in front of it.
+Before any account, the window is the first screen: what the app is, and three
+ways to start (docs/03 §8). "I have an account" leads to one field, one
+Continue, then the server's own web login; "Find a server with free accounts"
+to the Aloha Directory's servers; "Run your own server" to the documentation.
+Continuing is also the agreement to the community rules (docs/11 §1.5), and
+every feed the server supports starts on. There are no intro pages, terms
+sheet or feed choice in front of it.
 
 **The introduction tour.** Settings → About → Show the introduction runs two
 pages, each saying one thing that makes the app different and is true on

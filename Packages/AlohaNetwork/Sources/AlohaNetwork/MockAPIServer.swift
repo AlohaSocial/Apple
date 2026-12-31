@@ -161,6 +161,13 @@
         public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
             guard let url = request.url else { throw APIError.invalidResponse }
 
+            if url.host() == ServerDirectory.website.host() {
+                guard let list = MockDirectory.answer(to: url, host: host) else {
+                    return respond(url: url, status: 404)
+                }
+                return respond(url: url, status: 200, data: list)
+            }
+
             // A request aimed at some other host does not reach this server at all.
             // Answering it anyway would let a discovery bug pass unnoticed. The
             // configured host may carry a port (`localhost:8123`, for the tour
@@ -1019,7 +1026,10 @@
                 // Real v2 servers report monthly actives here; without it the
                 // sign-in screen's server facts have nothing to show.
                 "usage": ["users": ["active_month": 128]],
-                "registrations": ["enabled": false, "approval_required": false],
+                "registrations": [
+                    "enabled": true, "approval_required": true,
+                    "url": "https://\(host)/index.php/apps/social/signup",
+                ],
                 "contact": ["email": "admin@\(host)"],
                 "api_versions": ["mastodon": 3],
                 "configuration": configuration,

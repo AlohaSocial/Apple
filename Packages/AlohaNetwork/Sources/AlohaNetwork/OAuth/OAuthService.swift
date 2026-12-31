@@ -166,6 +166,26 @@ public struct OAuthService: Sendable {
         return AuthorisationRequest(url: url, state: state, pkce: pkce, redirectURI: redirectURI)
     }
 
+    /// The page to open for somebody who is to create an account first: the
+    /// server's sign-up page, told to go on to `request` once the account
+    /// exists. Aloha Social does (`SignupReturn`), and the app is signed in
+    /// without a second step; other servers ignore `return`.
+    public func signUpPage(_ page: URL, continuing request: AuthorisationRequest) -> URL? {
+        guard var components = URLComponents(url: page, resolvingAgainstBaseURL: false) else {
+            return nil
+        }
+        // Encoded here rather than by `queryItems`, which leaves `+` as it is
+        // and PHP would read that as a space.
+        guard
+            let address = request.url.absoluteString.addingPercentEncoding(
+                withAllowedCharacters: .alphanumerics.union(CharacterSet(charactersIn: "-._~")))
+        else { return nil }
+        components.percentEncodedQueryItems =
+            (components.percentEncodedQueryItems ?? [])
+            + [URLQueryItem(name: "return", value: address)]
+        return components.url
+    }
+
     public enum CallbackError: Error, Sendable {
         case stateMismatch
         case denied(String?)

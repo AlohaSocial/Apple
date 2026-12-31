@@ -61,7 +61,8 @@ optional.
 - The agreement is made on the sign-in screen, before any content is shown
   (docs/03 §8): under Continue it says "By continuing you agree to the
   community rules.", and pressing Continue records it
-  (`TermsGate.recordAcceptance()`). "Community rules" opens the terms —
+  (`TermsGate.recordAcceptance()`); "Create an account here" carries the same
+  line and records it too. "Community rules" opens the terms —
   zero tolerance for objectionable content and abusive users, reporting,
   blocking, what moderators do — read-only in a sheet
   (`CommunityRulesView`). Not continuing means not signing in, so no content
@@ -119,8 +120,11 @@ sharing.
 
 ### Nutrition label
 
-"Data Not Collected" across the board. This is only true if it stays true —
-any future addition of analytics requires changing this document first.
+"Data Not Collected" across the board. Besides the servers a person signs in
+to, the app asks only the Aloha Directory for its public list of servers, when
+someone looks for one before signing in, and the server they open there; the
+requests say nothing about them (docs/03 §8). This is only true if it stays
+true — any future addition of analytics requires changing this document first.
 
 ### Usage descriptions
 

@@ -159,6 +159,9 @@
         }
       }
     },
+    "%@ (%@)" : {
+      "comment" : "Who runs a server, and their country"
+    },
     "%@ and %lld others" : {
       "comment" : "Grouped notification\nGrouped notification participants",
       "localizations" : {
@@ -275,6 +278,9 @@
           }
         }
       }
+    },
+    "%@ is not taking new people right now." : {
+      "comment" : "Sign-up failure; the argument is the server's name"
     },
     "%@ isn't a Nextcloud, so there's nothing to connect." : {
       "comment" : "Nextcloud connect unsupported",
@@ -656,6 +662,29 @@
         }
       }
     },
+    "%lld moderators" : {
+      "comment" : "How many people moderate a server",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moderator"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moderators"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld notifications" : {
       "comment" : "Digest summary title",
       "localizations" : {
@@ -668,7 +697,7 @@
       }
     },
     "%lld of %lld" : {
-      "comment" : "Position in a run of shorts watched together",
+      "comment" : "Migration import: done out of all\nPosition in a run of shorts watched together",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1696,8 +1725,11 @@
         }
       }
     },
+    "A calmer and better social network" : {
+      "comment" : "First screen headline"
+    },
     "A calmer client for the social web." : {
-      "comment" : "Onboarding title\nSign-in tagline",
+      "comment" : "Onboarding title",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1706,6 +1738,12 @@
           }
         }
       }
+    },
+    "A client for the social web" : {
+      "comment" : "First screen, under the headline"
+    },
+    "A few places left" : {
+      "comment" : "Free accounts left on a server"
     },
     "A filter matches the words you give it. Warn folds the post away behind its title; hide takes it out of the timeline altogether." : {
       "comment" : "Filters explanation",
@@ -2777,6 +2815,9 @@
         }
       }
     },
+    "All right" : {
+      "comment" : "Move here check is met"
+    },
     "All starter packs" : {
       "comment" : "Getting started link",
       "localizations" : {
@@ -3019,6 +3060,9 @@
           }
         }
       }
+    },
+    "and %lld more" : {
+      "comment" : "Migration import: failures beyond the ones named"
     },
     "Announcement" : {
       "comment" : "Announcements card title",
@@ -3305,6 +3349,12 @@
         }
       }
     },
+    "Asking the Aloha Directory…" : {
+      "comment" : "Shown while the list of servers loads"
+    },
+    "Asking the server…" : {
+      "comment" : "Shown while a server's contact address loads"
+    },
     "Attach" : {
       "comment" : "Conversation composer action\nNextcloud file picker action",
       "localizations" : {
@@ -3359,6 +3409,9 @@
           }
         }
       }
+    },
+    "Attention" : {
+      "comment" : "Move here check is not met"
     },
     "Audio" : {
       "comment" : "Feed mode\nMode title",
@@ -3457,6 +3510,12 @@
           }
         }
       }
+    },
+    "Background jobs do not run on this server, so nothing would be brought here and no follower answered. Ask your administrator to set up cron." : {
+      "comment" : "Move here check"
+    },
+    "Background jobs run on this server." : {
+      "comment" : "Move here check"
     },
     "Backing up…" : {
       "comment" : "Backup in progress",
@@ -4281,6 +4340,9 @@
         }
       }
     },
+    "Check again" : {
+      "comment" : "Move here last step action"
+    },
     "Check for new activity" : {
       "comment" : "Settings item",
       "localizations" : {
@@ -4755,6 +4817,9 @@
         }
       }
     },
+    "Contact" : {
+      "comment" : "Server fact: who to write to"
+    },
     "Contact the developer" : {
       "comment" : "Settings item",
       "localizations" : {
@@ -4909,6 +4974,12 @@
           }
         }
       }
+    },
+    "Copied" : {
+      "comment" : "Move here handle copied"
+    },
+    "Copy" : {
+      "comment" : "Move here copy the handle"
     },
     "Copy link" : {
       "comment" : "Keyboard shortcut",
@@ -5338,6 +5409,9 @@
         }
       }
     },
+    "Create an account here" : {
+      "comment" : "Opens the sign-up page of the server being shown"
+    },
     "Create an image" : {
       "comment" : "Composer action",
       "localizations" : {
@@ -5359,6 +5433,9 @@
           }
         }
       }
+    },
+    "Create your account in the browser and you'll come straight back here. If the server has to approve it first, sign in here once it is ready." : {
+      "comment" : "Shown while the server's sign-up page is open"
     },
     "Crop" : {
       "comment" : "Onboarding story tool",
@@ -6031,6 +6108,9 @@
         }
       }
     },
+    "Do not move your followers yet: this step cannot be taken back." : {
+      "comment" : "Move here last step blocked"
+    },
     "Domain" : {
       "comment" : "Safety field",
       "localizations" : {
@@ -6076,7 +6156,7 @@
       }
     },
     "Don't have an account yet?" : {
-      "comment" : "Sign-in help action: opens where to get an account",
+      "comment" : "Sign-in help action: opens the servers with free accounts",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6480,17 +6560,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bearbeitet den Kanal"
-          }
-        }
-      }
-    },
-    "Either works with this app. Your account lives on the server you pick, and you can move it later." : {
-      "comment" : "Sign-in: where to get an account, footnote",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beides funktioniert mit dieser App. Dein Konto liegt auf dem Server, den du auswählst, und du kannst später damit umziehen."
           }
         }
       }
@@ -7187,16 +7256,8 @@
         }
       }
     },
-    "Find a server in the Aloha Directory" : {
-      "comment" : "Sign-in help link to directory.aloha.social",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Server im Aloha Directory finden"
-          }
-        }
-      }
+    "Find a server with free accounts" : {
+      "comment" : "First screen choice"
     },
     "Find people from an Instagram archive" : {
       "comment" : "Migration Instagram",
@@ -7537,6 +7598,17 @@
         }
       }
     },
+    "Followers here so far: %lld. Your old account still counts %lld." : {
+      "comment" : "Move here followers arrived and left",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Followers here so far: %1$lld. Your old account still counts %2$lld."
+          }
+        }
+      }
+    },
     "Followers only" : {
       "comment" : "Accessibility label part: who may see the post",
       "localizations" : {
@@ -7603,16 +7675,8 @@
         }
       }
     },
-    "Follows and posts are copied a few at a time; the imports above say how far it got. The followers themselves come when the old server is told to move." : {
-      "comment" : "Move here explanation",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gefolgte Konten und Beiträge werden nach und nach kopiert; die Importe oben zeigen, wie weit es ist. Die Follower selbst kommen, wenn der alte Server den Umzug ausführt."
-          }
-        }
-      }
+    "Follows and posts are copied a few at a time; the imports above say how far it got. The followers come with a last step on the old server, which is explained here once everything has arrived." : {
+      "comment" : "Move here explanation"
     },
     "Follows you" : {
       "comment" : "Relationship badge",
@@ -7725,6 +7789,9 @@
         }
       }
     },
+    "Free accounts" : {
+      "comment" : "Server fact: how to get one"
+    },
     "From" : {
       "comment" : "Moderation filter",
       "localizations" : {
@@ -7809,17 +7876,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Generierte Zusammenfassung"
-          }
-        }
-      }
-    },
-    "Get an account" : {
-      "comment" : "Sign-in help sheet title",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konto erstellen"
           }
         }
       }
@@ -8348,6 +8404,9 @@
         }
       }
     },
+    "I have an account" : {
+      "comment" : "First screen choice"
+    },
     "If approval opened in your browser, finish there and you'll come straight back." : {
       "comment" : "Sign-in browser fallback hint",
       "localizations" : {
@@ -8516,6 +8575,9 @@
         }
       }
     },
+    "It cannot be taken back, and can be repeated only after thirty days." : {
+      "comment" : "Move here last step warning"
+    },
     "It cannot be undone." : {
       "comment" : "Delete account warning",
       "localizations" : {
@@ -8538,6 +8600,9 @@
         }
       }
     },
+    "It goes on by itself in a while." : {
+      "comment" : "Migration import waiting"
+    },
     "It is deleted rather than published. Nobody is told." : {
       "comment" : "Withdraw confirmation detail",
       "localizations" : {
@@ -8548,6 +8613,9 @@
           }
         }
       }
+    },
+    "It runs in the background and starts in a few minutes." : {
+      "comment" : "Migration import step"
     },
     "It's gone to this server's moderators and to %@." : {
       "comment" : "Report confirmation detail",
@@ -9592,17 +9660,6 @@
         }
       }
     },
-    "Many Aloha Social servers welcome new people and offer free accounts. Find a friendly one in the Aloha Directory, create your account there, then come back and sign in." : {
-      "comment" : "Sign-in: where to get an account",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Viele Aloha-Social-Server heißen neue Leute willkommen und bieten kostenlose Konten an. Such dir im Aloha Directory einen netten aus, erstelle dort dein Konto, komm dann zurück und melde dich an."
-          }
-        }
-      }
-    },
     "Mark all as read" : {
       "comment" : "Conversations action",
       "localizations" : {
@@ -9845,6 +9902,9 @@
           }
         }
       }
+    },
+    "Minimum age" : {
+      "comment" : "Server fact"
     },
     "Mira" : {
       "comment" : "Onboarding mock author",
@@ -10715,6 +10775,9 @@
         }
       }
     },
+    "No account yet? See who offers one, and pick a server you like." : {
+      "comment" : "First screen choice, detail"
+    },
     "No apps" : {
       "comment" : "Empty authorized apps",
       "localizations" : {
@@ -11321,6 +11384,9 @@
         }
       }
     },
+    "Not all of your follows and posts have arrived. You can move your followers all the same, and bring the rest later." : {
+      "comment" : "Move here check"
+    },
     "Not connected" : {
       "comment" : "Nextcloud state",
       "localizations" : {
@@ -11919,17 +11985,6 @@
         }
       }
     },
-    "On the old server, add this account as an alias, then tell it to move to:" : {
-      "comment" : "Migration move explanation",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Füge auf dem alten Server dieses Konto als Alias hinzu und lass es dann hierher umziehen:"
-          }
-        }
-      }
-    },
     "On this day" : {
       "comment" : "Memories card title\nMemories section\nScreen title\nSettings item",
       "localizations" : {
@@ -12062,6 +12117,9 @@
         }
       }
     },
+    "Only the first %lld accounts were taken over." : {
+      "comment" : "Move here incomplete, always thousands"
+    },
     "Only the people in this conversation can see what you write here." : {
       "comment" : "Conversation intro",
       "localizations" : {
@@ -12094,6 +12152,9 @@
           }
         }
       }
+    },
+    "Only your newest %lld posts were read." : {
+      "comment" : "Move here incomplete, always thousands"
     },
     "Open" : {
       "comment" : "Bluesky starter pack link action\nKeyboard shortcut\nMenu item: the selected post\nOpen Link sheet action\nReports filter",
@@ -12339,6 +12400,9 @@
         }
       }
     },
+    "Open the Aloha Directory" : {
+      "comment" : "Sign-in help link to directory.aloha.social"
+    },
     "Open the approval page again" : {
       "comment" : "Nextcloud connect action",
       "localizations" : {
@@ -12349,6 +12413,9 @@
           }
         }
       }
+    },
+    "Open the form on %@" : {
+      "comment" : "Move here last step action, with the old server's name"
     },
     "Open the post in focus" : {
       "comment" : "Keyboard shortcut",
@@ -12561,6 +12628,12 @@
           }
         }
       }
+    },
+    "Other servers find this account." : {
+      "comment" : "Move here check"
+    },
+    "Other servers may not find this account, and your followers could not follow it. Ask your administrator to look at the checks of Aloha Social." : {
+      "comment" : "Move here check"
     },
     "Page down" : {
       "comment" : "Keyboard shortcut",
@@ -12941,6 +13014,9 @@
         }
       }
     },
+    "Pick a server and create your account there. You can follow people on every other server from it, and move to another one later." : {
+      "comment" : "Servers with free accounts, explanation"
+    },
     "Pick at least one." : {
       "comment" : "Filter context validation",
       "localizations" : {
@@ -13073,6 +13149,9 @@
         }
       }
     },
+    "Places free" : {
+      "comment" : "Free accounts left on a server, how many is not known"
+    },
     "Plain text" : {
       "comment" : "Composer card option",
       "localizations" : {
@@ -13159,6 +13238,9 @@
           }
         }
       }
+    },
+    "Plenty of places" : {
+      "comment" : "Free accounts left on a server"
     },
     "Politics" : {
       "comment" : "Content warning preset",
@@ -13770,6 +13852,9 @@
         }
       }
     },
+    "Privacy" : {
+      "comment" : "Server fact: link to its policy"
+    },
     "Privacy policy" : {
       "comment" : "Settings item that opens the app's privacy policy on the project's website",
       "localizations" : {
@@ -14225,6 +14310,9 @@
         }
       }
     },
+    "Read how to host Aloha Social yourself." : {
+      "comment" : "First screen choice, detail"
+    },
     "Read messages" : {
       "comment" : "App Shortcut title",
       "localizations" : {
@@ -14345,6 +14433,12 @@
           }
         }
       }
+    },
+    "Reading the posts of your old account: %lld so far" : {
+      "comment" : "Migration import step"
+    },
+    "Reading whom your old account follows: %lld so far" : {
+      "comment" : "Migration import step"
     },
     "Reads the newest post that mentions you and posts your reply to it." : {
       "comment" : "App Intent description",
@@ -15298,6 +15392,15 @@
         }
       }
     },
+    "Run by" : {
+      "comment" : "Server fact: a person or organisation"
+    },
+    "run by %@" : {
+      "comment" : "One of several facts about a server; the argument is a name"
+    },
+    "Run your own server" : {
+      "comment" : "First screen choice"
+    },
     "Running" : {
       "comment" : "Migration import status",
       "localizations" : {
@@ -15932,6 +16035,9 @@
         }
       }
     },
+    "Servers with free accounts" : {
+      "comment" : "Screen title: servers a newcomer can join"
+    },
     "Set Aloha Social filter" : {
       "comment" : "Focus filter title",
       "localizations" : {
@@ -16422,6 +16528,9 @@
         }
       }
     },
+    "Show the step anyway" : {
+      "comment" : "Move here last step disclosure"
+    },
     "Show these" : {
       "comment" : "Notification request action",
       "localizations" : {
@@ -16630,6 +16739,12 @@
           }
         }
       }
+    },
+    "Sign in to your Aloha Social or Mastodon server." : {
+      "comment" : "First screen choice, detail"
+    },
+    "Sign in to your server" : {
+      "comment" : "Sign-in screen title for a first account"
     },
     "Sign out" : {
       "comment" : "Settings action",
@@ -16953,6 +17068,9 @@
         }
       }
     },
+    "Some servers did not answer. They are asked once more at %@." : {
+      "comment" : "Migration import waiting, with a time of day"
+    },
     "Someone" : {
       "comment" : "Unknown account\nUnknown account in a notification",
       "localizations" : {
@@ -17228,6 +17346,9 @@
         }
       }
     },
+    "Starting…" : {
+      "comment" : "Migration import step"
+    },
     "Starts SharePlay with the people you choose." : {
       "comment" : "Accessibility hint for Watch together with no call",
       "localizations" : {
@@ -17333,7 +17454,7 @@
       }
     },
     "Stop" : {
-      "comment" : "Alt text batch cancel\nAudio action",
+      "comment" : "Alt text batch cancel\nAudio action\nMigration import action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -17937,6 +18058,15 @@
         }
       }
     },
+    "Terms" : {
+      "comment" : "Server fact: link to its terms of use"
+    },
+    "Tell your old server to move your followers here: copy this handle, open the form there, paste it, type your old password and confirm." : {
+      "comment" : "Move here last step, the form is linked below"
+    },
+    "Tell your old server to move your followers here. On Mastodon that is Preferences → Account → Move to a different account; enter this handle there:" : {
+      "comment" : "Move here last step, the form is not known"
+    },
     "Text" : {
       "comment" : "Story kind",
       "localizations" : {
@@ -18497,6 +18627,12 @@
         }
       }
     },
+    "The Aloha Directory could not be reached." : {
+      "comment" : "The list of servers did not load"
+    },
+    "The Aloha Directory lists no server with free accounts right now. Please look again later." : {
+      "comment" : "The list of servers is empty"
+    },
     "The archive holds your profile, posts, photos and videos, and the lists below. It never holds your private key." : {
       "comment" : "Migration export explanation",
       "localizations" : {
@@ -18705,6 +18841,9 @@
         }
       }
     },
+    "The easiest way is above. By hand: add your old account as an alias below, then tell the old server to move to:" : {
+      "comment" : "Migration move explanation"
+    },
     "The export could not be prepared. Please try again." : {
       "localizations" : {
         "de" : {
@@ -18810,6 +18949,9 @@
         }
       }
     },
+    "The import stopped because of a problem on the server. Try again; if it happens again, ask your administrator." : {
+      "comment" : "Migration import failed without a reason"
+    },
     "The last backup failed" : {
       "comment" : "Backup error heading",
       "localizations" : {
@@ -18820,6 +18962,9 @@
           }
         }
       }
+    },
+    "The last step: your followers" : {
+      "comment" : "Move here last step section"
     },
     "The latest from %@: %@" : {
       "comment" : "Siri answer reading a person's latest posts",
@@ -18868,6 +19013,9 @@
           }
         }
       }
+    },
+    "the moderators approve each new account" : {
+      "comment" : "One of several facts about getting an account on a server"
     },
     "The move could not be started." : {
       "comment" : "Move here failure",
@@ -18967,6 +19115,9 @@
           }
         }
       }
+    },
+    "The other server asked for a pause or did not answer. It goes on by itself at %@." : {
+      "comment" : "Migration import waiting, with a time of day"
     },
     "The others keep watching." : {
       "comment" : "Accessibility hint for leaving a SharePlay session",
@@ -19239,6 +19390,9 @@
         }
       }
     },
+    "The server does not answer right now." : {
+      "comment" : "Shown instead of a server's contact address"
+    },
     "The server keeps track of which hashtags you spend time on, and nothing else. It stays on your server." : {
       "comment" : "Interests learning explanation",
       "localizations" : {
@@ -19446,6 +19600,12 @@
           }
         }
       }
+    },
+    "This account names the old one as yours." : {
+      "comment" : "Move here check"
+    },
+    "This account no longer names the old one, so your old server would refuse. Add it again as an alias below." : {
+      "comment" : "Move here check"
     },
     "This app will lose access to your account. You can authorize it again by signing in." : {
       "comment" : "Revoke app confirmation detail",
@@ -19701,6 +19861,9 @@
         }
       }
     },
+    "This server follows only so many accounts an hour. It goes on by itself in a while." : {
+      "comment" : "Migration import waiting"
+    },
     "This server hasn't published any." : {
       "comment" : "Emoji picker empty detail",
       "localizations" : {
@@ -19712,6 +19875,9 @@
         }
       }
     },
+    "This server is not taking new people right now." : {
+      "comment" : "Instead of the button that creates an account"
+    },
     "This server keeps no record of earlier versions." : {
       "comment" : "Edit history empty detail",
       "localizations" : {
@@ -19722,6 +19888,9 @@
           }
         }
       }
+    },
+    "This takes about %@. It runs on the server: you can close the app, and it goes on by itself." : {
+      "comment" : "Move here duration, such as 45 minutes"
     },
     "This thread could not be loaded. Please try again." : {
       "comment" : "Thread reader load failure",
@@ -20056,7 +20225,7 @@
       }
     },
     "Try again" : {
-      "comment" : "Backup settings retry\nHashtag tag reload action\nRetry action\nRetry media playback\nStarter pack retry action",
+      "comment" : "Backup settings retry\nHashtag tag reload action\nMigration import action\nRetry action\nRetry media playback\nStarter pack retry action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -20501,6 +20670,29 @@
         }
       }
     },
+    "usually answer within %lld hours" : {
+      "comment" : "How fast a server's moderators answer",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "usually answer within %lld hour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "usually answer within %lld hours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Verified" : {
       "comment" : "Verified account badge",
       "localizations" : {
@@ -20841,6 +21033,9 @@
         }
       }
     },
+    "Website" : {
+      "comment" : "Server fact"
+    },
     "Week" : {
       "comment" : "Chart axis",
       "localizations" : {
@@ -20961,6 +21156,9 @@
           }
         }
       }
+    },
+    "What was brought over already stays" : {
+      "comment" : "Migration import stop hint"
     },
     "What you wrote" : {
       "comment" : "Rewrite sheet section",
@@ -21625,6 +21823,9 @@
         }
       }
     },
+    "You approve who follows you, so every follower who comes would wait for you. Turn that off until they are here." : {
+      "comment" : "Move here check"
+    },
     "You approved this as %@, but this account is %@." : {
       "comment" : "Nextcloud connect question; a Nextcloud login name, then a Social handle",
       "localizations" : {
@@ -21775,6 +21976,9 @@
         }
       }
     },
+    "you need an email address" : {
+      "comment" : "One of several facts about getting an account on a server"
+    },
     "You will not see posts from that server, and its people cannot follow you." : {
       "comment" : "Domain block detail",
       "localizations" : {
@@ -21873,6 +22077,9 @@
           }
         }
       }
+    },
+    "Your account lives on a server, and all the servers are connected: from any of them you can follow and talk to people on all the others." : {
+      "comment" : "First screen explanation"
     },
     "Your account on Bluesky" : {
       "comment" : "Bluesky settings section",
@@ -22129,6 +22336,12 @@
         }
       }
     },
+    "Your follows and posts are still on their way." : {
+      "comment" : "Move here check"
+    },
+    "Your follows and posts have arrived." : {
+      "comment" : "Move here check"
+    },
     "Your handle" : {
       "comment" : "Delete account field",
       "localizations" : {
@@ -22269,6 +22482,9 @@
         }
       }
     },
+    "Your old account points here now, and your followers are on their way." : {
+      "comment" : "Move here last step done"
+    },
     "Your old Bluesky account, for instance. Everybody it follows is followed from here, a few at a time." : {
       "comment" : "Bluesky follow-from explanation",
       "localizations" : {
@@ -22279,6 +22495,26 @@
           }
         }
       }
+    },
+    "Your old server does not show your posts. Export the archive there and import the file here." : {
+      "comment" : "Move here incomplete"
+    },
+    "Your old server hides whom you follow. Export the list there and import the file here." : {
+      "comment" : "Move here incomplete"
+    },
+    "Your old server stopped answering: %lld of the %lld accounts you follow were read." : {
+      "comment" : "Move here incomplete",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your old server stopped answering: %1$lld of the %2$lld accounts you follow were read."
+          }
+        }
+      }
+    },
+    "Your old server stopped answering. Posts read so far: %lld, the newest ones." : {
+      "comment" : "Move here incomplete"
     },
     "Your own domain" : {
       "comment" : "Bluesky custom handle row",
@@ -22488,6 +22724,9 @@
           }
         }
       }
+    },
+    "Your server's own page opens in the browser. You type your login and password there, never in this app, and come straight back." : {
+      "comment" : "Sign-in explanation above the server field"
     },
     "Your server. Your people. Your feed." : {
       "comment" : "Onboarding detail",
