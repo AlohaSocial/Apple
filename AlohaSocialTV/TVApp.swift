@@ -28,7 +28,7 @@ struct TVRootView: View {
         @Bindable var model = model
         Group {
             if model.client == nil {
-                TVSignInView()
+                TVWelcomeView()
             } else if model.isSignedOut {
                 TVSignedOutView()
             } else {
@@ -116,6 +116,120 @@ extension View {
     }
 }
 
+/// What this is, and three ways to start, as on the other devices (docs/03
+/// §8). A television has no browser: what leads to one is a code to scan.
+struct TVWelcomeView: View {
+    private enum Page {
+        case choices, signIn, findServer, runServer
+    }
+
+    @State private var page = Page.choices
+
+    var body: some View {
+        switch page {
+        case .choices:
+            choices
+        case .signIn:
+            TVSignInView()
+                .onExitCommand { page = .choices }
+        case .findServer:
+            link(
+                "https://directory.aloha.social/",
+                Text(
+                    "Scan this with your phone to see servers with free accounts. Create your account on one of them, then come back here and sign in.",
+                    comment: "tvOS: under a QR code to directory.aloha.social"))
+        case .runServer:
+            link(
+                "https://aloha.social/docs/admin/",
+                Text(
+                    "Scan this with your phone to read how to host Aloha Social yourself.",
+                    comment: "tvOS: under a QR code to the documentation"))
+        }
+    }
+
+    private var choices: some View {
+        VStack(spacing: 32) {
+            Text("A calmer and better social network", comment: "First screen headline")
+                .font(.largeTitle.weight(.bold))
+            Text("A client for the social web", comment: "First screen, under the headline")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+            Text(
+                "Your account lives on a server, and all the servers are connected: from any of them you can follow and talk to people on all the others.",
+                comment: "First screen explanation"
+            )
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: 1000)
+
+            VStack(spacing: 24) {
+                choice(
+                    .signIn, "person.crop.circle",
+                    Text("I have an account", comment: "First screen choice"),
+                    Text(
+                        "Sign in to your Aloha Social or Mastodon server.",
+                        comment: "First screen choice, detail"))
+                choice(
+                    .findServer, "magnifyingglass",
+                    Text("Find a server with free accounts", comment: "First screen choice"),
+                    Text(
+                        "No account yet? See who offers one, and pick a server you like.",
+                        comment: "First screen choice, detail"))
+                choice(
+                    .runServer, "house",
+                    Text("Run your own server", comment: "First screen choice"),
+                    Text(
+                        "Read how to host Aloha Social yourself.",
+                        comment: "First screen choice, detail"))
+            }
+            .padding(.top, 16)
+        }
+        .multilineTextAlignment(.center)
+        .padding(80)
+    }
+
+    private func choice(
+        _ destination: Page, _ symbol: String, _ title: Text, _ detail: Text
+    ) -> some View {
+        Button {
+            page = destination
+        } label: {
+            HStack(spacing: 24) {
+                Image(systemName: symbol)
+                    .font(.title2)
+                    .frame(width: 60)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    title.font(.headline)
+                    detail.font(.callout).opacity(0.8)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+            }
+            .frame(width: 1000)
+            .padding(.vertical, 12)
+        }
+    }
+
+    private func link(_ address: String, _ text: Text) -> some View {
+        VStack(spacing: 32) {
+            QRCodeView(text: address)
+                .frame(width: 320, height: 320)
+            Text(verbatim: address)
+                .font(.headline)
+            text
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 900)
+            Button {
+                page = .choices
+            } label: {
+                Text("Back", comment: "tvOS: from a QR code to the first screen")
+            }
+        }
+        .padding(80)
+        .onExitCommand { page = .choices }
+    }
+}
+
 /// `ASWebAuthenticationSession` does not exist on tvOS, so sign-in goes through
 /// the out-of-band redirect the Social app's OAuth controller supports: the
 /// authorise page opens on a phone from a QR code, and the code it shows comes
@@ -131,8 +245,10 @@ struct TVSignInView: View {
 
     var body: some View {
         VStack(spacing: 32) {
-            Text("Sign in to Aloha Social", comment: "tvOS sign-in title")
-                .font(.largeTitle.weight(.bold))
+            Text(
+                "Sign in to your server", comment: "Sign-in screen title for a first account"
+            )
+            .font(.largeTitle.weight(.bold))
 
             if model.pendingAuthorisationURL == nil {
                 TextField(

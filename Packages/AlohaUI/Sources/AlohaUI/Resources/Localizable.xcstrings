@@ -115,6 +115,9 @@
         }
       }
     },
+    "%@ (%@)" : {
+      "comment" : "Who runs a server, and their country"
+    },
     "%@ and %lld others" : {
       "comment" : "Grouped notification\nGrouped notification participants",
       "localizations" : {
@@ -231,6 +234,9 @@
           }
         }
       }
+    },
+    "%@ is not taking new people right now." : {
+      "comment" : "Sign-up failure; the argument is the server's name"
     },
     "%@ isn't a Nextcloud, so there's nothing to connect." : {
       "comment" : "Nextcloud connect unsupported",
@@ -680,6 +686,29 @@
                 "stringUnit" : {
                   "state" : "translated",
                   "value" : "%lld minutes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld moderators" : {
+      "comment" : "How many people moderate a server",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moderator"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld moderators"
                 }
               }
             }
@@ -1738,8 +1767,11 @@
         }
       }
     },
+    "A calmer and better social network" : {
+      "comment" : "First screen headline"
+    },
     "A calmer client for the social web." : {
-      "comment" : "Onboarding title\nSign-in tagline",
+      "comment" : "Onboarding title",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1748,6 +1780,12 @@
           }
         }
       }
+    },
+    "A client for the social web" : {
+      "comment" : "First screen, under the headline"
+    },
+    "A few places left" : {
+      "comment" : "Free accounts left on a server"
     },
     "A filter matches the words you give it. Warn folds the post away behind its title; hide takes it out of the timeline altogether." : {
       "comment" : "Filters explanation",
@@ -3377,6 +3415,12 @@
         }
       }
     },
+    "Asking the Aloha Directory…" : {
+      "comment" : "Shown while the list of servers loads"
+    },
+    "Asking the server…" : {
+      "comment" : "Shown while a server's contact address loads"
+    },
     "Attach" : {
       "comment" : "Conversation composer action\nNextcloud file picker action",
       "localizations" : {
@@ -4839,6 +4883,9 @@
         }
       }
     },
+    "Contact" : {
+      "comment" : "Server fact: who to write to"
+    },
     "Contact the developer" : {
       "comment" : "Settings item",
       "localizations" : {
@@ -5428,6 +5475,9 @@
         }
       }
     },
+    "Create an account here" : {
+      "comment" : "Opens the sign-up page of the server being shown"
+    },
     "Create an image" : {
       "comment" : "Composer action",
       "localizations" : {
@@ -5449,6 +5499,9 @@
           }
         }
       }
+    },
+    "Create your account in the browser and you'll come straight back here. If the server has to approve it first, sign in here once it is ready." : {
+      "comment" : "Shown while the server's sign-up page is open"
     },
     "Crop" : {
       "comment" : "Onboarding story tool",
@@ -6169,7 +6222,7 @@
       }
     },
     "Don't have an account yet?" : {
-      "comment" : "Sign-in help action: opens where to get an account",
+      "comment" : "Sign-in help action: opens the servers with free accounts",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -6573,17 +6626,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bearbeitet den Kanal"
-          }
-        }
-      }
-    },
-    "Either works with this app. Your account lives on the server you pick, and you can move it later." : {
-      "comment" : "Sign-in: where to get an account, footnote",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Beides funktioniert mit dieser App. Dein Konto liegt auf dem Server, den du auswählst, und du kannst später damit umziehen."
           }
         }
       }
@@ -7226,16 +7268,8 @@
         }
       }
     },
-    "Find a server in the Aloha Directory" : {
-      "comment" : "Sign-in help link to directory.aloha.social",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Server im Aloha Directory finden"
-          }
-        }
-      }
+    "Find a server with free accounts" : {
+      "comment" : "First screen choice"
     },
     "Find people from an Instagram archive" : {
       "comment" : "Migration Instagram",
@@ -7767,6 +7801,9 @@
         }
       }
     },
+    "Free accounts" : {
+      "comment" : "Server fact: how to get one"
+    },
     "From" : {
       "comment" : "Moderation filter",
       "localizations" : {
@@ -7851,17 +7888,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Generierte Zusammenfassung"
-          }
-        }
-      }
-    },
-    "Get an account" : {
-      "comment" : "Sign-in help sheet title",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Konto erstellen"
           }
         }
       }
@@ -8389,6 +8415,9 @@
           }
         }
       }
+    },
+    "I have an account" : {
+      "comment" : "First screen choice"
     },
     "If approval opened in your browser, finish there and you'll come straight back." : {
       "comment" : "Sign-in browser fallback hint",
@@ -9755,17 +9784,6 @@
         }
       }
     },
-    "Many Aloha Social servers welcome new people and offer free accounts. Find a friendly one in the Aloha Directory, create your account there, then come back and sign in." : {
-      "comment" : "Sign-in: where to get an account",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Viele Aloha-Social-Server heißen neue Leute willkommen und bieten kostenlose Konten an. Such dir im Aloha Directory einen netten aus, erstelle dort dein Konto, komm dann zurück und melde dich an."
-          }
-        }
-      }
-    },
     "Mark all as read" : {
       "comment" : "Conversations action",
       "localizations" : {
@@ -10008,6 +10026,9 @@
           }
         }
       }
+    },
+    "Minimum age" : {
+      "comment" : "Server fact"
     },
     "Mira" : {
       "comment" : "Onboarding mock author",
@@ -10866,6 +10887,9 @@
           }
         }
       }
+    },
+    "No account yet? See who offers one, and pick a server you like." : {
+      "comment" : "First screen choice, detail"
     },
     "No apps" : {
       "comment" : "Empty authorized apps",
@@ -12489,6 +12513,9 @@
         }
       }
     },
+    "Open the Aloha Directory" : {
+      "comment" : "Sign-in help link to directory.aloha.social"
+    },
     "Open the approval page again" : {
       "comment" : "Nextcloud connect action",
       "localizations" : {
@@ -13100,6 +13127,9 @@
         }
       }
     },
+    "Pick a server and create your account there. You can follow people on every other server from it, and move to another one later." : {
+      "comment" : "Servers with free accounts, explanation"
+    },
     "Pick at least one." : {
       "comment" : "Filter context validation",
       "localizations" : {
@@ -13232,6 +13262,9 @@
         }
       }
     },
+    "Places free" : {
+      "comment" : "Free accounts left on a server, how many is not known"
+    },
     "Plain text" : {
       "comment" : "Composer card option",
       "localizations" : {
@@ -13318,6 +13351,9 @@
           }
         }
       }
+    },
+    "Plenty of places" : {
+      "comment" : "Free accounts left on a server"
     },
     "Politics" : {
       "comment" : "Content warning preset",
@@ -13929,6 +13965,9 @@
         }
       }
     },
+    "Privacy" : {
+      "comment" : "Server fact: link to its policy"
+    },
     "Privacy policy" : {
       "comment" : "Settings item that opens the app's privacy policy on the project's website",
       "localizations" : {
@@ -14383,6 +14422,9 @@
           }
         }
       }
+    },
+    "Read how to host Aloha Social yourself." : {
+      "comment" : "First screen choice, detail"
     },
     "Read messages" : {
       "comment" : "App Shortcut title",
@@ -15452,6 +15494,15 @@
         }
       }
     },
+    "Run by" : {
+      "comment" : "Server fact: a person or organisation"
+    },
+    "run by %@" : {
+      "comment" : "One of several facts about a server; the argument is a name"
+    },
+    "Run your own server" : {
+      "comment" : "First screen choice"
+    },
     "Running" : {
       "comment" : "Migration import status",
       "localizations" : {
@@ -16085,6 +16136,9 @@
           }
         }
       }
+    },
+    "Servers with free accounts" : {
+      "comment" : "Screen title: servers a newcomer can join"
     },
     "Set Aloha Social filter" : {
       "comment" : "Focus filter title",
@@ -16787,6 +16841,12 @@
           }
         }
       }
+    },
+    "Sign in to your Aloha Social or Mastodon server." : {
+      "comment" : "First screen choice, detail"
+    },
+    "Sign in to your server" : {
+      "comment" : "Sign-in screen title for a first account"
     },
     "Sign out" : {
       "comment" : "Settings action",
@@ -18100,6 +18160,9 @@
         }
       }
     },
+    "Terms" : {
+      "comment" : "Server fact: link to its terms of use"
+    },
     "Tell your old server to move your followers here: copy this handle, open the form there, paste it, type your old password and confirm." : {
       "comment" : "Move here last step, the form is linked below"
     },
@@ -18666,6 +18729,12 @@
         }
       }
     },
+    "The Aloha Directory could not be reached." : {
+      "comment" : "The list of servers did not load"
+    },
+    "The Aloha Directory lists no server with free accounts right now. Please look again later." : {
+      "comment" : "The list of servers is empty"
+    },
     "The archive holds your profile, posts, photos and videos, and the lists below. It never holds your private key." : {
       "comment" : "Migration export explanation",
       "localizations" : {
@@ -19069,6 +19138,9 @@
         }
       }
     },
+    "the moderators approve each new account" : {
+      "comment" : "One of several facts about getting an account on a server"
+    },
     "The move could not be started." : {
       "comment" : "Move here failure",
       "localizations" : {
@@ -19419,6 +19491,9 @@
           }
         }
       }
+    },
+    "The server does not answer right now." : {
+      "comment" : "Shown instead of a server's contact address"
     },
     "The server keeps track of which hashtags you spend time on, and nothing else. It stays on your server." : {
       "comment" : "Interests learning explanation",
@@ -19901,6 +19976,9 @@
           }
         }
       }
+    },
+    "This server is not taking new people right now." : {
+      "comment" : "Instead of the button that creates an account"
     },
     "This server keeps no record of earlier versions." : {
       "comment" : "Edit history empty detail",
@@ -20705,6 +20783,29 @@
         }
       }
     },
+    "usually answer within %lld hours" : {
+      "comment" : "How fast a server's moderators answer",
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "usually answer within %lld hour"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "usually answer within %lld hours"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Verified" : {
       "comment" : "Verified account badge",
       "localizations" : {
@@ -21044,6 +21145,9 @@
           }
         }
       }
+    },
+    "Website" : {
+      "comment" : "Server fact"
     },
     "Week" : {
       "comment" : "Chart axis",
@@ -21985,6 +22089,9 @@
         }
       }
     },
+    "you need an email address" : {
+      "comment" : "One of several facts about getting an account on a server"
+    },
     "You will not see posts from that server, and its people cannot follow you." : {
       "comment" : "Domain block detail",
       "localizations" : {
@@ -22083,6 +22190,9 @@
           }
         }
       }
+    },
+    "Your account lives on a server, and all the servers are connected: from any of them you can follow and talk to people on all the others." : {
+      "comment" : "First screen explanation"
     },
     "Your account on Bluesky" : {
       "comment" : "Bluesky settings section",
@@ -22727,6 +22837,9 @@
           }
         }
       }
+    },
+    "Your server's own page opens in the browser. You type your login and password there, never in this app, and come straight back." : {
+      "comment" : "Sign-in explanation above the server field"
     },
     "Your server. Your people. Your feed." : {
       "comment" : "Onboarding detail",

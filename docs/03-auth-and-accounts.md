@@ -225,27 +225,66 @@ does (`denyUrl` and `authorizing` both special-case it). Real Mastodon supports
 it too. If an instance rejects it, tvOS falls back to a message asking the
 person to sign in on another device — tvOS is the lowest-priority target.
 
+The TV's first screen offers the same three choices as §8. Signing in happens
+on the TV; the Aloha Directory and the documentation for running a server are
+shown as QR codes, because a TV has no browser to open them in.
+
 ## 8. Sign-in screen
 
-One screen, then the server's own web login. That is the whole of signing in
-(`SignInView`).
+Before the first account the window shows three ways to start; signing in
+itself is one field, then the server's own web login (`SignInView`).
 
-It used to be seven steps: two intro pages, a server step, a "found your
-server" card, a terms sheet, a sign-in sheet that showed the server again
-with its rules, and a feed choice after the web login. Each asked something
-the address had already answered, or something better left to Settings.
+**The first screen** (`WelcomePage`). The app's mark, "A calmer and better
+social network", "A client for the social web", one sentence on what a server
+is, and three cards:
 
-**The screen.** A centred column (at most 360 pt wide) with lots of room
-around it: the app's mark, one line — "A calmer client for the social web." —
-a single field (placeholder `cloud.example.com or @you@cloud.example.com`;
-a handle names its server) and one prominent **Continue**. Below it, small
-and muted: "Works with Nextcloud and Mastodon servers.", "By continuing you
-agree to the community rules." — the line is a button, with "community
-rules" in the accent colour, that opens the rules read-only in a sheet — and **What's a server?**, a popover saying that a server is where
-the account lives, that accounts are created on the server, and that Aloha
-Social has no account of its own. Nothing else is prominent; there is no
-card, server summary, server rules, "Create an account" or "Use a different
-server".
+1. **I have an account** opens the sign-in page.
+2. **Find a server with free accounts** opens the Aloha Directory's list.
+3. **Run your own server** opens `https://aloha.social/docs/admin/` in the
+   browser.
+
+"Add account" and "Sign in again" skip it: they begin at the sign-in page.
+
+**The sign-in page.** A centred column (at most 360 pt wide) with lots of room
+around it: the app's mark, a note that the login and password are typed on the
+server's own page and never in the app, a single field (placeholder
+`cloud.example.com or @you@cloud.example.com`; a handle names its server) and
+one prominent **Continue**. There is no password field: the servers' API has
+no password sign-in for apps, and the web login is what keeps two-factor and
+single sign-on working. Below it, small and muted: "Works with Nextcloud and
+Mastodon servers.", "By continuing you agree to the community rules." (the
+line is a button that opens the rules read-only in a sheet), **What's a
+server?**, a popover, and **Don't have an account yet?**, which opens the
+list of servers.
+
+**Finding a server** (`FindServerPage`, `DirectoryServerPage`). The servers of
+the Aloha Directory (`https://directory.aloha.social`) that have free
+accounts. The directory's address and its offline root key are built in; no
+server's is.
+
+- `ServerDirectory` (AlohaNetwork) reads `lists/v1/keys.json` and
+  `lists/v1/servers.json`, signed as the directory's `docs/lists.md` says: the
+  root key signs the keys, a key signs the servers, and the Ed25519 signature
+  is checked over the payload's exact bytes before they are read. The signed
+  files are kept and checked again on every use; an older `serial` never
+  replaces a newer one, and offline a list serves until it is 90 days old.
+- It is asked only when someone opens the page, and the request says nothing
+  about them. Servers that speak the person's language come first, featured
+  ones before the rest, then by chance in the measure of the directory's
+  weights, doubled for the person's own country. The device works the order
+  out.
+- A server's page shows its country, languages, who runs it, contact, the
+  terms of a free account, its rules and its terms and privacy pages. The
+  contact, today's rules and whether the sign-up is open come from the
+  server's own `/api/v2/instance`.
+- **Create an account here** records the terms agreement and opens the
+  server's sign-up page (`registrations.url`, only when the sign-up is open,
+  over https and on the server's own origin) with the app's authorisation
+  request as `return`. An Aloha Social server logs the new account in and
+  continues the authorisation, so the person comes back signed in. Where the
+  server approves accounts first, they sign in on the sign-in page later.
+- Names, descriptions and rules are other people's words and are shown as
+  plain text.
 
 **Continue** (or Return) records the terms agreement (docs/11 §1.5), probes
 the address (§2) and goes straight on to the web authorisation (§4) — no

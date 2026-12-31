@@ -34,8 +34,9 @@ public enum InstancePayload {
         struct Registrations: Decodable, Sendable {
             @LenientBool var enabled: Bool
             @LenientBool var approvalRequired: Bool
+            @LenientURL var url: URL?
             enum CodingKeys: String, CodingKey {
-                case enabled
+                case enabled, url
                 case approvalRequired = "approval_required"
             }
         }
@@ -215,6 +216,7 @@ extension InstanceDescription {
             contactEmail: v2.contact?.email,
             registrationsEnabled: v2.registrations?.enabled ?? false,
             approvalRequired: v2.registrations?.approvalRequired ?? false,
+            registrationURL: v2.registrations?.url,
             userCount: v2.usage?.users?.activeMonth,
             statusCount: nil,
             domainCount: nil,

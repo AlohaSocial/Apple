@@ -6,24 +6,22 @@ import AlohaNetwork
 import AuthenticationServices
 import SwiftUI
 
-/// The whole of signing in: one field, one button, then the server's own web
-/// login (docs/03 §8).
+/// The first screen, and the way to every further account (docs/03 §8).
 ///
-/// It used to be seven steps — two intro pages, a server step, a "found your
-/// server" card, a terms sheet, a sign-in sheet with the server again, and a
-/// feed choice after it. Everything those steps asked was either already
-/// answered by the address or better asked later, so this asks for the
-/// address and goes.
+/// A new person is told what this is and offered three ways to start: an
+/// account they have, a server with free accounts, or a server of their own.
+/// Signing in itself is one field, one button, then the server's own web
+/// login, and that field is where "add account" and "sign in again" begin.
 public struct SignInView: View {
     @Environment(\.alohaPalette) private var palette
     @Environment(AppEnvironment.self) private var environment
     @Environment(\.dismiss) private var dismiss
 
     @State private var model = SignInModel()
+    @State private var finder = ServerFinder()
     @State private var typed: String
-    @State private var isShowingRules = false
+    @State private var path: [Page] = []
     @State private var isExplainingServers = false
-    @State private var isShowingAccountHelp = false
     @FocusState private var isFieldFocused: Bool
     /// The account this attempt renews, when it is "sign in again" rather
     /// than "add account".
@@ -34,6 +32,13 @@ public struct SignInView: View {
     /// The web step starts by itself once, when the server has answered; a
     /// cancelled or failed attempt waits for the person after that.
     @State private var hasStartedReauthentication = false
+
+    /// What can be opened from the first page.
+    enum Page: Hashable {
+        case signIn
+        case find
+        case server(DirectoryServer)
+    }
 
     /// An account already on this device whose sign-in has expired: who it
     /// is, and where it signed in.
@@ -61,68 +66,60 @@ public struct SignInView: View {
     }
 
     public var body: some View {
-        Group {
-            if isSheet {
-                NavigationStack {
-                    screen
-                        .navigationTitle(title)
-                        #if os(iOS)
-                            .navigationBarTitleDisplayMode(.inline)
-                        #endif
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button {
-                                    dismiss()
-                                } label: {
-                                    Text("Cancel", bundle: .module, comment: "Sign-in")
-                                }
-                            }
-                        }
-                }
-            } else {
-                screen
-            }
-        }
-        .onAppear {
-            if reauthenticating == nil, case .idle = model.phase { isFieldFocused = true }
+        NavigationStack(path: $path) {
+            first
+                .navigationDestination(for: Page.self, destination: destination)
         }
         .task { await startReauthenticationIfNeeded() }
         .onDisappear { WebAuthenticator.shared.cancel() }
-        .sheet(isPresented: $isShowingRules) {
-            NavigationStack {
-                CommunityRulesView()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button {
-                                isShowingRules = false
-                            } label: {
-                                Text("Done", bundle: .module, comment: "Sheet action")
-                            }
-                        }
-                    }
-            }
-            #if os(macOS)
-                .frame(minWidth: 420, idealWidth: 480, minHeight: 440, idealHeight: 560)
-            #endif
+        .onChange(of: typed) { _, _ in
+            // Editing after a failure clears its line rather than leaving a
+            // stale explanation under a new address.
+            if case .failed = model.phase { model.reset() }
         }
-        .sheet(isPresented: $isShowingAccountHelp) {
-            NavigationStack {
-                AccountHelp()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button {
-                                isShowingAccountHelp = false
-                            } label: {
-                                Text("Done", bundle: .module, comment: "Sheet action")
-                            }
+    }
+
+    @ViewBuilder
+    private var first: some View {
+        if isSheet {
+            signInPage
+                .navigationTitle(title)
+                #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                #endif
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Text("Cancel", bundle: .module, comment: "Sign-in")
                         }
                     }
-            }
-            #if os(macOS)
-                .frame(minWidth: 380, idealWidth: 420, minHeight: 280, idealHeight: 320)
-            #elseif os(iOS)
-                .presentationDetents([.medium, .large])
-            #endif
+                }
+        } else {
+            WelcomePage { path.append($0) }
+        }
+    }
+
+    @ViewBuilder
+    private func destination(_ page: Page) -> some View {
+        switch page {
+        case .signIn:
+            signInPage
+                .navigationTitle(
+                    Text(
+                        "Sign in to your server", bundle: .module,
+                        comment: "Sign-in screen title for a first account")
+                )
+                #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                #endif
+                // Nothing to go back to while the browser is out.
+                .navigationBarBackButtonHidden(isWorking)
+        case .find:
+            FindServerPage(finder: finder) { path.append(.server($0)) }
+        case .server(let server):
+            DirectoryServerPage(server: server, finder: finder) { createAccount(at: server) }
         }
     }
 
@@ -134,49 +131,24 @@ public struct SignInView: View {
                 comment: "Sign-in screen title when renewing an account")
     }
 
-    // MARK: - The screen
+    // MARK: - Signing in
 
-    /// A centred column with room around it. Exactly one thing on it is
-    /// prominent — Continue — and everything else is small, muted text.
-    private var screen: some View {
-        GeometryReader { geometry in
-            ScrollView {
-                VStack(spacing: AlohaMetrics.space5) {
-                    header
-                    form
-                    footer
-                }
-                .frame(maxWidth: 360)
-                .padding(.horizontal, AlohaMetrics.space5)
-                .padding(.vertical, AlohaMetrics.space6)
-                .frame(maxWidth: .infinity)
-                .frame(minHeight: geometry.size.height, alignment: .center)
-            }
-            .scrollIndicators(.hidden)
-            .scrollBounceBehavior(.basedOnSize)
-            // Unavailable on visionOS, where there is no keyboard over the
-            // content to dismiss.
-            #if !os(visionOS)
-                .scrollDismissesKeyboard(.interactively)
-            #endif
+    /// Exactly one thing on it is prominent — Continue — and everything else
+    /// is small, muted text.
+    private var signInPage: some View {
+        CentredColumn {
+            header
+            form
+            footer
         }
-        .background(palette.background.ignoresSafeArea())
-        .onChange(of: typed) { _, _ in
-            // Editing after a failure clears its line rather than leaving a
-            // stale explanation under a new address.
-            if case .failed = model.phase { model.reset() }
+        .onAppear {
+            if reauthenticating == nil, case .idle = model.phase { isFieldFocused = true }
         }
     }
 
     private var header: some View {
         VStack(spacing: AlohaMetrics.space3) {
             AlohaLogoMark(size: 64)
-            Text("A calmer client for the social web.", bundle: .module, comment: "Sign-in tagline")
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(palette.label)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityAddTraits(.isHeader)
             if let reauthenticating {
                 // Whose sign-in this is, so the approval page that follows is
                 // not a surprise — and so it is clear nothing was lost.
@@ -190,6 +162,14 @@ public struct SignInView: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             }
+            Text(
+                "Your server's own page opens in the browser. You type your login and password there, never in this app, and come straight back.",
+                bundle: .module, comment: "Sign-in explanation above the server field"
+            )
+            .font(.subheadline)
+            .foregroundStyle(palette.secondaryLabel)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -202,20 +182,27 @@ public struct SignInView: View {
             continueButton
                 .padding(.top, AlohaMetrics.space2)
             if case .authorising = model.phase {
-                // Where the built-in sheet could not present, the approval
-                // opened in the browser instead — saying so stops this looking
-                // stuck.
-                Text(
-                    "If approval opened in your browser, finish there and you'll come straight back.",
-                    bundle: .module, comment: "Sign-in browser fallback hint"
-                )
-                .font(.footnote)
-                .foregroundStyle(palette.secondaryLabel)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .fixedSize(horizontal: false, vertical: true)
+                waitingText
+                    .font(.footnote)
+                    .foregroundStyle(palette.secondaryLabel)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
+    }
+
+    private var waitingText: Text {
+        if model.isCreatingAccount {
+            return Text(
+                "Create your account in the browser and you'll come straight back here. If the server has to approve it first, sign in here once it is ready.",
+                bundle: .module, comment: "Shown while the server's sign-up page is open")
+        }
+        // Where the built-in sheet could not present, the approval opened in
+        // the browser instead — saying so stops this looking stuck.
+        return Text(
+            "If approval opened in your browser, finish there and you'll come straight back.",
+            bundle: .module, comment: "Sign-in browser fallback hint")
     }
 
     private var field: some View {
@@ -347,25 +334,7 @@ public struct SignInView: View {
             Text(
                 "Works with Nextcloud and Mastodon servers.", bundle: .module,
                 comment: "Sign-in footnote")
-            // The Guideline 1.2 agreement (docs/11 §1.5): Continue is the
-            // agreement, and the rules are one tap away, read-only. The whole
-            // line is the button — a link inside running text is too small a
-            // target to tap.
-            Button {
-                isShowingRules = true
-            } label: {
-                Text(
-                    "By continuing you agree to the \(rulesLink).",
-                    bundle: .module,
-                    comment: "Sign-in footnote; the argument is “community rules”, a link"
-                )
-                .foregroundStyle(palette.secondaryLabel)
-                // The target is the label's frame, so the room goes inside it.
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.borderless)
-            .accessibilityIdentifier("sign-in-community-rules")
+            CommunityRulesLine()
 
             Button {
                 isExplainingServers = true
@@ -379,17 +348,18 @@ public struct SignInView: View {
                     .presentationCompactAdaptation(.popover)
             }
 
-            // The way on for somebody with no account anywhere yet: the
-            // explanation above says what a server is, not where to find one.
-            Button {
-                isShowingAccountHelp = true
-            } label: {
-                Text(
-                    "Don't have an account yet?", bundle: .module,
-                    comment: "Sign-in help action: opens where to get an account")
+            if reauthenticating == nil {
+                Button {
+                    path.append(.find)
+                } label: {
+                    Text(
+                        "Don't have an account yet?", bundle: .module,
+                        comment: "Sign-in help action: opens the servers with free accounts")
+                }
+                .modifier(TertiaryAction())
+                .disabled(isWorking)
+                .accessibilityIdentifier("sign-in-no-account")
             }
-            .modifier(TertiaryAction())
-            .accessibilityIdentifier("sign-in-no-account")
         }
         .font(.footnote)
         .foregroundStyle(palette.secondaryLabel)
@@ -401,14 +371,6 @@ public struct SignInView: View {
     /// The placeholder's examples: addresses, the same in every language.
     private static let exampleHost = "cloud.example.com"
     private static let exampleHandle = "@you@cloud.example.com"
-
-    private var rulesLink: Text {
-        Text(
-            "community rules", bundle: .module,
-            comment: "Sign-in footnote link to the community rules"
-        )
-        .foregroundStyle(palette.accent)
-    }
 
     // MARK: - State
 
@@ -449,6 +411,19 @@ public struct SignInView: View {
         }
     }
 
+    /// On the sign-in page, whatever comes of it: that is where a failure
+    /// has its line, and where to sign in when the server approves the
+    /// account later.
+    private func createAccount(at server: DirectoryServer) {
+        guard !isWorking else { return }
+        TermsGate.recordAcceptance()
+        typed = server.domain
+        path = isSheet ? [] : [.signIn]
+        Task {
+            await model.createAccount(at: server, environment: environment) { finish() }
+        }
+    }
+
     /// The documented-unsupported escape hatch, then the same web step.
     private func connectManually() async {
         await model.useManualBase(environment: environment)
@@ -477,116 +452,6 @@ public struct SignInView: View {
     /// as the account exists, so it has nothing to do.
     private func finish() {
         if isSheet { dismiss() }
-    }
-}
-
-/// Small, muted text buttons: the screen's one prominent action is Continue.
-///
-/// The text stays small; the target does not. A frame put on the button
-/// from outside only moved its neighbours — the tappable part was still the
-/// text, about 18 points tall — so the room goes on the label, inside the
-/// button, where it is part of what a tap can hit.
-private struct TertiaryAction: ViewModifier {
-    /// In the accent colour rather than muted: the first of two choices.
-    var isEmphasised = false
-
-    func body(content: Content) -> some View {
-        content.buttonStyle(TertiaryButtonStyle(isEmphasised: isEmphasised))
-    }
-}
-
-private struct TertiaryButtonStyle: ButtonStyle {
-    let isEmphasised: Bool
-
-    func makeBody(configuration: Configuration) -> some View {
-        TertiaryButtonLabel(configuration: configuration, isEmphasised: isEmphasised)
-    }
-}
-
-private struct TertiaryButtonLabel: View {
-    @Environment(\.alohaPalette) private var palette
-    @Environment(\.isEnabled) private var isEnabled
-    let configuration: ButtonStyleConfiguration
-    let isEmphasised: Bool
-
-    var body: some View {
-        configuration.label
-            .font(.footnote)
-            .foregroundStyle(isEmphasised ? palette.accent : palette.secondaryLabel)
-            .opacity(configuration.isPressed || !isEnabled ? 0.55 : 1)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-            #if os(iOS) || os(visionOS)
-                .hoverEffect(.highlight)
-            #endif
-    }
-}
-
-/// Where to get an account, for somebody who has none anywhere yet. The
-/// project's own way first — the Aloha Directory, which the website points
-/// newcomers to as well — and the wider fediverse second.
-private struct AccountHelp: View {
-    @Environment(\.alohaPalette) private var palette
-
-    private static let directory = URL(string: "https://directory.aloha.social/")!
-    private static let mastodonServers = URL(string: "https://joinmastodon.org/servers")!
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: AlohaMetrics.space3) {
-                Text(
-                    "Many Aloha Social servers welcome new people and offer free accounts. Find a friendly one in the Aloha Directory, create your account there, then come back and sign in.",
-                    bundle: .module, comment: "Sign-in: where to get an account"
-                )
-                .font(.subheadline)
-                .foregroundStyle(palette.label)
-                .fixedSize(horizontal: false, vertical: true)
-
-                VStack(alignment: .leading, spacing: 0) {
-                    Link(destination: Self.directory) {
-                        Label {
-                            Text(
-                                "Find a server in the Aloha Directory", bundle: .module,
-                                comment: "Sign-in help link to directory.aloha.social")
-                        } icon: {
-                            Image(systemName: "house")
-                        }
-                    }
-                    .modifier(TertiaryAction(isEmphasised: true))
-                    .accessibilityIdentifier("sign-in-find-aloha-server")
-
-                    Link(destination: Self.mastodonServers) {
-                        Label {
-                            Text(
-                                "Find a Mastodon server", bundle: .module,
-                                comment: "Sign-in help link to joinmastodon.org/servers")
-                        } icon: {
-                            Image(systemName: "globe")
-                        }
-                    }
-                    .modifier(TertiaryAction())
-                    .accessibilityIdentifier("sign-in-find-mastodon-server")
-                }
-
-                Text(
-                    "Either works with this app. Your account lives on the server you pick, and you can move it later.",
-                    bundle: .module, comment: "Sign-in: where to get an account, footnote"
-                )
-                .font(.footnote)
-                .foregroundStyle(palette.secondaryLabel)
-                .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: 420, alignment: .leading)
-            .padding(AlohaMetrics.space5)
-            .frame(maxWidth: .infinity)
-        }
-        .background(palette.background.ignoresSafeArea())
-        .navigationTitle(
-            Text("Get an account", bundle: .module, comment: "Sign-in help sheet title")
-        )
-        #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-        #endif
     }
 }
 

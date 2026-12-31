@@ -20,6 +20,8 @@ public struct InstanceDescription: Codable, Sendable, Hashable {
     public var contactEmail: String?
     @LenientBool public var registrationsEnabled: Bool
     @LenientBool public var approvalRequired: Bool
+    /// The server's own sign-up page, where it names one.
+    @LenientURL public var registrationURL: URL?
     public var userCount: Int?
     public var statusCount: Int?
     public var domainCount: Int?
@@ -54,7 +56,8 @@ public struct InstanceDescription: Codable, Sendable, Hashable {
         shortDescription: String = "", description: String = "", thumbnail: URL? = nil,
         languages: [String] = [], rules: [Rule] = [], contactAccount: Account? = nil,
         contactEmail: String? = nil, registrationsEnabled: Bool = false,
-        approvalRequired: Bool = false, userCount: Int? = nil, statusCount: Int? = nil,
+        approvalRequired: Bool = false, registrationURL: URL? = nil, userCount: Int? = nil,
+        statusCount: Int? = nil,
         domainCount: Int? = nil, streamingURL: URL? = nil, vapidKey: String? = nil,
         translationEnabled: Bool = false, apiVersions: [String: Int] = [:],
         limits: ServerLimits = .mastodonDefaults
@@ -72,6 +75,7 @@ public struct InstanceDescription: Codable, Sendable, Hashable {
         self.contactEmail = contactEmail
         _registrationsEnabled = .init(wrappedValue: registrationsEnabled)
         _approvalRequired = .init(wrappedValue: approvalRequired)
+        _registrationURL = .init(wrappedValue: registrationURL)
         self.userCount = userCount
         self.statusCount = statusCount
         self.domainCount = domainCount
