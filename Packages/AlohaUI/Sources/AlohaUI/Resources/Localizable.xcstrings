@@ -4,6 +4,28 @@
     "" : {
 
     },
+    "%@ didn't answer. Try again, or choose another server." : {
+      "comment" : "Aloha Directory; the argument is a server's name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ hat nicht geantwortet. Versuch es noch einmal oder such dir einen anderen Server aus."
+          }
+        }
+      }
+    },
+    "%@ doesn't say where to create an account. Its own website may help." : {
+      "comment" : "Aloha Directory; the argument is a server's name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ gibt nicht an, wo man ein Konto erstellt. Vielleicht hilft die Website des Servers weiter."
+          }
+        }
+      }
+    },
     "%@ favorited your post" : {
       "comment" : "Notification summary\nNotification title",
       "localizations" : {
@@ -22,6 +44,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ hat deinen Repost auf Bluesky favorisiert"
+          }
+        }
+      }
+    },
+    "%@ takes no new accounts right now. Please choose another server." : {
+      "comment" : "Aloha Directory; the argument is a server's name",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ nimmt gerade keine neuen Konten an. Bitte such dir einen anderen Server aus."
           }
         }
       }
@@ -1707,6 +1740,17 @@
         }
       }
     },
+    "A few places left" : {
+      "comment" : "Aloha Directory: fewer than 20 free accounts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenige Plätze frei"
+          }
+        }
+      }
+    },
     "A filter matches the words you give it. Warn folds the post away behind its title; hide takes it out of the timeline altogether." : {
       "comment" : "Filters explanation",
       "localizations" : {
@@ -2828,6 +2872,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erlaube in den Einstellungen den Zugriff auf Fotos, um hier deine letzten Fotos zu sehen. Du kannst trotzdem eins aus der Mediathek auswählen."
+          }
+        }
+      }
+    },
+    "Aloha Directory" : {
+      "comment" : "Title of the list of servers",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aloha Directory"
           }
         }
       }
@@ -4292,6 +4347,17 @@
         }
       }
     },
+    "Checking for a free place…" : {
+      "comment" : "Aloha Directory: asking the chosen server",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Freier Platz wird gesucht …"
+          }
+        }
+      }
+    },
     "Checking for new activity" : {
       "comment" : "Settings section",
       "localizations" : {
@@ -4509,6 +4575,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Beendet"
+          }
+        }
+      }
+    },
+    "Closed to new accounts" : {
+      "comment" : "Aloha Directory: a server that takes no new accounts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimmt keine neuen Konten an"
           }
         }
       }
@@ -5334,6 +5411,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Erstellen"
+          }
+        }
+      }
+    },
+    "Create an account" : {
+      "comment" : "Aloha Directory: opens the server's sign-up in the browser",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto erstellen"
           }
         }
       }
@@ -6572,6 +6660,17 @@
         }
       }
     },
+    "Enter a server's address" : {
+      "comment" : "Aloha Directory: back to the sign-in field",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serveradresse eingeben"
+          }
+        }
+      }
+    },
     "Estimated reach" : {
       "comment" : "Statistics tile",
       "localizations" : {
@@ -7188,7 +7287,7 @@
       }
     },
     "Find a server in the Aloha Directory" : {
-      "comment" : "Sign-in help link to directory.aloha.social",
+      "comment" : "Sign-in help action: opens the list of servers",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -7636,6 +7735,17 @@
         }
       }
     },
+    "For people aged %lld and over" : {
+      "comment" : "Aloha Directory; the argument is a server's minimum age",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab %lld Jahren"
+          }
+        }
+      }
+    },
     "For you" : {
       "comment" : "Screen title\nSettings item\nShorts feed\nTimeline source",
       "localizations" : {
@@ -7787,6 +7897,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Von Bluesky, von %@"
+          }
+        }
+      }
+    },
+    "Full" : {
+      "comment" : "Aloha Directory: a server with no free accounts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voll"
           }
         }
       }
@@ -8304,6 +8425,17 @@
         }
       }
     },
+    "Hosted in: %@" : {
+      "comment" : "Aloha Directory, spoken; the argument is a country",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standort: %@"
+          }
+        }
+      }
+    },
     "Hour" : {
       "comment" : "Trend period",
       "localizations" : {
@@ -8344,6 +8476,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wie oft"
+          }
+        }
+      }
+    },
+    "I already have an account" : {
+      "comment" : "Aloha Directory: signs in at this server",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ich habe schon ein Konto"
           }
         }
       }
@@ -8822,6 +8965,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sprachen"
+          }
+        }
+      }
+    },
+    "Languages: %@" : {
+      "comment" : "Aloha Directory, spoken; the argument is a list of languages",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprachen: %@"
           }
         }
       }
@@ -9389,6 +9543,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Statistiken werden geladen"
+          }
+        }
+      }
+    },
+    "Loading the list of servers" : {
+      "comment" : "Aloha Directory, spoken while the list loads",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serverliste wird geladen"
           }
         }
       }
@@ -10748,6 +10913,17 @@
         }
       }
     },
+    "No Bluesky" : {
+      "comment" : "Aloha Directory: a server that does not support Bluesky",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Bluesky"
+          }
+        }
+      }
+    },
     "No boosts yet" : {
       "comment" : "Empty list of who boosted",
       "localizations" : {
@@ -11019,6 +11195,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noch keine Reaktionen."
+          }
+        }
+      }
+    },
+    "No server in the list works with Bluesky." : {
+      "comment" : "Aloha Directory: the filter leaves nothing",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Server in der Liste funktioniert mit Bluesky."
+          }
+        }
+      }
+    },
+    "No servers are listed yet." : {
+      "comment" : "Aloha Directory: an empty list",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch sind keine Server eingetragen."
           }
         }
       }
@@ -12185,6 +12383,17 @@
         }
       }
     },
+    "Open directory.aloha.social" : {
+      "comment" : "Aloha Directory: link to its website",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "directory.aloha.social öffnen"
+          }
+        }
+      }
+    },
     "Open filtered activities" : {
       "comment" : "Policy action",
       "localizations" : {
@@ -12335,6 +12544,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Profil öffnen"
+          }
+        }
+      }
+    },
+    "Open sign-up" : {
+      "comment" : "Aloha Directory: anybody can create an account",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Offene Anmeldung"
           }
         }
       }
@@ -13073,6 +13293,17 @@
         }
       }
     },
+    "Places available" : {
+      "comment" : "Aloha Directory: 20 to 99 free accounts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plätze frei"
+          }
+        }
+      }
+    },
     "Plain text" : {
       "comment" : "Composer card option",
       "localizations" : {
@@ -13156,6 +13387,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bitte wähle ein anderes Bild oder lade es zuerst aus deiner Fotomediathek."
+          }
+        }
+      }
+    },
+    "Plenty of places" : {
+      "comment" : "Aloha Directory: 100 or more free accounts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Viele freie Plätze"
           }
         }
       }
@@ -13771,7 +14013,7 @@
       }
     },
     "Privacy policy" : {
-      "comment" : "Settings item that opens the app's privacy policy on the project's website",
+      "comment" : "Aloha Directory: link to a server's privacy policy\nSettings item that opens the app's privacy policy on the project's website",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -15298,6 +15540,17 @@
         }
       }
     },
+    "Run by %@" : {
+      "comment" : "Aloha Directory; the argument is the name of a server's operator",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Betrieben von %@"
+          }
+        }
+      }
+    },
     "Running" : {
       "comment" : "Migration import status",
       "localizations" : {
@@ -15895,6 +16148,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Server"
+          }
+        }
+      }
+    },
+    "Servers appear here as they join the Aloha Directory. If you know the address of one, you can use it right away." : {
+      "comment" : "Aloha Directory: under an empty list",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier erscheinen Server, sobald sie dem Aloha Directory beitreten. Wenn du die Adresse eines Servers kennst, kannst du sie gleich verwenden."
           }
         }
       }
@@ -16719,6 +16983,17 @@
         }
       }
     },
+    "Sign-up with approval" : {
+      "comment" : "Aloha Directory: the server's team approves new accounts",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldung mit Freigabe"
+          }
+        }
+      }
+    },
     "Signed in %@" : {
       "comment" : "Authorized app sign-in time",
       "localizations" : {
@@ -17509,6 +17784,17 @@
         }
       }
     },
+    "Suggested" : {
+      "comment" : "Aloha Directory: the first choice",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschlag"
+          }
+        }
+      }
+    },
     "Suggested by Bluesky" : {
       "comment" : "Bluesky feeds section",
       "localizations" : {
@@ -17933,6 +18219,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ bitten, seine Follower umzuziehen"
+          }
+        }
+      }
+    },
+    "Terms of service" : {
+      "comment" : "Aloha Directory: link to a server's terms",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutzungsbedingungen"
           }
         }
       }
@@ -18869,6 +19166,50 @@
         }
       }
     },
+    "The list couldn't be refreshed. This one is from %@." : {
+      "comment" : "Aloha Directory; the argument is a date",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Liste konnte nicht aktualisiert werden. Diese ist vom %@."
+          }
+        }
+      }
+    },
+    "The list of servers couldn't be loaded." : {
+      "comment" : "Aloha Directory: the list arrived but its signature is not valid",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Serverliste konnte nicht geladen werden."
+          }
+        }
+      }
+    },
+    "The list of servers couldn't be loaded. Check your connection and try again." : {
+      "comment" : "Aloha Directory: the list did not arrive",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Serverliste konnte nicht geladen werden. Prüfe deine Verbindung und versuch es noch einmal."
+          }
+        }
+      }
+    },
+    "The list of servers is too old to choose from." : {
+      "comment" : "Aloha Directory: the newest list is over 90 days old",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Serverliste ist zu alt, um daraus auszuwählen."
+          }
+        }
+      }
+    },
     "The move could not be started." : {
       "comment" : "Move here failure",
       "localizations" : {
@@ -19546,6 +19887,17 @@
         }
       }
     },
+    "This list is from %@ and may be out of date." : {
+      "comment" : "Aloha Directory; the argument is a date",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Liste ist vom %@ und möglicherweise veraltet."
+          }
+        }
+      }
+    },
     "This photo couldn't be shown in 3D." : {
       "comment" : "Media viewer: a photo could not be shown in depth on Vision Pro",
       "localizations" : {
@@ -19719,6 +20071,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dieser Server speichert keine früheren Versionen."
+          }
+        }
+      }
+    },
+    "This server takes no new accounts right now." : {
+      "comment" : "Aloha Directory: a full or closed server",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Server nimmt gerade keine neuen Konten an."
           }
         }
       }
@@ -21481,6 +21844,17 @@
         }
       }
     },
+    "Works with Bluesky" : {
+      "comment" : "Aloha Directory: a server that supports Bluesky, and the filter for them",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Funktioniert mit Bluesky"
+          }
+        }
+      }
+    },
     "Works with Nextcloud and Mastodon servers." : {
       "comment" : "Sign-in footnote",
       "localizations" : {
@@ -21848,6 +22222,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dein Konto"
+          }
+        }
+      }
+    },
+    "Your account is created on %@, in your browser. Come back here when you have it, and sign in." : {
+      "comment" : "Aloha Directory; the argument is a server address",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Konto wird auf %@ erstellt, in deinem Browser. Komm danach hierher zurück und melde dich an."
           }
         }
       }

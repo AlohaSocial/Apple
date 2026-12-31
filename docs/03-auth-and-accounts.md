@@ -277,3 +277,58 @@ again.
 The introduction pages (two pages with mockups) are no longer part of signing
 in; they remain as the tour in Settings → About → Show the introduction
 (docs/05 §11).
+
+## 9. Finding a server in the Aloha Directory
+
+"Don't have an account yet?" leads to a list of servers inside the app
+(`DirectoryView`), from the signed list the Aloha Directory publishes for it.
+There is no such entry on Apple TV or Apple Watch.
+
+**The files.** `https://directory.aloha.social/lists/v1/keys.json` and
+`…/servers.json`, both fetched when the screen opens and at no other time. The
+requests carry no cookie, account, entity tag or language (`DirectorySession`).
+Filtering and ordering happen on the device. Logos are not loaded; a card shows
+the server's initial.
+
+**What is trusted.** The signature, not where a file came from
+(`DirectoryListVerifier`, with CryptoKit's Ed25519):
+
+1. `keys.json` has to be signed by the root key pinned in the app
+   (`DirectoryRootKeys`), `servers.json` by a key `keys.json` has as active and
+   whose `not_after` has not passed. The signature is checked over the exact
+   payload bytes before anything in them is read. An envelope over 8 MB is
+   refused.
+2. A list has to have a higher serial than the one kept, so an old list with a
+   server that has since been removed cannot come back. No list ships with the
+   app; the first one may have any serial.
+3. The signed envelopes are what is kept (`DirectoryListFiles`), and they are
+   verified again on every load. A key set that revokes the key of the kept
+   list therefore drops the list and its serial with it, also when it leaves no
+   active key at all.
+4. After a signature or serial failure both files are fetched once more. Then
+   the kept list stays in use, marked as not refreshed; without one the screen
+   says that the list could not be loaded. Nothing of a list that does not
+   verify is shown, and the failure is not reported anywhere.
+5. Past its `expires_at` a list is marked as possibly out of date. 90 days
+   after it was issued it is no longer shown.
+
+**What an entry may contain.** Its texts were written by strangers: they are
+shown as plain text of limited length, without control characters. Links have
+to be https. An entry whose `domain` is not a plain host name is left out.
+`atproto.enabled` has to be `true` for "Works with Bluesky"; anything else is
+"No Bluesky".
+
+**The order.** Servers that can be joined now, then those that share the
+device's first language, then featured ones, then `weight * balance`, then the
+name. The first that can be joined is marked "Suggested". Full and closed
+servers stay at the end; they can be read about, not joined.
+
+**Choosing one** first asks that server's `/api/v2/instance` whether
+`registrations.enabled` is still true (also at `index.php/apps/social/`, §2).
+If not, the list says so beside the server. If so, the server's screen offers
+"Create an account", which opens `registrations.url` in the browser when that
+is an https page on the same host, and "I already have an account", which puts
+the address in the field and continues as if it had been typed (§8).
+
+The website and the address field are offered in every state, the empty list
+included.

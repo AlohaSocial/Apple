@@ -29,6 +29,9 @@ public final class AppEnvironment {
     public let credentials: CredentialStore
     public let intelligence: any IntelligenceProviding
     public let transport: any HTTPTransport
+    /// The servers offered to somebody without an account. Asks nobody
+    /// anything until its screen is open.
+    public let directory: AlohaDirectory
     public let sync: SyncEngine
     public let notifier: LocalNotifier
     /// Shared by every account's client. The buckets are per host, so two
@@ -67,7 +70,8 @@ public final class AppEnvironment {
         transport: any HTTPTransport = URLSessionTransport(),
         credentials: CredentialStore = .shared,
         intelligence: any IntelligenceProviding = OnDeviceIntelligence(),
-        imageLoader: ImageLoader = .shared
+        imageLoader: ImageLoader = .shared,
+        directory: AlohaDirectory = AlohaDirectory(storage: DirectoryListFiles())
     ) {
         self.container = container
         self.storeFallback = StoreContainer.fallback(of: container)
@@ -76,6 +80,7 @@ public final class AppEnvironment {
         self.transport = transport
         self.credentials = credentials
         self.intelligence = intelligence
+        self.directory = directory
         self.accounts = AccountStore(modelContainer: container)
         self.timelines = TimelineStore(modelContainer: container)
         self.support = SupportStore(modelContainer: container)

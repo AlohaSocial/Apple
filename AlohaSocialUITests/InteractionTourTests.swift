@@ -543,6 +543,111 @@ import XCTest
             XCTAssertEqual(field.value as? String, "cloud.example.test")
         }
 
+        /// Signed out, at the list of servers of the Aloha Directory.
+        private func openDirectory(_ arguments: [String] = []) {
+            app = XCUIApplication.tour()
+            app.launchArguments = ["-AlohaMockServer", "-AlohaMockNoAccount"] + arguments
+            app.launch()
+            let help = app.buttons["sign-in-no-account"]
+            XCTAssertTrue(help.waitForExistence(timeout: 20), "Sign-in screen missing")
+            for _ in 0..<4 where !help.isHittable { app.scrollViews.firstMatch.swipeUp() }
+            help.tap()
+            let entry = app.identified("sign-in-find-aloha-server")
+            XCTAssertTrue(entry.waitForExistence(timeout: 20), "No way to the directory")
+            entry.tap()
+        }
+
+        /// The servers of the Aloha Directory inside the app: what each one
+        /// offers in words, the Bluesky filter, one that has filled up since,
+        /// and one to sign in at.
+        func testFindAServerInTheDirectory() {
+            openDirectory()
+            let atelier = app.buttons["directory-server-atelier.example.com"]
+            XCTAssertTrue(atelier.waitForExistence(timeout: 20), "No servers in the list")
+            for words in ["Works with Bluesky", "Open sign-up", "A few places left", "France"] {
+                XCTAssertTrue(atelier.label.contains(words), "\(words) not in \(atelier.label)")
+            }
+            sleep(1)
+            shoot("directory-list")
+
+            let reef = app.buttons["directory-server-reef.example.net"]
+            for _ in 0..<4 where !reef.isHittable { app.swipeUp() }
+            XCTAssertTrue(reef.label.contains("No Bluesky"))
+            reef.tap()
+            XCTAssertTrue(
+                app.labelled("The Reef takes no new accounts right now")
+                    .waitForExistence(timeout: 20), "A full server did not say so")
+            sleep(1)
+            XCTAssertTrue(
+                app.identified("directory-refusal").isHittable,
+                "What the server said is outside the screen")
+            shoot("directory-filled-up")
+
+            let filter = app.switches["directory-only-bluesky"]
+            for _ in 0..<4 where !filter.isHittable { app.swipeDown() }
+            filter.switches.firstMatch.tap()
+            expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: reef)
+            waitForExpectations(timeout: 10)
+            shoot("directory-bluesky-only")
+
+            atelier.tap()
+            XCTAssertTrue(
+                app.buttons["directory-create-account"].waitForExistence(timeout: 20),
+                "The server did not open")
+            sleep(1)
+            shoot("directory-server")
+            app.buttons["directory-sign-in"].tap()
+            let field = app.textFields["sign-in-server-field"]
+            expectation(
+                for: NSPredicate(format: "value == 'atelier.example.com'"), evaluatedWith: field)
+            waitForExpectations(timeout: 20)
+            // The mock server answers for one address only, so an error here
+            // is the sign-in having gone on with this one.
+            XCTAssertTrue(
+                app.identified("sign-in-error").waitForExistence(timeout: 20),
+                "The sign-in did not continue")
+        }
+
+        /// Without servers to show, the website and the address field are
+        /// still offered.
+        func testDirectoryWithoutServers() {
+            for (argument, state) in [
+                ("-AlohaMockDirectoryEmpty", "No servers are listed yet"),
+                ("-AlohaMockDirectoryFailing", "couldn't be loaded"),
+            ] {
+                openDirectory([argument])
+                XCTAssertTrue(
+                    app.labelled(state).waitForExistence(timeout: 20), "\(state) not shown")
+                XCTAssertTrue(app.identified("directory-website").exists, "No link to the website")
+                sleep(1)
+                shoot(
+                    argument == "-AlohaMockDirectoryEmpty" ? "directory-empty" : "directory-failed")
+                app.buttons["directory-enter-address"].tap()
+                XCTAssertTrue(
+                    app.textFields["sign-in-server-field"].waitForExistence(timeout: 20))
+                app.terminate()
+            }
+        }
+
+        /// At the largest text size a server's facts wrap rather than end in
+        /// an ellipsis, and the two ways on stay reachable.
+        func testDirectoryAtAccessibilityTextSize() {
+            openDirectory([
+                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL",
+            ])
+            let atelier = app.buttons["directory-server-atelier.example.com"]
+            XCTAssertTrue(atelier.waitForExistence(timeout: 20), "No servers in the list")
+            sleep(1)
+            shoot("directory-large-text")
+            for _ in 0..<6 where !atelier.isHittable { app.swipeUp() }
+            atelier.tap()
+            let signIn = app.buttons["directory-sign-in"]
+            XCTAssertTrue(signIn.waitForExistence(timeout: 20))
+            for _ in 0..<6 where !signIn.isHittable { app.swipeUp() }
+            XCTAssertTrue(signIn.isHittable, "Signing in unreachable with large text")
+            shoot("directory-server-large-text")
+        }
+
         /// The largest text size still reaches the field and Continue.
         func testSignInAtAccessibilityTextSize() {
             app = XCUIApplication.tour()

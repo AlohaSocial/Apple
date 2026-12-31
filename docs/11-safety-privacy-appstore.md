@@ -65,7 +65,9 @@ optional.
   zero tolerance for objectionable content and abusive users, reporting,
   blocking, what moderators do — read-only in a sheet
   (`CommunityRulesView`). Not continuing means not signing in, so no content
-  is ever shown without the agreement.
+  is ever shown without the agreement. The same line stands under "I already
+  have an account" on a server from the Aloha Directory (docs/03 §9), which
+  goes on to the same sign-in.
 - The accepted version and date are stored (`aloha.acceptedTermsVersion`,
   `aloha.acceptedTermsAt`). People who accepted the earlier terms sheet are
   unaffected; a changed version is agreed to again at the next sign-in.
@@ -169,6 +171,10 @@ file picker (`ComposerHost.isAppExtension`).
   account's in-flight image downloads before deleting its cache and temporary
   media copies. Unscoped legacy image files are retired because their owner
   cannot be determined safely.
+- The Aloha Directory (`directory.aloha.social`) is asked only when somebody
+  opens its list of servers, and a listed server only when they choose it. The
+  requests are the same from everybody: no cookie, account, language or
+  identifier (docs/03 §9).
 - No third-party analytics, ad, or attribution network can be added without
   amending this document.
 - Media is loaded from the instance's own host (and, for federated video, from
@@ -202,8 +208,9 @@ file picker (`ComposerHost.isAppExtension`).
 
 ## 5. Export compliance
 
-- Uses only standard HTTPS/TLS and the platform Keychain. No custom
-  cryptography.
+- Uses only standard HTTPS/TLS, the platform Keychain and CryptoKit, the last
+  also to verify the Ed25519 signatures of the Aloha Directory's lists
+  (docs/03 §9). No custom cryptography.
 - `ITSAppUsesNonExemptEncryption = false` in Info.plist, with the exemption
   claimed on the standard grounds.
 

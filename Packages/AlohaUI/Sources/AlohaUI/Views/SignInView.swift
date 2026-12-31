@@ -24,6 +24,9 @@ public struct SignInView: View {
     @State private var isShowingRules = false
     @State private var isExplainingServers = false
     @State private var isShowingAccountHelp = false
+    @State private var accountHelpDetent: PresentationDetent = .medium
+    /// Where the help sheet leads once it has closed.
+    @State private var afterAccountHelp: AccountHelp.Outcome?
     @FocusState private var isFieldFocused: Bool
     /// The account this attempt renews, when it is "sign in again" rather
     /// than "add account".
@@ -105,23 +108,26 @@ public struct SignInView: View {
                 .frame(minWidth: 420, idealWidth: 480, minHeight: 440, idealHeight: 560)
             #endif
         }
-        .sheet(isPresented: $isShowingAccountHelp) {
+        .sheet(isPresented: $isShowingAccountHelp, onDismiss: continueAfterAccountHelp) {
             NavigationStack {
-                AccountHelp()
-                    .toolbar {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button {
-                                isShowingAccountHelp = false
-                            } label: {
-                                Text("Done", bundle: .module, comment: "Sheet action")
-                            }
+                AccountHelp(directory: environment.directory, detent: $accountHelpDetent) {
+                    afterAccountHelp = $0
+                    isShowingAccountHelp = false
+                }
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button {
+                            isShowingAccountHelp = false
+                        } label: {
+                            Text("Done", bundle: .module, comment: "Sheet action")
                         }
                     }
+                }
             }
             #if os(macOS)
-                .frame(minWidth: 380, idealWidth: 420, minHeight: 280, idealHeight: 320)
+                .frame(minWidth: 420, idealWidth: 480, minHeight: 440, idealHeight: 600)
             #elseif os(iOS)
-                .presentationDetents([.medium, .large])
+                .presentationDetents([.medium, .large], selection: $accountHelpDetent)
             #endif
         }
     }
@@ -354,15 +360,7 @@ public struct SignInView: View {
             Button {
                 isShowingRules = true
             } label: {
-                Text(
-                    "By continuing you agree to the \(rulesLink).",
-                    bundle: .module,
-                    comment: "Sign-in footnote; the argument is “community rules”, a link"
-                )
-                .foregroundStyle(palette.secondaryLabel)
-                // The target is the label's frame, so the room goes inside it.
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                CommunityRulesNote()
             }
             .buttonStyle(.borderless)
             .accessibilityIdentifier("sign-in-community-rules")
@@ -382,6 +380,7 @@ public struct SignInView: View {
             // The way on for somebody with no account anywhere yet: the
             // explanation above says what a server is, not where to find one.
             Button {
+                accountHelpDetent = .medium
                 isShowingAccountHelp = true
             } label: {
                 Text(
@@ -401,14 +400,6 @@ public struct SignInView: View {
     /// The placeholder's examples: addresses, the same in every language.
     private static let exampleHost = "cloud.example.com"
     private static let exampleHandle = "@you@cloud.example.com"
-
-    private var rulesLink: Text {
-        Text(
-            "community rules", bundle: .module,
-            comment: "Sign-in footnote link to the community rules"
-        )
-        .foregroundStyle(palette.accent)
-    }
 
     // MARK: - State
 
@@ -449,6 +440,20 @@ public struct SignInView: View {
         }
     }
 
+    /// Goes on where the help sheet pointed, after it has gone: the web login
+    /// cannot open from a window that is still taking a sheet down.
+    private func continueAfterAccountHelp() {
+        guard let outcome = afterAccountHelp else { return }
+        afterAccountHelp = nil
+        switch outcome {
+        case .enterAddress:
+            isFieldFocused = true
+        case .signIn(let domain):
+            typed = domain
+            submit()
+        }
+    }
+
     /// The documented-unsupported escape hatch, then the same web step.
     private func connectManually() async {
         await model.useManualBase(environment: environment)
@@ -486,7 +491,7 @@ public struct SignInView: View {
 /// from outside only moved its neighbours — the tappable part was still the
 /// text, about 18 points tall — so the room goes on the label, inside the
 /// button, where it is part of what a tap can hit.
-private struct TertiaryAction: ViewModifier {
+struct TertiaryAction: ViewModifier {
     /// In the accent colour rather than muted: the first of two choices.
     var isEmphasised = false
 
@@ -522,13 +527,50 @@ private struct TertiaryButtonLabel: View {
     }
 }
 
+/// "By continuing you agree to the community rules.", the label of whatever
+/// opens the rules. The link inside it is only drawn: the whole line is the
+/// target.
+struct CommunityRulesNote: View {
+    @Environment(\.alohaPalette) private var palette
+
+    var body: some View {
+        Text(
+            "By continuing you agree to the \(rulesLink).",
+            bundle: .module,
+            comment: "Sign-in footnote; the argument is “community rules”, a link"
+        )
+        .font(.footnote)
+        .foregroundStyle(palette.secondaryLabel)
+        .multilineTextAlignment(.center)
+        // The target is the label's frame, so the room goes inside it.
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
+    }
+
+    private var rulesLink: Text {
+        Text(
+            "community rules", bundle: .module,
+            comment: "Sign-in footnote link to the community rules"
+        )
+        .foregroundStyle(palette.accent)
+    }
+}
+
 /// Where to get an account, for somebody who has none anywhere yet. The
 /// project's own way first — the Aloha Directory, which the website points
 /// newcomers to as well — and the wider fediverse second.
 private struct AccountHelp: View {
-    @Environment(\.alohaPalette) private var palette
+    /// What the sign-in screen does once this has closed.
+    enum Outcome: Equatable {
+        case enterAddress
+        case signIn(String)
+    }
 
-    private static let directory = URL(string: "https://directory.aloha.social/")!
+    @Environment(\.alohaPalette) private var palette
+    let directory: AlohaDirectory
+    @Binding var detent: PresentationDetent
+    let onFinish: (Outcome) -> Void
+
     private static let mastodonServers = URL(string: "https://joinmastodon.org/servers")!
 
     var body: some View {
@@ -543,11 +585,19 @@ private struct AccountHelp: View {
                 .fixedSize(horizontal: false, vertical: true)
 
                 VStack(alignment: .leading, spacing: 0) {
-                    Link(destination: Self.directory) {
+                    NavigationLink {
+                        DirectoryView(directory: directory) {
+                            onFinish(.signIn($0))
+                        } onEnterAddress: {
+                            onFinish(.enterAddress)
+                        }
+                        // A list wants the room of the whole screen.
+                        .onAppear { detent = .large }
+                    } label: {
                         Label {
                             Text(
                                 "Find a server in the Aloha Directory", bundle: .module,
-                                comment: "Sign-in help link to directory.aloha.social")
+                                comment: "Sign-in help action: opens the list of servers")
                         } icon: {
                             Image(systemName: "house")
                         }

@@ -107,6 +107,21 @@ import Foundation
                 host: activeHost, scheme: activeScheme, statusCount: 40, scenario: scenario)
         }
 
+        /// An Aloha Directory that signs its own lists: four servers, or with
+        /// `-AlohaMockDirectoryEmpty` none, or with
+        /// `-AlohaMockDirectoryFailing` no answer at all.
+        public static func makeDirectory() -> AlohaDirectory {
+            let scenario: MockDirectory.Scenario =
+                if CommandLine.arguments.contains("-AlohaMockDirectoryEmpty") {
+                    .empty
+                } else if CommandLine.arguments.contains("-AlohaMockDirectoryFailing") {
+                    .unreachable
+                } else {
+                    .listed
+                }
+            return MockDirectory(scenario).makeDirectory()
+        }
+
         /// The device's own model, unless a tour asked for the mock one.
         public static func makeIntelligence() -> any IntelligenceProviding {
             usesMockIntelligence ? MockIntelligence() : OnDeviceIntelligence()
