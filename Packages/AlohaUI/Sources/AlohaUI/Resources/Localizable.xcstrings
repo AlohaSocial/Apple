@@ -699,7 +699,7 @@
       }
     },
     "%lld of %lld" : {
-      "comment" : "Position in a run of shorts watched together",
+      "comment" : "Migration import: done out of all\nPosition in a run of shorts watched together",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -2843,6 +2843,9 @@
         }
       }
     },
+    "All right" : {
+      "comment" : "Move here check is met"
+    },
     "All starter packs" : {
       "comment" : "Getting started link",
       "localizations" : {
@@ -3085,6 +3088,9 @@
           }
         }
       }
+    },
+    "and %lld more" : {
+      "comment" : "Migration import: failures beyond the ones named"
     },
     "Announcement" : {
       "comment" : "Announcements card title",
@@ -3426,6 +3432,9 @@
         }
       }
     },
+    "Attention" : {
+      "comment" : "Move here check is not met"
+    },
     "Audio" : {
       "comment" : "Feed mode\nMode title",
       "localizations" : {
@@ -3523,6 +3532,12 @@
           }
         }
       }
+    },
+    "Background jobs do not run on this server, so nothing would be brought here and no follower answered. Ask your administrator to set up cron." : {
+      "comment" : "Move here check"
+    },
+    "Background jobs run on this server." : {
+      "comment" : "Move here check"
     },
     "Backing up…" : {
       "comment" : "Backup in progress",
@@ -4347,6 +4362,9 @@
         }
       }
     },
+    "Check again" : {
+      "comment" : "Move here last step action"
+    },
     "Check for new activity" : {
       "comment" : "Settings item",
       "localizations" : {
@@ -4975,6 +4993,12 @@
           }
         }
       }
+    },
+    "Copied" : {
+      "comment" : "Move here handle copied"
+    },
+    "Copy" : {
+      "comment" : "Move here copy the handle"
     },
     "Copy link" : {
       "comment" : "Keyboard shortcut",
@@ -6096,6 +6120,9 @@
           }
         }
       }
+    },
+    "Do not move your followers yet: this step cannot be taken back." : {
+      "comment" : "Move here last step blocked"
     },
     "Domain" : {
       "comment" : "Safety field",
@@ -7549,6 +7576,17 @@
         }
       }
     },
+    "Followers here so far: %lld. Your old account still counts %lld." : {
+      "comment" : "Move here followers arrived and left",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Followers here so far: %1$lld. Your old account still counts %2$lld."
+          }
+        }
+      }
+    },
     "Followers only" : {
       "comment" : "Accessibility label part: who may see the post",
       "localizations" : {
@@ -7615,16 +7653,8 @@
         }
       }
     },
-    "Follows and posts are copied a few at a time; the imports above say how far it got. The followers themselves come when the old server is told to move." : {
-      "comment" : "Move here explanation",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gefolgte Konten und Beiträge werden nach und nach kopiert; die Importe oben zeigen, wie weit es ist. Die Follower selbst kommen, wenn der alte Server den Umzug ausführt."
-          }
-        }
-      }
+    "Follows and posts are copied a few at a time; the imports above say how far it got. The followers come with a last step on the old server, which is explained here once everything has arrived." : {
+      "comment" : "Move here explanation"
     },
     "Follows you" : {
       "comment" : "Relationship badge",
@@ -8528,6 +8558,9 @@
         }
       }
     },
+    "It cannot be taken back, and can be repeated only after thirty days." : {
+      "comment" : "Move here last step warning"
+    },
     "It cannot be undone." : {
       "comment" : "Delete account warning",
       "localizations" : {
@@ -8550,6 +8583,9 @@
         }
       }
     },
+    "It goes on by itself in a while." : {
+      "comment" : "Migration import waiting"
+    },
     "It is deleted rather than published. Nobody is told." : {
       "comment" : "Withdraw confirmation detail",
       "localizations" : {
@@ -8560,6 +8596,9 @@
           }
         }
       }
+    },
+    "It runs in the background and starts in a few minutes." : {
+      "comment" : "Migration import step"
     },
     "It's gone to this server's moderators and to %@." : {
       "comment" : "Report confirmation detail",
@@ -11434,6 +11473,9 @@
         }
       }
     },
+    "Not all of your follows and posts have arrived. You can move your followers all the same, and bring the rest later." : {
+      "comment" : "Move here check"
+    },
     "Not connected" : {
       "comment" : "Nextcloud state",
       "localizations" : {
@@ -12032,17 +12074,6 @@
         }
       }
     },
-    "On the old server, add this account as an alias, then tell it to move to:" : {
-      "comment" : "Migration move explanation",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Füge auf dem alten Server dieses Konto als Alias hinzu und lass es dann hierher umziehen:"
-          }
-        }
-      }
-    },
     "On this day" : {
       "comment" : "Memories card title\nMemories section\nScreen title\nSettings item",
       "localizations" : {
@@ -12175,6 +12206,9 @@
         }
       }
     },
+    "Only the first %lld accounts were taken over." : {
+      "comment" : "Move here incomplete, always thousands"
+    },
     "Only the people in this conversation can see what you write here." : {
       "comment" : "Conversation intro",
       "localizations" : {
@@ -12207,6 +12241,9 @@
           }
         }
       }
+    },
+    "Only your newest %lld posts were read." : {
+      "comment" : "Move here incomplete, always thousands"
     },
     "Open" : {
       "comment" : "Bluesky starter pack link action\nKeyboard shortcut\nMenu item: the selected post\nOpen Link sheet action\nReports filter",
@@ -12463,6 +12500,9 @@
         }
       }
     },
+    "Open the form on %@" : {
+      "comment" : "Move here last step action, with the old server's name"
+    },
     "Open the post in focus" : {
       "comment" : "Keyboard shortcut",
       "extractionState" : "stale",
@@ -12674,6 +12714,12 @@
           }
         }
       }
+    },
+    "Other servers find this account." : {
+      "comment" : "Move here check"
+    },
+    "Other servers may not find this account, and your followers could not follow it. Ask your administrator to look at the checks of Aloha Social." : {
+      "comment" : "Move here check"
     },
     "Page down" : {
       "comment" : "Keyboard shortcut",
@@ -14458,6 +14504,12 @@
           }
         }
       }
+    },
+    "Reading the posts of your old account: %lld so far" : {
+      "comment" : "Migration import step"
+    },
+    "Reading whom your old account follows: %lld so far" : {
+      "comment" : "Migration import step"
     },
     "Reads the newest post that mentions you and posts your reply to it." : {
       "comment" : "App Intent description",
@@ -16524,6 +16576,9 @@
         }
       }
     },
+    "Show the step anyway" : {
+      "comment" : "Move here last step disclosure"
+    },
     "Show these" : {
       "comment" : "Notification request action",
       "localizations" : {
@@ -17055,6 +17110,9 @@
         }
       }
     },
+    "Some servers did not answer. They are asked once more at %@." : {
+      "comment" : "Migration import waiting, with a time of day"
+    },
     "Someone" : {
       "comment" : "Unknown account\nUnknown account in a notification",
       "localizations" : {
@@ -17330,6 +17388,9 @@
         }
       }
     },
+    "Starting…" : {
+      "comment" : "Migration import step"
+    },
     "Starts SharePlay with the people you choose." : {
       "comment" : "Accessibility hint for Watch together with no call",
       "localizations" : {
@@ -17435,7 +17496,7 @@
       }
     },
     "Stop" : {
-      "comment" : "Alt text batch cancel\nAudio action",
+      "comment" : "Alt text batch cancel\nAudio action\nMigration import action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -18038,6 +18099,12 @@
           }
         }
       }
+    },
+    "Tell your old server to move your followers here: copy this handle, open the form there, paste it, type your old password and confirm." : {
+      "comment" : "Move here last step, the form is linked below"
+    },
+    "Tell your old server to move your followers here. On Mastodon that is Preferences → Account → Move to a different account; enter this handle there:" : {
+      "comment" : "Move here last step, the form is not known"
     },
     "Text" : {
       "comment" : "Story kind",
@@ -18807,6 +18874,9 @@
         }
       }
     },
+    "The easiest way is above. By hand: add your old account as an alias below, then tell the old server to move to:" : {
+      "comment" : "Migration move explanation"
+    },
     "The export could not be prepared. Please try again." : {
       "localizations" : {
         "de" : {
@@ -18912,6 +18982,9 @@
         }
       }
     },
+    "The import stopped because of a problem on the server. Try again; if it happens again, ask your administrator." : {
+      "comment" : "Migration import failed without a reason"
+    },
     "The last backup failed" : {
       "comment" : "Backup error heading",
       "localizations" : {
@@ -18922,6 +18995,9 @@
           }
         }
       }
+    },
+    "The last step: your followers" : {
+      "comment" : "Move here last step section"
     },
     "The latest from %@: %@" : {
       "comment" : "Siri answer reading a person's latest posts",
@@ -19091,6 +19167,9 @@
           }
         }
       }
+    },
+    "The other server asked for a pause or did not answer. It goes on by itself at %@." : {
+      "comment" : "Migration import waiting, with a time of day"
     },
     "The others keep watching." : {
       "comment" : "Accessibility hint for leaving a SharePlay session",
@@ -19549,6 +19628,12 @@
         }
       }
     },
+    "This account names the old one as yours." : {
+      "comment" : "Move here check"
+    },
+    "This account no longer names the old one, so your old server would refuse. Add it again as an alias below." : {
+      "comment" : "Move here check"
+    },
     "This app will lose access to your account. You can authorize it again by signing in." : {
       "comment" : "Revoke app confirmation detail",
       "localizations" : {
@@ -19803,6 +19888,9 @@
         }
       }
     },
+    "This server follows only so many accounts an hour. It goes on by itself in a while." : {
+      "comment" : "Migration import waiting"
+    },
     "This server hasn't published any." : {
       "comment" : "Emoji picker empty detail",
       "localizations" : {
@@ -19824,6 +19912,9 @@
           }
         }
       }
+    },
+    "This takes about %@. It runs on the server: you can close the app, and it goes on by itself." : {
+      "comment" : "Move here duration, such as 45 minutes"
     },
     "This thread could not be loaded. Please try again." : {
       "comment" : "Thread reader load failure",
@@ -20158,7 +20249,7 @@
       }
     },
     "Try again" : {
-      "comment" : "Backup settings retry\nHashtag tag reload action\nRetry action\nRetry media playback\nStarter pack retry action",
+      "comment" : "Backup settings retry\nHashtag tag reload action\nMigration import action\nRetry action\nRetry media playback\nStarter pack retry action",
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -21075,6 +21166,9 @@
         }
       }
     },
+    "What was brought over already stays" : {
+      "comment" : "Migration import stop hint"
+    },
     "What you wrote" : {
       "comment" : "Rewrite sheet section",
       "localizations" : {
@@ -21738,6 +21832,9 @@
         }
       }
     },
+    "You approve who follows you, so every follower who comes would wait for you. Turn that off until they are here." : {
+      "comment" : "Move here check"
+    },
     "You approved this as %@, but this account is %@." : {
       "comment" : "Nextcloud connect question; a Nextcloud login name, then a Social handle",
       "localizations" : {
@@ -22242,6 +22339,12 @@
         }
       }
     },
+    "Your follows and posts are still on their way." : {
+      "comment" : "Move here check"
+    },
+    "Your follows and posts have arrived." : {
+      "comment" : "Move here check"
+    },
     "Your handle" : {
       "comment" : "Delete account field",
       "localizations" : {
@@ -22382,6 +22485,9 @@
         }
       }
     },
+    "Your old account points here now, and your followers are on their way." : {
+      "comment" : "Move here last step done"
+    },
     "Your old Bluesky account, for instance. Everybody it follows is followed from here, a few at a time." : {
       "comment" : "Bluesky follow-from explanation",
       "localizations" : {
@@ -22392,6 +22498,26 @@
           }
         }
       }
+    },
+    "Your old server does not show your posts. Export the archive there and import the file here." : {
+      "comment" : "Move here incomplete"
+    },
+    "Your old server hides whom you follow. Export the list there and import the file here." : {
+      "comment" : "Move here incomplete"
+    },
+    "Your old server stopped answering: %lld of the %lld accounts you follow were read." : {
+      "comment" : "Move here incomplete",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Your old server stopped answering: %1$lld of the %2$lld accounts you follow were read."
+          }
+        }
+      }
+    },
+    "Your old server stopped answering. Posts read so far: %lld, the newest ones." : {
+      "comment" : "Move here incomplete"
     },
     "Your own domain" : {
       "comment" : "Bluesky custom handle row",

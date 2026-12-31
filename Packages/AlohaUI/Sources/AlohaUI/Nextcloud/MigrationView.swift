@@ -61,8 +61,10 @@ public struct MigrationView: View {
     @State private var candidate: MoveInCandidate?
     @State private var bringFollows = true
     @State private var bringPosts = true
-    @State private var finishStatus: MoveInFinishStatus?
-    @State private var blueskyAfterMove: BlueskyAfterMove = .deactivate
+    /// What the server lacks for a move here, said before one is started.
+    @State private var serverProblems: [MoveInCheck] = []
+    /// The newest move here that is through, unless another is under way.
+    @State private var finishedMoveIn: MigrationImport?
 
     // Moving away
     @State private var moveStatus: AccountMoveStatus?
@@ -72,6 +74,7 @@ public struct MigrationView: View {
     @State private var moveTarget = ""
     @State private var moveConfirm = ""
     @State private var isConfirmingMove = false
+    @State private var blueskyAfterMove: BlueskyAfterMove = .deactivate
 
     public init(session: AccountSession) {
         self.session = session
@@ -87,8 +90,17 @@ public struct MigrationView: View {
 
             exportSection
             importSection
-            MigrationImportsSection(session: session, reload: importsReload)
+            MigrationImportsSection(session: session, reload: importsReload) { imports in
+                let moves = imports.filter { $0.kind == .moveIn }
+                finishedMoveIn =
+                    moves.contains { $0.status.isActive }
+                    ? nil : moves.first { $0.status == .done }
+            }
             moveHereSection
+            if let finishedMoveIn {
+                MoveLastStepSection(
+                    session: session, job: finishedMoveIn, handle: announcement?.handle ?? "")
+            }
             moveSection
             moveAwaySection
             instagramSection
@@ -453,7 +465,7 @@ public struct MigrationView: View {
                     )
                     .font(AlohaType.name)
                     Text(
-                        "On the old server, add this account as an alias, then tell it to move to:",
+                        "The easiest way is above. By hand: add your old account as an alias below, then tell the old server to move to:",
                         bundle: .module, comment: "Migration move explanation"
                     )
                     .font(.footnote)
@@ -598,9 +610,8 @@ public struct MigrationView: View {
 
     /// Moving here from nothing but the old account's handle: it is read off
     /// its own server first, so the person sees who they are about to copy;
-    /// then the alias is set and following and posts are queued. When the
-    /// old server is Aloha Social too, the last step — telling it to move —
-    /// can be started from here.
+    /// then the alias is set and following and posts are queued. The last
+    /// step follows once they are through (`MoveLastStepSection`).
     private var moveHereSection: some View {
         Section {
             HStack(spacing: AlohaMetrics.space2) {
@@ -632,6 +643,9 @@ public struct MigrationView: View {
 
             if let candidate {
                 candidateCard(candidate)
+                ForEach(serverProblems) { problem in
+                    AlohaInlineError(problem.text)
+                }
                 Toggle(isOn: $bringFollows) {
                     Text("Follow who it follows", bundle: .module, comment: "Move here switch")
                 }
@@ -653,39 +667,20 @@ public struct MigrationView: View {
                     }
                 }
                 .disabled(busy.contains("move-in"))
-
-                if candidate.finishable {
-                    Picker(selection: $blueskyAfterMove) {
-                        Text("Switch it off", bundle: .module, comment: "Bluesky after a move")
-                            .tag(BlueskyAfterMove.deactivate)
-                        Text("Move it here too", bundle: .module, comment: "Bluesky after a move")
-                            .tag(BlueskyAfterMove.move)
-                        Text("Leave it as it is", bundle: .module, comment: "Bluesky after a move")
-                            .tag(BlueskyAfterMove.keep)
-                    } label: {
-                        Text(
-                            "The old account's Bluesky", bundle: .module,
-                            comment: "Bluesky after a move picker")
-                    }
-                    Button {
-                        Task { await finishMoveIn(candidate) }
-                    } label: {
-                        Text(
-                            "Tell \(candidate.acct) to move its followers",
-                            bundle: .module, comment: "Move here finish action")
-                    }
-                    .disabled(busy.contains("finish"))
+                if candidate.minutes > 0 {
+                    Text(
+                        "This takes about \(Self.duration(candidate.minutes)). It runs on the server: you can close the app, and it goes on by itself.",
+                        bundle: .module, comment: "Move here duration, such as 45 minutes"
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(palette.secondaryLabel)
                 }
-            }
-
-            if let finishStatus, finishStatus.status != .none {
-                finishStatusRow(finishStatus)
             }
         } header: {
             Text("Move here from another account", bundle: .module, comment: "Migration section")
         } footer: {
             Text(
-                "Follows and posts are copied a few at a time; the imports above say how far it got. The followers themselves come when the old server is told to move.",
+                "Follows and posts are copied a few at a time; the imports above say how far it got. The followers come with a last step on the old server, which is explained here once everything has arrived.",
                 bundle: .module, comment: "Move here explanation")
         }
     }
@@ -731,34 +726,6 @@ public struct MigrationView: View {
         }
         .font(AlohaType.meta)
         .foregroundStyle(collection.readable ? palette.secondaryLabel : palette.tertiaryLabel)
-    }
-
-    private func finishStatusRow(_ status: MoveInFinishStatus) -> some View {
-        Label {
-            switch status.status {
-            case .pending:
-                Text(
-                    "Waiting for \(status.acct) to confirm the move.",
-                    bundle: .module, comment: "Move here finish pending")
-            case .done:
-                Text(
-                    "\(status.acct) has moved its followers here.",
-                    bundle: .module, comment: "Move here finish done")
-            case .failed:
-                Text(
-                    status.error.isEmpty
-                        ? String(
-                            localized: "The move did not finish.",
-                            bundle: .module, comment: "Move here finish failed")
-                        : status.error)
-            case .none, .unknown:
-                EmptyView()
-            }
-        } icon: {
-            Image(systemName: status.status == .failed ? AlohaSymbol.warning : "arrow.right.circle")
-        }
-        .font(.footnote)
-        .foregroundStyle(status.status == .failed ? palette.destructive : palette.secondaryLabel)
     }
 
     // MARK: - Moving away
@@ -860,8 +827,14 @@ public struct MigrationView: View {
             moveStatus = try? await session.client.decode(
                 AccountMoveStatus.self, from: Endpoint.migration.moveStatus)
         }
-        finishStatus = try? await session.client.decode(
-            MoveInFinishStatus.self, from: Endpoint.migration.moveInFinishStatus)
+    }
+
+    /// Rounded up: five minutes, or an hour from one hour on.
+    static func duration(_ minutes: Int) -> String {
+        let rounded =
+            minutes < 60 ? max(5, (minutes + 4) / 5 * 5) : (minutes + 59) / 60 * 60
+        return Duration.seconds(rounded * 60)
+            .formatted(.units(allowed: [.hours, .minutes], width: .wide))
     }
 
     private func inspect() async {
@@ -877,6 +850,9 @@ public struct MigrationView: View {
             candidate = found
             bringFollows = found.following.readable
             bringPosts = found.posts.readable
+            let readiness = try? await session.client.decode(
+                MoveInReadiness.self, from: Endpoint.migration.moveInReadiness)
+            serverProblems = readiness.map(MoveInCheck.server)?.filter { !$0.isMet } ?? []
         } catch {
             candidate = nil
             await session.handle(error)
@@ -908,34 +884,6 @@ public struct MigrationView: View {
                 ?? String(
                     localized: "The move could not be started.",
                     bundle: .module, comment: "Move here failure")
-        }
-    }
-
-    /// The old server is asked to register this one, and the person consents
-    /// there in the browser; the outcome is read back here afterwards.
-    private func finishMoveIn(_ candidate: MoveInCandidate) async {
-        guard busy.insert("finish").inserted else { return }
-        defer { busy.remove("finish") }
-        errorMessage = nil
-        do {
-            let start = try await session.client.decode(
-                MoveInFinishStart.self,
-                from: Endpoint.migration.finishMoveIn(
-                    handle: candidate.acct, bluesky: blueskyAfterMove))
-            if let url = start.authorizeURL,
-                ["https", "http"].contains(url.scheme?.lowercased() ?? "")
-            {
-                openURL(url)
-            }
-            finishStatus = try? await session.client.decode(
-                MoveInFinishStatus.self, from: Endpoint.migration.moveInFinishStatus)
-        } catch {
-            await session.handle(error)
-            errorMessage =
-                (error as? APIError)?.errorDescription
-                ?? String(
-                    localized: "The old server could not be asked to move.",
-                    bundle: .module, comment: "Move here finish failure")
         }
     }
 

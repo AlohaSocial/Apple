@@ -60,6 +60,65 @@ public struct MigrationImport: Codable, Sendable, Hashable, Identifiable {
         }
     }
 
+    /// Why an import that has begun is not going on right now, and when it
+    /// looks again. It goes on by itself.
+    public struct Waiting: Decodable, Sendable, Hashable {
+        public enum Reason: String, Sendable, Hashable {
+            /// This server follows only so many accounts an hour.
+            case followLimit = "follow-limit"
+            /// The other server asked for a pause, or did not answer.
+            case serverBusy = "server-busy"
+            /// Single accounts' servers did not answer.
+            case unreachable
+            case other
+        }
+
+        public var until: Date?
+        public var reason: Reason
+
+        public init(until: Date?, reason: Reason) {
+            self.until = until
+            self.reason = reason
+        }
+
+        enum CodingKeys: String, CodingKey { case until, reason }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            until = try? c.decodeIfPresent(Date.self, forKey: .until)
+            reason = Reason(rawValue: (try? c.decode(String.self, forKey: .reason)) ?? "") ?? .other
+        }
+    }
+
+    /// What a move here was asked to bring, and from whom.
+    public struct Options: Decodable, Sendable, Hashable {
+        public var acct: String
+        public var follows: Bool
+        public var posts: Bool
+        /// The old server is Aloha Social too.
+        public var finishable: Bool
+
+        public init(
+            acct: String = "", follows: Bool = true, posts: Bool = true, finishable: Bool = false
+        ) {
+            self.acct = acct
+            self.follows = follows
+            self.posts = posts
+            self.finishable = finishable
+        }
+
+        enum CodingKeys: String, CodingKey { case acct, follows, posts, finishable }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            acct = (try? c.decode(String.self, forKey: .acct)) ?? ""
+            follows = (try? c.decode(LenientBool.self, forKey: .follows))?.wrappedValue ?? true
+            posts = (try? c.decode(LenientBool.self, forKey: .posts))?.wrappedValue ?? true
+            finishable =
+                (try? c.decode(LenientBool.self, forKey: .finishable))?.wrappedValue ?? false
+        }
+    }
+
     @FlexibleID public var id: String
     public var kind: Kind
     public var status: Status
@@ -70,11 +129,19 @@ public struct MigrationImport: Codable, Sendable, Hashable, Identifiable {
     /// What the run said when it finished — the per-kind counts the old
     /// synchronous answer carried.
     public var report: MigrationReport
+    public var options: Options
+    /// What a running move here is doing (`reading-following`, `following`,
+    /// `reading-posts`, `writing-posts`), or empty.
+    public var step: String
+    /// How far a step that has no total yet got.
+    @LenientInt public var stepCount: Int
+    public var waiting: Waiting?
     public var createdAt: Date?
     public var updatedAt: Date?
 
     enum CodingKeys: String, CodingKey {
-        case id, kind, status, total, done, skipped, failed, report
+        case id, kind, status, total, done, skipped, failed, report, options, step, waiting
+        case stepCount = "step_count"
         case createdAt = "created_at"
         case updatedAt = "updated_at"
     }
@@ -89,6 +156,11 @@ public struct MigrationImport: Codable, Sendable, Hashable, Identifiable {
         _skipped = (try? c.decode(LenientInt.self, forKey: .skipped)) ?? LenientInt(wrappedValue: 0)
         _failed = (try? c.decode(LenientInt.self, forKey: .failed)) ?? LenientInt(wrappedValue: 0)
         report = (try? c.decode(MigrationReport.self, forKey: .report)) ?? MigrationReport()
+        options = (try? c.decode(Options.self, forKey: .options)) ?? Options()
+        step = (try? c.decode(String.self, forKey: .step)) ?? ""
+        _stepCount =
+            (try? c.decode(LenientInt.self, forKey: .stepCount)) ?? LenientInt(wrappedValue: 0)
+        waiting = try? c.decodeIfPresent(Waiting.self, forKey: .waiting)
         createdAt = try? c.decodeIfPresent(Date.self, forKey: .createdAt)
         updatedAt = try? c.decodeIfPresent(Date.self, forKey: .updatedAt)
     }
@@ -109,7 +181,8 @@ public struct MigrationImport: Codable, Sendable, Hashable, Identifiable {
     public init(
         id: String, kind: Kind, status: Status, total: Int = 0, done: Int = 0,
         skipped: Int = 0, failed: Int = 0, report: MigrationReport = MigrationReport(),
-        createdAt: Date? = nil, updatedAt: Date? = nil
+        options: Options = Options(), step: String = "", stepCount: Int = 0,
+        waiting: Waiting? = nil, createdAt: Date? = nil, updatedAt: Date? = nil
     ) {
         _id = .init(wrappedValue: id)
         self.kind = kind
@@ -119,6 +192,10 @@ public struct MigrationImport: Codable, Sendable, Hashable, Identifiable {
         _skipped = .init(wrappedValue: skipped)
         _failed = .init(wrappedValue: failed)
         self.report = report
+        self.options = options
+        self.step = step
+        _stepCount = .init(wrappedValue: stepCount)
+        self.waiting = waiting
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
@@ -127,6 +204,16 @@ public struct MigrationImport: Codable, Sendable, Hashable, Identifiable {
     public var progress: Double? {
         guard total > 0 else { return nil }
         return min(1, Double(done + skipped + failed) / Double(total))
+    }
+
+    /// Whether moving in once more from the same account could bring more.
+    /// Nothing that is here already is brought twice.
+    public var isWorthRepeating: Bool {
+        guard kind == .moveIn, !options.acct.isEmpty else { return false }
+        if status == .failed { return true }
+        return status == .done
+            && (failed > 0 || report["following_incomplete"] == "unreachable"
+                || report["posts_incomplete"] == "unreachable")
     }
 }
 
@@ -273,9 +360,11 @@ public struct MoveInCandidate: Codable, Sendable, Hashable {
     /// The old server is Aloha Social too, so the last step — telling it to
     /// move — can be started from here.
     @LenientBool public var finishable: Bool
+    /// About how long the move takes, or 0 when the server does not say.
+    @LenientInt public var minutes: Int
 
     enum CodingKeys: String, CodingKey {
-        case id, acct, name, url, avatar, following, posts, finishable
+        case id, acct, name, url, avatar, following, posts, finishable, minutes
     }
 
     public init(from decoder: any Decoder) throws {
@@ -294,11 +383,12 @@ public struct MoveInCandidate: Codable, Sendable, Hashable {
         _finishable =
             (try? c.decode(LenientBool.self, forKey: .finishable))
             ?? LenientBool(wrappedValue: false)
+        _minutes = (try? c.decode(LenientInt.self, forKey: .minutes)) ?? LenientInt(wrappedValue: 0)
     }
 
     public init(
         id: String, acct: String, name: String, url: String, avatar: URL? = nil,
-        following: Collection, posts: Collection, finishable: Bool = false
+        following: Collection, posts: Collection, finishable: Bool = false, minutes: Int = 0
     ) {
         self.id = id
         self.acct = acct
@@ -308,6 +398,80 @@ public struct MoveInCandidate: Codable, Sendable, Hashable {
         self.following = following
         self.posts = posts
         _finishable = .init(wrappedValue: finishable)
+        _minutes = .init(wrappedValue: minutes)
+    }
+}
+
+/// Whether the last step of moving here can be taken — the old server's
+/// `Move`, which cannot be taken back (`MoveReadinessService::of`).
+public struct MoveInReadiness: Decodable, Sendable, Hashable {
+    public enum Arrived: String, Sendable, Hashable {
+        case none, running, incomplete, done
+    }
+
+    public struct Source: Decodable, Sendable, Hashable {
+        public var acct: String
+        /// The old server's own form for the step.
+        @LenientURL public var moveURL: URL?
+
+        enum CodingKeys: String, CodingKey {
+            case acct
+            case moveURL = "move_url"
+        }
+
+        public init(acct: String, moveURL: URL?) {
+            self.acct = acct
+            _moveURL = .init(wrappedValue: moveURL)
+        }
+
+        public init(from decoder: any Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            acct = (try? c.decode(String.self, forKey: .acct)) ?? ""
+            let url = (try? c.decode(LenientURL.self, forKey: .moveURL))?.wrappedValue
+            // It is opened in the browser, and it comes from another server.
+            let isWeb = ["https", "http"].contains(url?.scheme?.lowercased() ?? "")
+            _moveURL = .init(wrappedValue: isWeb ? url : nil)
+        }
+    }
+
+    public var ready: Bool
+    /// The server's background jobs run; nothing is brought without them.
+    @LenientBool public var cron: Bool
+    /// Other servers find this account.
+    @LenientBool public var reachable: Bool
+    /// This account names the old one as its own.
+    @LenientBool public var alias: Bool
+    public var arrived: Arrived
+    /// The old account points here already.
+    @LenientBool public var moved: Bool
+    @LenientBool public var approvesFollowers: Bool
+    @LenientInt public var followers: Int
+    /// How many the old server still counts, or `nil` when it does not say.
+    public var oldFollowers: Int?
+    public var source: Source?
+
+    enum CodingKeys: String, CodingKey {
+        case ready, cron, reachable, alias, arrived, moved, followers, source
+        case approvesFollowers = "approves_followers"
+        case oldFollowers = "old_followers"
+    }
+
+    /// `ready` has to be there: without it this is not the answer.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ready = try c.decode(Bool.self, forKey: .ready)
+        _cron = try c.decode(LenientBool.self, forKey: .cron)
+        _reachable = try c.decode(LenientBool.self, forKey: .reachable)
+        _alias = try c.decode(LenientBool.self, forKey: .alias)
+        arrived = Arrived(rawValue: (try? c.decode(String.self, forKey: .arrived)) ?? "") ?? .none
+        _moved = try c.decode(LenientBool.self, forKey: .moved)
+        _approvesFollowers =
+            (try? c.decode(LenientBool.self, forKey: .approvesFollowers))
+            ?? LenientBool(wrappedValue: false)
+        _followers =
+            (try? c.decode(LenientInt.self, forKey: .followers)) ?? LenientInt(wrappedValue: 0)
+        oldFollowers = try? c.decodeIfPresent(Int.self, forKey: .oldFollowers)
+        source = try? c.decodeIfPresent(Source.self, forKey: .source)
     }
 }
 
