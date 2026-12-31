@@ -175,7 +175,7 @@ public struct DraftsView: View {
             if draft.isSyncConflictCopy {
                 Label {
                     Text(
-                        "Changed on two devices at once. This is the older version, kept so nothing is lost.",
+                        "Changed in two places at once. This is the older version, kept so nothing is lost.",
                         bundle: .module,
                         comment: "Drafts row note on a copy draft sync kept after a conflict")
                 } icon: {

@@ -4248,13 +4248,13 @@
         }
       }
     },
-    "Changed on two devices at once. This is the older version, kept so nothing is lost." : {
+    "Changed in two places at once. This is the older version, kept so nothing is lost." : {
       "comment" : "Drafts row note on a copy draft sync kept after a conflict",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Auf zwei Geräten gleichzeitig geändert. Das ist die ältere Version, aufgehoben, damit nichts verloren geht."
+            "value" : "An zwei Orten gleichzeitig geändert. Das ist die ältere Version, aufgehoben, damit nichts verloren geht."
           }
         }
       }
@@ -8682,13 +8682,13 @@
         }
       }
     },
-    "Keeps your drafts in the Aloha Social/Drafts folder of your Nextcloud, so a post started on one device can be finished on another. Photos already uploaded go with them." : {
+    "Keeps your drafts in the Aloha Social/Drafts folder of your Nextcloud, so a post started here can be finished in the browser or on another device. Photos already uploaded go with them." : {
       "comment" : "Settings explanation for syncing drafts through Nextcloud",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewahrt deine Entwürfe im Ordner „Aloha Social/Drafts“ deiner Nextcloud auf, damit du einen Beitrag auf einem Gerät beginnen und auf einem anderen fertigstellen kannst. Bereits hochgeladene Fotos sind dabei."
+            "value" : "Bewahrt deine Entwürfe im Ordner „Aloha Social/Drafts“ deiner Nextcloud auf, damit du einen hier begonnenen Beitrag im Browser oder auf einem anderen Gerät fertigstellen kannst. Bereits hochgeladene Fotos sind dabei."
           }
         }
       }

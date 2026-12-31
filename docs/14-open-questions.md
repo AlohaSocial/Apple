@@ -431,7 +431,9 @@ well as on the device: one JSON file per draft, `Aloha Social/Drafts/<id>.json`,
 readable and sorted so a person can open their own file. Settings → Nextcloud
 has the switch, **on by default**: it only ever acts after the person has
 connected their Nextcloud, which is already a choice to let this app into their
-Files, and the drafts go to no server but their own.
+Files, and the drafts go to no server but their own. The web app and the other
+clients read and write the same files, so a post started here can be finished in
+the browser; what is said of another device below holds for the web too.
 
 Sync runs when the app comes to the front (at most once a minute), in the
 background refresh (at most every 15 minutes, five seconds at most), a couple

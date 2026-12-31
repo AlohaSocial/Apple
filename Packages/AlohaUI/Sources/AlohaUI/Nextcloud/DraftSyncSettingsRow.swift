@@ -36,7 +36,7 @@ struct DraftSyncSettingsRow: View {
             }
 
             Text(
-                "Keeps your drafts in the Aloha Social/Drafts folder of your Nextcloud, so a post started on one device can be finished on another. Photos already uploaded go with them.",
+                "Keeps your drafts in the Aloha Social/Drafts folder of your Nextcloud, so a post started here can be finished in the browser or on another device. Photos already uploaded go with them.",
                 bundle: .module,
                 comment: "Settings explanation for syncing drafts through Nextcloud"
             )

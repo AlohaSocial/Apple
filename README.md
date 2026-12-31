@@ -76,9 +76,10 @@ video bit rate and the image prefetch.
 
 **Posting.** One composer for text, photos (with filters, focal point and alt
 text, including "Describe all" on the device), video with trimming, polls,
-threads, scheduled posts, drafts that sync through Nextcloud Files, custom
-emoji, GIFs, places and the song that is playing. Pick which of your accounts
-posts, in the app and in the share extension.
+threads, scheduled posts, drafts that sync through Nextcloud Files with
+the web and your other devices, custom emoji, GIFs, places and the song that is
+playing. Pick which of your accounts posts, in the app and in the share
+extension.
 
 **People and safety.** Profiles, follow requests (accept or reject right in
 Notifications), lists, muted and blocked accounts, filtered notifications,
